@@ -1,0 +1,10 @@
+name: retail
+version: "0.1.0"
+config-version: 2
+profile: retail
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+flags:
+  send_anonymous_usage_stats: false
