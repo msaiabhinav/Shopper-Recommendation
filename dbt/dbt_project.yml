@@ -6,5 +6,9 @@ profile: retail
 model-paths: ["models"]
 macro-paths: ["macros"]
 
+# After every run in BigQuery, say how much data the run read (macros/log_bytes_read.sql).
+on-run-end:
+  - "{{ log_bytes_read(results) }}"
+
 flags:
   send_anonymous_usage_stats: false
