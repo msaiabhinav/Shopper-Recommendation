@@ -106,11 +106,12 @@ proven.
   key is stored in the repository or typed in chat.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
   with DuckDB. This is a test bench, not part of the system. BigQuery's result is the reference.
-- **How each step is delivered.** Each step arrives as a pull request: a page on GitHub that
-  shows what changed and whether the checks passed. The owner clicks Merge to accept it.
-- **Checks on each pull request.** Code style, unit tests and a check that the SQL project is
-  valid. From step 0.3 on, also a dbt build with tests on a 10% sample in BigQuery, with the
-  result posted as a comment on the pull request. Merging builds the full tables.
+- **How each step is delivered.** Each step is pushed straight to the `main` branch once the
+  checks pass, and the owner gets a plain summary of what changed. The owner asked for this in
+  place of pull requests to approve.
+- **Checks on every change.** Code style, unit tests and a check that the SQL project is valid.
+  From step 0.3 on, also a dbt build with tests on a 10% sample in BigQuery. The full tables are
+  built only after that passes.
 
 ## Before building: stage 0 is the gate
 

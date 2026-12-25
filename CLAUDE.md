@@ -9,12 +9,14 @@ to show them, and who really needs a discount. The design and the numbered build
 - Done: step 0.1 (repository and skeleton).
 - Next: step 0.2 (accounts and keys). It waits for the owner's message.
 
-Update this section in every pull request.
+Update this section with every step.
 
 ## How the work runs
 
-- The owner starts each numbered step with a message. Do that one step, open one pull request,
-  then stop and explain in plain words what was made and what it means.
+- The owner starts each numbered step with a message. Do that one step, run the checks and push
+  it straight to `main`. The owner does not want pull requests to approve. Then stop and explain
+  in plain words what was made and what it means.
+- After every push, read the result of GitHub's checks on `main` and fix whatever fails.
 - Stop and ask before a choice that changes a result, before anything that needs an account or
   key only the owner can create, and before anything that costs money or becomes public.
 - The design is frozen once step 0.4 is done. After that, do not switch data, tools or design.
@@ -33,11 +35,11 @@ Update this section in every pull request.
   proof of the method.
 - Only dbt builds warehouse tables. The app and the brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
-- Write for a reader who is learning: plain words in documents, comments and pull requests.
+- Write for a reader who is learning: plain words in documents, comments and commit messages.
 
 ## Checks
 
-Run these before every pull request. GitHub runs the same ones.
+Run these before every push. GitHub runs the same ones.
 
     uv sync
     uv run ruff check .
