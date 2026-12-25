@@ -10,8 +10,9 @@ The aim is more sales without wasted discounts.
 
 ## Status
 
-Setup. The project skeleton and its automatic checks are in place. No data is loaded and there
-are no results yet. This page becomes the case study once the results exist.
+Setup. The project skeleton, its automatic checks and the keys for Kaggle and BigQuery are in
+place. No data is loaded and there are no results yet. This page becomes the case study once the
+results exist.
 
 ## Planned data
 

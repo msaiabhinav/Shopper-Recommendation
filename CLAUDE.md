@@ -7,9 +7,14 @@ to show them, and who really needs a discount. The design and the numbered build
 ## Status
 
 - Done: step 0.1 (repository and skeleton).
-- In progress: step 0.2 (accounts and keys). The repository side is done: `docs/setup.md`, the
-  BigQuery connection in `dbt/profiles.yml` and the "Check access" workflow. Still open: the
-  owner saves the two GitHub secrets, then "Check access" must pass once.
+- Done: step 0.2 (accounts and keys). Both keys work: the "Check access" job passed on
+  24 Dec 2026. `docs/setup.md` says where each key is stored.
+- Open before step 0.3: BigQuery's mode without a billing account is too small for this data. It
+  stores 10 GiB in total, ever, and deletes tables after 60 days. The owner decides how to go on.
+  Do not load data before that answer.
+- Open on Claude's build machine, not needed by the GitHub jobs: the owner's approval for the
+  Google Drive addresses, and the Kaggle token as a network secret. Only the owner can paste
+  that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub.
 - Next: step 0.3 (raw data loaded into BigQuery and counted). It waits for the owner's message.
 
 Update this section with every step.
