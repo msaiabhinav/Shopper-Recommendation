@@ -1554,6 +1554,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dbt-bigquery" },
     { name = "dbt-core" },
+    { name = "google-cloud-bigquery" },
     { name = "kaggle" },
 ]
 
@@ -1568,6 +1569,7 @@ dev = [
 requires-dist = [
     { name = "dbt-bigquery", specifier = ">=1.12,<2" },
     { name = "dbt-core", specifier = ">=1.12,<2" },
+    { name = "google-cloud-bigquery", specifier = ">=3.47,<4" },
     { name = "kaggle", specifier = ">=2.2,<3" },
 ]
 

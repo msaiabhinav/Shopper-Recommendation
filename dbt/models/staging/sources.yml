@@ -1,0 +1,64 @@
+# The raw tables, exactly as the load job wrote them. dbt reads them and never changes them.
+#
+# Which dataset dbt reads depends on the target (see dbt/profiles.yml):
+#   bigquery          the full tables, in the dataset `raw`
+#   bigquery_sample   about one customer in ten, in the dataset `raw_sample`
+#
+# The checks below are the first ones on the data: every id is there, no customer and no
+# product appears twice, and every purchase belongs to a customer and a product that exist.
+version: 2
+
+sources:
+  - name: raw
+    description: The three H&M files as Kaggle delivers them. Every column is text.
+    schema: "{{ 'raw_sample' if target.name == 'bigquery_sample' else 'raw' }}"
+    tables:
+      - name: customers
+        description: The customers, from customers.csv.
+        columns:
+          - name: customer_id
+            description: The customer's id. A long code, not a name.
+            data_tests:
+              - not_null
+              - unique
+
+      - name: articles
+        description: The products, from articles.csv.
+        columns:
+          - name: article_id
+            description: The product's id.
+            data_tests:
+              - not_null
+              - unique
+
+      - name: transactions_train
+        description: The purchases, from transactions_train.csv.
+        columns:
+          - name: t_dat
+            description: The day of the purchase.
+            data_tests:
+              - not_null
+          - name: customer_id
+            description: Who bought.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('raw', 'customers')
+                    field: customer_id
+          - name: article_id
+            description: What was bought.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('raw', 'articles')
+                    field: article_id
+          - name: price
+            description: The price, as a scaled number and not in a currency.
+            data_tests:
+              - not_null
+          - name: sales_channel_id
+            description: The sales channel, 1 or 2.
+            data_tests:
+              - not_null

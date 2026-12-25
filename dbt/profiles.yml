@@ -1,7 +1,9 @@
 # Where dbt runs the SQL. No keys are stored in this file.
 #
-# test_bench: an in-memory DuckDB database for quick local tests. It is the default.
-# bigquery:   the real warehouse. BigQuery's result is always the reference.
+# test_bench:      an in-memory DuckDB database for quick local tests. It is the default.
+# bigquery:        the real warehouse with the full data. Its result is always the reference.
+# bigquery_sample: the same warehouse, but only about one customer in ten. The checks that
+#                  GitHub runs on every change use it, so they stay quick and cheap.
 retail:
   target: test_bench
   outputs:
@@ -19,4 +21,14 @@ retail:
       threads: 4
       # One query may read at most 10 GiB. A larger query fails instead of costing money.
       maximum_bytes_billed: 10737418240
+      job_execution_timeout_seconds: 600
+    bigquery_sample:
+      type: bigquery
+      method: oauth
+      # Tables built from the sample get their own datasets, apart from the real ones.
+      dataset: sample_staging
+      location: US
+      threads: 4
+      # The sample is a tenth of the data, so its limit is a tenth as well: 1 GiB per query.
+      maximum_bytes_billed: 1073741824
       job_execution_timeout_seconds: 600

@@ -1,0 +1,103 @@
+# Brings the three H&M files from Kaggle into BigQuery, counts them and runs the first checks.
+# It is started by hand: Actions tab, "Load raw data", "Run workflow".
+#
+# The files exist only on the temporary disk of the run, which GitHub wipes afterwards.
+# Nothing is saved as an artifact or in a cache, and the log shows counts, never rows.
+# docs/raw_data.md explains the job and holds the counts of the last run.
+name: Load raw data
+
+on:
+  workflow_dispatch:
+    inputs:
+      tables:
+        description: "What to load. all = the three tables. none = load nothing, only run the checks."
+        type: choice
+        default: all
+        options:
+          - all
+          - articles
+          - customers
+          - transactions_train
+          - none
+
+permissions:
+  contents: read
+
+# Two loads at the same time would write the same tables. The second one waits for the first.
+concurrency:
+  group: load-raw
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line of the load job in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+  TABLES: ${{ inputs.tables }}
+
+jobs:
+  load:
+    name: Kaggle to BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Both secrets are saved
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          missing=0
+          for name in KAGGLE_API_TOKEN GCP_SERVICE_ACCOUNT_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not saved yet. See docs/setup.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Download the files from Kaggle
+        if: inputs.tables != 'none'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        # Kaggle sends the large files zipped. --unzip unpacks them and deletes the zip.
+        # The last line lists file names and sizes, nothing from inside the files.
+        run: |
+          case "$TABLES" in
+            all) files="articles customers transactions_train" ;;
+            articles | customers | transactions_train) files="$TABLES" ;;
+            *) echo "::error::Unknown choice of tables."; exit 1 ;;
+          esac
+          for file in $files; do
+            uv run kaggle competitions download h-and-m-personalized-fashion-recommendations \
+              --file "$file.csv" --path "$RUNNER_TEMP/hm" --unzip --quiet
+          done
+          ls -l "$RUNNER_TEMP/hm"
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Load into BigQuery and count
+        if: inputs.tables != 'none'
+        # src/retail/ingest/load_raw.py: count the file, load it, count the table, compare.
+        run: |
+          if [ "$TABLES" = "all" ]; then
+            uv run python -m retail.ingest.load_raw --folder "$RUNNER_TEMP/hm"
+          else
+            uv run python -m retail.ingest.load_raw --folder "$RUNNER_TEMP/hm" --only "$TABLES"
+          fi
+      - name: First checks on the full tables
+        if: inputs.tables == 'all' || inputs.tables == 'none'
+        # dbt/models/staging/sources.yml lists the checks: ids are there, no customer and no
+        # product appears twice, every purchase belongs to a known customer and product.
+        run: uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery --select "source:raw"
+      - name: The same checks on the sample
+        if: inputs.tables == 'all' || inputs.tables == 'none'
+        run: uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery_sample --select "source:raw"
