@@ -1,20 +1,27 @@
 # Design and build steps
 
-This is the plan the project follows. The design is frozen once step 0.4 is done. After that,
-the data, the tools and the design do not change. New ideas go in
+This is the plan the project follows. **The design was frozen on 25 Dec 2026**, at the end of
+step 0.4. Since then the data, the tools and the design do not change. New ideas go in
 [improvements.md](improvements.md) and wait until stage 7 is finished.
+
+One point is still open: the files of the coupon test have not been checked yet.
+[decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
+the design rests on. [data_card.md](data_card.md) describes the data.
 
 ## What the project answers
 
-For a fashion retailer, from what customers do:
+For a fashion retailer, from what customers bought:
 
 1. Who is likely to buy more?
 2. What should we show them?
-3. Who really needs a discount?
+3. Who really needs a discount? The answer is yes or no for each customer, never a percentage.
 
 The aim is more sales without wasted discounts. The work is analyst-first: SQL on real data,
-money numbers, a real test read-out, a dashboard and one AI feature. Models stay simple and
-proven.
+plain business numbers, a real test read-out, a dashboard and one AI feature. Models stay simple
+and proven.
+
+The app is written as an internal tool of the retailer's marketing team. It is a personal
+project on data that H&M published for a competition. H&M has no part in it.
 
 ## Decisions made
 
@@ -22,7 +29,10 @@ proven.
 | --- | --- |
 | Data | H&M purchases, plus a real random coupon test from Meituan for the discount question. Real data only. |
 | Target | More purchases. Returns are accepted. |
-| Warehouse | Google BigQuery. |
+| Discount answer | Yes or no for each customer: "give a discount" or "no discount needed". Never a percentage or an amount. |
+| Who the app is for | The retailer's marketing team, as an internal tool. It is labelled as a personal project. |
+| What is public | Results only: charts, scores, summaries and recommended products by name. Never raw data. |
+| Warehouse | Google BigQuery, with a payment card and a planned bill of $0. |
 | Deliverables | Dashboard, weekly brief, ask-the-data assistant, customer look-up app, written case study. |
 | Order | The three answers first, then the things people can open. |
 | Step size | Small steps. Work stops after each numbered step. |
@@ -90,11 +100,20 @@ counts.
    one week of history per real week and starts over when the data ends.
 5. The coupon test is another company's data. It is kept apart from H&M customers and is
    presented as proof of the method.
-6. Public and private. The repository holds no raw data and no keys. The look-up page shows a
-   fixed sample of example customers.
+6. Public and private. The repository holds no raw data and no keys. Everything public shows
+   results only: charts, scores, summaries and recommended products by name. It never shows
+   purchase rows, raw files, customer ids or product pictures, and it offers no download of
+   data. The look-up page shows a small fixed set of example customers under neutral labels,
+   each with scores, recommended products and a short summary of earlier purchases.
 7. Spending limits. Every warehouse query has a size limit and the project has a daily limit.
    The app caches results.
 8. One command rebuilds everything from the raw files.
+9. Yes or no on discounts. For each customer the tool says "give a discount" or "no discount
+   needed". It never proposes a percentage or an amount. The owner picks where the line between
+   yes and no lies, from numbers that show coupons saved against sales kept.
+10. An internal tool, honestly labelled. The app speaks to the retailer's marketing team. Its
+    first page says that it is a personal project on H&M's public competition data and that H&M
+    has no part in it. It uses no H&M logo and no H&M brand design.
 
 ### Technologies
 
@@ -125,22 +144,28 @@ counts.
 
 Nothing in stages 1 to 7 starts until every line here is done.
 
-| # | What | Who |
-| --- | --- | --- |
-| A | GitHub connected. Public repository created. | Owner |
-| B | Kaggle account. H&M competition rules accepted on Kaggle. API token created. | Owner |
-| C | Google account with a Google Cloud project that has billing switched on. | Owner, with click-by-click steps |
-| D | Two secrets saved on GitHub: the Kaggle token and the Google key. | Owner |
-| E | The build environment can reach Kaggle and Google Drive. | Owner approves, Claude sets up |
-| F | Facts confirmed: H&M's rules text; the coupon test's terms and which group got no coupon; BigQuery's limits without a card; GitHub and Streamlit limits. | Claude, owner opens the Kaggle rules page |
-| G | Raw data loaded. Row counts equal the published figures (31,788,324 purchases). | Claude |
-| H | `docs/decisions.md` written. Design frozen. | Claude |
+| # | What | Who | State |
+| --- | --- | --- | --- |
+| A | GitHub connected. Public repository created. | Owner | Done |
+| B | Kaggle account. H&M competition rules accepted on Kaggle. API token created. | Owner | Done, 24 Dec 2026 |
+| C | Google account with a Google Cloud project that has billing switched on. | Owner, with click-by-click steps | Done, 24 Dec 2026 |
+| D | Two secrets saved on GitHub: the Kaggle token and the Google key. | Owner | Done, 24 Dec 2026 |
+| E | The build environment can reach Kaggle and Google Drive. | Owner approves, Claude sets up | Replaced. The jobs on GitHub reach Kaggle, and SQL is tested there on the sample. Claude's own build machine reaches neither. Google Drive has not been tried yet. |
+| F | Facts confirmed: H&M's rules text; the coupon test's terms and which group got no coupon; BigQuery's limits without a card; GitHub and Streamlit limits. | Claude, owner opens the Kaggle rules page | Done, 25 Dec 2026, except for the group without a coupon. The coupon test's files have to show it. |
+| G | Raw data loaded. Row counts equal the published figures (31,788,324 purchases). | Claude | Done, 24 Dec 2026 |
+| H | `docs/decisions.md` written. Design frozen. | Claude | Done, 25 Dec 2026 |
+
+Two lines did not end as planned. Line E: the SQL is tested by the jobs on GitHub, so Claude's
+own machine needs no copy of the data. Line F: which group of the coupon test got no coupon is
+not written down anywhere, so the files have to show it. Only stage 3 needs that answer.
 
 Pre-agreed switches, possible only at line F:
 
 - H&M's rules do not allow this use: the main data becomes dunnhumby "The Complete Journey".
-  Same design, smaller data.
-- The coupon test cannot be used: the Hillstrom e-mail test replaces it.
+  Same design, smaller data. This switch was not needed. The rules allow non-commercial use
+  for education, and the owner confirmed on 25 Dec 2026 that the project is exactly that.
+- The coupon test cannot be used: the Hillstrom e-mail test replaces it. This switch stays
+  possible until the coupon test's files are checked. It is the one open point of the freeze.
 - BigQuery without a card is too limited: the owner decides whether to add a card and stay
   inside the free allowance. This switch was used. Without a card, BigQuery stores 10 GiB in
   total, ever, and deletes tables after 60 days. On 24 Dec 2026 the owner decided to add a
@@ -176,10 +201,10 @@ Pre-agreed switches, possible only at line F:
 **Stage 3. Who really needs a discount**
 
 - 3.1 Test read-out on the coupon test: conversion by coupon group with confidence intervals.
-- 3.2 Uplift model, then a targeting rule against "a coupon for everyone" on held-out test data:
-  conversions kept, coupons saved.
-- 3.3 Markdown habit per H&M customer (only if step 1.3 passed) and a one-page design of the
-  test a retailer should run.
+- 3.2 Uplift model, then a yes or no targeting rule against "a coupon for everyone" on held-out
+  test data: conversions kept, coupons saved.
+- 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page
+  design of the test a retailer should run.
 
 **Stage 4. What to show**
 
@@ -191,7 +216,7 @@ Pre-agreed switches, possible only at line F:
 **Stage 5. Things people can open**
 
 - 5.1 Overview dashboard page in the Streamlit app.
-- 5.2 Customer look-up page.
+- 5.2 Customer look-up page, for the fixed set of example customers.
 - 5.3 Deployment. The owner clicks deploy.
 
 **Stage 6. Automation and AI**

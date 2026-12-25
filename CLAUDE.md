@@ -2,7 +2,8 @@
 
 For a fashion retailer, this project answers three questions: who is likely to buy more, what
 to show them, and who really needs a discount. The design and the numbered build steps are in
-`docs/design.md`. Read it before changing anything.
+`docs/design.md`. Read it before changing anything. `docs/decisions.md` says why the design is
+as it is, and `docs/data_card.md` says what the data holds and what it does not.
 
 ## Status
 
@@ -31,10 +32,26 @@ to show them, and who really needs a discount. The design and the numbered build
   Google Drive addresses, and the Kaggle token as a network secret. Only the owner can paste
   that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub,
   on the sample.
-- For step 0.4 to raise with the owner: H&M's rules allow the data for non-commercial use,
-  research and education and forbid passing it on, so the public app must not show raw rows.
-- Next: step 0.4 (facts confirmed, data card written, design frozen). It waits for the owner's
-  message.
+- Done: step 0.4 (facts confirmed, data card written, design frozen) on 25 Dec 2026, with one
+  point open. Stage 0 is finished. `docs/decisions.md` records the freeze, each decision and the
+  confirmed limits of BigQuery, GitHub and Streamlit. `docs/data_card.md` describes both data
+  sets. `docs/walkthroughs/stage_0.md` is the walkthrough.
+- Decided by the owner on 25 Dec 2026: H&M's data stays, because the project is personal
+  learning and sells nothing. Everything public shows results only. The discount answer is yes
+  or no for each customer. The app is written as an internal tool of the retailer's marketing
+  team and says that it is a personal project.
+- The open point: the files of the coupon test (MT-LIFT) have not been opened. Its authors do
+  not say in words which of the five groups got no coupon, and the page has no licence file.
+  The owner has still to choose: fetch and check the files now, check them at step 3.1, or
+  switch to the Hillstrom e-mail test. Fetch nothing from the authors' Google Drive link before
+  the owner has chosen.
+- The facts in the data card come from the job "Describe raw data", started by hand. Its
+  questions are the SQL files in `dbt/analyses/`. It prints totals only.
+- Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
+  scaled number), no order number. Equal purchase rows are real purchases, one row per piece.
+  Which sales channel is the shop and which is online is not confirmed.
+- Next: step 1.1 (clean tables with tests). It waits for the owner's message. Notes for it are
+  under "What the facts mean for the build" in `docs/decisions.md`.
 
 Update this section with every step.
 
@@ -46,8 +63,8 @@ Update this section with every step.
 - After every push, read the result of GitHub's checks on `main` and fix whatever fails.
 - Stop and ask before a choice that changes a result, before anything that needs an account or
   key only the owner can create, and before anything that costs money or becomes public.
-- The design is frozen once step 0.4 is done. After that, do not switch data, tools or design.
-  New ideas go in `docs/improvements.md` and wait until stage 7 is finished.
+- The design is frozen since 25 Dec 2026. Do not switch data, tools or design. New ideas go in
+  `docs/improvements.md` and wait until stage 7 is finished.
 - If something breaks, fix it inside the design. If a fix needs a design change, stop and ask.
 - Every stage ends with a plain walkthrough in `docs/walkthroughs/`.
 
@@ -56,6 +73,16 @@ Update this section with every step.
 - Real data only. Never use synthetic data for a result, a chart or an example.
 - This repository is public. Commit no raw data, no keys and no personal details about the
   owner. Never ask for a key in chat.
+- Everything public shows results only: charts, scores, summaries and recommended products by
+  name. Never purchase rows, raw files, customer ids, exact ages, postal codes or product
+  pictures, and no download of data. Example customers appear under neutral labels.
+- The discount answer is yes or no for each customer: "give a discount" or "no discount
+  needed". Never a percentage or an amount.
+- The app speaks to the retailer's marketing team as an internal tool. Its first page says that
+  it is a personal project on H&M's public competition data and that H&M has no part in it. No
+  H&M logo and no H&M brand design.
+- Speak of purchases, never of browsing or app activity. The data holds purchases only.
+- Report sales as shares, index numbers or in the data's price units, never in a currency.
 - The logs of the GitHub jobs are public too. A job prints counts, never rows of data, and keeps
   no data in an artifact or a cache.
 - Every model input uses only data from before its cut-off date. Judge models on later weeks.

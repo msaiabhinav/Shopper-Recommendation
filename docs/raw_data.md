@@ -16,8 +16,9 @@ Loaded on 24 Dec 2026 by
 The page of the run shows the same counts.
 
 The tables hold the files as Kaggle delivers them. Every column is stored as text, so nothing is
-rounded and no leading zero is lost. Step 1.1 builds clean tables from them, with real dates and
-numbers. The data card of step 0.4 will say what each column means.
+rounded and no leading zero is lost. A value that is empty in the file is NULL in the table,
+never an empty text. Step 1.1 builds clean tables from them, with real dates and numbers.
+[data_card.md](data_card.md) says what each column means and what was measured in the tables.
 
 A second dataset, `raw_sample`, holds the same three tables for about one customer in ten. See
 [The sample](#the-sample) below.

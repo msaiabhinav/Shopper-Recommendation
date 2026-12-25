@@ -1,0 +1,369 @@
+# Data card
+
+A data card is one page about the data behind a project: where it comes from, what its owner
+allows, what is in it and what is not. Read it before trusting any result.
+
+This project uses two sets of real data. Nothing in it is made up.
+
+| | H&M purchases | Coupon test (MT-LIFT) |
+| --- | --- | --- |
+| Published by | H&M Hennes & Mauritz GBC AB, for a competition on Kaggle | Researchers at Meituan, a Chinese company whose app delivers food, with a research paper |
+| Answers | Who is likely to buy, and what to show them | Who really needs a discount |
+| Holds | 31,788,324 purchases by 1,362,281 customers of 104,547 products, on 734 days from 20 Sep 2018 to 22 Sep 2020 | 5,541,842 rows from a two-month random coupon test, by the authors' own figures |
+| Allowed use | Non-commercial use, including education and research. The data must not be passed on. | No licence is stated. The authors released it for research and ask for a citation. |
+| Where it is now | In BigQuery, in the owner's private Google Cloud project | Not fetched yet. See [what is still open](#what-is-still-open). |
+
+The two sets are never mixed. The coupon test shows that the method works. It says nothing about
+H&M's customers.
+
+## 1. H&M purchases
+
+### Where it comes from
+
+The [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data)
+competition on Kaggle. The project uses its three table files: `transactions_train.csv`,
+`customers.csv` and `articles.csv`. The competition also offers a folder of product pictures.
+The project does not use it.
+
+### What the rules allow
+
+Everyone who downloads the data must first accept the
+[competition rules](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/rules).
+The owner accepted them on Kaggle. Rule 7 is about the data. In plain words:
+
+- **7.A** The data may be used for non-commercial purposes only. The rule names the
+  competition, Kaggle's forums, academic research and education.
+- **7.B** The data must not be passed on to anyone who has not accepted the rules, and
+  reasonable care must be taken that such people cannot get to it.
+
+The rules do not mention personal projects. This project reads them as follows. It is a
+personal learning project and earns no money, which the owner confirmed on 25 Dec 2026. That is
+non-commercial use for education. This is the project's own reading, not legal advice.
+
+What the project does because of rule 7.B:
+
+- The raw files and the tables are only in the owner's private Google Cloud project. Google's
+  terms say that the customer keeps all rights in its data and that Google handles it only as
+  its data processing terms allow ([Google Cloud terms](https://cloud.google.com/terms),
+  sections 5.1 and 5.2).
+- This repository holds no data. The jobs on GitHub keep no data in an artifact or a cache, and
+  their public logs show counts, never rows.
+- The public app shows results only: charts, scores, summaries and recommended products by name.
+  It never shows purchase rows, raw files, customer ids or product pictures, and it offers no
+  download of data.
+
+### The three tables
+
+**Purchases** (`transactions_train`). One row is one piece bought.
+
+| Column | What it holds |
+| --- | --- |
+| `t_dat` | The day of the purchase, written like `2020-01-31`. There is no time of day. |
+| `customer_id` | Who bought. |
+| `article_id` | What was bought. |
+| `price` | The price paid, as a scaled number. It is not an amount in a currency. |
+| `sales_channel_id` | `1` or `2`. Which is the shop and which is online is [not confirmed](#things-to-know-before-using-it). |
+
+**Customers** (`customers`). One row is one customer.
+
+| Column | What it holds |
+| --- | --- |
+| `customer_id` | A code of 64 characters, written with 0 to 9 and a to f. It is not a name and not a customer number. |
+| `FN`, `Active` | Two yes or no flags. The value is `1.0` or missing. H&M's description does not explain them. |
+| `club_member_status` | `ACTIVE`, `PRE-CREATE`, `LEFT CLUB` or missing. |
+| `fashion_news_frequency` | How often the customer gets the newsletter: `NONE`, `Regularly`, `Monthly`, `None` or missing. |
+| `age` | A whole number from 16 to 99, or missing. |
+| `postal_code` | A code of 64 characters. It tells whether two customers share a postal code, not where they live. |
+
+**Products** (`articles`). One row is one product in one colour or pattern. 25 columns.
+
+| Columns | What they hold |
+| --- | --- |
+| `article_id` | Ten digits. Every id starts with a 0, so it has to be kept as text. |
+| `product_code` | The first seven digits of the id. Products that share a code are versions of one design. |
+| `prod_name`, `detail_desc` | The name and a description in words. |
+| `product_type_no`, `product_type_name`, `product_group_name` | What kind of thing it is: 131 types, in 19 groups such as shoes or swimwear. |
+| `graphical_appearance_no`, `graphical_appearance_name` | The pattern of the fabric: 30 values. |
+| `colour_group_code`, `colour_group_name`, `perceived_colour_value_id`, `perceived_colour_value_name`, `perceived_colour_master_id`, `perceived_colour_master_name` | The colour, described in three ways. There are 50 colour groups. |
+| `department_no`, `department_name`, `index_code`, `index_name`, `index_group_no`, `index_group_name`, `section_no`, `section_name`, `garment_group_no`, `garment_group_name` | Where the product sits in H&M's range: 299 departments, 56 sections, 21 garment groups, 10 indexes and 5 index groups. |
+
+Kaggle's description of the files says three things that matter here: the purchases table lists
+what each customer bought on each day, the two other tables describe each customer and each
+product, and equal rows in the purchases table are several purchases of the same product.
+Kaggle's page does not open for the automated reader used in this project. The wording was read
+in [a participant's public copy](https://github.com/austinmccalley/hm-fashion) on 25 Dec 2026.
+
+### What was measured
+
+Every figure below was counted in the full tables in BigQuery on 25 Dec 2026, by the job
+"Describe raw data". [The page of the run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51805102935)
+shows all of them. [How the facts were measured](#how-the-facts-were-measured) explains the job.
+
+**Purchases**
+
+| Fact | Value |
+| --- | ---: |
+| Rows | 31,788,324 |
+| First day | Thursday 20 Sep 2018 |
+| Last day | Tuesday 22 Sep 2020 |
+| Days from the first to the last, and days with a purchase | 734 and 734 |
+| Customers with at least one purchase | 1,362,281 |
+| Products bought at least once | 104,547 |
+| Shopping days (one customer on one day) | 9,080,179 |
+| Pieces per shopping day, on average | 3.50 |
+| Rows that repeat another row | 2,974,905 (9.36%) |
+| Most copies of one row | 569 |
+| Lowest, mean and highest price | 0.000017, 0.027829 and 0.591525 |
+| Different prices | 9,857 |
+| Rows with sales channel 1 | 9,408,462 (29.60%) |
+| Rows with sales channel 2 | 22,379,862 (70.40%) |
+| Rows with a missing value, a day that is not a date, or a price that is not above zero | 0 |
+
+**Purchases by month**
+
+| Month | Purchases | Customers who bought | Products sold | Share of channel 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 2018-09 (from the 20th) | 594,776 | 140,340 | 25,698 | 65.1% |
+| 2018-10 | 1,397,040 | 274,220 | 33,376 | 69.7% |
+| 2018-11 | 1,270,619 | 274,207 | 31,807 | 71.7% |
+| 2018-12 | 1,148,827 | 254,059 | 32,618 | 61.5% |
+| 2019-01 | 1,263,471 | 242,024 | 32,309 | 73.8% |
+| 2019-02 | 1,152,412 | 238,992 | 32,270 | 67.4% |
+| 2019-03 | 1,286,750 | 244,166 | 31,749 | 71.9% |
+| 2019-04 | 1,476,454 | 260,875 | 33,136 | 70.0% |
+| 2019-05 | 1,560,319 | 271,554 | 34,449 | 68.5% |
+| 2019-06 | 1,906,202 | 305,190 | 33,346 | 70.3% |
+| 2019-07 | 1,807,494 | 296,683 | 32,644 | 68.0% |
+| 2019-08 | 1,253,530 | 234,891 | 32,107 | 67.8% |
+| 2019-09 | 1,227,178 | 244,046 | 30,888 | 72.7% |
+| 2019-10 | 1,146,772 | 254,146 | 30,484 | 69.2% |
+| 2019-11 | 1,198,033 | 270,069 | 29,220 | 72.7% |
+| 2019-12 | 1,118,315 | 262,250 | 30,319 | 61.1% |
+| 2020-01 | 1,076,354 | 231,018 | 30,167 | 70.5% |
+| 2020-02 | 1,001,859 | 226,853 | 31,231 | 67.6% |
+| 2020-03 | 1,047,752 | 212,243 | 28,764 | 85.3% |
+| 2020-04 | 1,340,882 | 228,713 | 23,000 | 100.0% |
+| 2020-05 | 1,361,815 | 247,187 | 29,681 | 71.2% |
+| 2020-06 | 1,764,507 | 305,018 | 32,309 | 66.5% |
+| 2020-07 | 1,351,502 | 267,924 | 30,897 | 60.4% |
+| 2020-08 | 1,237,192 | 254,163 | 30,162 | 66.7% |
+| 2020-09 (to the 22nd) | 798,269 | 189,510 | 26,252 | 68.6% |
+
+The 25 monthly counts add up to 31,788,324.
+
+**Customers**
+
+| Fact | Value |
+| --- | ---: |
+| Rows, and different ids | 1,371,980 and 1,371,980 |
+| Customers without any purchase | 9,699 (0.71%) |
+| Age missing | 15,861 (1.16%) |
+| Youngest, median, mean and oldest age | 16, 32, 36.4 and 99 |
+| Customers younger than 18 | 9,553 (0.70%) |
+| Different postal codes | 352,899 |
+| Customers who share the most common postal code | 120,303 (8.77%) |
+| `club_member_status` | `ACTIVE` 92.75%, `PRE-CREATE` 6.78%, missing 0.44%, `LEFT CLUB` 0.03% |
+| `fashion_news_frequency` | `NONE` 63.97%, `Regularly` 34.80%, missing 1.17%, `Monthly` 0.06%, `None` 2 customers |
+| `FN` is `1.0` | 476,930 (34.76%) |
+| `Active` is `1.0` | 464,404 (33.85%) |
+
+**How much one customer buys.** Of the 1,362,281 customers with a purchase:
+
+| Fact | Value |
+| --- | ---: |
+| Customers with exactly one piece | 131,514 (9.65%) |
+| Customers with exactly one shopping day | 447,973 (32.88%) |
+| Customers with ten or more shopping days | 294,802 (21.64%) |
+| Pieces per customer: median and mean | 9 and 23.3 |
+| Pieces per customer: 9 in 10 have at most, 99 in 100 have at most, the most | 60, 187 and 1,895 |
+| Shopping days per customer: median and mean | 3 and 6.7 |
+| Shopping days per customer: 9 in 10 have at most, 99 in 100 have at most, the most | 17, 45 and 427 |
+
+**Products**
+
+| Fact | Value |
+| --- | ---: |
+| Rows, and different ids | 105,542 and 105,542 |
+| Product codes | 47,224, so 2.2 products share a code on average |
+| Product names | 45,875 |
+| Products never bought | 995 (0.94%) |
+| Description missing | 416 (0.39%) |
+
+| Index group | Products | Share |
+| --- | ---: | ---: |
+| Ladieswear | 39,737 | 37.65% |
+| Baby/Children | 34,711 | 32.89% |
+| Divided | 15,149 | 14.35% |
+| Menswear | 12,553 | 11.89% |
+| Sport | 3,392 | 3.21% |
+
+Divided is the name of one of H&M's own lines. Among the 19 product groups, the three largest
+are "Garment Upper body" (40.50% of the products), "Garment Lower body" (18.77%) and "Garment
+Full body" (12.59%). A few groups are not clothes at all, such as "Furniture" with 13 products
+and "Stationery" with 5.
+
+### Things to know before using it
+
+1. **A row is one piece, not one basket.** A customer who buys two of the same product at the
+   same price on the same day appears as two equal rows. So equal rows are real purchases and
+   must never be removed as duplicates. 9.36% of all rows repeat another row. There is no order
+   number either. The closest thing to a basket is a shopping day: everything one customer bought
+   on one day.
+2. **The price is not money.** The prices run from 0.000017 to 0.591525. H&M scaled them, and
+   the files name no currency. So the project can compare prices and add them up, and it reports
+   sales as shares, as index numbers and in these price units. It cannot report dollars.
+3. **Which sales channel is the shop is not confirmed.** The column holds `1` or `2`, and no
+   source that could be opened says which is which. One thing in the data points to `2` being
+   online: in April 2020 every purchase was channel 2, and in March 2020 85.3% were, against 60%
+   to 74% in every other month. That fits the weeks in spring 2020 when many shops were closed
+   because of the pandemic. It is a reading of the data, not a documented fact, and results will
+   name the channels "1" and "2" until it is confirmed.
+4. **Missing values are in six columns only.** They are `age`, `FN`, `Active`,
+   `club_member_status` and `fashion_news_frequency` for customers and `detail_desc` for
+   products. In BigQuery a missing value is always NULL, never an empty text.
+5. **"No newsletter" is written in three ways.** `fashion_news_frequency` has `NONE`, `None` and
+   missing. `FN` is probably the same information as a flag: 476,930 customers have it, close to
+   the 478,258 whose frequency is `Regularly` or `Monthly`. That is a guess from the numbers.
+6. **One postal code holds 120,303 customers.** That is one customer in eleven. It is most
+   likely a stand-in for "unknown" and not a real place, so it must not count as a shared
+   neighbourhood.
+7. **The first and the last month are not full.** The data starts on a Thursday and ends on a
+   Tuesday. The 734 days are 104 full weeks plus six days. The competition asked for the seven
+   days after the last day, so a week that runs from Wednesday to Tuesday ends exactly with the
+   data. Counted that way, the six days from 20 to 25 Sep 2018 do not fill a week. Step 1.1
+   will count its weeks this way.
+8. **Spring 2020 is unusual.** April 2020 has the fewest different products sold of any full
+   month (23,000) and one sales channel only. Models that learn from these weeks, or are judged
+   on them, need a second look.
+9. **A few buyers are far from ordinary.** One row appears 569 times: 569 pieces of one product
+   by one customer on one day. One customer has 1,895 pieces in total, and one shopped on 427 of
+   the 734 days. Half of the customers who bought have nine pieces or fewer. Averages are pulled
+   up by the few, so the project reports medians next to them.
+10. **Many customers bought only once.** One customer in three has a single shopping day in two
+    years. For them a model has very little to learn from.
+11. **Some customers and products never appear in a purchase.** 9,699 customers and 995
+    products.
+12. **Customers are real people.** The ids are scrambled codes, and the files hold no names,
+    addresses or e-mail addresses. They do hold an age for almost everyone, and 9,553 customers
+    are 16 or 17. The project never shows one customer's rows, id, exact age or postal code.
+
+### What is not in the H&M data
+
+| Not there | What follows |
+| --- | --- |
+| Browsing, searches, app activity, baskets left behind | Every answer comes from purchases. The project never claims to know what a customer looked at. |
+| A discount, a markdown or a regular price | H&M's data cannot show who needs a discount. That is why the coupon test is used. Step 1.3 checks whether a markdown can be read from price changes. |
+| Returns | The target is "buys". A purchase that was later returned still counts. |
+| A quantity and an order number | Pieces are counted as rows, and baskets as shopping days. |
+| A currency | No results in dollars. |
+| The time of day, the shop and the country | No answers by hour, by shop or by market. |
+| Stock | A product that sold out looks the same as a product nobody wanted. |
+
+## 2. The coupon test (MT-LIFT)
+
+### Where it comes from
+
+MT-LIFT is published by its authors on
+[GitHub](https://github.com/MTDJDSP/MT-LIFT), with the files on Google Drive. It belongs to the
+paper "Entire Chain Uplift Modeling with Context-Enhanced Learning for Intelligent Marketing" by
+Huang and others, in the Companion Proceedings of the ACM Web Conference 2024, pages 226 to 234
+([doi.org/10.1145/3589335.3648320](https://doi.org/10.1145/3589335.3648320)). The first version
+of the paper is also on [arXiv](https://arxiv.org/abs/2402.03379v1). The authors withdrew the
+arXiv copy on 23 Jan 2026 and gave further revision as the reason. The conference paper stays
+published.
+
+### What the authors say about it
+
+Read on their GitHub page and in the paper on 25 Dec 2026:
+
+- It comes from two months of coupon marketing for food delivery in the Meituan app.
+- The coupons were handed out at random. This is what makes it a real test: the groups differ
+  only by chance, so a difference in orders is caused by the coupon.
+- Two files, `train.csv` and `test.csv`, with 5,541,842 rows together. The paper tests on the
+  last week of the two months, which is probably how the two files are split.
+- 102 columns: `treatment`, a number from 0 to 4 for the group; `click` and `conversion`, which
+  say whether the customer clicked and whether they ordered; and 99 columns named `f0` to `f98`.
+  These are the facts a model may use. The authors removed their meaning.
+- 33.49% of the rows have a click and 6.82% have an order. With a coupon, the share of clicks is
+  13.49 points higher and the share of orders 5.19 points higher than without.
+
+### What they do not say
+
+- **Which number means "no coupon".** The formulas in the paper call the group without a coupon
+  group 0. No sentence says that `treatment = 0` in the file is that group.
+- **What the other four groups got.** Five groups are named. How large each coupon was is not
+  published.
+- **Whether one customer appears in several rows.** The files have no customer column. If the
+  same customer is in many rows, the results are less certain than the row count suggests.
+- **A licence.** The GitHub page has no licence file. The paper says the data was released for
+  future research, and the page asks users to cite the paper.
+
+### What the published figures already tell
+
+The authors' figures fix what the group without a coupon must look like. This is a calculation
+from their figures, not a count in the file:
+
+| | Without a coupon | With a coupon |
+| --- | ---: | ---: |
+| Share of rows with a click | about 23.75% | about 37.24% |
+| Share of rows with an order | about 3.07% | about 8.26% |
+| Share of all rows | about 28% | about 72% |
+
+So the file itself can settle the first open point: only one of the five groups can have these
+shares. A check for this is written and waits for the owner's go-ahead. It counts rows, clicks
+and orders for each group, tries each group as "no coupon" and says which one gives the authors'
+figures. It prints totals only.
+
+### What it can and cannot prove
+
+- It can show how much a coupon changes what customers do on average. A model can then
+  estimate for which kinds of customers it changes little. That is the method behind "who really
+  needs a discount".
+- It cannot say how large a discount should be. The size of the coupons is not published. The
+  project's answer is therefore yes or no: give a discount, or no discount needed.
+- It is about food delivery in China, not about fashion and not about H&M. It proves the method.
+  A retailer would have to run the same kind of test on its own customers, and step 3.3 writes
+  down how.
+
+### How the project handles it
+
+The files are another company's data without a stated licence. So the project copies none of it
+into this repository, keeps it out of artifacts, caches and logs, shows only results built from
+it, and cites the paper wherever those results appear.
+
+## What is still open
+
+- **The coupon test's files have not been opened yet.** Everything in section 2 is what the
+  authors say. Whether the files are fetched now or at step 3.1 is the owner's choice. Until the
+  check has run, the row count, the column names and the group without a coupon are not
+  confirmed. If the files cannot be used, the [design](design.md) names the replacement: the
+  Hillstrom e-mail test.
+- **The meaning of the two sales channels.** See point 3 above. The competition's Data page and
+  its forum on Kaggle may say it. They did not open for the automated reader, so someone who is
+  signed in to Kaggle has to look.
+
+## Data that was considered and is not used
+
+| Data | Why it was looked at | Result |
+| --- | --- | --- |
+| dunnhumby "The Complete Journey" | The agreed replacement if H&M's rules had not allowed this use. About 2,500 households that shop often at one retailer, with every purchase over two years ([dunnhumby](https://www.dunnhumby.com/source-files/)). | Not needed. H&M's data stays. |
+| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | In reserve. It tested e-mails, not coupons, so it answers the discount question less directly. |
+
+## How the facts were measured
+
+The questions are eight SQL files in `dbt/analyses/`, named `describe_raw_1_purchases.sql` to
+`describe_raw_8_missing_values.sql`. The job "Describe raw data"
+(`.github/workflows/describe_raw.yml`) sends them to BigQuery and prints the answers as tables.
+To run it again, open the **Actions** tab, choose **Describe raw data** and click
+**Run workflow**.
+
+- **Totals only.** The job refuses to print an answer with more than 300 rows or with anything
+  that looks like a customer id. The logs of this repository are public.
+- **The answers were checked against each other.** The two sales channels add up to all rows.
+  The months add up to all rows. Customers with and without a purchase add up to all customers.
+  The row counts equal the counts of the load job in [raw_data.md](raw_data.md).
+- **Measured twice.** [The first run on the full tables](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51804339619)
+  and [the second](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51805102935)
+  gave the same answers. The second added three facts about the length of the codes.
+- **What it cost.** Nothing. The first run read 9.37 GiB. The second read 0.56 GiB, because
+  BigQuery still had six of the eight answers. The first 1,024 GiB of a month are free.

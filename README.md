@@ -1,46 +1,57 @@
 # Shopper recommendation with discount targeting
 
-For a fashion retailer, this project answers three questions from what customers do:
+For a fashion retailer, this project answers three questions from what customers bought:
 
 1. Who is likely to buy more?
 2. What should we show them?
-3. Who really needs a discount?
+3. Who really needs a discount? The answer is yes or no, never a percentage.
 
-The aim is more sales without wasted discounts.
+The aim is more sales without wasted discounts. The result is written as a tool that the
+retailer's marketing team would use.
+
+This is a personal learning project. It uses data that H&M published for a competition on
+Kaggle. H&M has no part in it.
 
 ## Status
 
-Setup. The raw H&M data is in BigQuery and counted: 31,788,324 purchases, 1,371,980 customers
-and 105,542 products. Every count equals the file from Kaggle and the published figure
-([how it was loaded and checked](docs/raw_data.md)). There are no results yet. This page becomes
-the case study once the results exist.
+The setup is finished and the design is frozen. One point is open: the files of the coupon test
+are still to be checked. The raw H&M data is in BigQuery and counted: 31,788,324 purchases,
+1,371,980 customers and 105,542 products. Every count equals the file from Kaggle and the
+published figure. There are no results yet. This page becomes the case study once the results
+exist.
 
-## Planned data
+- [What the data holds and what it does not](docs/data_card.md)
+- [What was decided, and why](docs/decisions.md)
+- [A plain walkthrough of the setup](docs/walkthroughs/stage_0.md)
 
-Real data only. Both choices are confirmed in step 0.4, before any analysis.
+## Data
+
+Real data only.
 
 | Question | Data | What it holds |
 | --- | --- | --- |
-| Who buys, and what to show | [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data) | About 31.8 million purchases by 1.37 million customers, September 2018 to September 2020 |
-| Who needs a discount | [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT) | 5.5 million rows from a two-month random coupon test for food delivery in the Meituan app |
+| Who buys, and what to show | [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data) | 31.8 million purchases by 1.36 million customers on 734 days, from 20 Sep 2018 to 22 Sep 2020 |
+| Who needs a discount | [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT) | 5.5 million rows from a two-month random coupon test for food delivery in the Meituan app, by its authors' figures. Its files are still to be checked. |
 
 The coupon test comes from a different company. It shows that the method works. It says nothing
 about H&M's customers.
 
-No raw data and no keys are stored in this repository.
+H&M allows its data for non-commercial use, such as education, and forbids passing it on. So
+this repository holds no raw data, and everything public shows results only. No keys are stored
+here either.
 
 ## What is where
 
 | Folder | What it holds |
 | --- | --- |
-| `docs/` | The design, the build steps and, later, a walkthrough of each stage |
+| `docs/` | The design, the decisions, the data card and a walkthrough of each finished stage |
 | `dbt/` | SQL that builds and checks the tables |
 | `src/retail/` | Python jobs: loading, scoring, the discount rule, product picks, the weekly brief, the assistant |
 | `app/` | The Streamlit app |
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, and a check that the keys and the billing work |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, and a check that the keys and the billing work |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.
@@ -62,3 +73,12 @@ runs only on GitHub.
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data
 was loaded and counted is in [docs/raw_data.md](docs/raw_data.md).
+
+## Sources
+
+- H&M Hennes & Mauritz GBC AB, "H&M Personalized Fashion Recommendations", a competition on
+  Kaggle. The data is used under the competition's rules.
+- Huang and others, "Entire Chain Uplift Modeling with Context-Enhanced Learning for Intelligent
+  Marketing", Companion Proceedings of the ACM Web Conference 2024,
+  [doi.org/10.1145/3589335.3648320](https://doi.org/10.1145/3589335.3648320). The coupon test
+  MT-LIFT belongs to this paper.
