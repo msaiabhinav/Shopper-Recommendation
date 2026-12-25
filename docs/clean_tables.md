@@ -129,6 +129,69 @@ its cut-off date, and a total over all purchases would give away the future.
 numbers are numbers now, and the fourteen that hold words are unchanged.
 [data_card.md](data_card.md) says what the columns mean.
 
+## How the tables connect
+
+Two tables are connected when they share a column. A value in that column of one table points
+to the row with the same value in the other table. Such a column is called a **key**.
+
+```mermaid
+erDiagram
+    dim_customers ||--o{ fct_purchases : "customer_key"
+    dim_articles ||--o{ fct_purchases : "article_id"
+    dim_customers ||--o{ fct_customer_week : "customer_key"
+    fct_customer_week ||--|{ fct_purchases : "customer_key and week_start"
+
+    dim_customers {
+        number customer_key PK
+    }
+    dim_articles {
+        number article_id PK
+    }
+    fct_purchases {
+        number customer_key FK
+        number article_id FK
+        date week_start
+    }
+    fct_customer_week {
+        number customer_key PK
+        date week_start PK
+    }
+```
+
+A line joins two tables, and the words on it name the column they share. The end of a line
+that splits into three is the "many" side: one customer has many purchases, and one purchase
+has one customer. A small ring at that end means that there may be none. PK marks the column,
+or the two columns together, that name one row of a table. FK marks a column that points to
+another table.
+
+| From | To | Through | What a check makes sure of |
+| --- | --- | --- | --- |
+| `fct_purchases` | `dim_customers` | `customer_key` | Every purchase belongs to a customer that exists |
+| `fct_purchases` | `dim_articles` | `article_id` | Every purchase is of a product that exists |
+| `fct_customer_week` | `dim_customers` | `customer_key` | Every customer-week belongs to a customer that exists |
+| `fct_customer_week` | `fct_purchases` | `customer_key` and `week_start` | In every week both tables have the same pieces, the same number of customers and the same spend |
+
+All four hold on the full data. Three things to know about them:
+
+- **A link can lead to nothing.** 9,699 customers never bought, and 995 products were never
+  bought. They are in their tables and no purchase points to them.
+- **BigQuery does not guard these links.** It would store a purchase whose customer does not
+  exist ([Google's page on keys](https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys),
+  read on 25 Dec 2026). So the checks look for such rows at every build.
+- **Following a link is called a join.** This query follows the link from the purchases to the
+  products and counts the pieces in each product group:
+
+```sql
+select
+    articles.product_group_name,
+    count(*) as pieces
+from marts.fct_purchases as purchases
+inner join marts.dim_articles as articles
+    on purchases.article_id = articles.article_id
+group by articles.product_group_name
+order by pieces desc
+```
+
 ## How a week is counted
 
 A week runs from **Wednesday to Tuesday**.
