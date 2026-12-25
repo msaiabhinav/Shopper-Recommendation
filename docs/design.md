@@ -104,7 +104,7 @@ proven.
 - **Keys.** GitHub Actions secrets hold the Kaggle token and a Google service-account key.
   Streamlit secrets hold a second, read-only Google key. The model key is added at step 6.3. No
   key is stored in the repository or typed in chat. [setup.md](setup.md) says where each key
-  is stored and how to check that it works.
+  is stored, how billing is set up and how to check that it all works.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
   with DuckDB. This is a test bench, not part of the system. BigQuery's result is the reference.
 - **How each step is delivered.** Each step is pushed straight to the `main` branch once the
@@ -122,7 +122,7 @@ Nothing in stages 1 to 7 starts until every line here is done.
 | --- | --- | --- |
 | A | GitHub connected. Public repository created. | Owner |
 | B | Kaggle account. H&M competition rules accepted on Kaggle. API token created. | Owner |
-| C | Google account with a Google Cloud project. | Owner, with click-by-click steps |
+| C | Google account with a Google Cloud project that has billing switched on. | Owner, with click-by-click steps |
 | D | Two secrets saved on GitHub: the Kaggle token and the Google key. | Owner |
 | E | The build environment can reach Kaggle and Google Drive. | Owner approves, Claude sets up |
 | F | Facts confirmed: H&M's rules text; the coupon test's terms and which group got no coupon; BigQuery's limits without a card; GitHub and Streamlit limits. | Claude, owner opens the Kaggle rules page |
@@ -135,7 +135,10 @@ Pre-agreed switches, possible only at line F:
   Same design, smaller data.
 - The coupon test cannot be used: the Hillstrom e-mail test replaces it.
 - BigQuery without a card is too limited: the owner decides whether to add a card and stay
-  inside the free allowance.
+  inside the free allowance. This switch was used. Without a card, BigQuery stores 10 GiB in
+  total, ever, and deletes tables after 60 days. On 24 Dec 2026 the owner decided to add a
+  card. BigQuery stays the warehouse, and [setup.md](setup.md) lists the limits that keep the
+  bill at $0.
 
 ## Build steps
 

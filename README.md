@@ -39,7 +39,7 @@ No raw data and no keys are stored in this repository.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, and a check that the keys work |
+| `.github/workflows/` | The checks GitHub runs on every change, and a check that the keys and the billing work |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.
@@ -54,5 +54,5 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run pytest
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
-The design and the build steps are in [docs/design.md](docs/design.md). The accounts and keys
-the project needs are in [docs/setup.md](docs/setup.md).
+The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
+and the billing set-up the project needs are in [docs/setup.md](docs/setup.md).
