@@ -9,6 +9,8 @@ dependencies = [
     # The load job talks to BigQuery directly. Everything after loading goes through dbt.
     "google-cloud-bigquery>=3.47,<4",
     "kaggle>=2.2,<3",
+    # Draws the charts of the findings page as pictures.
+    "matplotlib>=3.11,<4",
 ]
 
 [dependency-groups]

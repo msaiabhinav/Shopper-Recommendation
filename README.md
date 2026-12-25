@@ -20,11 +20,21 @@ owner's confirmation.
 
 The H&M data is in BigQuery, counted and cleaned: 31,788,324 purchases, 1,371,980 customers and
 105,542 products. Every count equals the file from Kaggle and the published figure. Four clean
-tables are built from the raw data, and 50 automatic checks pass. One of them proves that the
-clean purchases are exactly the raw purchases: every purchase as often as in the raw table, and
-nothing else. There are no results yet. This page becomes the case study once the results
-exist.
+tables are built from the raw data, and 14 small result tables from those. 86 automatic checks
+pass. One of them proves that the clean purchases are exactly the raw purchases: every purchase
+as often as in the raw table, and nothing else.
 
+**The first findings are on one page: [What the purchases say](docs/findings.md).** It answers
+ten business questions in SQL on the full data, with ten charts. When do sales peak in the
+year? How much of the spend comes from the best customers? How many customers come back, and
+how soon? How quickly does the range change?
+
+[![Line chart of the pieces sold in each full week of the data, as an index. It is the first chart of the findings page, which describes it.](reports/business_questions/charts/sales_by_week.png)](docs/findings.md)
+
+There are no models yet. This page becomes the case study once their results exist.
+
+- [What the purchases say: ten business questions](docs/findings.md)
+- [The result tables behind the answers, and how they are checked](docs/result_tables.md)
 - [What the data holds and what it does not](docs/data_card.md)
 - [The clean tables and how they are checked](docs/clean_tables.md)
 - [What was decided, and why](docs/decisions.md)
@@ -52,9 +62,9 @@ here either.
 | --- | --- |
 | `docs/` | The design, the decisions, the data card and a walkthrough of each finished stage |
 | `dbt/` | SQL that builds and checks the tables |
-| `src/retail/` | Python jobs: loading, scoring, the discount rule, product picks, the weekly brief, the assistant |
+| `src/retail/` | Python jobs: loading, the findings page and its charts, scoring, the discount rule, product picks, the weekly brief, the assistant |
 | `app/` | The Streamlit app |
-| `reports/` | Small result tables and charts |
+| `reports/` | Small result tables and charts. `business_questions` holds the 14 tables and ten charts of the findings page |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
 | `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables and the result tables, the job that prints the result tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
@@ -74,13 +84,16 @@ With [uv](https://docs.astral.sh/uv/) installed:
 
 `uv run pytest` also builds every table in a small local database from made-up rows. Then it
 breaks 29 rules on purpose and makes sure that their checks fail. It also works out every result
-table a second time in plain Python and compares the two. Those rows feed no result.
+table a second time in plain Python and compares the two. Those rows feed no result. A last
+test writes the findings page once more from the saved result tables and makes sure that the
+page in `docs` is the same, so no number on it can be changed by hand.
 
 On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
 in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
 runs only on GitHub. The full tables are built by the job "Build the tables", started by hand.
 The job "Print the answers" then prints the result tables. Before it prints, it makes sure that
-each one is a small table of totals.
+each one is a small table of totals. [docs/result_tables.md](docs/result_tables.md) shows the
+way of a number from BigQuery onto the findings page.
 
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data

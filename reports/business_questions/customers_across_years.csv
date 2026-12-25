@@ -1,0 +1,4 @@
+group_order,customer_group,customers,share_of_year_1_customers,share_of_year_2_customers,pieces_year_1,pieces_year_2,spend_year_1,spend_year_2,share_of_spend_year_1,share_of_spend_year_2
+1,Kept: bought in both years,638167,0.6366911499144982,0.6429686901782512,14386527,12446373,397175.24701695365,352044.9389322041,0.8650689859902317,0.8425531460316309
+2,Lost: bought in the first year only,364151,0.3633088500855018,,2318504,0,61950.27181356249,0.0,0.13493101400976826,0.0
+3,New: bought in the second year only,354365,,0.3570313098217488,0,2381272,0.0,65786.19800000281,0.0,0.15744685396836908

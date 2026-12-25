@@ -1,0 +1,62 @@
+{
+  "what": "The answers to the ten business questions, as BigQuery held them.",
+  "github_run": "51828483610",
+  "tables": {
+    "kpi_weekly": {
+      "rows": 105,
+      "fingerprint": "3ece95268aae3729ce46026c4c47c86a"
+    },
+    "sales_year_on_year": {
+      "rows": 5,
+      "fingerprint": "fe1115c6b2ec1e5594840db206fe71c4"
+    },
+    "customers_by_channel_use": {
+      "rows": 3,
+      "fingerprint": "29780e5d3e23df6179a0261aeae1cc8d"
+    },
+    "return_rates": {
+      "rows": 7,
+      "fingerprint": "405090b9c487f240d93047188cc94013"
+    },
+    "spend_by_customer_percentile": {
+      "rows": 100,
+      "fingerprint": "b6b009b27602b26d6392a7de36610b09"
+    },
+    "customers_across_years": {
+      "rows": 3,
+      "fingerprint": "a58af968d3aad6c4511d40c685a10c4e"
+    },
+    "customers_by_age_group": {
+      "rows": 9,
+      "fingerprint": "bc454ae5c9e0541716c82c59e16dd5bf"
+    },
+    "baskets_by_size": {
+      "rows": 7,
+      "fingerprint": "865fce608761cb20cc0ef017b8f1479b"
+    },
+    "baskets_by_channel": {
+      "rows": 4,
+      "fingerprint": "19fcbaff7fc70954f07ed4a2b99cfd58"
+    },
+    "baskets_by_channel_and_size": {
+      "rows": 20,
+      "fingerprint": "dd95387fa3929302af1f6ada118dbbbc"
+    },
+    "sales_by_index_group": {
+      "rows": 5,
+      "fingerprint": "e41afd52324e8a79f64824c8562d2320"
+    },
+    "sales_by_product_group": {
+      "rows": 19,
+      "fingerprint": "55a257b15b2a1d4bd95a6dce28036b7d"
+    },
+    "sales_by_index_and_product_group": {
+      "rows": 61,
+      "fingerprint": "cf76ca6841708b868d16760e761557f3"
+    },
+    "range_newness_weekly": {
+      "rows": 52,
+      "fingerprint": "7cceadaf3f9e9aa616da3e7c42f554c2"
+    }
+  }
+}

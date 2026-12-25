@@ -120,6 +120,10 @@ on the clean tables, which [clean_tables.md](clean_tables.md) describes.
 In the log of that run dbt ends with "PASS=58". That is 3 views, 4 tables and 50 checks. The
 last line is not a check. It is the line that reports how much data the run read.
 
+Since step 1.2 the same run also builds 14 result tables and runs 36 more checks, so it ends
+with "PASS=108": 3 views, 18 tables, 86 checks and the line about the data read.
+[result_tables.md](result_tables.md) describes them.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

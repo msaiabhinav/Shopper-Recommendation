@@ -250,14 +250,15 @@ nothing else. On the full data that is 31,788,324 rows on each side.
 database. Then it breaks 17 rules on purpose in a copy, for example by deleting one purchase or
 by swapping two columns of the products, and makes sure that the check for each of those rules
 fails. That covers all 14 longer checks and three of the short ones. The made-up rows are only
-for this test. No result comes from them.
+for this test. No result comes from them. Step 1.2 added 12 rules for the longer checks of its
+result tables, so the test now breaks 29.
 
 ## How the tables are built
 
 | When | What runs | From which data | Where the tables go |
 | --- | --- | --- | --- |
-| On every change to `main` | The job "Checks" | One customer in ten (`raw_sample`) | `sample_staging`, `sample_marts` |
-| When started by hand | The job "Build the tables" | The full raw tables | `staging`, `marts` |
+| On every change to `main` | The job "Checks" | One customer in ten (`raw_sample`) | `sample_staging`, `sample_marts` and, since step 1.2, `sample_reporting` |
+| When started by hand | The job "Build the tables" | The full raw tables | `staging`, `marts` and, since step 1.2, `reporting` |
 | With the tests, before every push and again on GitHub | The test with made-up rows | No real data | A temporary file |
 
 To build the real tables, open the **Actions** tab of the repository, choose **Build the
@@ -268,7 +269,9 @@ the sample.
 
 ## What this costs
 
-Nothing so far. [setup.md](setup.md) explains the limits.
+Nothing so far. [setup.md](setup.md) explains the limits. The figures below are those of step
+1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
+[result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
 - **Storage.** Everything in BigQuery takes 6.36 GiB together, which is 64% of the 10 GiB that
   BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.08 GiB, and the
@@ -284,6 +287,12 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads about 6 GiB more and a run on the sample about 0.6 GiB more:
   [raw_data.md](raw_data.md) has those two figures. The checks on the clean tables always read,
   because each run has just built those tables again.
+
+## What was built on them next
+
+Step 1.2 built 14 small result tables from these clean tables and added 36 checks, which makes
+86. [result_tables.md](result_tables.md) describes them, and [findings.md](findings.md) has
+what they say.
 
 ## What these tables cannot tell
 

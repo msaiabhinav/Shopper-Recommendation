@@ -99,8 +99,8 @@ they are reworded for that test.
 ### During stage 1
 
 Step 1.1 built the clean tables. [clean_tables.md](clean_tables.md) describes them. None of
-these choices changes a result, and each can be undone by changing one SQL file and building
-the tables again.
+the choices in the first table changes a result, and each can be undone by changing one SQL file
+and building the tables again.
 
 | Date | Decision | Reason | By |
 | --- | --- | --- | --- |
@@ -118,6 +118,38 @@ the tables again.
 | 25 Dec 2026 | The checks on every change build their tables in datasets of their own, `sample_staging` and `sample_marts`. The full tables are built only by the job "Build the tables", started by hand. | A run on a tenth of the customers must never overwrite the real tables. A full build on every change would read about eight times as much. | Claude, can be undone |
 | 25 Dec 2026 | The tables are not split by date inside BigQuery. | They are small, and the queries so far read whole columns. Splitting can be added when a query would gain from it. | Claude, can be undone |
 | 25 Dec 2026 | Each of the 14 longer checks is made to fail on purpose in a test with made-up rows. | A check that cannot fail proves nothing. The made-up rows feed no result. | Claude, can be undone |
+
+Step 1.2 answered ten business questions in SQL. [findings.md](findings.md) has the answers and
+[result_tables.md](result_tables.md) the tables behind them. The choices below say how each
+answer is counted. Another choice would give other numbers, so each one is written down. Each
+can be undone by changing one SQL file and building the tables again. The owner saw the list of
+the ten questions on 25 Dec 2026 and can swap any of them.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 25 Dec 2026 | The ten questions: sales week by week, year 2 against year 1, the mix of the sales channels, how soon customers come back, how much the best customers bring, how many customers were kept from year 1 to year 2, the age groups, the size of a shopping day, the parts of the range, and how fast the range changes. | The design names three of them: sales by week, repeat rate and channel mix. The other seven are what the three questions of the project need to know first: who buys, how often, and what. | Claude, the owner can swap any |
+| 25 Dec 2026 | Each answer is one or more small tables that dbt builds in the dataset `reporting`: 14 in all. | The design gives `reporting` to the small tables behind the app and the brief, and names `kpi_weekly` as one of them. | Claude, can be undone |
+| 25 Dec 2026 | A year of the data is 52 full weeks, counted back from the last day. Year 1 runs from 26 Sep 2018 to 24 Sep 2019 and year 2 from 25 Sep 2019 to 22 Sep 2020. A quarter is 13 weeks. The first, short week belongs to no year. | Two years of equal length that hold only full weeks can be compared week by week. Calendar years would give one full year and two halves. | Claude, can be undone |
+| 25 Dec 2026 | An index compares with an average that is set to 100: a week with the average full week, and the price of a piece with the average piece. | Sales must not be shown in a currency. An index needs none and is easy to read. | Claude, can be undone |
+| 25 Dec 2026 | "Comes back" is counted on the weeks of year 1. A customer who bought in a week counts as back if they bought in a later week, within 1, 2, 4, 8, 13, 26 or 52 weeks. | Every week of year 1 has a full year of data after it, so every customer has the same time to come back. A second visit in the same week does not count, so a purchase spread over two days is not a return. | Claude, can be undone |
+| 25 Dec 2026 | The best customers are found by their spend over the whole data, in 100 parts of equal size. Customers with the same spend stand in the order of their customer number. | Spend is what the first question of the project is about. The fixed order makes the table come out the same on every build. | Claude, can be undone |
+| 25 Dec 2026 | Kept, lost and new customers are counted between the two years of the data: bought in both, in year 1 only, in year 2 only. | It is the plainest measure of keeping customers. It says nothing about the time before or after the data, and the findings page says so. | Claude, can be undone |
+| 25 Dec 2026 | Ages are shown in eight groups: 16 to 19, 20 to 24, 25 to 29, then in tens up to 69, and 70 and older. Customers without an age are a group of their own. | Exact ages are never made public. The steps are narrow where most customers are, and wide where few are. | Claude, can be undone |
+| 25 Dec 2026 | A shopping day is sorted by its pieces: 1, 2, 3, 4, 5, 6 to 9, and 10 or more. | Most shopping days are small, so the small sizes are shown one by one. | Claude, can be undone |
+| 25 Dec 2026 | A product is "new" for 4, 13, 26 or 52 weeks after its first sale in the data. Only the weeks of year 2 are shown. | The data does not say when a product came into the range. A week of year 2 has at least a year of data before it, so a new product can be told from an old one. | Claude, can be undone |
+| 25 Dec 2026 | **No table shows a count of 1 to 9 customers.** The same holds for counts of shopping days and of customer-weeks. A count of nobody is shown. In the weekly table the split by sales channel is left empty for a week in which one channel had 1 to 9 customers. That happens once, in the week from 29 Apr 2020. | A count that small is close to a single person, and everything public shows totals only. The limit of ten is one setting, `smallest_group` in `dbt/dbt_project.yml`. | Claude, the owner can change the limit |
+| 25 Dec 2026 | That rule is about counts of people. A total of pieces or of spend is shown even when few pieces stand behind it: the smallest product group sold five pieces. | Such a total is a sales figure of the range. It counts nobody and names nobody. | Claude, can be undone |
+| 25 Dec 2026 | The answers reach this repository through the log of the job "Print the answers". The job prints a table only after all 14 have passed the rules for a public log, and prints a fingerprint with it. The tables are saved as CSV files in `reports/business_questions`. | Claude's build machine has no key for BigQuery, and the log is public in any case. The fingerprint shows that a table arrived as it was printed, and later that nobody changed a number by hand. | Claude, can be undone |
+| 25 Dec 2026 | The findings page is written by code from the saved tables. No result is typed by hand. A claim in words, such as "fewer" or "in both years", is tested against the tables before the page is written. | A page typed by hand drifts away from its numbers. | Claude, can be undone |
+| 25 Dec 2026 | The charts are pictures drawn with matplotlib, in a font that comes with it, so that they look the same on every machine. They use two colours and one scale of blues. These were checked once for readers who see colours differently, with a script that is not part of this repository, and a test keeps them as they are. | A picture shows on GitHub without any program. The app of stage 5 draws its own charts from the same tables. | Claude, can be undone |
+| 25 Dec 2026 | The findings page names Black Friday and gives its dates. It does not say that the sale is the reason for the peak. | The dates follow from the calendar. The reason is not in the data. | Claude, can be undone |
+| 25 Dec 2026 | The sales channels stay "1" and "2" on the findings page. The page says what in the numbers fits channel 1 being the shops, and calls that a reading. | No source confirms it. | Claude, can be undone |
+
+**What the rule on small groups does not do.** It hides the small count itself. It cannot stop
+anyone from working out a hidden total of pieces from other totals: the
+[data card](data_card.md) gives the pieces of each sales channel for the whole data, and the
+weekly table gives them for every week but one. What comes out that way is a number of pieces.
+It is not a count of customers, and it names nobody.
 
 ### Looked at and not chosen
 
@@ -188,7 +220,9 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
   is a scaled number, so there are no dollars.
 - The two sales channels are called "1" and "2" until their meaning is confirmed.
 - Spring 2020 is unusual: in April every purchase came through one sales channel. Results that
-  rest on those weeks say so.
+  rest on those weeks say so. Step 1.2 found the exact weeks: nothing was sold through channel 1
+  in the five weeks from 25 Mar to 28 Apr 2020.
+- No public table or chart shows a count of 1 to 9 customers. Step 1.2 set this rule.
 
 ## Open, and not part of the design
 
@@ -198,4 +232,5 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 | Confirm that the billing overview says "Free Trial account" | Owner | Any time |
 | Activate the full Google Cloud account, then set the daily limit on queries | Owner | Before about 24 Mar 2027 |
 | The budget alert at $1 ([setup.md](setup.md), step 8) | Owner, optional | Any time |
-| What the sales channels 1 and 2 mean. No source that could be opened says it. The competition's pages on Kaggle may. | Owner, signed in to Kaggle | Before step 1.2 names the channels |
+| What the sales channels 1 and 2 mean. No source that could be opened says it. The competition's pages on Kaggle may. Step 1.2 kept the names 1 and 2. | Owner, signed in to Kaggle | Before a result names the channels |
+| Swap one of the ten business questions of step 1.2 for another, if another matters more | Owner | Any time |

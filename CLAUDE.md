@@ -67,12 +67,27 @@ as it is, and `docs/data_card.md` says what the data holds and what it does not.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
 - BigQuery stores 6.36 GiB of its free 10 GiB: raw 3.63, clean 2.08, sample 0.65. About 3.6 GiB
-  are left for the tables of the later stages. "Build the tables" prints the total and fails
-  above 10 GiB. Ask the owner before anything would go above it.
-- In work since 25 Dec 2026: step 1.2 (ten business questions answered in SQL). The owner
-  started it. dbt builds one small result table for each answer, in the dataset `reporting`
-  (`dbt/models/reporting`). The full tables do not hold them yet: "Build the tables" has to run
-  first, then "Print the answers". The findings page is not written yet.
+  are left for the tables of the later stages. The result tables of step 1.2 are too small to
+  show in that figure. "Build the tables" prints the total and fails above 10 GiB. Ask the
+  owner before anything would go above it.
+- Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
+  dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
+  checks: 86 in all, and they pass on the full tables and on the sample. `docs/findings.md` has
+  the ten answers with ten charts. `docs/result_tables.md` has the tables, the checks and the
+  costs. `docs/decisions.md` says how each answer is counted. The owner saw the list of the ten
+  questions and can swap any of them.
+- How an answer gets onto the findings page: "Build the tables", then "Print the answers", then
+  `python -m retail.reports.collect_answers` saves the printed tables in
+  `reports/business_questions`, then `python -m retail.reports.findings` draws the charts and
+  writes the page. `docs/result_tables.md` has the steps. Never type a result into
+  `docs/findings.md`: code writes that page, and a test compares the two.
+- Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
+  week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
+  quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
+  week from 29 Apr 2020 is not shown. Half of the spend comes from the best tenth of the
+  customers. Almost half of year 2's pieces came from products first sold under 13 weeks before.
+- Next: step 1.3 (markdown check). It waits for the owner's message. After it, stage 1 gets its
+  walkthrough.
 
 Update this section with every step.
 
@@ -106,6 +121,10 @@ Update this section with every step.
 - Report sales as shares, index numbers or in the data's price units, never in a currency.
 - The logs of the GitHub jobs are public too. A job prints counts, never rows of data, and keeps
   no data in an artifact or a cache.
+- No public table, chart or log shows a count of 1 to 9 customers, shopping days or
+  customer-weeks. A count of nobody is fine. The limit is `smallest_group` in
+  `dbt/dbt_project.yml` and `SMALLEST_GROUP` in `src/retail/reports/answers.py`. Step 1.2 set
+  this rule: `docs/decisions.md` has the reason and what the rule does not cover.
 - Every model input uses only data from before its cut-off date. Judge models on later weeks.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
@@ -132,13 +151,18 @@ compares the two (`tests/test_result_tables.py`). A new result table needs its s
 calculation there and its line in `src/retail/reports/answers.py`. The made-up rows feed no
 result.
 
+A third test writes the findings page once more from the saved result tables and compares it
+with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
+`src/retail/reports/findings.py` or `charts.py`, run `uv run python -m retail.reports.findings`
+and commit the page and the charts with the code.
+
 After these, GitHub runs two more checks on every change to `main`. First `dbt build` on the
 target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, `sample_marts`
 and `sample_reporting`. Then it reads the result tables of the sample and applies the rules on
 what may be printed in a public log, without printing a number. Both need the Google key, so
 they run only on GitHub. Each dbt run in BigQuery ends with a line that says how much data it
-read. Before step 1.2 a run on the sample read 2 to 2.5 GiB of the 1,024 GiB that are free each
-month.
+read. A run on the sample reads about 3 GiB and a full build about 22.5 GiB, of the 1,024 GiB
+that are free each month.
 
 ## Skills
 

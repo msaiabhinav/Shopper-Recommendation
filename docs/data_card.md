@@ -197,10 +197,11 @@ The 25 monthly counts add up to 31,788,324.
 | Menswear | 12,553 | 11.89% |
 | Sport | 3,392 | 3.21% |
 
-Divided is the name of one of H&M's own lines. Among the 19 product groups, the three largest
-are "Garment Upper body" (40.50% of the products), "Garment Lower body" (18.77%) and "Garment
-Full body" (12.59%). A few groups are not clothes at all, such as "Furniture" with 13 products
-and "Stationery" with 5.
+Divided is the name of one of H&M's own lines: the trade paper WWD writes about
+[one of its collections](https://wwd.com/fashion-news/fashion-scoops/gallery/hms-divided-loves-music-summer-collection/).
+Among the 19 product groups, the three largest are "Garment Upper body" (40.50% of the
+products), "Garment Lower body" (18.77%) and "Garment Full body" (12.59%). A few groups are not
+clothes at all, such as "Furniture" with 13 products and "Stationery" with 5.
 
 ### Things to know before using it
 
