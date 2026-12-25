@@ -163,7 +163,7 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
 | `marts` | The four clean tables of the first picture | dbt |
-| `reporting` | Small tables of totals, such as one row per week. The findings page is written from them | dbt |
+| `reporting` | Small tables of totals, such as one row per week. The findings page and the page of the markdown check are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
 each customer's short number in `stg_customers`.
@@ -173,6 +173,9 @@ each customer's short number in `stg_customers`.
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
+- **Three steps of SQL that are not stored.** The tables of the markdown check share three
+  steps, in `dbt/models/intermediate`. dbt pastes them into each table that uses them. They are
+  not tables in BigQuery, so the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.

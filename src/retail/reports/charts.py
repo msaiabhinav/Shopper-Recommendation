@@ -4,6 +4,9 @@ Each chart is a picture (a PNG file) in reports/business_questions/charts. It is
 saved result tables only (collect_answers.py), so every mark in a chart is a number that
 BigQuery worked out from the full data. findings.py calls draw_all and writes the page.
 
+The charts of the markdown check are in markdown_charts.py. They use the parts of this file
+that all charts share.
+
 All charts follow the same few rules, so that they read as one set:
 
 - One colour for one series. A second colour appears only with a second series.
@@ -165,12 +168,17 @@ def reference_line(axes: Axes, y: float, text: str) -> None:
     )  # fmt: skip
 
 
-def band(axes: Axes, start: object, end: object, text: str) -> None:
-    """A light grey band behind the lines, with a few words above the plot."""
+def band(axes: Axes, start: object, end: object, text: str, align: str = "center") -> None:
+    """A light grey band behind the lines, with a few words above the plot.
+
+    The words stand above the middle of the band. With align="left" they start at its left
+    end, which suits a narrow band at the left edge of a chart.
+    """
     axes.axvspan(start, end, color=BAND, linewidth=0, zorder=0)
+    place = start if align == "left" else start + (end - start) / 2
     axes.annotate(
-        text, (start + (end - start) / 2, 1), xycoords=("data", "axes fraction"),
-        xytext=(0, 5 * PX), textcoords="offset points", ha="center", va="bottom",
+        text, (place, 1), xycoords=("data", "axes fraction"),
+        xytext=(0, 5 * PX), textcoords="offset points", ha=align, va="bottom",
         fontsize=TEXT_SIZE, color=GREY_INK, annotation_clip=False,
     )  # fmt: skip
 
@@ -218,6 +226,21 @@ def month_ticks(axes: Axes, first: date, last: date, every: int = 3) -> None:
             ticks.append(date(year, month, 1))
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
     axes.set_xticks(ticks, [f"{MONTHS[day.month - 1]} {day.year}" for day in ticks])
+
+
+def month_ticks_for_weeks_of_a_year(axes: Axes, weeks: Rows) -> None:
+    """Name the weeks 1 to 52 of a year by the month in which they start: every second month.
+
+    "weeks" are the weeks of one year of the data, with week_start and week_of_year.
+    """
+    ticks, names = [], []
+    for week in weeks:
+        first_of_month = week["week_start"].replace(day=1)
+        starts_a_month = week["week_start"] <= first_of_month + timedelta(days=6)
+        if starts_a_month and week["week_start"].day <= 7 and week["week_start"].month % 2 == 0:
+            ticks.append(week["week_of_year"])
+            names.append(MONTHS[week["week_start"].month - 1])
+    axes.set_xticks(ticks, names)
 
 
 def bars(
@@ -384,15 +407,7 @@ def years_side_by_side(tables: Tables, folder: Path) -> Path:
     line(axes, range(1, 53), [week["pieces_index"] for week in by_year[2]], ORANGE)
     axes.set_ylim(0, max(week["pieces_index"] for week in weeks) * 1.1)
     axes.set_xlim(0.5, 52.5)
-    # Name the weeks by the month in which they start, read from year 2.
-    ticks, names = [], []
-    for week in by_year[2]:
-        first_of_month = week["week_start"].replace(day=1)
-        starts_a_month = week["week_start"] <= first_of_month + timedelta(days=6)
-        if starts_a_month and week["week_start"].day <= 7 and week["week_start"].month % 2 == 0:
-            ticks.append(week["week_of_year"])
-            names.append(MONTHS[week["week_start"].month - 1])
-    axes.set_xticks(ticks, names)
+    month_ticks_for_weeks_of_a_year(axes, by_year[2])
     return save(figure, folder, "year_2_next_to_year_1")
 
 
@@ -630,9 +645,12 @@ CHARTS = (
 )
 
 
-def draw_all(tables: Tables, folder: Path = FOLDER) -> list[Path]:
-    """Draw every chart from the saved result tables. Old pictures are removed first."""
+def draw_all(tables: Tables, folder: Path = FOLDER, which: Sequence = CHARTS) -> list[Path]:
+    """Draw every chart from the saved result tables. Old pictures are removed first.
+
+    Without "which", these are the charts of the findings page.
+    """
     if folder.exists():
         for old_file in folder.glob("*.png"):
             old_file.unlink()
-    return [chart(tables, folder) for chart in CHARTS]
+    return [chart(tables, folder) for chart in which]

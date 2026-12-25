@@ -254,7 +254,7 @@ clothes at all, such as "Furniture" with 13 products and "Stationery" with 5.
 | Not there | What follows |
 | --- | --- |
 | Browsing, searches, app activity, baskets left behind | Every answer comes from purchases. The project never claims to know what a customer looked at. |
-| A discount, a markdown or a regular price | H&M's data cannot show who needs a discount. That is why the coupon test is used. Step 1.3 checks whether a markdown can be read from price changes. |
+| A discount, a markdown or a regular price | H&M's data cannot show who needs a discount. That is why the coupon test is used. Step 1.3 checked whether a markdown can be read from the prices, and [the answer is no](markdown_check.md): reduced prices show in the data, but they cannot be told apart from lower prices that only some buyers got. |
 | Returns | The target is "buys". A purchase that was later returned still counts. |
 | A quantity and an order number | Pieces are counted as rows, and baskets as shopping days. |
 | A currency | No results in dollars. |

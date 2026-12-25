@@ -68,7 +68,7 @@ shows the tables and how they connect.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
 - BigQuery stores 6.36 GiB of its free 10 GiB: raw 3.63, clean 2.08, sample 0.65. About 3.6 GiB
-  are left for the tables of the later stages. The result tables of step 1.2 are too small to
+  are left for the tables of the later stages. The 21 result tables of stage 1 are too small to
   show in that figure. "Build the tables" prints the total and fails above 10 GiB. Ask the
   owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
@@ -77,25 +77,44 @@ shows the tables and how they connect.
   the ten answers with ten charts. `docs/result_tables.md` has the tables, the checks and the
   costs. `docs/decisions.md` says how each answer is counted. The owner saw the list of the ten
   questions and can swap any of them.
-- How an answer gets onto the findings page: "Build the tables", then "Print the answers", then
+- How an answer gets onto a page: "Build the tables", then "Print the answers", then
   `python -m retail.reports.collect_answers` saves the printed tables in
-  `reports/business_questions`, then `python -m retail.reports.findings` draws the charts and
-  writes the page. `docs/result_tables.md` has the steps. Never type a result into
-  `docs/findings.md`: code writes that page, and a test compares the two.
+  `reports/business_questions` and `reports/markdown_check`, then
+  `python -m retail.reports.findings` and `python -m retail.reports.markdown_page` draw the
+  charts and write the two pages. `docs/result_tables.md` has the steps. Never type a result
+  into `docs/findings.md` or `docs/markdown_check.md`: code writes those pages, and tests
+  compare them with the saved tables.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
   week from 29 Apr 2020 is not shown. Half of the spend comes from the best tenth of the
   customers. Almost half of year 2's pieces came from products first sold under 13 weeks before.
-- In work since 25 Dec 2026: step 1.3 (markdown check: can a reduced price be read from the
-  prices?). What "reduced" means and what a "yes" needs is in `docs/decisions.md`, and the four
-  pass lines are settings in `src/retail/reports/markdown_check.py`. Both were pushed before the
+- Done: step 1.3 (markdown check: can a reduced price be read from the prices?) on
+  25 Dec 2026. **The answer is "no".** Two of the four pass lines hold: enough pieces are
+  reduced, and three ways of finding the regular price agree. Two do not: on the busy days of a
+  product too many reduced pieces were bought while its most common price was not reduced, and
+  new products are reduced too often in their first four weeks. `docs/markdown_check.md` has
+  the figures and three charts. Stage 1 is finished: `docs/walkthroughs/stage_1.md` is the
+  walkthrough.
+- What "reduced" means and what a "yes" needs is in `docs/decisions.md`, and the four pass
+  lines are settings in `src/retail/reports/markdown_check.py`. Both were pushed before the
   price tables were built from the full data for the first time. Do not change a limit after the
   result is known: a new limit is a new decision of the owner, and the page has to say so.
 - The SQL of step 1.3: seven tables `markdown_*` in `reporting`, built from three shared steps
   in `dbt/models/intermediate`. Those three are not stored. dbt pastes them into each table.
-  22 new checks, 108 in all. They pass on made-up rows. Still to do: the check on the sample in
-  BigQuery, the full tables, the page with the verdict, then the walkthrough of stage 1.
+  22 new checks, 108 in all. They pass on the full tables and on the sample.
+- What follows from the "no": the markdown habit of step 3.3 is not built as designed. The other
+  half of step 3.3, the one-page design of a test, stays. Asked of the owner on 25 Dec 2026, not
+  yet answered: leave the habit out, or try a narrower label as a second attempt, with its rule
+  written down before its result is looked at. Build nothing on the labels of the check before
+  the owner has answered.
+- Found in step 1.3, and to keep in mind later: the price column mixes price cuts for everybody
+  with lower prices that only some buyers got on a day. 42.8% of all pieces cost 95 percent of
+  their product's regular price or less. The share is highest in the weeks with Black Friday.
+- Found in step 1.3 as well: `spend_by_customer_percentile` did not come out the same on every
+  build, because it sorted by a sum of decimal numbers. It now sorts by a sum of whole numbers.
+  After the fix two builds gave the same counts in all 21 tables. `collect_answers` prints how
+  each newly printed table differs from the saved copy.
 
 Update this section with every step.
 
@@ -173,6 +192,13 @@ with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After
 `src/retail/reports/findings.py` or `charts.py`, run `uv run python -m retail.reports.findings`
 and commit the page and the charts with the code.
 
+The page of the markdown check is tested in the same way (`tests/test_markdown_page.py`). After
+a change to `src/retail/reports/markdown_page.py` or `markdown_charts.py`, run
+`uv run python -m retail.reports.markdown_page` and commit the page and the charts with the
+code. A change to `charts.py` or to the helpers of `findings.py` can change both pages, so run
+both. Every percentage and every large count in a walkthrough has to stand on another page as
+well (`tests/test_pages.py`).
+
 `docs/erd.md` has two pictures: the four clean tables with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
@@ -183,7 +209,7 @@ target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, 
 and `sample_reporting`. Then it reads the result tables of the sample and applies the rules on
 what may be printed in a public log, without printing a number. Both need the Google key, so
 they run only on GitHub. Each dbt run in BigQuery ends with a line that says how much data it
-read. A run on the sample reads about 3 GiB and a full build about 22.5 GiB, of the 1,024 GiB
+read. A run on the sample reads about 4.2 GiB and a full build about 31.7 GiB, of the 1,024 GiB
 that are free each month.
 
 ## Skills

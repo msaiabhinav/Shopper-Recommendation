@@ -124,6 +124,9 @@ Since step 1.2 the same run also builds 14 result tables and runs 36 more checks
 with "PASS=108": 3 views, 18 tables, 86 checks and the line about the data read.
 [result_tables.md](result_tables.md) describes them.
 
+Since step 1.3 it builds seven more result tables and runs 22 more checks, so it ends with
+"PASS=137": 3 views, 25 tables, 108 checks and that line.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

@@ -1,0 +1,6 @@
+reduced_by_top_tenth,reduced_by_highest_price,reduced_by_early_price,all_three_agree,pieces,share_of_pieces
+false,false,false,true,17226311,0.5419068649231082
+false,true,false,false,859186,0.027028351667738128
+false,true,true,false,105384,0.003315179497981712
+true,true,false,false,868353,0.02731672799106993
+true,true,true,true,12729090,0.40043287592010196

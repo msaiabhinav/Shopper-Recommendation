@@ -14,13 +14,16 @@ Kaggle. H&M has no part in it.
 
 ## Status
 
-The setup is finished and the design is frozen. One point is open: the coupon test cannot be
-used, because its authors withdrew public access to it. Its agreed replacement waits for the
-owner's confirmation.
+The setup and the first of seven stages are finished, and the design is frozen. Stage 1 made
+the data clean, answered ten business questions and ran one check. There are no models yet.
+
+Two points wait for the owner. The coupon test cannot be used, because its authors withdrew
+public access to it, and its agreed replacement waits for the owner's confirmation. And the
+markdown check said "no", so one part of a later step is not built as it was designed.
 
 The H&M data is in BigQuery, counted and cleaned: 31,788,324 purchases, 1,371,980 customers and
 105,542 products. Every count equals the file from Kaggle and the published figure. Four clean
-tables are built from the raw data, and 14 small result tables from those. 86 automatic checks
+tables are built from the raw data, and 21 small result tables from those. 108 automatic checks
 pass. One of them proves that the clean purchases are exactly the raw purchases: every purchase
 as often as in the raw table, and nothing else.
 
@@ -31,15 +34,23 @@ how soon? How quickly does the range change?
 
 [![Line chart of the pieces sold in each full week of the data, as an index. It is the first chart of the findings page, which describes it.](reports/business_questions/charts/sales_by_week.png)](docs/findings.md)
 
-There are no models yet. This page becomes the case study once their results exist.
+**One check has its own page: [Can a markdown be read from the prices?](docs/markdown_check.md)**
+H&M's data does not say whether a piece was sold at a reduced price, and a later step wanted
+to build on that. What a "yes" needs was written down before the prices were looked at. The
+answer is no. Reduced prices show in the data, but they cannot be told apart from lower prices
+that only some buyers got.
+
+This page becomes the case study once the models have results.
 
 - [What the purchases say: ten business questions](docs/findings.md)
-- [The result tables behind the answers, and how they are checked](docs/result_tables.md)
+- [The markdown check: can a reduced price be read from the prices?](docs/markdown_check.md)
+- [The result tables behind both pages, and how they are checked](docs/result_tables.md)
 - [What the data holds and what it does not](docs/data_card.md)
 - [The clean tables and how they are checked](docs/clean_tables.md)
 - [The tables and how they connect: the ERD](docs/erd.md)
 - [What was decided, and why](docs/decisions.md)
 - [A plain walkthrough of the setup](docs/walkthroughs/stage_0.md)
+- [A plain walkthrough of stage 1, the first findings](docs/walkthroughs/stage_1.md)
 
 ## Data
 
@@ -63,9 +74,9 @@ here either.
 | --- | --- |
 | `docs/` | The design, the decisions, the data card and a walkthrough of each finished stage |
 | `dbt/` | SQL that builds and checks the tables |
-| `src/retail/` | Python jobs: loading, the findings page and its charts, scoring, the discount rule, product picks, the weekly brief, the assistant |
+| `src/retail/` | Python jobs: loading, the findings page, the page of the markdown check and their charts, scoring, the discount rule, product picks, the weekly brief, the assistant |
 | `app/` | The Streamlit app |
-| `reports/` | Small result tables and charts. `business_questions` holds the 14 tables and ten charts of the findings page |
+| `reports/` | Small result tables and charts. `business_questions` holds the 14 tables and ten charts of the findings page, and `markdown_check` the seven tables and three charts of the markdown check |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
 | `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables and the result tables, the job that prints the result tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
@@ -85,16 +96,17 @@ With [uv](https://docs.astral.sh/uv/) installed:
 
 `uv run pytest` also builds every table in a small local database from made-up rows. Then it
 breaks 35 rules on purpose and makes sure that their checks fail. It also works out every result
-table a second time in plain Python and compares the two. Those rows feed no result. A last
-test writes the findings page once more from the saved result tables and makes sure that the
-page in `docs` is the same, so no number on it can be changed by hand.
+table a second time in plain Python and compares the two. Those rows feed no result. Two more
+tests write the findings page and the page of the markdown check once more from the saved
+result tables and make sure that the pages in `docs` are the same, so no number on them can be
+changed by hand.
 
 On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
 in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
 runs only on GitHub. The full tables are built by the job "Build the tables", started by hand.
 The job "Print the answers" then prints the result tables. Before it prints, it makes sure that
 each one is a small table of totals. [docs/result_tables.md](docs/result_tables.md) shows the
-way of a number from BigQuery onto the findings page.
+way of a number from BigQuery onto the two pages of results.
 
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data

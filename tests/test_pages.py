@@ -65,3 +65,32 @@ def test_the_address_of_a_heading_is_made_as_github_makes_it():
         "1-how-do-sales-move-from-week-to-week-through-the-year"
     )
     assert address_of("Things to know before using it") == "things-to-know-before-using-it"
+
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+WALKTHROUGHS = sorted((ROOT / "docs" / "walkthroughs").glob("*.md"))
+
+
+def figures_of(page: Path) -> set[str]:
+    return set(FIGURE.findall(page.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("page", WALKTHROUGHS, ids=lambda page: page.name)
+def test_a_walkthrough_repeats_figures_and_brings_none_of_its_own(page):
+    """A walkthrough is typed by hand. So each of its figures has to stand on another page too.
+
+    The pages of results are written by code from the saved tables, and the other pages name
+    the run that measured each figure. A figure that only a walkthrough has is a typing
+    mistake, or a result that nobody can trace.
+    """
+    elsewhere = set()
+    for other in (ROOT / "docs").glob("*.md"):
+        elsewhere |= figures_of(other)
+    assert figures_of(page), "the walkthrough names no figure at all"
+    assert sorted(figures_of(page) - elsewhere) == []
+
+
+def test_a_figure_is_a_percentage_or_a_count_with_a_comma():
+    text = "11.2% of 31,788,324 pieces in 52 weeks, 4 of 10, at 0.95 and 1,024 GiB, or 80%."
+    assert FIGURE.findall(text) == ["11.2%", "31,788,324", "1,024", "80%"]

@@ -80,13 +80,13 @@ many as the lowest, from 4 Dec 2019. 77 of the 104 full weeks lie between 75 and
 with 100 for the average of the two years. In the highest June week a piece cost 13% less than on
 average in year 1 and 17% less in year 2. In the weeks with Black Friday it cost about the average,
 and in the first week of each year it cost more. The data holds no discounts, so it cannot say
-whether the June weeks were a sale. Step 1.3 of the project looks at whether a markdown can be read
-from the prices.
+whether the June weeks were a sale. The [markdown check](markdown_check.md) reads what it can from
+the prices themselves.
 
 **About Black Friday.** It is the day after the fourth Thursday of November: 23 Nov 2018 and 29
-Nov 2019. Many shops hold a sale on it. The data does not say that this is the reason for the peak. But
-the timing fits in both years, and the peak moves with the day: it comes one week later in year 2
-than in year 1.
+Nov 2019. Many shops hold a sale on it. The data does not say that this is the reason for the peak.
+But the timing fits in both years, and the peak moves with the day: it comes one week later in year
+2 than in year 1.
 
 **What it means for the project.** The week of the year changes sales far more than the year does:
 the highest week sold 3.6 times the lowest, and year 2 sold 11.2% less than year 1. So every later
@@ -513,7 +513,7 @@ SQL: [range_newness_weekly.sql](../dbt/models/reporting/range_newness_weekly.sql
   test works out every result table once more in plain Python and compares the two.
 - The job "Build the tables" builds the tables from the full data. The job "Print the answers" then
   prints them: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51828483610). Before it
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51864362312). Before it
   prints, it makes sure that each table is a small table of totals, with no count of 1 to 9
   customers.
 - The printed tables are saved in [reports/business_questions](../reports/business_questions), each

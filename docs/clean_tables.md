@@ -297,6 +297,10 @@ Step 1.2 built 14 small result tables from these clean tables and added 36 check
 86. [result_tables.md](result_tables.md) describes them, and [findings.md](findings.md) has
 what they say.
 
+Step 1.3 built seven more for the markdown check and added 22 checks, which makes 108.
+[markdown_check.md](markdown_check.md) has what they say: a reduced price can be seen in the
+prices, but it cannot be told apart from a lower price that only some buyers got.
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

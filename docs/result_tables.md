@@ -5,6 +5,10 @@ Step 1.2 answered ten business questions. The answers are on the
 that hold the answers, how they are checked, how a number gets from BigQuery onto the findings
 page, and what it costs.
 
+Step 1.3 added seven tables of the same kind for the [markdown check](markdown_check.md). They
+take the same way onto their page, and they have
+[a part of their own](#the-tables-of-the-markdown-check) further down.
+
 ## What was built
 
 dbt builds one or more small tables for each question, in the dataset `reporting`. A result
@@ -38,6 +42,62 @@ counted the way it is.
 
 The app and the weekly brief of the later stages read these tables. They never read the
 purchases.
+
+## The tables of the markdown check
+
+Step 1.3 asks whether a reduced price can be read from the prices. Its answer and its charts
+are on the page of the [markdown check](markdown_check.md). Seven more tables in `reporting`
+hold the numbers. Their names start with `markdown_`.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `markdown_price_levels` | the products that were sold at so many different prices | 8 |
+| `markdown_depth` | one whole percentage of the regular price, with the pieces that cost so much | 106 |
+| `markdown_methods` | one combination of the answers that three ways of finding the regular price give | 5 |
+| `markdown_same_day` | the days of a product with so many pieces: did the buyers pay the same? | 6 |
+| `markdown_by_weeks_on_sale` | one week in the life of the products first sold in year 2 | 52 |
+| `markdown_weekly` | one week of the data: the share of its pieces that were reduced | 105 |
+| `markdown_by_channel` | one sales channel | 2 |
+
+Built from the full data on 25 Dec 2026, for the first time by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51862263852).
+The rules of the check were pushed before that run started:
+[decisions.md](decisions.md) has them.
+
+**Three shared steps that are not stored.** All seven tables need the same three steps first:
+the prices that were paid for each product on each day, the regular price of each product, and
+the label "reduced" for each price. These steps are the three files in
+`dbt/models/intermediate`. dbt does not store them as tables. It pastes their SQL into every
+table that uses them. That costs no storage, and it is why a build now reads more data than
+before.
+
+**What the tables count.** Pieces, products and product days. A product day is one product in
+one sales channel on one day. None of the seven counts customers, and the weekly table is not
+split by sales channel, so the week whose split `kpi_weekly` hides stays hidden.
+
+**22 new checks**, 108 in all. They pass on the full data and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| The key of each table is filled and appears once, and a sales channel is 1 or 2 | 16 |
+| Six tables sort every piece that was ever sold into groups, and each adds up to all pieces of the purchases. The products of the price levels add up to all products that were ever sold | 1 |
+| Five tables count the reduced pieces, each in another way, and all find the same number. A row is marked as reduced exactly up to the limit | 1 |
+| The three ways of finding the regular price fit together: a piece that is reduced against a lower regular price is also reduced against the highest price | 1 |
+| The days of a product fit together: the pieces fit the size of the day, a day with one piece has one price, and no figure is larger than the one it is a part of | 1 |
+| The weeks are exactly the weeks of `kpi_weekly`, with the same pieces | 1 |
+| The weeks of a product's life fit together: week 0 holds every product first sold in year 2, as `range_newness_weekly` counts them, and no later week holds more products | 1 |
+
+The six longer checks are queries in `dbt/tests`, and `tests/test_clean_tables.py` breaks the
+rule of each one on purpose to see it fail.
+
+The second calculation in plain Python covers these tables too. It runs on the made-up rows
+of step 1.2 and on a second set (`tests/test_markdown_check.py`), built so that a piece sits on
+each side of every limit and often right on it: a price at exactly 95 percent of the regular
+price, a product day of exactly 10 pieces, a product that sold exactly a tenth of its pieces at
+its full price. The made-up rows feed no result.
+
+The answer of the check is not typed either. `src/retail/reports/markdown_check.py` holds the
+limits of the four pass lines and works out "yes" or "no" from the saved tables.
 
 ## How the tables are checked
 
@@ -83,30 +143,36 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 29 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 35 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 26 longer checks of the project, the 12 new ones among them.
+covers all 32 longer checks of the project: the 12 of step 1.2 and the six of step 1.3 among
+them.
 
-## From BigQuery to the findings page
+## From BigQuery to the pages
 
 The repository and the logs of its jobs are public, and H&M's rules do not allow passing the
 data on. So a number takes a guarded way onto the page.
 
 1. **Build.** The job "Build the tables" builds the result tables from the full data and runs
    all checks.
-2. **Print.** The job "Print the answers" reads the 14 tables and prints them into its log and
-   onto the page of the run. Before it prints, every table has to pass the rules below. If one
-   table fails, nothing at all is printed.
+2. **Print.** The job "Print the answers" reads all 21 result tables and prints them into its
+   log and onto the page of the run. Before it prints, every table has to pass the rules below.
+   If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
-   them into `reports/business_questions`, one CSV file per table. Each table is printed with a
-   fingerprint, a short code worked out from its text. The fingerprint has to fit, so a table
-   that was cut or changed on the way is refused. The file `source.json` keeps the number of
-   the run and all fingerprints.
-4. **Write.** `findings.py` draws the charts and writes [findings.md](findings.md) from the
-   saved files. No result is typed by hand. A claim in words, such as "fewer" or "in both
-   years", is tested against the tables first, and the page is not written if one fails.
+   them into `reports/business_questions` and `reports/markdown_check`, one CSV file per table.
+   Each table is printed with a fingerprint, a short code worked out from its text. The
+   fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
+   `source.json` in each folder keeps the number of the run and all fingerprints.
+4. **Compare.** Before it saves, `collect_answers.py` says how each table differs from the copy
+   that was saved before: not at all, only in the last digits of decimal numbers, or really.
+   [The part below](#the-same-on-every-build) says why that list has to be read.
+5. **Write.** `findings.py` draws the charts and writes [findings.md](findings.md) from the
+   saved files. `markdown_page.py` does the same for
+   [markdown_check.md](markdown_check.md). No result is typed by hand. A claim in words, such
+   as "fewer" or "in both years", is tested against the tables first, and the page is not
+   written if one fails.
 
-A test compares the page in the repository with the page that the code writes, and the saved
+Tests compare each page in the repository with the page that the code writes, and the saved
 files with their fingerprints. So a number that someone changes by hand is noticed.
 
 **The rules for printing a table:**
@@ -139,29 +205,66 @@ without printing a number. A number from the sample is not a result.
 
        uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 
-4. Draw the charts and write the page:
+   It prints how each table differs from the copy saved before. Read that list. A table that
+   is marked as changed, although neither the data nor its SQL changed, is a fault to look
+   into.
+
+4. Draw the charts and write the two pages:
 
        uv run python -m retail.reports.findings
+       uv run python -m retail.reports.markdown_page
 
-5. Run the checks and commit what changed in `reports/business_questions` and `docs`.
+5. Run the checks and commit what changed in `reports` and `docs`.
 
-If the numbers have changed so much that a sentence of the page is no longer true, step 4 stops
-and names the sentence. Then the sentence has to be written anew in `findings.py`.
+If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
+and names the sentence. Then the sentence has to be written anew, in `findings.py` or in
+`markdown_page.py`.
+
+### The same on every build
+
+The data does not change, so every build should give the same tables. Step 1.3 found one
+table that did not. `spend_by_customer_percentile` puts the customers in a line by what they
+spent and cuts the line into hundredths. Spend is a sum of decimal numbers. BigQuery does not
+add such numbers in the same order on every build, so the last digits of a sum differ from one
+build to the next. Customers who spent exactly the same then stood in another order each time,
+and some changed sides at a cut. Between two builds 74 of the 100 rows had other counts of
+pieces, by 41 pieces at most, in rows of 13,630 pieces and more. No figure on the findings page
+changed.
+
+The table now sorts by the spend as a whole number, in billionths of the data's price unit,
+and customers who are level stand in the order of their customer number
+([decisions.md](decisions.md) has the decision). A whole number adds up the same in any order.
+
+After the fix the full tables were built twice on 25 Dec 2026 and printed twice (print runs
+[51864362312](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51864362312)
+and
+[51864785766](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51864785766)).
+The two prints were compared:
+
+- Every count is the same in all 21 tables.
+- Nine tables are the same in every digit: the seven tables of the markdown check,
+  `return_rates` and `range_newness_weekly`. They hold counts and shares of counts only.
+- The other twelve differ only in the last digits of decimal numbers such as spend. The
+  comparison counts two decimal numbers as the same if they differ by less than a billionth of
+  their size, and the pages round long before that.
+
+The rule that follows is in `CLAUDE.md`: never sort, rank or cut by a sum of decimal numbers.
 
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 14 result tables are too small to show in BigQuery's figures: the dataset
-  `reporting` takes 0.0 MiB. Everything together still takes 6.36 GiB, which is 64% of the
-  10 GiB that BigQuery stores for free.
-- **Reading.** A build of the full tables with all 86 checks read 22.38 GiB and 22.61 GiB in
-  two runs on 25 Dec 2026. In step 1.1 it was 15.62 GiB. The checks on every change read
-  2.93 GiB and 2.95 GiB on the sample, where it was 1.86 GiB. These figures move a little with
-  what BigQuery still remembers from the last 24 hours:
-  [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
-  1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  520 GiB.
+- **Storage.** The 21 result tables are too small to show in BigQuery's figures. Everything
+  together still takes 6.36 GiB, which is 64% of the 10 GiB that BigQuery stores for free. The
+  three shared steps of the markdown check are not stored at all.
+- **Reading.** A build of the full tables with all 108 checks read 31.70 GiB in each of two runs
+  on 25 Dec 2026. With the 86 checks of step 1.2 it was about 22.5 GiB, and in step 1.1 it was
+  15.62 GiB. Each of the seven tables of the markdown check reads 1.2 GiB, because each works
+  out the three shared steps anew. The checks on every change read 4.13 GiB and 4.16 GiB on the
+  sample, where it was about 2.9 GiB in step 1.2. These figures move a little with what BigQuery
+  still remembers from the last 24 hours: [clean_tables.md](clean_tables.md#what-this-costs)
+  explains that. BigQuery reads the first 1,024 GiB of a month for free. A month with 100
+  changes and 10 full builds would read about 730 GiB.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the
   ones that cost nothing

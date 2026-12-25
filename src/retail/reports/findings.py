@@ -102,26 +102,31 @@ def index(number: float) -> str:
 
 # A line that starts like this would turn the rest of a paragraph into a list or a heading.
 STARTS_LIKE_A_LIST = re.compile(r"([0-9]+[.)]|[-+*>#]+)(\s|$)")
+# A space at which a line is never broken. It is put between two words that have to stay on
+# one line, and becomes a plain space again once the lines are made.
+TIE = "\u00a0"
 
 
 def wrap(text: str, first: str = "", rest: str = "") -> str:
     """One paragraph in lines of at most 100 characters, as the other pages are written."""
+    # "… channel" at the end of one line and "1. …" at the start of the next would begin a
+    # numbered list. So a word that would start a list is tied to the word before it, and the
+    # two move to the next line together.
+    words: list[str] = []
+    for word in text.split():
+        if words and STARTS_LIKE_A_LIST.match(word):
+            words[-1] += TIE + word
+        else:
+            words.append(word)
     lines = textwrap.wrap(
-        " ".join(text.split()),
+        " ".join(words),
         width=WIDTH,
         initial_indent=first,
         subsequent_indent=rest,
         break_long_words=False,
         break_on_hyphens=False,
     )
-    # "… channel" at the end of one line and "1. …" at the start of the next would begin a
-    # numbered list. Take a word down from the line above until the line starts with a word.
-    for place in range(1, len(lines)):
-        while STARTS_LIKE_A_LIST.match(lines[place].strip()) and " " in lines[place - 1].strip():
-            above, last_word = lines[place - 1].rsplit(" ", 1)
-            lines[place - 1] = above
-            lines[place] = f"{rest}{last_word} {lines[place].strip()}"
-    return "\n".join(lines)
+    return "\n".join(lines).replace(TIE, " ")
 
 
 def bullets(items: Sequence[str]) -> str:
@@ -345,8 +350,8 @@ def question_1(tables: Tables) -> Answer:
             f"week a piece cost {decimal(cheaper[0], 0)}% less than on average in year 1 and "
             f"{decimal(cheaper[1], 0)}% less in year 2. In the weeks with Black Friday it cost "
             f"about the average, and in the first week of each year it cost more. The data "
-            f"holds no discounts, so it cannot say whether the June weeks were a sale. Step 1.3 "
-            f"of the project looks at whether a markdown can be read from the prices."
+            f"holds no discounts, so it cannot say whether the June weeks were a sale. The "
+            f"[markdown check](markdown_check.md) reads what it can from the prices themselves."
         ),
         wrap(
             f"**About Black Friday.** It is the day after the fourth Thursday of November: "

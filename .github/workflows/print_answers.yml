@@ -1,9 +1,10 @@
-# Prints the answers to the ten business questions, as BigQuery holds them.
+# Prints the result tables, as BigQuery holds them: the answers to the ten business questions
+# and the tables of the markdown check.
 # It is started by hand: Actions tab, "Print the answers", "Run workflow".
 #
 # Start it after "Build the tables" has built the result tables from the full data. The
 # answers are shown as tables on the page of the run. The log holds the same tables as plain
-# text, and docs/findings.md and its charts are made from that text.
+# text. docs/findings.md, docs/markdown_check.md and their charts are made from that text.
 #
 # The job reads only the dataset "reporting" and changes nothing in BigQuery. A result table is
 # a small table of totals. Before anything is printed, every table has to pass the rules in
@@ -25,7 +26,7 @@ env:
 
 jobs:
   answers:
-    name: Answers to the ten business questions, from the full data
+    name: The result tables, from the full data
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

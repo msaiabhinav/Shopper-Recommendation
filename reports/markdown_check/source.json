@@ -1,0 +1,34 @@
+{
+  "what": "The tables of the markdown check, as BigQuery held them.",
+  "github_run": "51864362312",
+  "tables": {
+    "markdown_price_levels": {
+      "rows": 8,
+      "fingerprint": "193413fe14313ac08b00c71b25c4ebe4"
+    },
+    "markdown_depth": {
+      "rows": 106,
+      "fingerprint": "a13eea71599692cb95fa5bdc8c6b2beb"
+    },
+    "markdown_methods": {
+      "rows": 5,
+      "fingerprint": "78af923ae9573b3bb5f8644c890124dd"
+    },
+    "markdown_same_day": {
+      "rows": 6,
+      "fingerprint": "5f0c216de53557df23dba9f487ae378e"
+    },
+    "markdown_by_weeks_on_sale": {
+      "rows": 52,
+      "fingerprint": "3566291ed0c2123a975d3e4ebfc6b23b"
+    },
+    "markdown_weekly": {
+      "rows": 105,
+      "fingerprint": "8d67a844b8b92ffd60094198417eee10"
+    },
+    "markdown_by_channel": {
+      "rows": 2,
+      "fingerprint": "7cbc92955399e55a943720520e796ba8"
+    }
+  }
+}
