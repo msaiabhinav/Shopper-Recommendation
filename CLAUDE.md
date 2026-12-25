@@ -15,10 +15,13 @@ to show them, and who really needs a discount. The design and the numbered build
 - Billing is switched on. The "Check access" job ends with a billing test. It failed twice and
   then passed on 24 Dec 2026, once the owner had finished the billing set-up. Run that job again
   whenever BigQuery behaves as if it had no billing.
-- Open for the owner, asked on 24 Dec 2026, not needed for step 0.3: the daily limit on queries
-  and the optional $1 budget alert (`docs/setup.md`, steps 7 and 8). If the card started Google's
-  free trial that day, the full account must be activated before about 24 Mar 2027. Otherwise
-  Google stops the project and later deletes it.
+- Open for the owner, not needed for step 0.3: the daily limit on queries. Google blocks it
+  while the billing account is a free trial account: on 24 Dec 2026 the owner found the Edit
+  button greyed out. The card is not charged during the trial. Before about 24 Mar 2027 the owner
+  must activate the full account. Otherwise Google stops the project and later deletes it. Right
+  after activating, set the daily limit (`docs/setup.md`, step 7). The $1 budget alert (step 8)
+  is optional. Not yet confirmed by the owner: that the billing overview says "Free Trial
+  account".
 - Open on Claude's build machine, not needed by the GitHub jobs: the owner's approval for the
   Google Drive addresses, and the Kaggle token as a network secret. Only the owner can paste
   that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub.

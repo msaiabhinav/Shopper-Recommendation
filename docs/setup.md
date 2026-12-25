@@ -53,13 +53,17 @@ The plan is still a bill of $0:
   and stops the project. If the account is still not activated 30 days after that, Google
   deletes the project's data
   ([Google's free programme](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+- During the trial Google also blocks changes to quotas in its console
+  ([Google's rule](https://docs.cloud.google.com/docs/quotas/view-manage#billing-eligibility)).
+  So the daily limit below can only be set once the full account is activated. Until then it is
+  not needed, because nothing is charged.
 
 Three limits guard the $0:
 
 | Limit | What it does | Where it is set |
 | --- | --- | --- |
 | Per query | A query that would read more than 10 GiB fails and costs nothing. | `maximum_bytes_billed` in `dbt/profiles.yml` |
-| Per day | When the day's queries reach the limit, BigQuery refuses more until midnight Pacific Time. | Google Cloud console, by the owner (step 7 below) |
+| Per day | When the day's queries reach the limit, BigQuery refuses more until midnight Pacific Time. | Google Cloud console, by the owner, right after the full account is activated (step 7 below) |
 | Alert | An e-mail when the month's cost passes $1. It warns and stops nothing. | Google Cloud console, by the owner (step 8 below) |
 
 ## Set it up
@@ -84,7 +88,8 @@ Three limits guard the $0:
    If the project's row says "Billing is disabled", open **Actions** in that row, choose
    **Change billing**, pick the billing account and click **Set account**
    ([Google's steps](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_a_project)).
-7. **Daily limit on queries.** Open
+7. **Daily limit on queries.** This works only after the full account is activated. During the
+   free trial the **Edit** button is greyed out. Open
    [Quotas & System Limits](https://console.cloud.google.com/iam-admin/quotas) with the project
    selected. Filter for the service **BigQuery API**, tick **Query usage per day** and click
    **Edit**. Untick **Unlimited**, enter the new value in TiB, then **Done** and
