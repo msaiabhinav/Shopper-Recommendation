@@ -12,13 +12,13 @@ to show them, and who really needs a discount. The design and the numbered build
 - Decided on 24 Dec 2026: the warehouse stays BigQuery and the owner adds a payment card.
   BigQuery without a billing account (the "sandbox") is too small for this data. It stores
   10 GiB in total, ever, and deletes tables after 60 days. `docs/setup.md` has the details.
-- Open before step 0.3: billing is not switched on yet. The "Check access" job now ends with a
-  billing test. It failed twice on 24 Dec 2026 with Google's message "Billing has not been
-  enabled for this project". The owner has the steps to link the project to the billing account
-  (`docs/setup.md`, step 6). Do not load data until that test passes. A failed test leaves an
-  empty scratch dataset named `access_check`. The next passing run removes it.
-- Open once billing is on, for the owner: the daily limit on queries and the $1 budget alert
-  (`docs/setup.md`, steps 7 and 8), and activating the full account before the free trial ends.
+- Billing is switched on. The "Check access" job ends with a billing test. It failed twice and
+  then passed on 24 Dec 2026, once the owner had finished the billing set-up. Run that job again
+  whenever BigQuery behaves as if it had no billing.
+- Open for the owner, asked on 24 Dec 2026, not needed for step 0.3: the daily limit on queries
+  and the optional $1 budget alert (`docs/setup.md`, steps 7 and 8). If the card started Google's
+  free trial that day, the full account must be activated before about 24 Mar 2027. Otherwise
+  Google stops the project and later deletes it.
 - Open on Claude's build machine, not needed by the GitHub jobs: the owner's approval for the
   Google Drive addresses, and the Kaggle token as a network secret. Only the owner can paste
   that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub.
