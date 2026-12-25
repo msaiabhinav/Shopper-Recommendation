@@ -1,0 +1,72 @@
+# Asks BigQuery a fixed list of questions about the raw tables and prints the answers:
+# first and last day, missing values, how many rows repeat, the values of the label columns.
+# It is started by hand: Actions tab, "Describe raw data", "Run workflow".
+#
+# The questions are the SQL files in dbt/analyses. docs/data_card.md is written from the answers.
+# The job changes nothing in BigQuery. Its log shows totals, never rows of data, and it saves
+# nothing as an artifact.
+name: Describe raw data
+
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "Which tables to read. full = everything. sample = one customer in ten, to try a changed question cheaply."
+        type: choice
+        default: full
+        options:
+          - full
+          - sample
+
+permissions:
+  contents: read
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each answer in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+  DATA: ${{ inputs.data }}
+
+jobs:
+  describe:
+    name: Facts about the raw tables
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Choose the tables
+        # The sample is a tenth of the data, so one question may read a tenth as much: 1 GiB.
+        run: |
+          case "$DATA" in
+            full) echo "DBT_TARGET=bigquery" >> "$GITHUB_ENV"; echo "MAX_GIB=10" >> "$GITHUB_ENV" ;;
+            sample) echo "DBT_TARGET=bigquery_sample" >> "$GITHUB_ENV"; echo "MAX_GIB=1" >> "$GITHUB_ENV" ;;
+            *) echo "::error::Unknown choice of data."; exit 1 ;;
+          esac
+      - name: Turn the questions into plain SQL
+        # dbt fills in the names of the tables. It runs nothing in BigQuery here.
+        run: uv run dbt compile --project-dir dbt --profiles-dir dbt --target "$DBT_TARGET" --select "path:analyses"
+      - name: Ask BigQuery and print the answers
+        # src/retail/ingest/describe_raw.py: totals only. The answers are also shown as
+        # tables on the page of this run.
+        run: uv run python -m retail.ingest.describe_raw --folder dbt/target/compiled/retail/analyses --max-gib "$MAX_GIB"
