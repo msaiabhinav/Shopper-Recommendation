@@ -29,7 +29,11 @@ totals as (
         countif(age_number < 18) as under_18,
         count(distinct postal_code) as postal_codes,
         countif(postal_code is null) as postal_codes_no_value,
-        countif(postal_code = '') as postal_codes_empty_text
+        countif(postal_code = '') as postal_codes_empty_text,
+        countif(not coalesce(regexp_contains(postal_code, r'^[0-9a-f]+$'), false))
+            as postal_codes_in_another_form,
+        min(length(postal_code)) as shortest_postal_code,
+        max(length(postal_code)) as longest_postal_code
     from customers
 ),
 
@@ -77,6 +81,13 @@ cross join
         struct(16, 'Different postal codes', format("%'d", postal_codes)),
         struct(17, 'Postal code: no value (NULL)', format("%'d", postal_codes_no_value)),
         struct(18, 'Postal code: empty text', format("%'d", postal_codes_empty_text)),
-        struct(19, 'Customers who share the most common postal code', format("%'d", customers_there))
+        struct(19, 'Customers who share the most common postal code', format("%'d", customers_there)),
+        struct(
+            20,
+            'Postal codes that are not made of the characters 0-9 and a-f only',
+            format("%'d", postal_codes_in_another_form)
+        ),
+        struct(21, 'Shortest postal code, in characters', format("%'d", shortest_postal_code)),
+        struct(22, 'Longest postal code, in characters', format("%'d", longest_postal_code))
     ]) as item
 order by item.position

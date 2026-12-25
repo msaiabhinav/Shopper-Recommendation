@@ -16,6 +16,8 @@ totals as (
         max(length(articles.article_id)) as longest_id,
         countif(starts_with(articles.article_id, '0')) as ids_starting_with_zero,
         count(distinct product_code) as product_codes,
+        min(length(product_code)) as shortest_product_code,
+        max(length(product_code)) as longest_product_code,
         countif(not coalesce(starts_with(articles.article_id, product_code), false))
             as ids_not_starting_with_their_code,
         count(distinct prod_name) as product_names,
@@ -65,6 +67,8 @@ cross join
         struct(18, 'Different garment groups', format("%'d", garment_groups)),
         struct(19, 'Description: no value (NULL)', format("%'d", descriptions_no_value)),
         struct(20, 'Description: empty text', format("%'d", descriptions_empty_text)),
-        struct(21, 'Products never bought in the purchases table', format("%'d", never_bought))
+        struct(21, 'Products never bought in the purchases table', format("%'d", never_bought)),
+        struct(22, 'Shortest product code, in characters', format("%'d", shortest_product_code)),
+        struct(23, 'Longest product code, in characters', format("%'d", longest_product_code))
     ]) as item
 order by item.position
