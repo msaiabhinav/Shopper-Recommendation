@@ -38,8 +38,8 @@ counted as (
         'customers' as table_name,
         column_name,
         count(*) as n_rows,
-        countif(value is null) as no_value,
-        countif(value = '') as empty_text
+        countif(value is null) as n_null,
+        countif(value = '') as n_empty
     from customer_values
     group by column_name
     union all
@@ -47,8 +47,8 @@ counted as (
         'articles' as table_name,
         column_name,
         count(*) as n_rows,
-        countif(value is null) as no_value,
-        countif(value = '') as empty_text
+        countif(value is null) as n_null,
+        countif(value = '') as n_empty
     from product_values
     group by column_name
 )
@@ -56,9 +56,9 @@ counted as (
 select
     table_name,
     column_name,
-    format("%'d", no_value) as no_value_null,
-    format("%'d", empty_text) as empty_text,
-    format('%.2f%%', 100 * (no_value + empty_text) / n_rows) as share_missing
+    format("%'d", n_null) as no_value_null,
+    format("%'d", n_empty) as empty_text,
+    format('%.2f%%', 100 * (n_null + n_empty) / n_rows) as share_missing
 from counted
-where no_value + empty_text > 0
-order by table_name, no_value + empty_text desc
+where n_null + n_empty > 0
+order by table_name, n_null + n_empty desc
