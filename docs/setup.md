@@ -27,7 +27,8 @@ The Kaggle token is stored in one more place: as a network secret of the cloud m
 builds on. That machine tests the SQL on a temporary copy of the files before it goes to GitHub.
 A network secret is added to requests on their way to Kaggle, so the code never sees the token.
 
-The coupon test files are public on Google Drive and need no key.
+The coupon test files were public on Google Drive and needed no key. Since November 2026 they
+are no longer public. [data_card.md](data_card.md) has the details.
 
 ## Billing in Google Cloud
 

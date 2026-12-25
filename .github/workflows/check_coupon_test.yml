@@ -6,8 +6,11 @@
 # which GitHub wipes afterwards. This job saves nothing as an artifact or in a cache, loads
 # nothing into BigQuery, and its log shows totals, never rows.
 #
-# Do not start it before the owner has agreed to fetch the files. docs/decisions.md explains
-# why, and docs/data_card.md holds the result once the job has run.
+# Do not start it. On 25 Dec 2026 the owner agreed to fetch the files, and this job ran twice.
+# Both runs stopped at the download: the authors withdrew public access to the files on
+# 13 Nov 2026, and Google Drive now asks for a signed-in account. docs/data_card.md and
+# docs/decisions.md have the details. The job stays here until the owner has confirmed what
+# replaces the coupon test.
 name: Check the coupon test
 
 on:

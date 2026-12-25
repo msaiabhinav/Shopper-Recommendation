@@ -15,10 +15,19 @@ system, the layout of the warehouse, the ten fixed rules and the list of build s
 - Details inside a step are not frozen, for example which facts about a customer a model uses.
   They are settled in their step. A choice that changes a result goes to the owner first.
 
-**One point is open, and it is the only exception.** The files of the coupon test have not been
-opened yet. The owner has still to say whether they are fetched now or at step 3.1. If they
-turn out to be unusable, the Hillstrom e-mail test takes their place. That switch was agreed
-before the build started. Nothing else in the design depends on it.
+**One point is open, and it is the only exception.** The coupon test cannot be used. On
+25 Dec 2026 the owner chose to have its files fetched and checked at once. The job that does
+this ran twice that day, and both times Google Drive did not hand out the file: it now asks for
+a signed-in account. A
+[notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5), dated 13 Nov 2026
+and signed as the authors, says that public access to the data was withdrawn because of their
+company's privacy rules. Nothing was downloaded, and the project does not look for a copy
+anywhere else.
+
+For this case the design names the replacement: the Hillstrom e-mail test. That switch was
+agreed before the build started. It changes what the discount part can show, because that test
+was about marketing e-mails and not about coupons. So the owner has been asked to confirm it.
+Nothing else in the design depends on it.
 
 ## Decisions
 
@@ -55,11 +64,15 @@ decides only what is easy to undo, and says so.
 | 25 Dec 2026 | **The discount answer is yes or no.** For each customer the tool says "give a discount" or "no discount needed". It never proposes a percentage or an amount. | The team that uses the tool needs a direction, not a price list. The data could not support a size either: H&M's data holds no discounts, and the coupon test does not publish how large its coupons were. | Owner |
 | 25 Dec 2026 | **The app is written as an internal tool of the retailer's marketing team.** It tells the team whom to address, what to show and whether a discount is needed. | That is who would use these three answers. | Owner |
 | 25 Dec 2026 | The project speaks of purchases, never of browsing or app activity. | The data holds purchases only. | Owner, agreed in the plan |
-| 25 Dec 2026 | The coupon test stays MT-LIFT. Its files are checked before any result is built on them. | See the open point above. | Open: owner |
+| 25 Dec 2026 | The coupon test's files are fetched and checked at once, not at step 3.1. | A fault in the data should show before anything is built on it. | Owner |
+| 25 Dec 2026 | The coupon test (MT-LIFT) cannot be used. The agreed switch to the Hillstrom e-mail test is due. | Its authors withdrew public access on 13 Nov 2026. See the open point above. | Open: the owner confirms the switch |
 
 ### What the two newest rules mean in practice
 
 **Yes or no.**
+
+These lines were written for the coupon test. Once the owner has confirmed what replaces it,
+they are reworded for that test.
 
 - Where the line between yes and no lies is a business choice: how many coupons to save against
   how many sales to keep. Step 3.2 shows that trade in numbers and the owner picks the line.
@@ -105,7 +118,8 @@ provider's own page on the day given.
 | H&M's data may be used for non-commercial purposes only. Education and research are named. | [Competition rules](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/rules), rule 7.A, 24 Dec 2026 | The project earns no money and stays a learning project. |
 | H&M's data must not be passed on to people who have not accepted the rules. | The same page, rule 7.B | Results only in everything public. No data in the repository, in logs, artifacts or caches. |
 | The coupon test has no licence file. Its authors say it was released for research and ask for a citation. | [MT-LIFT on GitHub](https://github.com/MTDJDSP/MT-LIFT) and the paper, 25 Dec 2026 | None of its data is copied or shown. The paper is cited with every result built on it. |
-| The coupons were given at random. The group without a coupon is not named in words. | The same sources | The files themselves must show which group it is. See the open point. |
+| The coupons were given at random. The group without a coupon is not named in words. | The same sources | The files themselves would have had to show which group it is. |
+| Public access to the coupon test was withdrawn. Google Drive asks for a signed-in account. | [Notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5) dated 13 Nov 2026, read on 25 Dec 2026, and two runs of the job "Check the coupon test" on 25 Dec 2026 | The coupon test cannot be used. No copy from another place is used either. See the open point. |
 
 [data_card.md](data_card.md) has the details and what was measured in the data.
 
@@ -156,7 +170,7 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 
 | What | Who | When |
 | --- | --- | --- |
-| Fetch the coupon test's files and check them, now or at step 3.1. The job "Check the coupon test" is ready and has not been started. | Owner decides | Before any result is built on them |
+| Confirm the switch from the coupon test to the Hillstrom e-mail test, and allow a job on GitHub to fetch that test's file from its author's site. | Owner decides | Before step 3.1 |
 | Confirm that the billing overview says "Free Trial account" | Owner | Any time |
 | Activate the full Google Cloud account, then set the daily limit on queries | Owner | Before about 24 Mar 2027 |
 | The budget alert at $1 ([setup.md](setup.md), step 8) | Owner, optional | Any time |

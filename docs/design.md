@@ -4,7 +4,9 @@ This is the plan the project follows. **The design was frozen on 25 Dec 2026**, 
 step 0.4. Since then the data, the tools and the design do not change. New ideas go in
 [improvements.md](improvements.md) and wait until stage 7 is finished.
 
-One point is still open: the files of the coupon test have not been checked yet.
+One point is still open: the coupon test cannot be used, because its authors withdrew public
+access to it. The agreed replacement, the Hillstrom e-mail test, waits for the owner's
+confirmation. Until then this page still speaks of the coupon test.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
@@ -150,22 +152,24 @@ Nothing in stages 1 to 7 starts until every line here is done.
 | B | Kaggle account. H&M competition rules accepted on Kaggle. API token created. | Owner | Done, 24 Dec 2026 |
 | C | Google account with a Google Cloud project that has billing switched on. | Owner, with click-by-click steps | Done, 24 Dec 2026 |
 | D | Two secrets saved on GitHub: the Kaggle token and the Google key. | Owner | Done, 24 Dec 2026 |
-| E | The build environment can reach Kaggle and Google Drive. | Owner approves, Claude sets up | Replaced. The jobs on GitHub reach Kaggle, and SQL is tested there on the sample. Claude's own build machine reaches neither. Google Drive has not been tried yet. |
-| F | Facts confirmed: H&M's rules text; the coupon test's terms and which group got no coupon; BigQuery's limits without a card; GitHub and Streamlit limits. | Claude, owner opens the Kaggle rules page | Done, 25 Dec 2026, except for the group without a coupon. The coupon test's files have to show it. |
+| E | The build environment can reach Kaggle and Google Drive. | Owner approves, Claude sets up | Replaced. The jobs on GitHub reach Kaggle, and SQL is tested there on the sample. Claude's own build machine reaches neither. Google Drive was tried on 25 Dec 2026 and did not hand out the coupon test's file. |
+| F | Facts confirmed: H&M's rules text; the coupon test's terms and which group got no coupon; BigQuery's limits without a card; GitHub and Streamlit limits. | Claude, owner opens the Kaggle rules page | Done, 25 Dec 2026, except for the coupon test. Its files could not be fetched: the authors withdrew public access on 13 Nov 2026. |
 | G | Raw data loaded. Row counts equal the published figures (31,788,324 purchases). | Claude | Done, 24 Dec 2026 |
 | H | `docs/decisions.md` written. Design frozen. | Claude | Done, 25 Dec 2026 |
 
 Two lines did not end as planned. Line E: the SQL is tested by the jobs on GitHub, so Claude's
 own machine needs no copy of the data. Line F: which group of the coupon test got no coupon is
-not written down anywhere, so the files have to show it. Only stage 3 needs that answer.
+not written down anywhere, so the files had to show it. On 25 Dec 2026 they could not be
+fetched, because the authors have withdrawn public access. Only stage 3 needs this data.
 
 Pre-agreed switches, possible only at line F:
 
 - H&M's rules do not allow this use: the main data becomes dunnhumby "The Complete Journey".
   Same design, smaller data. This switch was not needed. The rules allow non-commercial use
   for education, and the owner confirmed on 25 Dec 2026 that the project is exactly that.
-- The coupon test cannot be used: the Hillstrom e-mail test replaces it. This switch stays
-  possible until the coupon test's files are checked. It is the one open point of the freeze.
+- The coupon test cannot be used: the Hillstrom e-mail test replaces it. This case arrived on
+  25 Dec 2026, when the coupon test's files could not be fetched. The switch waits for the
+  owner's confirmation. It is the one open point of the freeze.
 - BigQuery without a card is too limited: the owner decides whether to add a card and stay
   inside the free allowance. This switch was used. Without a card, BigQuery stores 10 GiB in
   total, ever, and deletes tables after 60 days. On 24 Dec 2026 the owner decided to add a

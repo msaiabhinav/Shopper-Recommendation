@@ -11,7 +11,7 @@ This project uses two sets of real data. Nothing in it is made up.
 | Answers | Who is likely to buy, and what to show them | Who really needs a discount |
 | Holds | 31,788,324 purchases by 1,362,281 customers of 104,547 products, on 734 days from 20 Sep 2018 to 22 Sep 2020 | 5,541,842 rows from a two-month random coupon test, by the authors' own figures |
 | Allowed use | Non-commercial use, including education and research. The data must not be passed on. | No licence is stated. The authors released it for research and ask for a citation. |
-| Where it is now | In BigQuery, in the owner's private Google Cloud project | Not fetched yet. See [what is still open](#what-is-still-open). |
+| Where it is now | In BigQuery, in the owner's private Google Cloud project | Nowhere in this project. Its authors withdrew public access in November 2026. See [what is still open](#what-is-still-open). |
 
 The two sets are never mixed. The coupon test shows that the method works. It says nothing about
 H&M's customers.
@@ -261,6 +261,14 @@ and "Stationery" with 5.
 
 ## 2. The coupon test (MT-LIFT)
 
+**This data set cannot be used any more.** A
+[notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5), dated 13 Nov 2026
+and signed as the authors, says that public access was withdrawn because of their company's
+data privacy rules, and that requests for the data cannot be answered. The project found this
+out on 25 Dec 2026, when its job tried to fetch the files and Google Drive asked for a
+signed-in account. Nothing was downloaded. The rest of this section is kept as a record of what
+the authors published. [What is still open](#what-is-still-open) says what happens next.
+
 ### Where it comes from
 
 MT-LIFT is published by its authors on
@@ -309,13 +317,14 @@ from their figures, not a count in the file:
 | Share of rows with an order | about 3.07% | about 8.26% |
 | Share of all rows | about 28% | about 72% |
 
-So the file itself can settle the first open point: only one of the five groups can have these
-shares. The job "Check the coupon test" does this
+So the file itself could have settled the first open point: only one of the five groups can
+have these shares. The job "Check the coupon test" was written for this
 (`.github/workflows/check_coupon_test.yml`, with its code in
 `src/retail/discount/coupon_test.py`). It downloads the files to the temporary disk of the run,
 counts rows, clicks and orders for each group, tries each group as "no coupon" and says which
-one gives the authors' figures. It prints totals only. **It has not been run.** It waits for the
-owner's go-ahead.
+one gives the authors' figures. It prints totals only. **It ran twice on 25 Dec 2026, and both
+runs stopped at the download**, because Google Drive did not hand out the file. So nothing in
+this section has been confirmed in the files.
 
 ### What it can and cannot prove
 
@@ -336,11 +345,11 @@ it, and cites the paper wherever those results appear.
 
 ## What is still open
 
-- **The coupon test's files have not been opened yet.** Everything in section 2 is what the
-  authors say. Whether the files are fetched now or at step 3.1 is the owner's choice. Until the
-  check has run, the row count, the column names and the group without a coupon are not
-  confirmed. If the files cannot be used, the [design](design.md) names the replacement: the
-  Hillstrom e-mail test.
+- **What takes the place of the coupon test.** Its files cannot be fetched any more, so
+  nothing in section 2 could be confirmed and no result can be built on it. For this case the
+  [design](design.md) names the replacement: the Hillstrom e-mail test. It tested marketing
+  e-mails, not coupons, so it answers the discount question less directly. The owner has been
+  asked to confirm the switch. No file is fetched before that.
 - **The meaning of the two sales channels.** See point 3 above. The competition's Data page and
   its forum on Kaggle may say it. They did not open for the automated reader, so someone who is
   signed in to Kaggle has to look.
@@ -350,7 +359,7 @@ it, and cites the paper wherever those results appear.
 | Data | Why it was looked at | Result |
 | --- | --- | --- |
 | dunnhumby "The Complete Journey" | The agreed replacement if H&M's rules had not allowed this use. About 2,500 households that shop often at one retailer, with every purchase over two years ([dunnhumby](https://www.dunnhumby.com/source-files/)). | Not needed. H&M's data stays. |
-| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | In reserve. It tested e-mails, not coupons, so it answers the discount question less directly. |
+| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | Due now, because the coupon test cannot be used. It waits for the owner's confirmation. It tested e-mails, not coupons, so it answers the discount question less directly. |
 
 ## How the facts were measured
 

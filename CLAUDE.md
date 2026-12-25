@@ -40,19 +40,25 @@ as it is, and `docs/data_card.md` says what the data holds and what it does not.
   learning and sells nothing. Everything public shows results only. The discount answer is yes
   or no for each customer. The app is written as an internal tool of the retailer's marketing
   team and says that it is a personal project.
-- The open point: the files of the coupon test (MT-LIFT) have not been opened. Its authors do
-  not say in words which of the five groups got no coupon, and the page has no licence file.
-  The owner has still to choose: fetch and check the files now, check them at step 3.1, or
-  switch to the Hillstrom e-mail test. Fetch nothing from the authors' Google Drive link before
-  the owner has chosen. The job "Check the coupon test" is ready and has never been started.
-  Do not start it before the owner has chosen. Its code is `src/retail/discount/coupon_test.py`.
+- The open point: the coupon test (MT-LIFT) cannot be used. On 25 Dec 2026 the owner chose to
+  have its files fetched and checked at once. The job "Check the coupon test" ran twice that
+  day, and Google Drive did not hand out the file: it asks for a signed-in account. A notice on
+  the authors' page, dated 13 Nov 2026, says they withdrew public access because of their
+  company's privacy rules. Nothing was downloaded. Do not start that job again, and do not look
+  for a copy of the files anywhere else.
+- Asked of the owner on 25 Dec 2026, not yet answered: confirm the agreed switch to the
+  Hillstrom e-mail test and allow a GitHub job to fetch its file from its author's site, or
+  look for another real random discount test first, or leave the point open until step 3.1.
+  Fetch no file for the discount question before the owner has answered. Until then the pages
+  still speak of the coupon test, and the code of the old check stays in
+  `src/retail/discount/`.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
   scaled number), no order number. Equal purchase rows are real purchases, one row per piece.
   Which sales channel is the shop and which is online is not confirmed.
-- Next: step 1.1 (clean tables with tests). It waits for the owner's message. Notes for it are
-  under "What the facts mean for the build" in `docs/decisions.md`.
+- In work since 25 Dec 2026: step 1.1 (clean tables with tests). Notes for it are under "What
+  the facts mean for the build" in `docs/decisions.md`.
 
 Update this section with every step.
 

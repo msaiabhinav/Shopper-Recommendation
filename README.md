@@ -14,8 +14,9 @@ Kaggle. H&M has no part in it.
 
 ## Status
 
-The setup is finished and the design is frozen. One point is open: the files of the coupon test
-are still to be checked. The raw H&M data is in BigQuery and counted: 31,788,324 purchases,
+The setup is finished and the design is frozen. One point is open: the coupon test cannot be
+used, because its authors withdrew public access to it. Its agreed replacement waits for the
+owner's confirmation. The raw H&M data is in BigQuery and counted: 31,788,324 purchases,
 1,371,980 customers and 105,542 products. Every count equals the file from Kaggle and the
 published figure. There are no results yet. This page becomes the case study once the results
 exist.
@@ -31,7 +32,7 @@ Real data only.
 | Question | Data | What it holds |
 | --- | --- | --- |
 | Who buys, and what to show | [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data) | 31.8 million purchases by 1.36 million customers on 734 days, from 20 Sep 2018 to 22 Sep 2020 |
-| Who needs a discount | [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT) | 5.5 million rows from a two-month random coupon test for food delivery in the Meituan app, by its authors' figures. Its files are still to be checked. |
+| Who needs a discount | [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT) | 5.5 million rows from a two-month random coupon test for food delivery in the Meituan app, by its authors' figures. **It cannot be used:** its authors withdrew public access in November 2026. The agreed replacement is the Hillstrom e-mail test, once the owner has confirmed it. |
 
 The coupon test comes from a different company. It shows that the method works. It says nothing
 about H&M's customers.
@@ -51,7 +52,7 @@ here either.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, a check that the keys and the billing work, and a check of the coupon test's files that has not been run yet |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.

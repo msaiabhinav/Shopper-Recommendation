@@ -45,7 +45,7 @@ the checks on every change are quick and read little data. No result ever comes 
 | Check access | When started by hand | Tests that both keys work and that billing is switched on |
 | Load raw data | When started by hand | Downloads the three files, loads them and counts them |
 | Describe raw data | When started by hand | Asks the tables eight sets of questions and prints the totals |
-| Check the coupon test | Not yet. It waits for the owner's go-ahead | Downloads the coupon test's files, counts its groups and compares them with the authors' figures |
+| Check the coupon test | Twice on 25 Dec 2026, started by hand. Both runs stopped at the download | Was written to download the coupon test's files, count its groups and compare them with the authors' figures. The files are no longer public |
 
 **Five pages that explain the project.** [design.md](../design.md) is the plan.
 [decisions.md](../decisions.md) says what was decided and why. [data_card.md](../data_card.md)
@@ -127,8 +127,10 @@ free for a public repository.
 
 ## What is still open
 
-- **The coupon test.** Its files have not been opened yet. They must show which of its five
-  groups got no coupon. The owner chooses whether that check runs now or at step 3.1.
+- **The coupon test.** It cannot be used. On 25 Dec 2026 the check tried to fetch its files,
+  and Google Drive asked for a signed-in account. A notice on the authors' page, dated
+  13 Nov 2026, says that public access was withdrawn. The design names the replacement for this
+  case, the Hillstrom e-mail test, and the owner has been asked to confirm it.
 - **The free trial.** Google does not charge the card during the trial. Before about
   24 Mar 2027 the owner activates the full account and then sets the daily limit on queries.
   [setup.md](../setup.md), step 7, has the clicks.
@@ -151,4 +153,4 @@ free for a public repository.
 ## Next
 
 Stage 1 turns the raw tables into clean ones and answers the first business questions. It
-starts with step 1.1 when the owner says so.
+starts with step 1.1.
