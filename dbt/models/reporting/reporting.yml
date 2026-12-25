@@ -1,0 +1,425 @@
+# The result tables: one small table, or a few, for each of the ten business questions.
+#
+#   1  How do sales move from week to week?                      kpi_weekly
+#   2  Did the second year sell more than the first?             sales_year_on_year
+#   3  How do the two sales channels share the sales?            kpi_weekly, customers_by_channel_use
+#   4  How many customers come back, and how soon?               return_rates
+#   5  How much of the sales comes from the best customers?      spend_by_customer_percentile
+#   6  How many of the first year's customers were kept?         customers_across_years
+#   7  Which age groups buy the most?                            customers_by_age_group
+#   8  How much does a customer buy on one shopping day?         baskets_by_size, baskets_by_channel
+#   9  Which parts of the range sell the most?                   sales_by_index_group, sales_by_product_group
+#  10  How quickly does the range change?                        range_newness_weekly
+#
+# docs/findings.md gives the answers in words. Spend is always in the data's own price units,
+# never in a currency. A share is a number between 0 and 1: 0.25 means 25%.
+#
+# The short checks here make sure that every table has one row per key. The longer checks are
+# queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
+# tables it was built from.
+version: 2
+
+models:
+  - name: kpi_weekly
+    description: >
+      Question 1 and 3. One row per week: buying customers, shopping days, pieces and spend,
+      in total and for each sales channel. It also says which year and quarter of the data a
+      week belongs to.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week. Weeks run from Wednesday to Tuesday.
+        data_tests:
+          - not_null
+          - unique
+      - name: last_day
+        description: The Tuesday that ends the week.
+      - name: is_full_week
+        description: False only for the first week, which holds six days of data.
+      - name: data_year
+        description: 1 for the first 52 full weeks, 2 for the last 52. Empty for the first, short week.
+      - name: week_of_year
+        description: The place of the week inside its year, 1 to 52. Week 1 starts in late September.
+      - name: quarter_of_year
+        description: 1 to 4. A quarter is thirteen weeks. Quarter 1 runs from late September to late December.
+      - name: buying_customers
+        description: How many customers bought in the week.
+      - name: shopping_days
+        description: How many shopping days the week had. A shopping day is one customer on one day.
+      - name: pieces
+        description: How many pieces were bought in the week.
+      - name: spend
+        description: The prices of the pieces added up, in the data's own price units. Not a currency.
+      - name: pieces_index
+        description: The pieces of the week compared with the average full week, which is 100.
+      - name: spend_index
+        description: The spend of the week compared with the average full week, which is 100.
+      - name: pieces_channel_1
+        description: How many of the pieces came through sales channel 1.
+      - name: pieces_channel_2
+        description: How many of the pieces came through sales channel 2.
+      - name: spend_channel_1
+        description: The spend that came through sales channel 1.
+      - name: spend_channel_2
+        description: The spend that came through sales channel 2.
+      - name: customers_channel_1
+        description: How many customers bought through sales channel 1 in the week.
+      - name: customers_channel_2
+        description: How many customers bought through sales channel 2 in the week.
+      - name: share_of_pieces_channel_2
+        description: The share of the week's pieces that came through sales channel 2.
+      - name: share_of_spend_channel_2
+        description: The share of the week's spend that came through sales channel 2.
+
+  - name: sales_year_on_year
+    description: >
+      Question 2. The two years of the data side by side: one row per quarter and one for the
+      whole year. A change of 0.05 means that the second year was 5% above the first.
+    columns:
+      - name: period_order
+        description: 1 to 4 for the quarters, 5 for the whole year.
+        data_tests:
+          - not_null
+          - unique
+      - name: period_name
+        description: Quarter 1 to Quarter 4, or Whole year.
+      - name: first_day_year_1
+        description: The first day of the period in year 1.
+      - name: first_day_year_2
+        description: The first day of the period in year 2.
+      - name: buying_customers_year_1
+        description: How many customers bought in the period in year 1. Each customer counts once.
+      - name: buying_customers_year_2
+        description: How many customers bought in the period in year 2. Each customer counts once.
+      - name: change_in_buying_customers
+        description: Year 2 compared with year 1. 0.05 means 5% more, -0.05 means 5% less.
+      - name: shopping_days_year_1
+        description: Shopping days of the period in year 1.
+      - name: shopping_days_year_2
+        description: Shopping days of the period in year 2.
+      - name: change_in_shopping_days
+        description: Year 2 compared with year 1.
+      - name: pieces_year_1
+        description: Pieces bought in the period in year 1.
+      - name: pieces_year_2
+        description: Pieces bought in the period in year 2.
+      - name: change_in_pieces
+        description: Year 2 compared with year 1.
+      - name: spend_year_1
+        description: Spend of the period in year 1, in the data's own price units.
+      - name: spend_year_2
+        description: Spend of the period in year 2, in the data's own price units.
+      - name: change_in_spend
+        description: Year 2 compared with year 1.
+
+  - name: customers_by_channel_use
+    description: >
+      Question 3. The customers who bought, sorted by the sales channels they used over the
+      whole time of the data: only channel 1, only channel 2, or both.
+    columns:
+      - name: channel_use_order
+        description: 1 for only channel 1, 2 for only channel 2, 3 for both.
+        data_tests:
+          - not_null
+          - unique
+      - name: channel_use
+        description: Only channel 1, Only channel 2, or Both channels.
+      - name: customers
+        description: How many customers are in the group.
+      - name: share_of_customers
+        description: The group's share of all customers who bought.
+      - name: shopping_days
+        description: The shopping days of the group.
+      - name: pieces
+        description: The pieces the group bought.
+      - name: share_of_pieces
+        description: The group's share of all pieces.
+      - name: spend
+        description: What the group spent, in the data's own price units.
+      - name: share_of_spend
+        description: The group's share of all spend.
+      - name: shopping_days_per_customer
+        description: The average number of shopping days of a customer in the group.
+      - name: pieces_per_customer
+        description: The average number of pieces of a customer in the group.
+
+  - name: return_rates
+    description: >
+      Question 4. Of the customers who buy in a week, the share that buys again in a later
+      week, within 1, 2, 4, 8, 13, 26 and 52 weeks. Counted on every customer in every week of
+      year 1 in which they bought.
+    columns:
+      - name: within_weeks
+        description: The number of weeks the customer is given to come back.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_weeks
+        description: How many times a customer bought in a week of year 1. The same number in every row.
+      - name: came_back
+        description: For how many of them the customer bought again within that many weeks.
+      - name: share_came_back
+        description: came_back divided by customer_weeks.
+
+  - name: spend_by_customer_percentile
+    description: >
+      Question 5. The customers who bought, lined up from the highest spend to the lowest and
+      cut into 100 parts of equal size. Part 1 is the top 1% of the customers.
+    columns:
+      - name: percentile
+        description: 1 for the customers who spent the most, 100 for those who spent the least.
+        data_tests:
+          - not_null
+          - unique
+      - name: customers
+        description: How many customers are in the part.
+      - name: pieces
+        description: The pieces they bought.
+      - name: spend
+        description: What they spent, in the data's own price units.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+      - name: share_of_spend
+        description: Their share of all spend.
+      - name: cumulative_share_of_spend
+        description: The share of all spend of this part and every part above it. At part 10 it is the share of the top 10% of the customers.
+
+  - name: customers_across_years
+    description: >
+      Question 6. The customers who bought in year 1 or year 2, in three groups: kept (bought
+      in both years), lost (first year only) and new (second year only).
+    columns:
+      - name: group_order
+        description: 1 for kept, 2 for lost, 3 for new.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_group
+        description: The name of the group.
+      - name: customers
+        description: How many customers are in the group.
+      - name: share_of_year_1_customers
+        description: Of the customers who bought in year 1, the share in this group. Empty for the new customers.
+      - name: share_of_year_2_customers
+        description: Of the customers who bought in year 2, the share in this group. Empty for the lost customers.
+      - name: pieces_year_1
+        description: The pieces the group bought in year 1.
+      - name: pieces_year_2
+        description: The pieces the group bought in year 2.
+      - name: spend_year_1
+        description: What the group spent in year 1, in the data's own price units.
+      - name: spend_year_2
+        description: What the group spent in year 2, in the data's own price units.
+      - name: share_of_spend_year_1
+        description: The group's share of the spend of year 1.
+      - name: share_of_spend_year_2
+        description: The group's share of the spend of year 2.
+
+  - name: customers_by_age_group
+    description: >
+      Question 7. One row per age group and one for the customers whose age is not known: how
+      many customers, how many of them bought, and what they bought and spent.
+    columns:
+      - name: age_group_order
+        description: 1 for the youngest group up to 8 for the oldest. 9 is "Age not known".
+        data_tests:
+          - not_null
+          - unique
+      - name: age_group
+        description: The ages of the group in words, for example "20 to 24".
+      - name: customers
+        description: How many customers are in the group, whether they bought or not.
+      - name: share_of_customers
+        description: The group's share of all customers.
+      - name: buying_customers
+        description: How many customers of the group bought at least once.
+      - name: pieces
+        description: The pieces the group bought.
+      - name: share_of_pieces
+        description: The group's share of all pieces.
+      - name: spend
+        description: What the group spent, in the data's own price units.
+      - name: share_of_spend
+        description: The group's share of all spend.
+      - name: pieces_per_buying_customer
+        description: The average number of pieces of a customer of the group who bought.
+      - name: spend_per_buying_customer
+        description: The average spend of a customer of the group who bought, in the data's own price units.
+      - name: price_index
+        description: The average price of a piece in the group compared with the average price of all pieces, which is 100.
+
+  - name: baskets_by_channel_and_size
+    description: >
+      Question 8, the detail behind baskets_by_size and baskets_by_channel. Shopping days
+      counted by the sales channels used that day and by the number of pieces bought.
+    columns:
+      - name: channel_use_order
+        description: 1 for a day with only channel 1, 2 for only channel 2, 3 for both.
+      - name: basket_size_order
+        description: 1 to 5 for that many pieces, 6 for 6 to 9 pieces, 7 for 10 pieces or more.
+      - name: shopping_days
+        description: How many shopping days there were of this kind.
+      - name: pieces
+        description: The pieces bought on them.
+      - name: spend
+        description: What was spent on them, in the data's own price units.
+
+  - name: baskets_by_size
+    description: >
+      Question 8. Shopping days by the number of pieces bought. A shopping day is everything
+      one customer bought on one day.
+    columns:
+      - name: basket_size_order
+        description: 1 to 5 for that many pieces, 6 for 6 to 9 pieces, 7 for 10 pieces or more.
+        data_tests:
+          - not_null
+          - unique
+      - name: basket_size
+        description: The number of pieces in words.
+      - name: shopping_days
+        description: How many shopping days had that many pieces.
+      - name: share_of_shopping_days
+        description: Their share of all shopping days.
+      - name: pieces
+        description: The pieces bought on them.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+      - name: spend
+        description: What was spent on them, in the data's own price units.
+      - name: share_of_spend
+        description: Their share of all spend.
+
+  - name: baskets_by_channel
+    description: >
+      Question 8. The average shopping day for each use of the sales channels: only channel 1,
+      only channel 2, both on the same day, and all shopping days together.
+    columns:
+      - name: channel_use_order
+        description: 1 for only channel 1, 2 for only channel 2, 3 for both, 4 for all shopping days.
+        data_tests:
+          - not_null
+          - unique
+      - name: channel_use
+        description: Only channel 1, Only channel 2, Both channels, or All shopping days.
+      - name: shopping_days
+        description: How many shopping days there were of this kind.
+      - name: share_of_shopping_days
+        description: Their share of all shopping days.
+      - name: pieces
+        description: The pieces bought on them.
+      - name: spend
+        description: What was spent on them, in the data's own price units.
+      - name: pieces_per_shopping_day
+        description: The average number of pieces of one shopping day.
+      - name: spend_per_shopping_day
+        description: The average spend of one shopping day, in the data's own price units.
+      - name: price_index
+        description: The average price of a piece compared with the average price of all pieces, which is 100.
+
+  - name: sales_by_index_and_product_group
+    description: >
+      Question 9, the detail behind sales_by_index_group and sales_by_product_group. Products
+      and sales for each pair of index group and product group.
+    columns:
+      - name: index_group_name
+        description: "For whom the product is: Ladieswear, Baby/Children, Divided, Menswear or Sport."
+      - name: product_group_name
+        description: What kind of thing the product is, for example "Garment Upper body".
+      - name: products
+        description: How many products the pair has in the product table.
+      - name: products_sold
+        description: How many of them were sold at least once.
+      - name: pieces
+        description: The pieces sold.
+      - name: spend
+        description: The spend, in the data's own price units.
+
+  - name: sales_by_index_group
+    description: >
+      Question 9. Products and sales by index group, which says for whom a product is.
+    columns:
+      - name: index_group_name
+        description: Ladieswear, Baby/Children, Divided, Menswear or Sport.
+        data_tests:
+          - not_null
+          - unique
+      - name: products
+        description: How many products the group has in the product table.
+      - name: share_of_products
+        description: The group's share of all products.
+      - name: products_sold
+        description: How many of its products were sold at least once.
+      - name: pieces
+        description: The pieces sold.
+      - name: share_of_pieces
+        description: The group's share of all pieces.
+      - name: spend
+        description: The spend, in the data's own price units.
+      - name: share_of_spend
+        description: The group's share of all spend.
+      - name: pieces_per_product_sold
+        description: The average number of pieces sold of a product that was sold at all.
+      - name: price_index
+        description: The average price of a piece in the group compared with the average price of all pieces, which is 100.
+
+  - name: sales_by_product_group
+    description: >
+      Question 9. Products and sales by product group, which says what kind of thing a product
+      is.
+    columns:
+      - name: product_group_name
+        description: The kind of thing, for example "Garment Upper body" or "Shoes".
+        data_tests:
+          - not_null
+          - unique
+      - name: products
+        description: How many products the group has in the product table.
+      - name: share_of_products
+        description: The group's share of all products.
+      - name: products_sold
+        description: How many of its products were sold at least once.
+      - name: pieces
+        description: The pieces sold.
+      - name: share_of_pieces
+        description: The group's share of all pieces.
+      - name: spend
+        description: The spend, in the data's own price units.
+      - name: share_of_spend
+        description: The group's share of all spend.
+      - name: pieces_per_product_sold
+        description: The average number of pieces sold of a product that was sold at all.
+      - name: price_index
+        description: The average price of a piece in the group compared with the average price of all pieces, which is 100.
+
+  - name: range_newness_weekly
+    description: >
+      Question 10. One row per week of year 2: how many different products were sold, how many
+      for the first time, and how many of the week's pieces came from products first sold less
+      than 4, 13, 26 or 52 weeks before.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week.
+        data_tests:
+          - not_null
+          - unique
+      - name: products_sold
+        description: How many different products were sold in the week.
+      - name: products_first_sold
+        description: How many of them were sold for the first time in the data.
+      - name: pieces
+        description: The pieces sold in the week.
+      - name: pieces_under_4_weeks
+        description: The pieces of products that were first sold less than 4 weeks before.
+      - name: pieces_under_13_weeks
+        description: The pieces of products that were first sold less than 13 weeks before.
+      - name: pieces_under_26_weeks
+        description: The pieces of products that were first sold less than 26 weeks before.
+      - name: pieces_under_52_weeks
+        description: The pieces of products that were first sold less than 52 weeks before.
+      - name: share_under_4_weeks
+        description: pieces_under_4_weeks as a share of the week's pieces.
+      - name: share_under_13_weeks
+        description: pieces_under_13_weeks as a share of the week's pieces.
+      - name: share_under_26_weeks
+        description: pieces_under_26_weeks as a share of the week's pieces.
+      - name: share_under_52_weeks
+        description: pieces_under_52_weeks as a share of the week's pieces.

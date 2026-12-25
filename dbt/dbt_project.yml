@@ -16,7 +16,8 @@ vars:
   last_day_of_data: "2020-09-22"
 
 # What dbt builds from each folder of models, and where it goes.
-# macros/generate_schema_name.sql turns "staging" and "marts" into the names of the datasets.
+# macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
+# the datasets.
 models:
   retail:
     staging:
@@ -30,6 +31,15 @@ models:
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that
       # someone who opens a table in BigQuery can read what it holds.
+      +persist_docs:
+        relation: true
+        columns: true
+    reporting:
+      # Small tables of results, built from the clean tables. Each one answers a question.
+      # The largest has one row per week of the data. The findings page, and later the app
+      # and the weekly brief, read these and nothing else.
+      +schema: reporting
+      +materialized: table
       +persist_docs:
         relation: true
         columns: true

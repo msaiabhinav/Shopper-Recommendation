@@ -1,8 +1,9 @@
 # Where dbt runs the SQL. No keys are stored in this file.
 #
-# test_bench:      a DuckDB database for quick local tests. It is the default. The test in
-#                  tests/test_clean_tables.py fills it with a few made-up rows and builds
-#                  every table from them. No result of the project comes from it.
+# test_bench:      a DuckDB database for quick local tests. It is the default. The tests in
+#                  tests/test_clean_tables.py and tests/test_result_tables.py fill it with
+#                  made-up rows and build every table from them. No result of the project
+#                  comes from it.
 # bigquery:        the real warehouse with the full data. Its result is always the reference.
 # bigquery_sample: the same warehouse, but only about one customer in ten. The checks that
 #                  GitHub runs on every change use it, so they stay quick and cheap.

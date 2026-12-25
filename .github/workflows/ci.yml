@@ -68,7 +68,14 @@ jobs:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
       - name: Build and check everything on the sample
         # "dbt build" builds every table and runs every check, here from one customer in ten.
-        # The tables go into datasets of their own (sample_staging, sample_marts), apart from
-        # the real ones. The job "Build the tables" builds the real ones.
+        # The tables go into datasets of their own (sample_staging, sample_marts and
+        # sample_reporting), apart from the real ones. The job "Build the tables" builds the
+        # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
         run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
+      - name: The result tables are tables of totals
+        # src/retail/reports/export_answers.py reads the result tables of the sample and
+        # applies the rules on what may be printed in a public log. It prints no number here:
+        # a number from the sample is not a result. The job "Print the answers" prints the
+        # real ones.
+        run: uv run python -m retail.reports.export_answers --dataset sample_reporting --check-only

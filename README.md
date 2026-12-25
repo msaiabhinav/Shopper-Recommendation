@@ -57,7 +57,7 @@ here either.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables and the result tables, the job that prints the result tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.
@@ -73,11 +73,14 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds every table in a small local database from made-up rows. Then it
-breaks 17 rules on purpose and makes sure that their checks fail. Those rows feed no result.
+breaks 29 rules on purpose and makes sure that their checks fail. It also works out every result
+table a second time in plain Python and compares the two. Those rows feed no result.
 
 On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
 in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
 runs only on GitHub. The full tables are built by the job "Build the tables", started by hand.
+The job "Print the answers" then prints the result tables. Before it prints, it makes sure that
+each one is a small table of totals.
 
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data

@@ -1,0 +1,56 @@
+# Prints the answers to the ten business questions, as BigQuery holds them.
+# It is started by hand: Actions tab, "Print the answers", "Run workflow".
+#
+# Start it after "Build the tables" has built the result tables from the full data. The
+# answers are shown as tables on the page of the run. The log holds the same tables as plain
+# text, and docs/findings.md and its charts are made from that text.
+#
+# The job reads only the dataset "reporting" and changes nothing in BigQuery. A result table is
+# a small table of totals. Before anything is printed, every table has to pass the rules in
+# src/retail/reports/answers.py: few rows, no column that names a customer or a product, and
+# no row that speaks of fewer than ten customers. The job saves nothing as an artifact.
+name: Print the answers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  answers:
+    name: Answers to the ten business questions, from the full data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Print the result tables
+        # src/retail/reports/export_answers.py: first every table is read and checked, then
+        # all of them are printed, or none.
+        run: uv run python -m retail.reports.export_answers

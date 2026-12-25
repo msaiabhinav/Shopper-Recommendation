@@ -1,12 +1,13 @@
 {#
   Decides in which dataset a table or view is built.
 
-  dbt_project.yml gives every folder of models a layer: "staging" or "marts". This macro turns
-  the layer into the name of the dataset:
+  dbt_project.yml gives every folder of models a layer: "staging", "marts" or "reporting". This
+  macro turns the layer into the name of the dataset:
 
-      target bigquery          staging          marts
-      target bigquery_sample   sample_staging   sample_marts
-      target test_bench        staging          marts     (inside the local test database)
+      target bigquery          staging          marts          reporting
+      target bigquery_sample   sample_staging   sample_marts   sample_reporting
+      target test_bench        staging          marts          reporting
+                               (the last line: inside the local test database)
 
   So the tables built from one customer in ten never mix with the real ones.
 

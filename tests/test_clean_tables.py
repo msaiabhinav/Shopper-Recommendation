@@ -8,37 +8,29 @@ anything is sent to BigQuery:
 1. Does dbt build the clean tables, and do they hold what the SQL files promise?
 2. Does each check really fail when the thing it guards against happens?
 
-The test bench is a DuckDB database in a temporary file. BigQuery stays the reference: after
-every change GitHub builds the same tables from real data there.
+tests/local_bench.py holds the test bench itself: how the raw tables are filled and how dbt is run.
+tests/test_result_tables.py tests the answers to the business questions on more made-up rows.
 """
 
 from __future__ import annotations
 
-import json
-import os
 import shutil
-import subprocess
-import sys
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import duckdb
 import pytest
-
-from retail.ingest.raw_files import ARTICLES, CUSTOMERS, TRANSACTIONS
-
-ROOT = Path(__file__).parents[1]
-DBT_PROJECT = ROOT / "dbt"
-
-# The same two days as in dbt/dbt_project.yml.
-FIRST_DAY = date(2018, 9, 20)
-LAST_DAY = date(2020, 9, 22)
-
-
-def made_up_id(number: int) -> str:
-    """A code of 64 characters, like a customer id or a postal code in the files."""
-    return f"{number:064x}"
-
+from local_bench import (
+    DBT_PROJECT,
+    FIRST_DAY,
+    LAST_DAY,
+    all_days,
+    fill_raw_tables,
+    made_up_id,
+    made_up_product,
+    run_dbt,
+    wednesday_on_or_before,
+)
 
 # customer_id, FN, Active, club_member_status, fashion_news_frequency, age, postal_code
 MADE_UP_CUSTOMERS = [
@@ -49,38 +41,6 @@ MADE_UP_CUSTOMERS = [
     (made_up_id(4), "1.0", None, "LEFT CLUB", "Monthly", "16", made_up_id(9)),
     (made_up_id(5), None, "1.0", "ACTIVE", None, "40", made_up_id(5)),
 ]
-
-
-def made_up_product(article_id: str, name: str, description: str | None) -> tuple:
-    """One row of the products file. Only the id, the name and the description differ."""
-    return (
-        article_id,
-        article_id[:7],
-        name,
-        "253",
-        "Made-up type",
-        "Made-up group",
-        "1010016",
-        "Made-up pattern",
-        # In the real file this code is written with a 0 in front, like the ids.
-        "09",
-        "Made-up colour",
-        "4",
-        "Made-up shade",
-        "5",
-        "Made-up main colour",
-        "1676",
-        "Made-up department",
-        "A",
-        "Made-up index",
-        "1",
-        "Made-up index group",
-        "16",
-        "Made-up section",
-        "1002",
-        "Made-up garment group",
-        description,
-    )
 
 
 SHIRT_BLUE = "0100000001"
@@ -97,10 +57,6 @@ MADE_UP_PRODUCTS = [
 
 HIGH_PRICE = "0.050830508474576264"
 LOW_PRICE = "0.0000169491525423729"
-
-
-def all_days() -> list[date]:
-    return [FIRST_DAY + timedelta(days=n) for n in range((LAST_DAY - FIRST_DAY).days + 1)]
 
 
 def made_up_purchases() -> list[tuple]:
@@ -125,67 +81,12 @@ def made_up_purchases() -> list[tuple]:
     return rows
 
 
-def wednesday_on_or_before(day: date) -> date:
-    """The start of a Wednesday-to-Tuesday week, worked out with Python's calendar."""
-    # Monday is 0 in Python, so Wednesday is 2.
-    return day - timedelta(days=(day.weekday() - 2) % 7)
-
-
-def fill_raw_tables(database: Path) -> None:
-    """Create the three raw tables as the load job does: every column is text."""
-    with duckdb.connect(str(database)) as bench:
-        # BigQuery calls a number with decimals "float64". DuckDB calls it "double". This
-        # teaches the test bench the BigQuery word, so the SQL files need no second spelling.
-        bench.execute("create type float64 as double")
-        bench.execute("create schema raw")
-        for raw_file, rows in (
-            (CUSTOMERS, MADE_UP_CUSTOMERS),
-            (ARTICLES, MADE_UP_PRODUCTS),
-            (TRANSACTIONS, made_up_purchases()),
-        ):
-            columns = ", ".join(f'"{name}" varchar' for name in raw_file.columns)
-            bench.execute(f"create table raw.{raw_file.table} ({columns})")
-            marks = ", ".join("?" for _ in raw_file.columns)
-            bench.executemany(f"insert into raw.{raw_file.table} values ({marks})", rows)
-
-
-def run_dbt(command: str, database: Path, work: Path) -> dict[str, str]:
-    """Run dbt on the test bench. Returns the status of every table and check by its name."""
-    dbt = Path(sys.executable).with_name("dbt")
-    done = subprocess.run(
-        [
-            str(dbt),
-            command,
-            "--project-dir",
-            str(DBT_PROJECT),
-            "--profiles-dir",
-            str(DBT_PROJECT),
-            "--target",
-            "test_bench",
-            "--target-path",
-            str(work / "target"),
-            "--log-path",
-            str(work / "logs"),
-        ],
-        env={**os.environ, "RETAIL_TEST_BENCH": str(database)},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    results_file = work / "target" / "run_results.json"
-    assert results_file.exists(), f"dbt did not get as far as running anything:\n{done.stdout}"
-    results = json.loads(results_file.read_text(encoding="utf-8"))["results"]
-    # "test.retail.prices_are_above_zero" becomes "prices_are_above_zero". A check that is
-    # written next to a column also carries a code at the end, which is cut off here.
-    return {result["unique_id"].split(".")[2]: result["status"] for result in results}
-
-
 @pytest.fixture(scope="module")
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after "dbt build": every table built and every check run, once."""
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
-    fill_raw_tables(database)
+    fill_raw_tables(database, MADE_UP_CUSTOMERS, MADE_UP_PRODUCTS, made_up_purchases())
     return database, run_dbt("build", database, work)
 
 
@@ -201,9 +102,12 @@ def test_everything_builds_and_every_check_passes(built):
     assert {name for name, status in statuses.items() if status not in ("success", "pass")} == set()
     for table in ("dim_customers", "dim_articles", "fct_purchases", "fct_customer_week"):
         assert statuses[table] == "success"
-    # 14 checks are queries of their own, in dbt/tests.
+    for table in ("kpi_weekly", "return_rates", "range_newness_weekly"):
+        assert statuses[table] == "success"
+    # 26 checks are queries of their own, in dbt/tests: 14 on the clean tables and 12 on the
+    # result tables.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 14
+    assert len(own_checks) == 26
     assert own_checks <= set(statuses)
 
 
@@ -336,6 +240,48 @@ FAULTS = {
     ),
     "raw_article_ids_have_ten_digits": (
         "update raw.articles set article_id = '300000001' where article_id = '0300000001'"
+    ),
+    # The checks on the result tables. Each fault changes one figure in a finished result
+    # table, so that it no longer adds up to the tables it was built from.
+    "weekly_figures_equal_the_purchases": (
+        "update reporting.kpi_weekly set pieces = pieces + 1 where week_start = date '2019-01-02'"
+    ),
+    "year_on_year_adds_up_to_the_weeks": (
+        "update reporting.sales_year_on_year set pieces_year_2 = pieces_year_2 + 1 "
+        "where period_order = 3"
+    ),
+    "channel_use_covers_every_buying_customer": (
+        "update reporting.customers_by_channel_use set customers = customers + 1 "
+        "where channel_use_order = 2"
+    ),
+    "return_rates_fit_together": (
+        # Fewer customers would be back within a year than within half a year.
+        "update reporting.return_rates set came_back = came_back - 1 where within_weeks = 52"
+    ),
+    "spend_percentiles_cover_every_buying_customer": (
+        "update reporting.spend_by_customer_percentile set customers = customers + 1 "
+        "where percentile = 1"
+    ),
+    "customers_across_years_add_up": (
+        "update reporting.customers_across_years set customers = customers + 1 "
+        "where group_order = 1"
+    ),
+    "age_groups_cover_every_customer": (
+        "delete from reporting.customers_by_age_group where age_group_order = 9"
+    ),
+    "baskets_add_up_to_the_customer_weeks": (
+        "update reporting.baskets_by_channel_and_size set shopping_days = shopping_days + 1 "
+        "where channel_use_order = 1 and basket_size_order = 3"
+    ),
+    "basket_tables_agree": (
+        "update reporting.baskets_by_size set pieces = pieces + 1 where basket_size_order = 1"
+    ),
+    "product_groups_add_up_to_the_purchases": (
+        "update reporting.sales_by_index_and_product_group set products_sold = products_sold + 1"
+    ),
+    "product_group_tables_agree": ("update reporting.sales_by_product_group set spend = spend * 2"),
+    "range_newness_fits_together": (
+        "delete from reporting.range_newness_weekly where week_start = date '2020-01-01'"
     ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (

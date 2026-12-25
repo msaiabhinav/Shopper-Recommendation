@@ -69,7 +69,10 @@ as it is, and `docs/data_card.md` says what the data holds and what it does not.
 - BigQuery stores 6.36 GiB of its free 10 GiB: raw 3.63, clean 2.08, sample 0.65. About 3.6 GiB
   are left for the tables of the later stages. "Build the tables" prints the total and fails
   above 10 GiB. Ask the owner before anything would go above it.
-- Next: step 1.2 (ten business questions answered in SQL). It waits for the owner's message.
+- In work since 25 Dec 2026: step 1.2 (ten business questions answered in SQL). The owner
+  started it. dbt builds one small result table for each answer, in the dataset `reporting`
+  (`dbt/models/reporting`). The full tables do not hold them yet: "Build the tables" has to run
+  first, then "Print the answers". The findings page is not written yet.
 
 Update this section with every step.
 
@@ -122,15 +125,20 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 17 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). The
-made-up rows feed no result. A new check in `dbt/tests/` needs its own fault in that test, or
-the test fails.
+and breaks 29 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
+out every result table once more in plain Python, straight from the made-up raw rows, and
+compares the two (`tests/test_result_tables.py`). A new result table needs its second
+calculation there and its line in `src/retail/reports/answers.py`. The made-up rows feed no
+result.
 
-After these, GitHub runs one more check on every change to `main`: `dbt build` on the target
-`bigquery_sample`, which reads `raw_sample` and writes `sample_staging` and `sample_marts`. It
-needs the Google key, so it runs only on GitHub. Each dbt run in BigQuery ends with a line that
-says how much data it read. A run on the sample reads 2 to 2.5 GiB of the 1,024 GiB that are
-free each month.
+After these, GitHub runs two more checks on every change to `main`. First `dbt build` on the
+target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, `sample_marts`
+and `sample_reporting`. Then it reads the result tables of the sample and applies the rules on
+what may be printed in a public log, without printing a number. Both need the Google key, so
+they run only on GitHub. Each dbt run in BigQuery ends with a line that says how much data it
+read. Before step 1.2 a run on the sample read 2 to 2.5 GiB of the 1,024 GiB that are free each
+month.
 
 ## Skills
 

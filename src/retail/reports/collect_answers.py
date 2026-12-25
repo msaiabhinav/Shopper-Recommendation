@@ -1,0 +1,130 @@
+"""Save the printed answers in this repository, as small CSV files.
+
+The "Print the answers" job on GitHub prints each result table as CSV text between two marker
+lines (export_answers.py). This file reads that text out of a saved copy of the job's log and
+writes one file per table into reports/business_questions:
+
+    uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
+
+It is careful in three ways. Every table of the fixed list has to be in the log exactly once.
+The fingerprint printed next to each table has to fit the text that arrived, so a copy that
+was cut or changed on the way is refused. And every table has to pass the rules in answers.py
+once more before it is written.
+
+The folder also gets a file "source.json". It says which run on GitHub the numbers come from,
+and holds the fingerprint of every file. tests/test_answers.py compares the two, so a number
+that someone changes by hand in a CSV file is noticed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+from retail.reports.answers import (
+    RESULT_TABLES,
+    SMALLEST_GROUP,
+    AnswersError,
+    check_table,
+    fingerprint,
+    from_csv,
+)
+
+FOLDER = Path("reports/business_questions")
+SOURCE_FILE = "source.json"
+
+# GitHub puts the time in front of every line of a log, such as 2026-12-25T18:00:00.1234567Z.
+TIME_IN_FRONT = re.compile(r"^\ufeff?[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z ")
+BEGIN = re.compile(r"BEGIN TABLE ([a-z0-9_]+) \| ([0-9]+) rows \| fingerprint ([0-9a-f]{32})")
+END = re.compile(r"END TABLE ([a-z0-9_]+)")
+# The number of a run on GitHub. It is the last part of the address of the run's page.
+RUN_NUMBER = re.compile(r"[0-9]{1,20}")
+
+
+def tables_in_log(log: str) -> dict[str, str]:
+    """The CSV text of every result table in a log, by the name of the table."""
+    found: dict[str, str] = {}
+    name, expected_rows, expected_print, lines = None, 0, "", []
+    for raw_line in log.splitlines():
+        line = TIME_IN_FRONT.sub("", raw_line)
+        begin, end = BEGIN.fullmatch(line), END.fullmatch(line)
+        if begin:
+            if name is not None:
+                raise AnswersError(f"The table {name} has no end in the log.")
+            name, expected_rows, expected_print = begin[1], int(begin[2]), begin[3]
+            lines = []
+        elif end:
+            if end[1] != name:
+                raise AnswersError(f"The log ends the table {end[1]} without starting it.")
+            text = "".join(one + "\n" for one in lines)
+            if fingerprint(text) != expected_print:
+                raise AnswersError(f"The table {name} did not arrive as it was printed.")
+            # The first line holds the names of the columns.
+            if len(lines) - 1 != expected_rows:
+                raise AnswersError(f"The table {name} has another number of rows than it says.")
+            if name in found:
+                raise AnswersError(f"The table {name} is in the log twice.")
+            found[name] = text
+            name = None
+        elif name is not None:
+            lines.append(line)
+    if name is not None:
+        raise AnswersError(f"The table {name} has no end in the log.")
+    return found
+
+
+def collect(log: str, run: str, folder: Path, smallest_group: int = SMALLEST_GROUP) -> list[str]:
+    """Check every table in the log and write the files. Return the names of the tables."""
+    if not RUN_NUMBER.fullmatch(run):
+        raise AnswersError("The number of the run on GitHub has to be a plain number.")
+    found = tables_in_log(log)
+    wanted = [table.name for table in RESULT_TABLES]
+    missing = [name for name in wanted if name not in found]
+    if missing:
+        raise AnswersError(f"The log does not hold the table {missing[0]}.")
+    unknown = sorted(set(found) - set(wanted))
+    if unknown:
+        raise AnswersError(f"The log holds a table that is not on the list: {unknown[0]}.")
+
+    for table in RESULT_TABLES:
+        names, rows = from_csv(found[table.name])
+        check_table(table, names, rows, smallest_group)
+
+    # Nothing is written before every table has passed.
+    folder.mkdir(parents=True, exist_ok=True)
+    for old_file in folder.glob("*.csv"):
+        old_file.unlink()
+    for name in wanted:
+        (folder / f"{name}.csv").write_text(found[name], encoding="utf-8", newline="")
+    source = {
+        "what": "The answers to the ten business questions, as BigQuery held them.",
+        "github_run": run,
+        "tables": {
+            name: {"rows": found[name].count("\n") - 1, "fingerprint": fingerprint(found[name])}
+            for name in wanted
+        },
+    }
+    (folder / SOURCE_FILE).write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+    return wanted
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Save the printed result tables as CSV files.")
+    parser.add_argument("--log", type=Path, required=True, help="a saved copy of the job's log")
+    parser.add_argument("--run", required=True, help="the number of the run on GitHub")
+    parser.add_argument("--folder", type=Path, default=FOLDER, help="where the files go")
+    args = parser.parse_args(argv)
+    try:
+        names = collect(args.log.read_text(encoding="utf-8"), args.run, args.folder)
+    except AnswersError as problem:
+        print(f"Stopped: {problem}")
+        return 1
+    print(f"Saved {len(names)} tables in {args.folder}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
