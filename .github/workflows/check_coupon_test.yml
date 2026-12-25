@@ -21,8 +21,6 @@ env:
   UV_LOCKED: "1"
   # Show each line of the check in the log as soon as it is printed.
   PYTHONUNBUFFERED: "1"
-  # The file that the authors link from their page, https://github.com/MTDJDSP/MT-LIFT.
-  DRIVE_FILE_ID: 1dslFa9EGrVVoO_040ZYM16cIH-SKDuss
 
 jobs:
   check:
@@ -40,34 +38,13 @@ jobs:
           enable-cache: false
       - name: Install the locked tools
         run: uv sync
-      - name: Download the file from the authors' Google Drive link
-        # Google Drive needs no key for a file that is shared with everyone.
-        # The lines printed here are the kind of file, its size and the names of the files
-        # inside. Nothing from inside the files is printed.
-        run: |
-          mkdir -p "$RUNNER_TEMP/coupon/files"
-          curl --fail --silent --show-error --location --retry 3 \
-            --output "$RUNNER_TEMP/coupon/download" \
-            "https://drive.usercontent.google.com/download?id=${DRIVE_FILE_ID}&export=download&confirm=t"
-          kind=$(file --brief --mime-type "$RUNNER_TEMP/coupon/download")
-          echo "Google sent a file of the kind $kind, $(stat --format=%s "$RUNNER_TEMP/coupon/download") bytes."
-          case "$kind" in
-            application/zip)
-              unzip -q "$RUNNER_TEMP/coupon/download" -d "$RUNNER_TEMP/coupon/files" ;;
-            application/gzip | application/x-gzip | application/x-tar)
-              tar --extract --file "$RUNNER_TEMP/coupon/download" --directory "$RUNNER_TEMP/coupon/files" ;;
-            application/x-7z-compressed | application/x-rar | application/vnd.rar)
-              7z x -bd -o"$RUNNER_TEMP/coupon/files" "$RUNNER_TEMP/coupon/download" > /dev/null ;;
-            text/html)
-              echo "::error::Google Drive sent a web page instead of the file. The file may have moved, or too many people fetched it today."
-              exit 1 ;;
-            *)
-              echo "::error::This job does not know how to unpack a file of the kind $kind."
-              exit 1 ;;
-          esac
-          rm "$RUNNER_TEMP/coupon/download"
-          find "$RUNNER_TEMP/coupon/files" -type f -printf '%s bytes  %P\n'
+      - name: Download the files from the authors' Google Drive link
+        # src/retail/discount/fetch_coupon_test.py: the link is the one on the authors' page,
+        # https://github.com/MTDJDSP/MT-LIFT. Google Drive needs no key for a file that is
+        # shared with everyone. The lines printed here say what kind of answer came back and
+        # the names and sizes of the files. Nothing from inside the files is printed.
+        run: uv run python -m retail.discount.fetch_coupon_test --folder "$RUNNER_TEMP/coupon"
       - name: Count the groups and compare with the published figures
         # src/retail/discount/coupon_test.py: totals only. The result is also shown as tables
         # on the page of this run.
-        run: uv run python -m retail.discount.coupon_test --folder "$RUNNER_TEMP/coupon/files"
+        run: uv run python -m retail.discount.coupon_test --folder "$RUNNER_TEMP/coupon"
