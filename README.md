@@ -10,9 +10,10 @@ The aim is more sales without wasted discounts.
 
 ## Status
 
-Setup. The project skeleton, its automatic checks and the keys for Kaggle and BigQuery are in
-place. No data is loaded and there are no results yet. This page becomes the case study once the
-results exist.
+Setup. The raw H&M data is in BigQuery and counted: 31,788,324 purchases, 1,371,980 customers
+and 105,542 products. Every count equals the file from Kaggle and the published figure
+([how it was loaded and checked](docs/raw_data.md)). There are no results yet. This page becomes
+the case study once the results exist.
 
 ## Planned data
 
@@ -39,7 +40,7 @@ No raw data and no keys are stored in this repository.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, and a check that the keys and the billing work |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, and a check that the keys and the billing work |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.
@@ -54,5 +55,10 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run pytest
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
+On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
+in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
+runs only on GitHub.
+
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
-and the billing set-up the project needs are in [docs/setup.md](docs/setup.md).
+and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data
+was loaded and counted is in [docs/raw_data.md](docs/raw_data.md).

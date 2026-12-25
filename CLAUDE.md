@@ -15,7 +15,12 @@ to show them, and who really needs a discount. The design and the numbered build
 - Billing is switched on. The "Check access" job ends with a billing test. It failed twice and
   then passed on 24 Dec 2026, once the owner had finished the billing set-up. Run that job again
   whenever BigQuery behaves as if it had no billing.
-- Open for the owner, not needed for step 0.3: the daily limit on queries. Google blocks it
+- Done: step 0.3 (raw data loaded into BigQuery and counted) on 24 Dec 2026. The dataset `raw`
+  holds 31,788,324 purchases, 1,371,980 customers and 105,542 products, every column as text.
+  Each count equals the Kaggle file and the published figure. `raw_sample` holds the same tables
+  for about one customer in ten. Eleven dbt checks pass on both. `docs/raw_data.md` has the
+  counts, the sizes and how the load job works. The job is started by hand: "Load raw data".
+- Open for the owner, not needed for step 0.4: the daily limit on queries. Google blocks it
   while the billing account is a free trial account: on 24 Dec 2026 the owner found the Edit
   button greyed out. The card is not charged during the trial. Before about 24 Mar 2027 the owner
   must activate the full account. Otherwise Google stops the project and later deletes it. Right
@@ -24,8 +29,12 @@ to show them, and who really needs a discount. The design and the numbered build
   account".
 - Open on Claude's build machine, not needed by the GitHub jobs: the owner's approval for the
   Google Drive addresses, and the Kaggle token as a network secret. Only the owner can paste
-  that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub.
-- Next: step 0.3 (raw data loaded into BigQuery and counted). It waits for the owner's message.
+  that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub,
+  on the sample.
+- For step 0.4 to raise with the owner: H&M's rules allow the data for non-commercial use,
+  research and education and forbid passing it on, so the public app must not show raw rows.
+- Next: step 0.4 (facts confirmed, data card written, design frozen). It waits for the owner's
+  message.
 
 Update this section with every step.
 
@@ -47,6 +56,8 @@ Update this section with every step.
 - Real data only. Never use synthetic data for a result, a chart or an example.
 - This repository is public. Commit no raw data, no keys and no personal details about the
   owner. Never ask for a key in chat.
+- The logs of the GitHub jobs are public too. A job prints counts, never rows of data, and keeps
+  no data in an artifact or a cache.
 - Every model input uses only data from before its cut-off date. Judge models on later weeks.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
@@ -64,6 +75,10 @@ Run these before every push. GitHub runs the same ones.
     uv run ruff format --check .
     uv run pytest
     uv run dbt parse --project-dir dbt --profiles-dir dbt
+
+After these, GitHub runs one more check on every change to `main`: `dbt build` on the target
+`bigquery_sample`, which reads `raw_sample`. It needs the Google key, so it runs only on GitHub.
+Each dbt run in BigQuery ends with a line that says how much data it read.
 
 ## Skills
 

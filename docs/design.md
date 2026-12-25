@@ -51,7 +51,7 @@ proven.
 
 | Part | Job | Runs on | Writes to |
 | --- | --- | --- | --- |
-| 1 Load job | Brings the raw H&M files into the warehouse. | GitHub Actions, on demand and monthly | `raw` |
+| 1 Load job | Brings the raw H&M files into the warehouse and counts them. | GitHub Actions, on demand | `raw`, `raw_sample` |
 | 2 SQL build (dbt) | Builds clean tables and checks them. | GitHub Actions, on every change | `staging`, `marts`, `reporting` |
 | 3a Likely-buyer job | Scores each customer's chance to buy next week. | GitHub Actions | `ml.propensity_scores` |
 | 3b Discount job | Reads the coupon test and builds the targeting rule. | GitHub Actions | `reporting.discount_*` |
@@ -60,9 +60,16 @@ proven.
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
 | 5 App | Shows everything. Includes the ask-the-data assistant. | Streamlit Community Cloud | Nothing |
 
+The load job was first planned to run every month as well. That was for BigQuery without a card,
+where tables delete themselves after 60 days. With billing switched on the tables stay, so the
+job runs only when it is started. [raw_data.md](raw_data.md) explains the job and holds the row
+counts.
+
 ### Warehouse layout
 
 - `raw`: purchases, customers and products as delivered.
+- `raw_sample`: the same three tables for about one customer in ten. The checks on every change
+  use it. No result comes from it.
 - `staging`: cleaned copies with proper types and short keys.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
   `features_customer_week`, `labels_customer_week`.
@@ -111,8 +118,8 @@ proven.
   checks pass, and the owner gets a plain summary of what changed. The owner asked for this in
   place of pull requests to approve.
 - **Checks on every change.** Code style, unit tests and a check that the SQL project is valid.
-  From step 0.3 on, also a dbt build with tests on a 10% sample in BigQuery. The full tables are
-  built only after that passes.
+  From step 0.3 on, also a dbt build with tests on a 10% sample in BigQuery (`raw_sample`). The
+  full tables are built only after that passes.
 
 ## Before building: stage 0 is the gate
 

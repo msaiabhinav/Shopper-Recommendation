@@ -6,6 +6,10 @@
   first 1 TiB (1,024 GiB) of a month is free. BigQuery counts at least 10 MB for every query
   that reads a table, and this macro adds up exactly what BigQuery counted.
 
+  The line often says 0.00 GiB. BigQuery keeps the answer of every query for about 24 hours.
+  If the same query comes again and its tables have not changed, BigQuery gives the kept answer,
+  reads nothing and charges nothing.
+
   dbt calls the macro at the end of every run: see "on-run-end" in dbt_project.yml. On the
   local DuckDB test bench there is nothing to count, so it prints nothing.
 #}

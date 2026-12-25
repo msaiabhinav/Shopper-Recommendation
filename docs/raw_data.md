@@ -1,0 +1,131 @@
+# Raw data in the warehouse
+
+Step 0.3 brought the three H&M files from Kaggle into BigQuery and counted them. This page says
+what is there, how it got there and how it was checked.
+
+## What is in BigQuery
+
+| Table | One row is | Rows | Size |
+| --- | --- | ---: | ---: |
+| `raw.transactions_train` | one purchase: a day, a customer, a product, a price and a sales channel | 31,788,324 | 3.40 GiB |
+| `raw.customers` | one customer | 1,371,980 | 203.2 MiB |
+| `raw.articles` | one product | 105,542 | 36.8 MiB |
+
+Loaded on 24 Dec 2026 by
+[this run of the load job](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51722698890).
+The page of the run shows the same counts.
+
+The tables hold the files as Kaggle delivers them. Every column is stored as text, so nothing is
+rounded and no leading zero is lost. Step 1.1 builds clean tables from them, with real dates and
+numbers. The data card of step 0.4 will say what each column means.
+
+A second dataset, `raw_sample`, holds the same three tables for about one customer in ten. See
+[The sample](#the-sample) below.
+
+## How the load job works
+
+The job is the file `.github/workflows/load_raw.yml`. Its code is in `src/retail/ingest/`.
+To run it, open the **Actions** tab of the repository, choose **Load raw data** and click
+**Run workflow**. A run takes about four minutes. Running it again replaces the tables with the
+same content.
+
+1. It downloads the three files from Kaggle to the temporary disk of the run.
+2. For each file it checks the column names and counts the rows.
+3. It sends the file to BigQuery, which turns it into a table in the dataset `raw`.
+4. It writes the rows of the sampled customers to a second file and loads that into
+   `raw_sample`.
+5. It asks BigQuery how many rows each table has and compares the numbers.
+6. dbt runs the first checks on the tables.
+
+The choice **none** in the "Run workflow" box skips steps 1 to 5 and only runs the checks.
+
+### What the job does not keep
+
+The rules of the H&M competition do not allow passing the data on to people who have not
+accepted those rules. This repository is public, and so are the logs of its jobs. So:
+
+- The files exist only on the temporary disk of the run. GitHub wipes it when the run ends.
+- The job saves no artifact and uses no cache.
+- The log shows counts, never rows. A failed check says how many rows broke a rule, not which.
+- The tables are in the owner's private Google Cloud project.
+
+## How the counts are checked
+
+For every table four numbers must be equal. If one differs, the job fails.
+
+| Number | Where it comes from |
+| --- | --- |
+| Rows in the file | The job reads the whole file from Kaggle and counts, before anything is loaded. |
+| Rows BigQuery loaded | BigQuery's own report of the load. |
+| Rows counted in BigQuery | A count query on the finished table. |
+| Published figure | The row count that others report for the same file. |
+
+The result of the run:
+
+| Table | Rows in the file | Rows BigQuery loaded | Rows counted in BigQuery | Published figure | Result | Size in BigQuery |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| `raw.articles` | 105,542 | 105,542 | 105,542 | 105,542 | all equal | 36.8 MiB |
+| `raw_sample.articles` | 105,542 | 105,542 | 105,542 |  | all equal | 36.8 MiB |
+| `raw.customers` | 1,371,980 | 1,371,980 | 1,371,980 | 1,371,980 | all equal | 203.2 MiB |
+| `raw_sample.customers` | 139,543 | 139,543 | 139,543 |  | all equal | 20.7 MiB |
+| `raw.transactions_train` | 31,788,324 | 31,788,324 | 31,788,324 | 31,788,324 | all equal | 3.40 GiB |
+| `raw_sample.transactions_train` | 3,237,032 | 3,237,032 | 3,237,032 |  | all equal | 354.2 MiB |
+
+The published figures are the row counts that other people report after loading the same files.
+Table 1 of the paper
+[Multimodal Product Recommendations via LLMs](https://www.mahal.dev/_static/multimodal-product-recommendations-using-llms.pdf)
+gives 105,542 products, 1,371,980 customers and 31,788,324 transactions.
+[A public Kaggle notebook](https://www.kaggle.com/code/saadelkouari/h-m-recommendation-system-code)
+shows the same three numbers.
+
+## The sample
+
+The checks that GitHub runs on every change should be quick and should read little data. So the
+load job also keeps a sample: about one customer in ten, with every purchase they made.
+
+- **The rule.** A customer id is a long random-looking code written with the characters 0 to 9
+  and a to f. The sample keeps the ids that start with `00`, `01`, `02` and so on up to `19`.
+  That is 26 of the 256 possible beginnings. In SQL: `substr(customer_id, 1, 2) < '1a'`.
+- **The result.** 139,543 of 1,371,980 customers (10.17%), with 3,237,032 of 31,788,324
+  purchases (10.18%).
+- **Products are not sampled.** The product table is small, and every purchase needs its product.
+- **Why whole customers.** The project looks at what each customer does over time. A random
+  tenth of all rows would leave every customer with a history full of holes.
+
+The sample is for checks only. Every result of the project comes from the full tables.
+
+## The first checks on the data
+
+dbt runs eleven checks on the raw tables. They are written down in
+`dbt/models/staging/sources.yml`.
+
+| What is checked | Checks | Full tables | Sample |
+| --- | ---: | --- | --- |
+| Every customer has an id, and no id appears twice | 2 | passed | passed |
+| Every product has an id, and no id appears twice | 2 | passed | passed |
+| Every purchase has a day, a customer, a product, a price and a sales channel | 5 | passed | passed |
+| Every purchase belongs to a customer in the customer table | 1 | passed | passed |
+| Every purchase is of a product in the product table | 1 | passed | passed |
+
+After every change to `main`, GitHub first runs the checks that need no data. Then dbt builds
+and checks everything on the sample in BigQuery. Until step 1.1 there are no tables to build
+yet, so for now that second part is these eleven checks.
+
+In the log dbt ends with "PASS=12". The twelfth line is not a check. It is the line that reports
+how much data the run read.
+
+## What this costs
+
+Nothing so far, and the figures below show how far the project is from the free limits.
+[setup.md](setup.md) explains the limits and the free trial.
+
+- **Loading** data into BigQuery is free.
+- **Storage.** The six tables take 4.03 GiB together. BigQuery stores the first 10 GiB of a
+  month for free.
+- **Reading.** BigQuery charges for the amount of data its queries read, and the first
+  1,024 GiB of a month are free. One run of the eleven checks read 5.98 GiB on the full tables
+  and 0.63 GiB on the sample. dbt prints this figure at the end of every run.
+- **Reading nothing.** BigQuery keeps the answer of every query for about 24 hours. If the same
+  check runs again and the tables have not changed, BigQuery reads nothing and the figure is
+  0.00 GiB
+  ([Google's page on kept results](https://docs.cloud.google.com/bigquery/docs/cached-results)).

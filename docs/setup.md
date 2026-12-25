@@ -37,7 +37,7 @@ gives the two reasons:
 
 - Every table deletes itself after 60 days.
 - Only 10 GiB can ever be stored, and deleting data does not give that space back. The purchases
-  table alone is about 3 GiB.
+  table alone takes 3.4 GiB.
 
 So on 24 Dec 2026 the owner decided to add a payment card. A card creates a billing account.
 BigQuery leaves the sandbox once the project is linked to that billing account.
@@ -62,7 +62,7 @@ Three limits guard the $0:
 
 | Limit | What it does | Where it is set |
 | --- | --- | --- |
-| Per query | A query that would read more than 10 GiB fails and costs nothing. | `maximum_bytes_billed` in `dbt/profiles.yml` |
+| Per query | A query that would read more than 10 GiB fails and costs nothing. On the one-in-ten sample the limit is 1 GiB. | `maximum_bytes_billed` in `dbt/profiles.yml` |
 | Per day | When the day's queries reach the limit, BigQuery refuses more until midnight Pacific Time. | Google Cloud console, by the owner, right after the full account is activated (step 7 below) |
 | Alert | An e-mail when the month's cost passes $1. It warns and stops nothing. | Google Cloud console, by the owner (step 8 below) |
 
