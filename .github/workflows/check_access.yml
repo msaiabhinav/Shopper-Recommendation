@@ -1,6 +1,7 @@
-# Proves that the two keys saved as repository secrets work.
+# Proves that the two keys saved as repository secrets work, and that the Google Cloud project
+# has billing switched on.
 # It is started by hand: Actions tab, "Check access", "Run workflow".
-# It prints no key and keeps no data. docs/setup.md explains the keys.
+# It prints no key and keeps no data. docs/setup.md explains the keys and the billing.
 name: Check access
 
 on:
@@ -57,3 +58,8 @@ jobs:
       - name: BigQuery key works
         # dbt connects to BigQuery and runs one tiny query that reads no table.
         run: uv run dbt debug --project-dir dbt --profiles-dir dbt --target bigquery
+      - name: Billing is switched on
+        # Without a billing account BigQuery deletes tables after 60 days and refuses INSERT.
+        # This inserts one row into a scratch dataset and removes the dataset again.
+        # dbt/macros/check_billing.sql explains it.
+        run: uv run dbt run-operation check_billing --project-dir dbt --profiles-dir dbt --target bigquery
