@@ -1,0 +1,11 @@
+# Where dbt runs the SQL. No keys are stored in this file.
+#
+# For now there is only the local test bench, an in-memory DuckDB database.
+# The BigQuery connection is added in step 0.3 and reads its settings from the environment.
+# BigQuery's result is always the reference.
+retail:
+  target: test_bench
+  outputs:
+    test_bench:
+      type: duckdb
+      threads: 4

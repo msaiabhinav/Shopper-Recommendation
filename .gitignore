@@ -1,0 +1,29 @@
+# Raw data never goes in the repository
+/data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Keys and local settings
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+kaggle.json
+access_token
+*service-account*.json
+*credentials*.json
+*.pem
+.claude/settings.local.json
+
+# Python and tools
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/
+.DS_Store

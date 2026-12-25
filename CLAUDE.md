@@ -1,0 +1,52 @@
+# Shopper recommendation with discount targeting
+
+For a fashion retailer, this project answers three questions: who is likely to buy more, what
+to show them, and who really needs a discount. The design and the numbered build steps are in
+`docs/design.md`. Read it before changing anything.
+
+## Status
+
+- Done: step 0.1 (repository and skeleton).
+- Next: step 0.2 (accounts and keys). It waits for the owner's message.
+
+Update this section in every pull request.
+
+## How the work runs
+
+- The owner starts each numbered step with a message. Do that one step, open one pull request,
+  then stop and explain in plain words what was made and what it means.
+- Stop and ask before a choice that changes a result, before anything that needs an account or
+  key only the owner can create, and before anything that costs money or becomes public.
+- The design is frozen once step 0.4 is done. After that, do not switch data, tools or design.
+  New ideas go in `docs/improvements.md` and wait until stage 7 is finished.
+- If something breaks, fix it inside the design. If a fix needs a design change, stop and ask.
+- Every stage ends with a plain walkthrough in `docs/walkthroughs/`.
+
+## Rules
+
+- Real data only. Never use synthetic data for a result, a chart or an example.
+- This repository is public. Commit no raw data, no keys and no personal details about the
+  owner. Never ask for a key in chat.
+- Every model input uses only data from before its cut-off date. Judge models on later weeks.
+- Compare every model with a simple baseline, and report it plainly when the model does not win.
+- The coupon test is another company's data. Keep it apart from H&M customers and present it as
+  proof of the method.
+- Only dbt builds warehouse tables. The app and the brief read only `reporting` and `ml`.
+- BigQuery's result is the reference. DuckDB is a local test bench.
+- Write for a reader who is learning: plain words in documents, comments and pull requests.
+
+## Checks
+
+Run these before every pull request. GitHub runs the same ones.
+
+    uv sync
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pytest
+    uv run dbt parse --project-dir dbt --profiles-dir dbt
+
+## Skills
+
+`.claude/skills/` holds two third-party skills under the MIT licence. `SOURCE.md` in each folder
+says where it came from. `recsys-pipeline-architect` guides step 4.2.
+`building-recommendation-systems` is general background.
