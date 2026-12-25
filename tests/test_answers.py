@@ -369,3 +369,93 @@ def test_old_files_are_replaced(capsys, tmp_path):
     (folder / "left_over.csv").write_text("old\n", encoding="utf-8")
     collect_answers.collect(printed_log(capsys), "123456", tmp_path)
     assert not (folder / "left_over.csv").exists()
+
+
+# ----------------------------------------------------------------------------------------
+# A second print is compared with the tables saved before
+# ----------------------------------------------------------------------------------------
+
+SAVED_BEFORE = "group,customers,spend,name,is_full\n1,70,10.5,A,true\n2,30,0.3,B,false\n"
+
+
+def test_the_same_table_is_the_same_in_every_digit():
+    assert collect_answers.compared(SAVED_BEFORE, SAVED_BEFORE) == "the same in every digit"
+
+
+def test_a_sum_that_was_added_in_another_order_differs_only_in_its_last_digits():
+    # 0.1 + 0.2 as a computer adds it. It is not exactly 0.3.
+    assert repr(0.1 + 0.2) == "0.30000000000000004"
+    now = SAVED_BEFORE.replace("0.3,", "0.30000000000000004,")
+    assert collect_answers.compared(SAVED_BEFORE, now) == (
+        "the same, but for the last digits of 1 decimal number"
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "now", "what"),
+    [
+        ("1,70,", "1,71,", "1 value differs, the first in row 1, column customers"),
+        ("0.3,", "0.3001,", "1 value differs, the first in row 2, column spend"),
+        (",B,", ",C,", "1 value differs, the first in row 2, column name"),
+        ("true", "false", "1 value differs, the first in row 1, column is_full"),
+        ("10.5,", ",", "1 value differs, the first in row 1, column spend"),
+        # A whole number is not a decimal number that happens to be whole.
+        ("1,70,", "1,70.0,", "1 value differs, the first in row 1, column customers"),
+        ("2,30,0.3,B,false\n", "", "it has 1 rows, and had 2"),
+        ("customers", "pieces", "it has other columns"),
+    ],
+)
+def test_any_other_difference_is_a_change(before, now, what):
+    assert before in SAVED_BEFORE
+    changed = SAVED_BEFORE.replace(before, now)
+    assert collect_answers.compared(SAVED_BEFORE, changed) == f"CHANGED: {what}"
+
+
+def test_several_changes_are_counted():
+    now = SAVED_BEFORE.replace("1,70,", "1,71,").replace("2,30,", "2,29,")
+    assert collect_answers.compared(SAVED_BEFORE, now) == (
+        "CHANGED: 2 values differ, the first in row 1, column customers"
+    )
+
+
+def test_a_second_print_is_compared_before_the_files_are_replaced(capsys, tmp_path):
+    log = as_github_shows_it(printed_log(capsys))
+    first_time = collect_answers.changes(log, tmp_path)
+    assert first_time == [f"{table.name}: saved for the first time" for table in RESULT_TABLES]
+
+    collect_answers.collect(log, "123456", tmp_path)
+    again = collect_answers.changes(log, tmp_path)
+    assert again == [f"{table.name}: the same in every digit" for table in RESULT_TABLES]
+
+    # A count in one saved table is not what the log holds.
+    changed = RESULT_TABLES[0]
+    file = tmp_path / BUSINESS_QUESTIONS.name / f"{changed.name}.csv"
+    text = file.read_text(encoding="utf-8")
+    assert text.count(",70,") == 1
+    file.write_text(text.replace(",70,", ",77,"), encoding="utf-8")
+    lines = collect_answers.changes(log, tmp_path)
+    assert lines[0].startswith(f"{changed.name}: CHANGED: 1 value differs, the first in row ")
+    assert lines[1:] == again[1:]
+
+
+def test_saving_from_the_command_line_prints_the_comparison(capsys, tmp_path):
+    log_file = tmp_path / "log.txt"
+    log_file.write_text(as_github_shows_it(printed_log(capsys)), encoding="utf-8")
+    reports = tmp_path / "reports"
+    options = ["--log", str(log_file), "--run", "123456", "--reports", str(reports)]
+    assert collect_answers.main(options) == 0
+    first = capsys.readouterr().out
+    assert f"Saved {len(RESULT_TABLES)} tables" in first
+    assert first.count("saved for the first time") == len(RESULT_TABLES)
+    assert "A table changed" not in first
+
+    file = reports / MARKDOWN_CHECK.name / f"{MARKDOWN_CHECK.tables[0].name}.csv"
+    text = file.read_text(encoding="utf-8")
+    assert text.count(",70,") == 1
+    file.write_text(text.replace(",70,", ",77,"), encoding="utf-8")
+    assert collect_answers.main(options) == 0
+    second = capsys.readouterr().out
+    assert second.count("the same in every digit") == len(RESULT_TABLES) - 1
+    assert second.count("CHANGED") == 1 and "A table changed" in second
+    # The files now hold what the log holds again.
+    assert ",70," in file.read_text(encoding="utf-8")

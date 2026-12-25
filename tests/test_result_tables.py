@@ -375,11 +375,21 @@ def expected_return_rates(purchases: list[Purchase]) -> list[dict]:
     return expected
 
 
+def in_billionths(price: float) -> int:
+    """A price as a whole number of billionths of a price unit. A half is rounded up."""
+    return int(Decimal(price * 1_000_000_000).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
 def expected_spend_by_customer_percentile(purchases: list[Purchase]) -> list[dict]:
     customers = by(purchases, lambda p: p.customer)
     spend = {customer: sum(p.price for p in rows) for customer, rows in customers.items()}
+    # The customers are sorted by a spend that is added up in whole numbers, which give the
+    # same total in any order of adding. The sum of decimal numbers above does not.
+    sorts = {
+        customer: sum(in_billionths(p.price) for p in rows) for customer, rows in customers.items()
+    }
     # From the highest spend to the lowest. Equal spend: the lower customer number first.
-    line = sorted(customers, key=lambda customer: (-spend[customer], customer))
+    line = sorted(customers, key=lambda customer: (-sorts[customer], customer))
     # 100 parts of equal size. If they cannot be equal, the first parts get one more each.
     size, one_more = divmod(len(line), 100)
     everything = totals(purchases)
@@ -1038,6 +1048,42 @@ def test_question_5_spend_by_customer_percentile(bench, purchases):
     assert_same(built_table(bench, "spend_by_customer_percentile", "percentile"), expected)
     assert len(expected) == 100
     assert expected[-1]["cumulative_share_of_spend"] == pytest.approx(1)
+
+
+def test_customers_with_the_same_spend_stand_in_the_order_of_their_number(tmp_path):
+    """Two made-up customers spend the same: one buys a piece at 0.3, the other two pieces at
+    0.1 and 0.2. A computer adds 0.1 and 0.2 to a tiny bit more than 0.3, because it cannot
+    hold these numbers exactly. Sorted by that sum, the second customer would come first.
+
+    The table adds the spend up in whole numbers before it sorts, so the two are level and
+    the lower customer number comes first. Without this, BigQuery put customers with the same
+    spend in another order on every build, and a few pieces moved between neighbouring parts.
+    """
+    assert 0.1 + 0.2 > 0.3
+    assert in_billionths(0.1) + in_billionths(0.2) == in_billionths(0.3)
+    customers = [
+        (made_up_id(1), None, None, "ACTIVE", "NONE", "30", made_up_id(7)),
+        (made_up_id(2), None, None, "ACTIVE", "NONE", "30", made_up_id(7)),
+    ]
+    products = [made_up_product(PRODUCTS[0][0], "A made-up product", "It does not exist.")]
+    purchases = [
+        (FIRST_DAY.isoformat(), made_up_id(1), PRODUCTS[0][0], "0.3", "1"),
+        (FIRST_DAY.isoformat(), made_up_id(2), PRODUCTS[0][0], "0.1", "1"),
+        (FIRST_DAY.isoformat(), made_up_id(2), PRODUCTS[0][0], "0.2", "1"),
+    ]
+    database = tmp_path / "bench.duckdb"
+    fill_raw_tables(database, customers, products, purchases)
+    statuses = run_dbt("run", database, tmp_path, select="+spend_by_customer_percentile")
+    assert statuses["spend_by_customer_percentile"] == "success"
+    with duckdb.connect(str(database), read_only=True) as connection:
+        parts = connection.execute(
+            "select percentile, customers, pieces from reporting.spend_by_customer_percentile "
+            "order by percentile"
+        ).fetchall()
+    # The customer with the lower number, who bought one piece, is in the first part.
+    assert parts == [(1, 1, 1), (2, 1, 2)]
+    expected = expected_spend_by_customer_percentile([Purchase(row) for row in purchases])
+    assert [(row["percentile"], row["customers"], row["pieces"]) for row in expected] == parts
 
 
 def test_question_6_customers_across_years(bench, purchases):

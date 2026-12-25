@@ -139,6 +139,10 @@ Update this section with every step.
   proof of the method.
 - Only dbt builds warehouse tables. The app and the brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
+- Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
+  build, so the last digits of such a sum change, and rows that are level change places. Sort by
+  a sum of whole numbers, as `spend_by_customer_percentile.sql` does. Found on 25 Dec 2026.
+  `collect_answers` prints how each table differs from the copy saved before: read that list.
 - Write for a reader who is learning: plain words in documents, comments and commit messages.
 
 ## Checks
