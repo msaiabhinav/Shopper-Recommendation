@@ -18,12 +18,33 @@ vars:
   # would, it is left empty. src/retail/reports/answers.py holds the same number and refuses
   # to print a table that breaks the rule.
   smallest_group: 10
+  # The markdown check of step 1.3: how a reduced price is told from a regular one. These
+  # numbers were fixed before any price was looked at, and docs/decisions.md gives the reasons.
+  # src/retail/reports/markdown_check.py holds the same numbers, and a test compares the two.
+  #
+  # The regular price of a product is the highest price that at least this many percent of
+  # its pieces reached: they were sold at that price or above it.
+  regular_price_top_percent: 10
+  # A piece is "reduced" if it cost at most this many percent of the regular price.
+  reduced_at_most_percent: 95
+  # From this many percent on, a price counts as "above" the price it is compared with.
+  # Between the two limits it counts as "at" that price.
+  above_at_least_percent: 105
+  # A second way to find the regular price takes the most common price of the first weeks
+  # in which a product was sold. This is the number of those weeks.
+  early_weeks: 4
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
 # the datasets.
 models:
   retail:
+    intermediate:
+      # Steps on the way from the clean tables to a result table, which several result tables
+      # share. dbt does not store them anywhere ("ephemeral"). It pastes their query into
+      # every table that uses them. So they take no storage, and the warehouse still holds
+      # only the clean tables and the small result tables.
+      +materialized: ephemeral
     staging:
       # The raw tables with proper types and short keys. A view stores nothing. It is a saved
       # query that reads the raw table whenever it is used.

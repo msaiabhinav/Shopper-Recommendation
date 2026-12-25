@@ -109,10 +109,12 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("kpi_weekly", "return_rates", "range_newness_weekly"):
         assert statuses[table] == "success"
-    # 26 checks are queries of their own, in dbt/tests: 14 on the clean tables and 12 on the
-    # result tables.
+    for table in ("markdown_depth", "markdown_same_day", "markdown_by_weeks_on_sale"):
+        assert statuses[table] == "success"
+    # 32 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    # result tables of the business questions and 6 on those of the markdown check.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 26
+    assert len(own_checks) == 32
     assert own_checks <= set(statuses)
 
 
@@ -287,6 +289,34 @@ FAULTS = {
     "product_group_tables_agree": ("update reporting.sales_by_product_group set spend = spend * 2"),
     "range_newness_fits_together": (
         "delete from reporting.range_newness_weekly where week_start = date '2020-01-01'"
+    ),
+    # The checks on the tables of the markdown check.
+    "markdown_tables_cover_every_piece": (
+        # One piece too many in one of the six tables that sort every piece into groups.
+        "update reporting.markdown_by_channel set pieces = pieces + 1 where sales_channel = 1"
+    ),
+    "markdown_weekly_equals_the_weeks": (
+        "delete from reporting.markdown_weekly where week_start = date '2019-06-05'"
+    ),
+    "markdown_tables_agree_on_the_reduced_pieces": (
+        # The table by size of the product day finds one reduced piece more than the others.
+        "update reporting.markdown_same_day set reduced_pieces = reduced_pieces + 1 "
+        "where day_size_order = 2"
+    ),
+    "markdown_methods_fit_together": (
+        # Reduced against the top tenth, yet not against the highest price: that cannot be.
+        "update reporting.markdown_methods set reduced_by_highest_price = false "
+        "where reduced_by_top_tenth"
+    ),
+    "markdown_same_day_figures_fit_together": (
+        # On a product day with one piece, that piece is the price of the day.
+        "update reporting.markdown_same_day set pieces_at_day_price = pieces_at_day_price - 1 "
+        "where day_size_order = 1"
+    ),
+    "markdown_weeks_on_sale_fit_together": (
+        # More products in their second week on sale than were ever first sold.
+        "update reporting.markdown_by_weeks_on_sale set products = products + 2 "
+        "where weeks_on_sale = 1"
     ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (

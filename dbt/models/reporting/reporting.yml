@@ -1,4 +1,5 @@
-# The result tables: one small table, or a few, for each of the ten business questions.
+# The result tables: one small table, or a few, for each of the ten business questions, and
+# seven for the markdown check of step 1.3 at the end of this file.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -13,6 +14,20 @@
 #
 # docs/findings.md gives the answers in words. Spend is always in the data's own price units,
 # never in a currency. A share is a number between 0 and 1: 0.25 means 25%.
+#
+# The markdown check asks whether a reduced price can be told from a regular one, although
+# the data has no column for it. Its tables all start with "markdown_":
+#
+#   At how many prices was a product sold?                        markdown_price_levels
+#   How far below the regular price were the pieces sold?         markdown_depth
+#   Do three ways of finding the regular price agree?             markdown_methods
+#   Does everybody pay the same price on the same day?            markdown_same_day
+#   Do reduced prices come late in the life of a product?         markdown_by_weeks_on_sale
+#   When in the year are pieces bought at a reduced price?        markdown_weekly
+#   Are reduced prices as common in one channel as in the other?  markdown_by_channel
+#
+# dbt/models/intermediate holds the steps these seven share: how the regular price of a
+# product is found, and when a price counts as reduced.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -424,3 +439,178 @@ models:
         description: pieces_under_26_weeks as a share of the week's pieces.
       - name: share_under_52_weeks
         description: pieces_under_52_weeks as a share of the week's pieces.
+
+  - name: markdown_price_levels
+    description: >
+      Markdown check. Products by the number of different prices they were sold at. A product
+      with one price can show no markdown. Products that were never sold are not counted.
+    columns:
+      - name: price_levels_order
+        description: 1 to 5 for that many prices, 6 for 6 to 10 prices, 7 for 11 to 20, 8 for more than 20.
+        data_tests:
+          - not_null
+          - unique
+      - name: price_levels
+        description: The number of prices in words.
+      - name: products
+        description: How many products were sold at that many different prices.
+      - name: share_of_products
+        description: Their share of all products that were ever sold.
+      - name: pieces
+        description: The pieces of these products.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+
+  - name: markdown_depth
+    description: >
+      Markdown check. Pieces by the price paid, as a whole percentage of the regular price of
+      the product. The regular price is the highest price that at least a tenth of the
+      product's pieces reached. 95 percent or less counts as reduced.
+    columns:
+      - name: percent_of_regular_price
+        description: >
+          The price paid as a percentage of the regular price, rounded to a whole number. 100
+          is the regular price itself. 105 stands for 105 percent and everything above it.
+        data_tests:
+          - not_null
+          - unique
+      - name: is_reduced
+        description: True for 95 percent or less.
+      - name: pieces
+        description: The pieces sold at that percentage.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+
+  - name: markdown_methods
+    description: >
+      Markdown check. Pieces by three answers to the question "was it reduced?", one for each
+      way of finding the regular price. One row per combination that occurs. Where the three
+      agree, the answer does not depend on the way.
+    columns:
+      - name: reduced_by_top_tenth
+        description: >
+          Reduced against the highest price that at least a tenth of the product's pieces
+          reached. This is the way the project uses.
+        data_tests:
+          - not_null
+      - name: reduced_by_highest_price
+        description: Reduced against the highest price the product was ever sold at.
+        data_tests:
+          - not_null
+      - name: reduced_by_early_price
+        description: Reduced against the most common price of the product's first four weeks.
+        data_tests:
+          - not_null
+      - name: all_three_agree
+        description: True if the three answers are the same.
+      - name: pieces
+        description: The pieces with this combination of answers.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+
+  - name: markdown_same_day
+    description: >
+      Markdown check. A product day is one product in one sales channel on one day. Product
+      days by the number of pieces sold: how often every piece cost the same, how many pieces
+      cost about the price that most paid that day, and how many of the reduced pieces were
+      bought on a day whose own price was reduced.
+    columns:
+      - name: day_size_order
+        description: >
+          1 for a product day with 1 piece, 2 for 2 to 4 pieces, 3 for 5 to 9, 4 for 10 to 19,
+          5 for 20 to 49, 6 for 50 pieces or more.
+        data_tests:
+          - not_null
+          - unique
+      - name: day_size
+        description: The number of pieces in words.
+      - name: is_busy_day
+        description: True for 10 pieces or more. Only there does the price of the day say something.
+      - name: product_days
+        description: How many product days had that many pieces.
+      - name: product_days_with_one_price
+        description: On how many of them every piece cost exactly the same.
+      - name: share_with_one_price
+        description: product_days_with_one_price as a share of the product days.
+      - name: pieces
+        description: The pieces sold on these product days.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+      - name: pieces_at_day_price
+        description: >
+          How many of the pieces cost about the price of the day: within 96 and 104 percent of
+          the price at which most pieces of the product were sold that day.
+      - name: share_at_day_price
+        description: pieces_at_day_price as a share of the pieces.
+      - name: reduced_pieces
+        description: How many of the pieces were reduced.
+      - name: reduced_pieces_on_reduced_days
+        description: >
+          How many of the reduced pieces were bought on a day whose price of the day was itself
+          95 percent of the regular price or less.
+      - name: share_on_reduced_days
+        description: reduced_pieces_on_reduced_days as a share of the reduced pieces. Empty if there are none.
+
+  - name: markdown_by_weeks_on_sale
+    description: >
+      Markdown check. For products first sold in year 2: pieces by the number of weeks the
+      product had been on sale, and how many of them were reduced. The week of the first sale
+      is week 0.
+    columns:
+      - name: weeks_on_sale
+        description: Full weeks since the week of the product's first sale. 0 to 51.
+        data_tests:
+          - not_null
+          - unique
+      - name: products
+        description: How many products were sold in such a week of their life.
+      - name: pieces
+        description: The pieces sold in such a week.
+      - name: reduced_pieces
+        description: How many of them were reduced.
+      - name: share_reduced
+        description: reduced_pieces as a share of the pieces.
+
+  - name: markdown_weekly
+    description: >
+      Markdown check. One row per week: the pieces sold and how many of them were reduced.
+      Not split by sales channel.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week.
+        data_tests:
+          - not_null
+          - unique
+      - name: data_year
+        description: 1 or 2, as in kpi_weekly. Empty for the first, short week.
+      - name: week_of_year
+        description: The place of the week inside its year, 1 to 52, as in kpi_weekly.
+      - name: pieces
+        description: The pieces sold in the week.
+      - name: reduced_pieces
+        description: How many of them were reduced.
+      - name: share_reduced
+        description: reduced_pieces as a share of the week's pieces.
+
+  - name: markdown_by_channel
+    description: >
+      Markdown check. One row per sales channel: the pieces sold over the whole time of the
+      data and how many of them were reduced.
+    columns:
+      - name: sales_channel
+        description: 1 or 2. Which is the shop and which is online is not confirmed.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: pieces
+        description: The pieces sold through the channel.
+      - name: share_of_pieces
+        description: Their share of all pieces.
+      - name: reduced_pieces
+        description: How many of them were reduced.
+      - name: share_reduced
+        description: reduced_pieces as a share of the channel's pieces.

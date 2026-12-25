@@ -1,8 +1,10 @@
-"""Save the printed answers in this repository, as small CSV files.
+"""Save the printed result tables in this repository, as small CSV files.
 
 The "Print the answers" job on GitHub prints each result table as CSV text between two marker
 lines (export_answers.py). This file reads that text out of a saved copy of the job's log and
-writes one file per table into reports/business_questions:
+writes one file per table. The tables that belong together share a folder: the answers to the
+ten business questions go into reports/business_questions, and the tables of the markdown
+check into reports/markdown_check (answers.py lists both sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 
@@ -11,9 +13,9 @@ The fingerprint printed next to each table has to fit the text that arrived, so 
 was cut or changed on the way is refused. And every table has to pass the rules in answers.py
 once more before it is written.
 
-The folder also gets a file "source.json". It says which run on GitHub the numbers come from,
-and holds the fingerprint of every file. tests/test_answers.py compares the two, so a number
-that someone changes by hand in a CSV file is noticed.
+Each folder also gets a file "source.json". It says which run on GitHub the numbers come from,
+and holds the fingerprint of every file. The saved tables are read back through saved_answers,
+which compares the two. So a number that someone changes by hand in a CSV file is noticed.
 """
 
 from __future__ import annotations
@@ -25,15 +27,20 @@ import sys
 from pathlib import Path
 
 from retail.reports.answers import (
+    BUSINESS_QUESTIONS,
+    REPORTS,
     RESULT_TABLES,
     SMALLEST_GROUP,
+    TABLE_SETS,
     AnswersError,
+    TableSet,
     check_table,
     fingerprint,
     from_csv,
 )
 
-FOLDER = Path("reports/business_questions")
+# Where the answers to the ten business questions are saved. The findings page reads them.
+FOLDER = BUSINESS_QUESTIONS.folder
 SOURCE_FILE = "source.json"
 
 # GitHub puts the time in front of every line of a log, such as 2026-12-25T18:00:00.1234567Z.
@@ -76,8 +83,11 @@ def tables_in_log(log: str) -> dict[str, str]:
     return found
 
 
-def collect(log: str, run: str, folder: Path, smallest_group: int = SMALLEST_GROUP) -> list[str]:
-    """Check every table in the log and write the files. Return the names of the tables."""
+def collect(log: str, run: str, reports: Path, smallest_group: int = SMALLEST_GROUP) -> list[str]:
+    """Check every table in the log and write the files. Return the names of the tables.
+
+    reports is the folder that holds one folder for each set of tables.
+    """
     if not RUN_NUMBER.fullmatch(run):
         raise AnswersError("The number of the run on GitHub has to be a plain number.")
     found = tables_in_log(log)
@@ -94,41 +104,51 @@ def collect(log: str, run: str, folder: Path, smallest_group: int = SMALLEST_GRO
         check_table(table, names, rows, smallest_group)
 
     # Nothing is written before every table has passed.
-    folder.mkdir(parents=True, exist_ok=True)
-    for old_file in folder.glob("*.csv"):
-        old_file.unlink()
-    for name in wanted:
-        (folder / f"{name}.csv").write_text(found[name], encoding="utf-8", newline="")
-    source = {
-        "what": "The answers to the ten business questions, as BigQuery held them.",
-        "github_run": run,
-        "tables": {
-            name: {"rows": found[name].count("\n") - 1, "fingerprint": fingerprint(found[name])}
-            for name in wanted
-        },
-    }
-    (folder / SOURCE_FILE).write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+    for table_set in TABLE_SETS:
+        folder = reports / table_set.name
+        folder.mkdir(parents=True, exist_ok=True)
+        for old_file in folder.glob("*.csv"):
+            old_file.unlink()
+        names = [table.name for table in table_set.tables]
+        for name in names:
+            (folder / f"{name}.csv").write_text(found[name], encoding="utf-8", newline="")
+        source = {
+            "what": f"{table_set.what}, as BigQuery held them.",
+            "github_run": run,
+            "tables": {
+                name: {
+                    "rows": found[name].count("\n") - 1,
+                    "fingerprint": fingerprint(found[name]),
+                }
+                for name in names
+            },
+        }
+        (folder / SOURCE_FILE).write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
     return wanted
 
 
-def saved_answers(folder: Path = FOLDER) -> tuple[dict[str, list[dict[str, object]]], str]:
-    """The saved result tables, and the number of the run on GitHub they come from.
+def saved_answers(
+    table_set: TableSet = BUSINESS_QUESTIONS, folder: Path | None = None
+) -> tuple[dict[str, list[dict[str, object]]], str]:
+    """The saved tables of one set, and the number of the run on GitHub they come from.
 
     Each table is a list of rows, and each row gives its values by the name of the column.
     A file that no longer fits its fingerprint in source.json is refused: someone changed it.
+    Without a folder, the tables are read from where collect puts them.
     """
+    folder = table_set.folder if folder is None else folder
     try:
         source = json.loads((folder / SOURCE_FILE).read_text(encoding="utf-8"))
         texts = {
             table.name: (folder / f"{table.name}.csv").read_text(encoding="utf-8")
-            for table in RESULT_TABLES
+            for table in table_set.tables
         }
     except FileNotFoundError as problem:
         raise AnswersError(
             f"{problem.filename} is missing. Save the answers first: see collect_answers.py."
         ) from None
     tables = {}
-    for table in RESULT_TABLES:
+    for table in table_set.tables:
         text = texts[table.name]
         if fingerprint(text) != source["tables"][table.name]["fingerprint"]:
             raise AnswersError(f"{table.name}.csv was changed after it was saved.")
@@ -142,14 +162,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Save the printed result tables as CSV files.")
     parser.add_argument("--log", type=Path, required=True, help="a saved copy of the job's log")
     parser.add_argument("--run", required=True, help="the number of the run on GitHub")
-    parser.add_argument("--folder", type=Path, default=FOLDER, help="where the files go")
+    parser.add_argument(
+        "--reports",
+        type=Path,
+        default=REPORTS,
+        help="the folder that holds one folder for each set of tables (default: reports)",
+    )
     args = parser.parse_args(argv)
     try:
-        names = collect(args.log.read_text(encoding="utf-8"), args.run, args.folder)
+        names = collect(args.log.read_text(encoding="utf-8"), args.run, args.reports)
     except AnswersError as problem:
         print(f"Stopped: {problem}")
         return 1
-    print(f"Saved {len(names)} tables in {args.folder}.")
+    folders = ", ".join(str(args.reports / table_set.name) for table_set in TABLE_SETS)
+    print(f"Saved {len(names)} tables in {folders}.")
     return 0
 
 

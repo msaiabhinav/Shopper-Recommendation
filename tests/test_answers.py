@@ -1,4 +1,4 @@
-"""The way of the answers from BigQuery into this repository, and the rules on that way.
+"""The way of the result tables from BigQuery into this repository, and the rules on that way.
 
 A result table may be printed in a public log only if it is a small table of totals. These
 tests feed the code tables that break one rule each, and tables that break none. Every
@@ -15,9 +15,12 @@ from local_bench import DBT_PROJECT
 
 from retail.reports import collect_answers, export_answers
 from retail.reports.answers import (
+    BUSINESS_QUESTIONS,
+    MARKDOWN_CHECK,
     MAX_ROWS,
     RESULT_TABLES,
     SMALLEST_GROUP,
+    TABLE_SETS,
     AnswersError,
     ResultTable,
     as_csv,
@@ -29,7 +32,7 @@ from retail.reports.answers import (
     in_order,
 )
 
-A_TABLE = ResultTable("made_up_table", 1, "A made-up table", ("group_order",))
+A_TABLE = ResultTable("made_up_table", "A made-up table", ("group_order",), 1)
 NAMES = ["group_order", "group_name", "customers", "share_of_customers", "first_day", "is_full"]
 ROWS = [
     (2, "Made-up group B", 40, 0.4, date(2019, 1, 2), False),
@@ -54,9 +57,19 @@ def read_made_up(name: str) -> tuple[list[str], list[tuple]]:
 
 
 def test_every_question_has_a_result_table():
-    assert {table.question for table in RESULT_TABLES} == set(range(1, 11))
+    assert {table.question for table in BUSINESS_QUESTIONS.tables} == set(range(1, 11))
+    # The tables of the markdown check answer none of the ten questions.
+    assert {table.question for table in MARKDOWN_CHECK.tables} == {None}
+    assert all(table.name.startswith("markdown_") for table in MARKDOWN_CHECK.tables)
+
+
+def test_every_table_is_in_one_set_and_every_set_has_its_own_folder():
     names = [table.name for table in RESULT_TABLES]
     assert len(names) == len(set(names))
+    assert len(names) == sum(len(table_set.tables) for table_set in TABLE_SETS)
+    folders = [table_set.folder for table_set in TABLE_SETS]
+    assert len(folders) == len(set(folders))
+    assert BUSINESS_QUESTIONS.folder == collect_answers.FOLDER
 
 
 def test_the_list_is_the_list_of_the_sql_files():
@@ -243,13 +256,34 @@ def test_the_printed_tables_are_saved_as_files(capsys, tmp_path):
     log = as_github_shows_it(printed_log(capsys))
     names = collect_answers.collect(log, "123456", tmp_path)
     assert names == [table.name for table in RESULT_TABLES]
-    assert sorted(file.name for file in tmp_path.iterdir()) == sorted(
-        [f"{name}.csv" for name in names] + ["source.json"]
+    # Each set of tables gets a folder of its own, with a file per table and source.json.
+    assert sorted(folder.name for folder in tmp_path.iterdir()) == sorted(
+        table_set.name for table_set in TABLE_SETS
     )
-    for table in RESULT_TABLES:
-        saved = from_csv((tmp_path / f"{table.name}.csv").read_text(encoding="utf-8"))
-        names_made_up, rows_made_up = made_up_rows(table)
-        assert saved == (names_made_up, in_order(table, names_made_up, rows_made_up))
+    for table_set in TABLE_SETS:
+        folder = tmp_path / table_set.name
+        assert sorted(file.name for file in folder.iterdir()) == sorted(
+            [f"{table.name}.csv" for table in table_set.tables] + ["source.json"]
+        )
+        for table in table_set.tables:
+            saved = from_csv((folder / f"{table.name}.csv").read_text(encoding="utf-8"))
+            names_made_up, rows_made_up = made_up_rows(table)
+            assert saved == (names_made_up, in_order(table, names_made_up, rows_made_up))
+
+
+def test_the_saved_tables_of_one_set_are_read_back(capsys, tmp_path):
+    collect_answers.collect(printed_log(capsys), "123456", tmp_path)
+    for table_set in TABLE_SETS:
+        tables, run = collect_answers.saved_answers(table_set, tmp_path / table_set.name)
+        assert run == "123456"
+        assert list(tables) == [table.name for table in table_set.tables]
+        first = table_set.tables[0]
+        assert [row["pieces"] for row in tables[first.name]] == [70, 30]
+    # A file that was changed after it was saved is refused.
+    file = tmp_path / MARKDOWN_CHECK.name / f"{MARKDOWN_CHECK.tables[0].name}.csv"
+    file.write_text(file.read_text(encoding="utf-8").replace("70", "71"), encoding="utf-8")
+    with pytest.raises(AnswersError, match="was changed"):
+        collect_answers.saved_answers(MARKDOWN_CHECK, tmp_path / MARKDOWN_CHECK.name)
 
 
 def test_check_only_prints_no_number(capsys):
@@ -277,7 +311,11 @@ def test_the_page_of_the_run_gets_tables_for_people(capsys, tmp_path, monkeypatc
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     printed_log(capsys)
     text = summary.read_text(encoding="utf-8")
-    assert text.count("### Question") == len(RESULT_TABLES)
+    assert text.count("\n### ") == len(RESULT_TABLES)
+    assert text.count("\n### Question ") == len(BUSINESS_QUESTIONS.tables)
+    assert [line for line in text.splitlines() if line.startswith("## ")] == [
+        f"## {table_set.what}" for table_set in TABLE_SETS
+    ]
     assert "| 70 | 0.7000 |" in text
 
 
@@ -326,6 +364,8 @@ def test_the_run_has_to_be_a_plain_number(capsys, tmp_path):
 
 
 def test_old_files_are_replaced(capsys, tmp_path):
-    (tmp_path / "left_over.csv").write_text("old\n", encoding="utf-8")
+    folder = tmp_path / BUSINESS_QUESTIONS.name
+    folder.mkdir()
+    (folder / "left_over.csv").write_text("old\n", encoding="utf-8")
     collect_answers.collect(printed_log(capsys), "123456", tmp_path)
-    assert not (tmp_path / "left_over.csv").exists()
+    assert not (folder / "left_over.csv").exists()

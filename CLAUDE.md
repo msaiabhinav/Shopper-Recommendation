@@ -87,8 +87,15 @@ shows the tables and how they connect.
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
   week from 29 Apr 2020 is not shown. Half of the spend comes from the best tenth of the
   customers. Almost half of year 2's pieces came from products first sold under 13 weeks before.
-- Next: step 1.3 (markdown check). It waits for the owner's message. After it, stage 1 gets its
-  walkthrough.
+- In work since 25 Dec 2026: step 1.3 (markdown check: can a reduced price be read from the
+  prices?). What "reduced" means and what a "yes" needs is in `docs/decisions.md`, and the four
+  pass lines are settings in `src/retail/reports/markdown_check.py`. Both were pushed before the
+  price tables were built from the full data for the first time. Do not change a limit after the
+  result is known: a new limit is a new decision of the owner, and the page has to say so.
+- The SQL of step 1.3: seven tables `markdown_*` in `reporting`, built from three shared steps
+  in `dbt/models/intermediate`. Those three are not stored. dbt pastes them into each table.
+  22 new checks, 108 in all. They pass on made-up rows. Still to do: the check on the sample in
+  BigQuery, the full tables, the page with the verdict, then the walkthrough of stage 1.
 
 Update this section with every step.
 
@@ -145,12 +152,17 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 29 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 35 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
 calculation there and its line in `src/retail/reports/answers.py`. The made-up rows feed no
 result.
+
+The tables of the markdown check are compared a second time, on made-up rows that sit on each
+side of every limit (`tests/test_markdown_check.py`). The same file tests the four pass lines.
+The limits are in `dbt/dbt_project.yml` and in `src/retail/reports/markdown_check.py`, and a
+test makes sure that the two agree.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to

@@ -1,0 +1,26 @@
+# Steps on the way from the clean tables to the result tables of the markdown check.
+#
+# These three are not tables. dbt pastes each query into every result table that uses it, so
+# nothing of them is stored in the warehouse. Their names start with "int_", for
+# "intermediate". The files themselves explain every column.
+#
+# They have no checks of their own here, because each check would run the whole query once
+# more. The checks are on the result tables that are built from them (dbt/tests), and
+# tests/test_result_tables.py works every figure out a second time in plain Python.
+version: 2
+
+models:
+  - name: int_daily_prices
+    description: >
+      One row for each product, sales channel, day and price, with the pieces sold. A shorter
+      form of the purchases that still holds every price paid.
+  - name: int_regular_prices
+    description: >
+      One row per product that was ever sold, with its regular price found in three ways: the
+      highest price that at least a tenth of its pieces reached, the highest price ever, and
+      the most common price of its first four weeks.
+  - name: int_labelled_prices
+    description: >
+      int_daily_prices with labels: each price as a percentage of the product's regular price,
+      whether that counts as reduced, and how it compares with what most buyers of the product
+      paid on the same day in the same sales channel.

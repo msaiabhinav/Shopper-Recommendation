@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from retail.reports import charts, findings
-from retail.reports.answers import RESULT_TABLES, AnswersError
+from retail.reports.answers import BUSINESS_QUESTIONS, AnswersError
 from retail.reports.collect_answers import FOLDER, SOURCE_FILE, saved_answers
 
 ROOT = Path(__file__).parents[1]
@@ -31,7 +31,7 @@ PNG_START = b"\x89PNG\r\n\x1a\n"
 
 @pytest.fixture(scope="module")
 def saved() -> tuple[dict, str]:
-    return saved_answers(SAVED)
+    return saved_answers(folder=SAVED)
 
 
 @pytest.fixture(scope="module")
@@ -53,23 +53,25 @@ def width_and_height(picture: Path) -> tuple[int, int]:
 
 def test_the_saved_tables_are_complete_and_unchanged(saved):
     tables, run = saved
-    assert list(tables) == [table.name for table in RESULT_TABLES]
+    assert list(tables) == [table.name for table in BUSINESS_QUESTIONS.tables]
     assert run.isdigit()
     files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
-    assert files == sorted([SOURCE_FILE, *(f"{table.name}.csv" for table in RESULT_TABLES)])
+    assert files == sorted(
+        [SOURCE_FILE, *(f"{table.name}.csv" for table in BUSINESS_QUESTIONS.tables)]
+    )
 
 
 def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
     folder = tmp_path / "copy"
     shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
-    assert saved_answers(folder)[1].isdigit()
+    assert saved_answers(folder=folder)[1].isdigit()
 
     file = folder / "return_rates.csv"
     text = file.read_text(encoding="utf-8")
     assert "4126976" in text
     file.write_text(text.replace("4126976", "4126977"), encoding="utf-8")
     with pytest.raises(AnswersError, match=r"return_rates\.csv was changed"):
-        saved_answers(folder)
+        saved_answers(folder=folder)
 
 
 # ----------------------------------------------------------------------------------------

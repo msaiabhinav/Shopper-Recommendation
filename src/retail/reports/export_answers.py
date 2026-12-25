@@ -1,14 +1,15 @@
-"""Print the answers to the ten business questions, as BigQuery holds them.
+"""Print the result tables, as BigQuery holds them.
 
-The "Print the answers" job on GitHub runs it after "Build the tables" has built the result
-tables from the full data:
+These are the answers to the ten business questions and the tables of the markdown check
+(answers.py lists them). The "Print the answers" job on GitHub runs this file after "Build the
+tables" has built the result tables from the full data:
 
     uv run python -m retail.reports.export_answers
 
 Each result table is printed twice. Once as a table for people, on the page of the run. And
 once as CSV text between two marker lines, with a fingerprint of the text. collect_answers.py
 reads that text out of the log, checks the fingerprint and saves the table in this repository.
-The charts and the findings page are made from those saved tables.
+The charts and the pages with the results are made from those saved tables.
 
 The log of a public repository is public. So every table has to pass the rules in answers.py
 first: it must be a small table of totals. If one table fails, nothing at all is printed.
@@ -36,6 +37,7 @@ from retail.reports.answers import (
     MAX_ROWS,
     RESULT_TABLES,
     SMALLEST_GROUP,
+    TABLE_SETS,
     AnswersError,
     Columns,
     ResultTable,
@@ -101,8 +103,9 @@ def for_people(value: object) -> str:
 
 def as_markdown(table: ResultTable, names: Columns, rows: Rows) -> str:
     """A Markdown table. GitHub shows it as a real table on the page of the run."""
+    heading = f"Question {table.question}: {table.title}" if table.question else table.title
     lines = [
-        f"### Question {table.question}: {table.title}",
+        f"### {heading}",
         "",
         f"Table `{table.name}`",
         "",
@@ -136,19 +139,21 @@ def run(read: Reader, check_only: bool, smallest_group: int = SMALLEST_GROUP) ->
     if summary_file:
         # GitHub shows this file on the page of the run.
         with open(summary_file, "a", encoding="utf-8") as summary:
-            summary.write("## The answers to the ten business questions\n\n")
             summary.write(
                 "Sales are in the data's own price units, which are not a currency. The two "
                 "sales channels keep their numbers. Long numbers are shortened here. The log "
                 "holds them in full.\n\n"
             )
-            for table, names, rows in tables:
-                summary.write(as_markdown(table, names, rows) + "\n")
+            for table_set in TABLE_SETS:
+                summary.write(f"## {table_set.what}\n\n")
+                for table, names, rows in tables:
+                    if table in table_set.tables:
+                        summary.write(as_markdown(table, names, rows) + "\n")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Print the result tables of the ten questions.")
+    parser = argparse.ArgumentParser(description="Print the result tables.")
     parser.add_argument(
         "--dataset",
         default="reporting",

@@ -1,8 +1,9 @@
-"""The answers to the ten business questions: where they are, and what may be made public.
+"""The result tables: where they are, and what may be made public.
 
-dbt builds one small result table for each answer, in the dataset "reporting" (the SQL is in
-dbt/models/reporting). This file names those tables and holds the rules that a table must pass
-before a single number of it is printed.
+dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
+Fourteen of them answer the ten business questions of step 1.2, and seven belong to the
+markdown check of step 1.3. This file names those tables and holds the rules that a table must
+pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -23,6 +24,7 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 # The largest result table has one row per week: 105. More rows than this would be a list of
 # data, not a table of totals.
@@ -48,53 +50,131 @@ class AnswersError(Exception):
     """A result table is missing, damaged, or not safe to make public."""
 
 
+# The saved copies of the result tables are in folders below this one.
+REPORTS = Path("reports")
+
+
 @dataclass(frozen=True)
 class ResultTable:
-    """One result table: its name, which question it answers, and what names one row."""
+    """One result table: its name, what it shows, and what names one row."""
 
     name: str
-    question: int
     title: str
     keys: tuple[str, ...]
+    # Which of the ten business questions the table answers. A table of the markdown check
+    # answers none of them and has no number here.
+    question: int | None = None
 
 
-RESULT_TABLES: tuple[ResultTable, ...] = (
-    ResultTable("kpi_weekly", 1, "Sales week by week, in total and by channel", ("week_start",)),
-    ResultTable("sales_year_on_year", 2, "The second year next to the first", ("period_order",)),
-    ResultTable(
-        "customers_by_channel_use",
-        3,
-        "Customers by the sales channels they used",
-        ("channel_use_order",),
+@dataclass(frozen=True)
+class TableSet:
+    """Result tables that belong together. Their saved copies share one folder."""
+
+    name: str
+    what: str
+    tables: tuple[ResultTable, ...]
+
+    @property
+    def folder(self) -> Path:
+        return REPORTS / self.name
+
+
+BUSINESS_QUESTIONS = TableSet(
+    "business_questions",
+    "The answers to the ten business questions",
+    (
+        ResultTable(
+            "kpi_weekly", "Sales week by week, in total and by channel", ("week_start",), 1
+        ),
+        ResultTable(
+            "sales_year_on_year", "The second year next to the first", ("period_order",), 2
+        ),
+        ResultTable(
+            "customers_by_channel_use",
+            "Customers by the sales channels they used",
+            ("channel_use_order",),
+            3,
+        ),
+        ResultTable(
+            "return_rates", "How many customers come back, and how soon", ("within_weeks",), 4
+        ),
+        ResultTable(
+            "spend_by_customer_percentile",
+            "Spend by hundredth of the customers, best first",
+            ("percentile",),
+            5,
+        ),
+        ResultTable(
+            "customers_across_years", "Customers kept, lost and new in year 2", ("group_order",), 6
+        ),
+        ResultTable("customers_by_age_group", "Customers by age group", ("age_group_order",), 7),
+        ResultTable(
+            "baskets_by_size", "Shopping days by number of pieces", ("basket_size_order",), 8
+        ),
+        ResultTable(
+            "baskets_by_channel", "Shopping days by sales channel", ("channel_use_order",), 8
+        ),
+        ResultTable(
+            "baskets_by_channel_and_size",
+            "Shopping days by sales channel and number of pieces",
+            ("channel_use_order", "basket_size_order"),
+            8,
+        ),
+        ResultTable("sales_by_index_group", "Sales by index group", ("index_group_name",), 9),
+        ResultTable("sales_by_product_group", "Sales by product group", ("product_group_name",), 9),
+        ResultTable(
+            "sales_by_index_and_product_group",
+            "Sales by index group and product group",
+            ("index_group_name", "product_group_name"),
+            9,
+        ),
+        ResultTable(
+            "range_newness_weekly", "How new the range is, week by week", ("week_start",), 10
+        ),
     ),
-    ResultTable("return_rates", 4, "How many customers come back, and how soon", ("within_weeks",)),
-    ResultTable(
-        "spend_by_customer_percentile",
-        5,
-        "Spend by hundredth of the customers, best first",
-        ("percentile",),
+)
+
+# Step 1.3 asks whether a reduced price can be told from a regular one. Every count in these
+# tables is a count of pieces, of products or of days on which a product was sold. None of
+# them counts customers.
+MARKDOWN_CHECK = TableSet(
+    "markdown_check",
+    "The tables of the markdown check",
+    (
+        ResultTable(
+            "markdown_price_levels",
+            "Products by the number of different prices they were sold at",
+            ("price_levels_order",),
+        ),
+        ResultTable(
+            "markdown_depth",
+            "Pieces by the price paid, as a percentage of the regular price",
+            ("percent_of_regular_price",),
+        ),
+        ResultTable(
+            "markdown_methods",
+            "Pieces by three ways of asking whether they were reduced",
+            ("reduced_by_top_tenth", "reduced_by_highest_price", "reduced_by_early_price"),
+        ),
+        ResultTable(
+            "markdown_same_day",
+            "One product on one day in one channel: do its buyers pay the same price?",
+            ("day_size_order",),
+        ),
+        ResultTable(
+            "markdown_by_weeks_on_sale",
+            "Reduced pieces by the weeks a product has been on sale",
+            ("weeks_on_sale",),
+        ),
+        ResultTable("markdown_weekly", "Reduced pieces week by week", ("week_start",)),
+        ResultTable("markdown_by_channel", "Reduced pieces by sales channel", ("sales_channel",)),
     ),
-    ResultTable(
-        "customers_across_years", 6, "Customers kept, lost and new in year 2", ("group_order",)
-    ),
-    ResultTable("customers_by_age_group", 7, "Customers by age group", ("age_group_order",)),
-    ResultTable("baskets_by_size", 8, "Shopping days by number of pieces", ("basket_size_order",)),
-    ResultTable("baskets_by_channel", 8, "Shopping days by sales channel", ("channel_use_order",)),
-    ResultTable(
-        "baskets_by_channel_and_size",
-        8,
-        "Shopping days by sales channel and number of pieces",
-        ("channel_use_order", "basket_size_order"),
-    ),
-    ResultTable("sales_by_index_group", 9, "Sales by index group", ("index_group_name",)),
-    ResultTable("sales_by_product_group", 9, "Sales by product group", ("product_group_name",)),
-    ResultTable(
-        "sales_by_index_and_product_group",
-        9,
-        "Sales by index group and product group",
-        ("index_group_name", "product_group_name"),
-    ),
-    ResultTable("range_newness_weekly", 10, "How new the range is, week by week", ("week_start",)),
+)
+
+TABLE_SETS: tuple[TableSet, ...] = (BUSINESS_QUESTIONS, MARKDOWN_CHECK)
+# Every result table, in the order in which the job prints them.
+RESULT_TABLES: tuple[ResultTable, ...] = tuple(
+    table for table_set in TABLE_SETS for table in table_set.tables
 )
 
 # One table as it is read: the names of its columns, and its rows.

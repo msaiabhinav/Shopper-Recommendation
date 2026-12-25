@@ -84,7 +84,7 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds every table in a small local database from made-up rows. Then it
-breaks 29 rules on purpose and makes sure that their checks fail. It also works out every result
+breaks 35 rules on purpose and makes sure that their checks fail. It also works out every result
 table a second time in plain Python and compares the two. Those rows feed no result. A last
 test writes the findings page once more from the saved result tables and makes sure that the
 page in `docs` is the same, so no number on it can be changed by hand.

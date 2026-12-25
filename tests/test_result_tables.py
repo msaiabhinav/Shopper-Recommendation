@@ -1,8 +1,9 @@
-"""The answers to the ten business questions, checked against a second calculation.
+"""The result tables, checked against a second calculation.
 
-dbt builds the result tables with SQL (dbt/models/reporting). This file works out the same
-figures a second time, in plain Python and straight from the raw rows, and compares the two.
-If the SQL joins, filters or counts something wrongly, the two calculations disagree.
+dbt builds the result tables with SQL (dbt/models/reporting): the answers to the ten business
+questions and the tables of the markdown check. This file works out the same figures a second
+time, in plain Python and straight from the raw rows, and compares the two. If the SQL joins,
+filters or counts something wrongly, the two calculations disagree.
 
 Every customer, product and purchase here is made up, by a fixed random recipe, so the same
 rows come out on every run. They feed no result, no chart and no example of the project.
@@ -12,8 +13,9 @@ from __future__ import annotations
 
 import random
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import duckdb
 import pytest
@@ -29,7 +31,13 @@ from local_bench import (
 )
 
 from retail.reports import collect_answers, export_answers
-from retail.reports.answers import RESULT_TABLES, SMALLEST_GROUP, AnswersError, from_csv
+from retail.reports.answers import SMALLEST_GROUP, TABLE_SETS, AnswersError, from_csv
+from retail.reports.markdown_check import (
+    ABOVE_AT_LEAST_PERCENT,
+    EARLY_WEEKS,
+    REDUCED_AT_MOST_PERCENT,
+    REGULAR_PRICE_TOP_PERCENT,
+)
 
 DAY_AFTER_THE_DATA = LAST_DAY + timedelta(days=1)
 
@@ -637,6 +645,224 @@ def expected_range_newness_weekly(purchases: list[Purchase]) -> list[dict]:
 
 
 # ----------------------------------------------------------------------------------------
+# The second calculation of the markdown check. Like the one above, it reads the raw rows.
+# It goes through the pieces one by one, where the SQL first adds up equal prices of a day.
+# ----------------------------------------------------------------------------------------
+
+PRICE_LEVEL_NAMES = {
+    1: "1 price",
+    2: "2 prices",
+    3: "3 prices",
+    4: "4 prices",
+    5: "5 prices",
+    6: "6 to 10 prices",
+    7: "11 to 20 prices",
+    8: "More than 20 prices",
+}
+DAY_SIZE_NAMES = {
+    1: "1 piece",
+    2: "2 to 4 pieces",
+    3: "5 to 9 pieces",
+    4: "10 to 19 pieces",
+    5: "20 to 49 pieces",
+    6: "50 pieces or more",
+}
+
+
+def percent_of(price: float, other: float) -> int:
+    """A price as a whole percentage of another price. A half is rounded up."""
+    exact = Decimal(100 * price / other)
+    return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def is_reduced(price: float, regular: float) -> bool:
+    return percent_of(price, regular) <= REDUCED_AT_MOST_PERCENT
+
+
+def price_reached_by_the_top_tenth(prices: list[float]) -> float:
+    """Line the pieces up from the dearest to the cheapest. A tenth of the way down the line
+    stands the piece whose price is the regular price."""
+    line = sorted(prices, reverse=True)
+    # A tenth of the pieces, rounded up to a whole piece.
+    place = -(-len(line) * REGULAR_PRICE_TOP_PERCENT // 100)
+    return line[place - 1]
+
+
+def most_common_price(prices: list[float]) -> float:
+    """The price paid most often. If two prices are level, the higher one counts."""
+    how_often = Counter(prices)
+    return max(how_often, key=lambda price: (how_often[price], price))
+
+
+def price_levels_order(different_prices: int) -> int:
+    if different_prices <= 5:
+        return different_prices
+    return 6 if different_prices <= 10 else 7 if different_prices <= 20 else 8
+
+
+def day_size_order(pieces: int) -> int:
+    for order, most in ((1, 1), (2, 4), (3, 9), (4, 19), (5, 49)):
+        if pieces <= most:
+            return order
+    return 6
+
+
+def expected_markdown_check(purchases: list[Purchase]) -> dict[str, list[dict]]:
+    everything = len(purchases)
+    products = by(purchases, lambda p: p.article)
+    first_week = {article: min(p.week for p in rows) for article, rows in products.items()}
+    # The regular price of every product, found in three ways.
+    top_tenth = {
+        article: price_reached_by_the_top_tenth([p.price for p in rows])
+        for article, rows in products.items()
+    }
+    highest = {article: max(p.price for p in rows) for article, rows in products.items()}
+    early = {
+        article: most_common_price(
+            [p.price for p in rows if (p.week - first_week[article]).days < 7 * EARLY_WEEKS]
+        )
+        for article, rows in products.items()
+    }
+
+    def reduced(purchase: Purchase) -> bool:
+        return is_reduced(purchase.price, top_tenth[purchase.article])
+
+    def with_reduced(rows: list[Purchase]) -> dict:
+        how_many = sum(1 for p in rows if reduced(p))
+        return {"pieces": len(rows), "reduced_pieces": how_many}
+
+    price_levels = [
+        {
+            "price_levels_order": order,
+            "price_levels": PRICE_LEVEL_NAMES[order],
+            "products": len(members),
+            "share_of_products": len(members) / len(products),
+            "pieces": sum(len(rows) for rows in members),
+            "share_of_pieces": sum(len(rows) for rows in members) / everything,
+        }
+        for order, members in by(
+            list(products.values()), lambda rows: price_levels_order(len({p.price for p in rows}))
+        ).items()
+    ]
+
+    percents = Counter(
+        min(percent_of(p.price, top_tenth[p.article]), ABOVE_AT_LEAST_PERCENT) for p in purchases
+    )
+    depth = [
+        {
+            "percent_of_regular_price": percent,
+            "is_reduced": percent <= REDUCED_AT_MOST_PERCENT,
+            "pieces": pieces,
+            "share_of_pieces": pieces / everything,
+        }
+        for percent, pieces in sorted(percents.items())
+    ]
+
+    answers = Counter(
+        (reduced(p), is_reduced(p.price, highest[p.article]), is_reduced(p.price, early[p.article]))
+        for p in purchases
+    )
+    methods = [
+        {
+            "reduced_by_top_tenth": by_top_tenth,
+            "reduced_by_highest_price": by_highest,
+            "reduced_by_early_price": by_early,
+            "all_three_agree": by_top_tenth == by_highest == by_early,
+            "pieces": pieces,
+            "share_of_pieces": pieces / everything,
+        }
+        for (by_top_tenth, by_highest, by_early), pieces in sorted(answers.items())
+    ]
+
+    # A product day: one product in one sales channel on one day.
+    sizes: dict[int, Counter] = defaultdict(Counter)
+    for (article, _, _), rows in by(purchases, lambda p: (p.article, p.channel, p.day)).items():
+        price_of_the_day = most_common_price([p.price for p in rows])
+        reduced_pieces = sum(1 for p in rows if reduced(p))
+        figures = sizes[day_size_order(len(rows))]
+        figures["product_days"] += 1
+        figures["product_days_with_one_price"] += len({p.price for p in rows}) == 1
+        figures["pieces"] += len(rows)
+        figures["pieces_at_day_price"] += sum(
+            1
+            for p in rows
+            if REDUCED_AT_MOST_PERCENT
+            < percent_of(p.price, price_of_the_day)
+            < ABOVE_AT_LEAST_PERCENT
+        )
+        figures["reduced_pieces"] += reduced_pieces
+        if is_reduced(price_of_the_day, top_tenth[article]):
+            figures["reduced_pieces_on_reduced_days"] += reduced_pieces
+    same_day = [
+        {
+            "day_size_order": order,
+            "day_size": DAY_SIZE_NAMES[order],
+            "is_busy_day": order >= 4,
+            "product_days": figures["product_days"],
+            "product_days_with_one_price": figures["product_days_with_one_price"],
+            "share_with_one_price": (
+                figures["product_days_with_one_price"] / figures["product_days"]
+            ),
+            "pieces": figures["pieces"],
+            "share_of_pieces": figures["pieces"] / everything,
+            "pieces_at_day_price": figures["pieces_at_day_price"],
+            "share_at_day_price": figures["pieces_at_day_price"] / figures["pieces"],
+            "reduced_pieces": figures["reduced_pieces"],
+            "reduced_pieces_on_reduced_days": figures["reduced_pieces_on_reduced_days"],
+            "share_on_reduced_days": divide(
+                figures["reduced_pieces_on_reduced_days"], figures["reduced_pieces"]
+            ),
+        }
+        for order, figures in sorted(sizes.items())
+    ]
+
+    of_new_products = [p for p in purchases if calendar(first_week[p.article])["data_year"] == 2]
+    by_weeks_on_sale = [
+        {
+            "weeks_on_sale": weeks,
+            "products": len({p.article for p in rows}),
+            **with_reduced(rows),
+            "share_reduced": with_reduced(rows)["reduced_pieces"] / len(rows),
+        }
+        for weeks, rows in by(
+            of_new_products, lambda p: (p.week - first_week[p.article]).days // 7
+        ).items()
+    ]
+
+    weekly = [
+        {
+            "week_start": week,
+            "data_year": calendar(week)["data_year"],
+            "week_of_year": calendar(week)["week_of_year"],
+            **with_reduced(rows),
+            "share_reduced": with_reduced(rows)["reduced_pieces"] / len(rows),
+        }
+        for week, rows in by(purchases, lambda p: p.week).items()
+    ]
+
+    by_channel = [
+        {
+            "sales_channel": channel,
+            "pieces": len(rows),
+            "share_of_pieces": len(rows) / everything,
+            "reduced_pieces": with_reduced(rows)["reduced_pieces"],
+            "share_reduced": with_reduced(rows)["reduced_pieces"] / len(rows),
+        }
+        for channel, rows in by(purchases, lambda p: p.channel).items()
+    ]
+
+    return {
+        "markdown_price_levels": price_levels,
+        "markdown_depth": depth,
+        "markdown_methods": methods,
+        "markdown_same_day": same_day,
+        "markdown_by_weeks_on_sale": by_weeks_on_sale,
+        "markdown_weekly": weekly,
+        "markdown_by_channel": by_channel,
+    }
+
+
+# ----------------------------------------------------------------------------------------
 # The comparison.
 # ----------------------------------------------------------------------------------------
 
@@ -859,6 +1085,31 @@ def test_question_10_range_newness(bench, purchases):
     assert any(0 < row["share_under_13_weeks"] < 1 for row in expected)
 
 
+# The key of every table of the markdown check: the columns that name one row.
+MARKDOWN_TABLES = {
+    "markdown_price_levels": "price_levels_order",
+    "markdown_depth": "percent_of_regular_price",
+    "markdown_methods": "reduced_by_top_tenth, reduced_by_highest_price, reduced_by_early_price",
+    "markdown_same_day": "day_size_order",
+    "markdown_by_weeks_on_sale": "weeks_on_sale",
+    "markdown_weekly": "week_start",
+    "markdown_by_channel": "sales_channel",
+}
+
+
+@pytest.mark.parametrize("table", MARKDOWN_TABLES)
+def test_markdown_check(bench, purchases, table):
+    """The prices of this world are drawn with dice, so its prices follow no rule at all.
+
+    That is a hard test for the SQL: a product has up to five prices on the same day. The
+    limits of the markdown check are tested on a second world that is made for them
+    (tests/test_markdown_check.py).
+    """
+    expected = expected_markdown_check(purchases)[table]
+    assert_same(built_table(bench, table, MARKDOWN_TABLES[table]), expected)
+    assert expected, "the table has rows in this world"
+
+
 # ----------------------------------------------------------------------------------------
 # From the result tables to the files in the repository.
 # ----------------------------------------------------------------------------------------
@@ -881,18 +1132,20 @@ def test_the_result_tables_survive_the_way_into_the_repository(bench, capsys, tm
     assert export_answers.run(read_from_the_bench(bench), check_only=False, smallest_group=0) == 0
     log = capsys.readouterr().out
     collect_answers.collect(log, "1", tmp_path, smallest_group=0)
-    for table in RESULT_TABLES:
-        names, rows = from_csv((tmp_path / f"{table.name}.csv").read_text(encoding="utf-8"))
-        found = bench.execute(
-            f"select * from reporting.{table.name} order by {', '.join(table.keys)}"
-        )
-        assert names == [column[0] for column in found.description]
-        # Exactly the same values, to the last digit, and of the same kind.
-        built = found.fetchall()
-        assert rows == built
-        assert [[type(value) for value in row] for row in rows] == [
-            [type(value) for value in row] for row in built
-        ]
+    for table_set in TABLE_SETS:
+        for table in table_set.tables:
+            file = tmp_path / table_set.name / f"{table.name}.csv"
+            names, rows = from_csv(file.read_text(encoding="utf-8"))
+            found = bench.execute(
+                f"select * from reporting.{table.name} order by {', '.join(table.keys)}"
+            )
+            assert names == [column[0] for column in found.description]
+            # Exactly the same values, to the last digit, and of the same kind.
+            built = found.fetchall()
+            assert rows == built
+            assert [[type(value) for value in row] for row in rows] == [
+                [type(value) for value in row] for row in built
+            ]
 
 
 def test_the_made_up_groups_are_too_small_to_print(bench):

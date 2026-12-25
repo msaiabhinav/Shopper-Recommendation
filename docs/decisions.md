@@ -151,6 +151,31 @@ anyone from working out a hidden total of pieces from other totals: the
 weekly table gives them for every week but one. What comes out that way is a number of pieces.
 It is not a count of customers, and it names nobody.
 
+Step 1.3 asks whether a markdown can be read from the prices. H&M's data has no column that
+says "this piece was reduced". So the step has to say what "reduced" means, and what a "yes"
+needs. **Both were written down on 25 Dec 2026, before the price tables were built from the
+data for the first time.** Until then the project knew the lowest, the mean and the highest
+price, the number of different prices, and the average price of a piece: in each week, and in
+each group of customers, of shopping days and of the range that step 1.2 looked at. It had not
+looked at the prices of a single product.
+
+The order matters. Somebody who sees the numbers first can always find limits that make them
+look good. The limits below are round numbers, chosen before looking. The result tables hold
+enough to see what other limits would give.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 25 Dec 2026 | **The regular price** of a product is the highest price that at least a tenth of its pieces reached: they were sold at that price or above it. The project calls this way "top tenth". | The data names no regular price. A few pieces at an odd high price cannot move this one, and it still finds the full price of a product that sold nine pieces in ten at a reduced price. | Claude, the owner can change it |
+| 25 Dec 2026 | Two other ways of finding the regular price are worked out next to it: the highest price the product was ever sold at, and its most common price in its first four weeks on sale. | Each way has a weak spot. The highest price follows a single odd piece. The early price is wrong for a product that was already reduced when the data starts. The top tenth is wrong for a product that sold fewer than a tenth of its pieces at the full price. An answer is trusted only where the three agree. | Claude, can be undone |
+| 25 Dec 2026 | A price is compared as a whole percentage of the regular price, and a half is rounded up. **A piece is reduced at 95 percent or less.** From 105 percent on, a price counts as above. | A limit is needed, because the prices of one product may differ a little for reasons that are no markdown. Five percent is a round number, chosen before looking. The table `markdown_depth` has a row for every percentage, so it shows what another limit would give. | Claude, the owner can change it |
+| 25 Dec 2026 | The price of the day is the price at which most pieces of a product were sold in one sales channel on one day. If two prices are level, the higher one counts. A day is busy for a product from 10 pieces on. | A markdown is a price for everybody, so on a marked-down day most buyers pay the reduced price. On a day with one piece, that piece is the price of the day, which proves nothing. Ten is a round number, chosen before looking, and `markdown_same_day` shows every size of day. | Claude, can be undone |
+| 25 Dec 2026 | The life of a product is counted in full weeks since the week of its first sale in the data, which is week 0. The table on it holds only products first sold in year 2. | The data does not say when a product came into the range. A product first sold in year 2 was not sold in the year of data before it, so its first sale in the data is likely to be its start. | Claude, can be undone |
+| 25 Dec 2026 | **Four pass lines, and all four must hold for a "yes".** (1) Enough, and not the rule: between 10% and 50% of all pieces were bought at a reduced price. (2) The same in three ways: for at least 90% of all pieces, the three ways of finding the regular price give the same answer. (3) A price for everybody: of the reduced pieces bought on a busy day of their product, at least 80% were bought on a day whose price of the day was itself reduced. (4) Late in the life of a product: among the products first sold in year 2, the share of reduced pieces in the first four weeks on sale is at most half of the share from week 13 on. | Lines 2 to 4 are true of a markdown and need not be true of any other low price. Line 1 asks whether the answer would be of use: with too few reduced pieces most customers have none, and with too many "regular" has lost its meaning. The limits are settings in `src/retail/reports/markdown_check.py`, and code works out the verdict from the tables. | Claude. The owner decides what follows from a "no" |
+| 25 Dec 2026 | The check does not ask whether a customer keeps buying reduced pieces. | That is the question of step 3.3, which is built only after a "yes" here. This step is about prices, not about customers. | Claude, can be undone |
+| 25 Dec 2026 | Seven small tables in `reporting` answer the check. The three steps of the SQL that they share, in `dbt/models/intermediate`, are not stored: dbt pastes them into every table that uses them. | The layout of the warehouse is frozen, and storage is the tightest free limit. A stored list of every price of every product would take room, and nothing else needs it yet. | Claude, can be undone |
+| 25 Dec 2026 | The seven tables count pieces, products and product days. None of them counts customers. The weekly table is not split by sales channel. | The rule on small groups is about counts of people. A weekly split by channel would give away the split of the week from 29 Apr 2020, which the weekly table of step 1.2 leaves empty. | Claude, can be undone |
+| 25 Dec 2026 | The SQL of the check is tested on two sets of made-up rows. The second set is built so that a piece sits on each side of every limit, and often right on it. | A mistake at a limit, such as "less than" where "at most" was meant, moves only a few pieces and is easy to miss. The made-up rows feed no result. | Claude, can be undone |
+
 ### Looked at and not chosen
 
 | Option | Why not |
