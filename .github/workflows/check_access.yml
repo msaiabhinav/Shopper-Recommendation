@@ -1,0 +1,59 @@
+# Proves that the two keys saved as repository secrets work.
+# It is started by hand: Actions tab, "Check access", "Run workflow".
+# It prints no key and keeps no data. docs/setup.md explains the keys.
+name: Check access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+
+jobs:
+  check:
+    name: Kaggle and BigQuery keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Both secrets are saved
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          missing=0
+          for name in KAGGLE_API_TOKEN GCP_SERVICE_ACCOUNT_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not saved yet. See docs/setup.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Kaggle key works and the H&M rules are accepted
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        # Downloads the smallest H&M table, the product list, to a temporary folder.
+        # Kaggle refuses the download when the key is wrong or the rules are not accepted.
+        run: |
+          uv run kaggle competitions download h-and-m-personalized-fashion-recommendations \
+            --file articles.csv --path "$RUNNER_TEMP/kaggle" --unzip --quiet
+          ls -l "$RUNNER_TEMP/kaggle/articles.csv"
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: BigQuery key works
+        # dbt connects to BigQuery and runs one tiny query that reads no table.
+        run: uv run dbt debug --project-dir dbt --profiles-dir dbt --target bigquery

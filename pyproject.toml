@@ -4,12 +4,14 @@ version = "0.1.0"
 description = "Who is likely to buy, what to show them, and who really needs a discount"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "dbt-bigquery>=1.12,<2",
     "dbt-core>=1.12,<2",
+    "kaggle>=2.2,<3",
 ]
 
 [dependency-groups]
 dev = [
-    # DuckDB is the local test bench for the SQL. BigQuery joins in step 0.3.
+    # DuckDB is the local test bench for the SQL. BigQuery's result is the reference.
     "dbt-duckdb>=1.12,<2",
     "pytest>=9",
     "ruff>=0.17",

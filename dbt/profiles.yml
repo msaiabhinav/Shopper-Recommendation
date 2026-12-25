@@ -1,11 +1,22 @@
 # Where dbt runs the SQL. No keys are stored in this file.
 #
-# For now there is only the local test bench, an in-memory DuckDB database.
-# The BigQuery connection is added in step 0.3 and reads its settings from the environment.
-# BigQuery's result is always the reference.
+# test_bench: an in-memory DuckDB database for quick local tests. It is the default.
+# bigquery:   the real warehouse. BigQuery's result is always the reference.
 retail:
   target: test_bench
   outputs:
     test_bench:
       type: duckdb
       threads: 4
+    bigquery:
+      type: bigquery
+      # "oauth" means: use the Google sign-in that is already set up on this machine.
+      # On GitHub that is the service-account key, placed there by the sign-in step of the job.
+      # No project is named here. It is read from that key.
+      method: oauth
+      dataset: staging
+      location: US
+      threads: 4
+      # One query may read at most 10 GiB. A larger query fails instead of costing money.
+      maximum_bytes_billed: 10737418240
+      job_execution_timeout_seconds: 600

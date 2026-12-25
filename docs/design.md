@@ -103,7 +103,8 @@ proven.
 
 - **Keys.** GitHub Actions secrets hold the Kaggle token and a Google service-account key.
   Streamlit secrets hold a second, read-only Google key. The model key is added at step 6.3. No
-  key is stored in the repository or typed in chat.
+  key is stored in the repository or typed in chat. [setup.md](setup.md) says where each key
+  is stored and how to check that it works.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
   with DuckDB. This is a test bench, not part of the system. BigQuery's result is the reference.
 - **How each step is delivered.** Each step is pushed straight to the `main` branch once the

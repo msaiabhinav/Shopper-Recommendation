@@ -13,6 +13,7 @@ kaggle.json
 access_token
 *service-account*.json
 *credentials*.json
+gha-creds-*.json
 *.pem
 .claude/settings.local.json
 

@@ -7,7 +7,10 @@ to show them, and who really needs a discount. The design and the numbered build
 ## Status
 
 - Done: step 0.1 (repository and skeleton).
-- Next: step 0.2 (accounts and keys). It waits for the owner's message.
+- In progress: step 0.2 (accounts and keys). The repository side is done: `docs/setup.md`, the
+  BigQuery connection in `dbt/profiles.yml` and the "Check access" workflow. Still open: the
+  owner saves the two GitHub secrets, then "Check access" must pass once.
+- Next: step 0.3 (raw data loaded into BigQuery and counted). It waits for the owner's message.
 
 Update this section with every step.
 
