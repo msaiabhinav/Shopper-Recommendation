@@ -11,6 +11,7 @@ rows come out on every run. They feed no result, no chart and no example of the 
 from __future__ import annotations
 
 import random
+import shutil
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -28,7 +29,7 @@ from local_bench import (
 )
 
 from retail.reports import collect_answers, export_answers
-from retail.reports.answers import RESULT_TABLES, AnswersError, from_csv
+from retail.reports.answers import RESULT_TABLES, SMALLEST_GROUP, AnswersError, from_csv
 
 DAY_AFTER_THE_DATA = LAST_DAY + timedelta(days=1)
 
@@ -55,6 +56,10 @@ AGES_AT_THE_EDGES = [19, 20, 24, 25, 29, 30, 39, 40, 49, 50, 59, 60, 69, 70]
 
 # Customers who buy by chance: on which days, what and how much is drawn with dice.
 CUSTOMERS_BY_CHANCE = 260
+
+# Three weeks in which nothing is sold through channel 1. The real data has weeks like these.
+CHANNEL_1_CLOSED_FROM = date(2020, 4, 1)
+CHANNEL_1_CLOSED_UNTIL = date(2020, 4, 21)
 
 # After them come customers who buy exactly twice, this many weeks apart. The numbers sit on
 # both sides of each limit of the question "back within 1, 2, 4, 8, 13, 26 or 52 weeks?".
@@ -131,6 +136,8 @@ def made_up_world() -> tuple[list[tuple], list[tuple], list[tuple], dict[int, in
                 # A third of the customers use only channel 1, a third only channel 2, and
                 # the rest both, sometimes on the same day.
                 channel = {0: "1", 1: "2"}.get(number % 3) or dice.choice(["1", "2"])
+                if channel == "1" and CHANNEL_1_CLOSED_FROM <= day <= CHANNEL_1_CLOSED_UNTIL:
+                    continue
                 purchases.append(
                     (
                         day.isoformat(),
@@ -158,7 +165,8 @@ def world(tmp_path_factory):
     work = tmp_path_factory.mktemp("results")
     database = work / "bench.duckdb"
     fill_raw_tables(database, customers, products, purchases)
-    statuses = run_dbt("build", database, work)
+    # The same smallest group as for the real tables: this world has weeks on both sides.
+    statuses = run_dbt("build", database, work, smallest_group=SMALLEST_GROUP)
     return database, statuses, purchases, ages
 
 
@@ -229,6 +237,18 @@ def divide(top: float, bottom: float) -> float | None:
     return None if not bottom else top / bottom
 
 
+def customers_by_channel(purchases: list[Purchase]) -> tuple[int, int]:
+    """How many customers bought through channel 1, and how many through channel 2."""
+    one = {p.customer for p in purchases if p.channel == 1}
+    two = {p.customer for p in purchases if p.channel == 2}
+    return len(one), len(two)
+
+
+def split_may_be_shown(week: list[Purchase]) -> bool:
+    """Nobody, or at least the smallest group, in each channel: then the split is shown."""
+    return all(count == 0 or count >= SMALLEST_GROUP for count in customers_by_channel(week))
+
+
 def expected_kpi_weekly(purchases: list[Purchase]) -> list[dict]:
     weeks = by(purchases, lambda p: p.week)
     full = [rows for week, rows in weeks.items() if calendar(week)["is_full_week"]]
@@ -239,6 +259,18 @@ def expected_kpi_weekly(purchases: list[Purchase]) -> list[dict]:
         one = [p for p in rows if p.channel == 1]
         two = [p for p in rows if p.channel == 2]
         spend = sum(p.price for p in rows)
+        by_channel = {
+            "pieces_channel_1": len(one),
+            "pieces_channel_2": len(two),
+            "spend_channel_1": sum(p.price for p in one),
+            "spend_channel_2": sum(p.price for p in two),
+            "customers_channel_1": len({p.customer for p in one}),
+            "customers_channel_2": len({p.customer for p in two}),
+            "share_of_pieces_channel_2": len(two) / len(rows),
+            "share_of_spend_channel_2": sum(p.price for p in two) / spend,
+        }
+        if not split_may_be_shown(rows):
+            by_channel = dict.fromkeys(by_channel)
         expected.append(
             {
                 "week_start": week,
@@ -250,14 +282,7 @@ def expected_kpi_weekly(purchases: list[Purchase]) -> list[dict]:
                 "spend": spend,
                 "pieces_index": 100 * len(rows) / average_pieces,
                 "spend_index": 100 * spend / average_spend,
-                "pieces_channel_1": len(one),
-                "pieces_channel_2": len(two),
-                "spend_channel_1": sum(p.price for p in one),
-                "spend_channel_2": sum(p.price for p in two),
-                "customers_channel_1": len({p.customer for p in one}),
-                "customers_channel_2": len({p.customer for p in two}),
-                "share_of_pieces_channel_2": len(two) / len(rows),
-                "share_of_spend_channel_2": sum(p.price for p in two) / spend,
+                **by_channel,
             }
         )
     return expected
@@ -651,6 +676,13 @@ def test_the_made_up_world_is_rich_enough(world, purchases):
     # Someone bought only in the six days before year 1, so belongs to neither year.
     assert any({calendar(p.week)["data_year"] for p in rows} == {None} for rows in buyers.values())
 
+    # Sales channels by week: a week on each side of the smallest group that may be shown,
+    # and a week in which nobody bought through channel 1 while enough did through channel 2.
+    by_week = [customers_by_channel(rows) for rows in by(purchases, lambda p: p.week).values()]
+    assert any(SMALLEST_GROUP - 1 in counts for counts in by_week)
+    assert any(min(counts) == SMALLEST_GROUP for counts in by_week)
+    assert any(one == 0 and two >= SMALLEST_GROUP for one, two in by_week)
+
     # Ages: a customer without one, and one at each end of every age group.
     assert None in ages.values()
     assert set(AGES_AT_THE_EDGES) <= set(ages.values())
@@ -706,6 +738,32 @@ def test_the_made_up_world_is_rich_enough(world, purchases):
 
 def test_question_1_and_3_sales_by_week(bench, purchases):
     assert_same(built_table(bench, "kpi_weekly", "week_start"), expected_kpi_weekly(purchases))
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        # A week whose split by channel has to stay empty gets one of its figures back.
+        "update reporting.kpi_weekly set customers_channel_1 = 1 where week_start = "
+        "(select min(week_start) from reporting.kpi_weekly where pieces_channel_1 is null)",
+        # A week whose split may be shown loses one of its figures.
+        "update reporting.kpi_weekly set share_of_spend_channel_2 = null where week_start = "
+        "(select min(week_start) from reporting.kpi_weekly where pieces_channel_1 is not null)",
+        # A figure of one channel is wrong, while the week's total is still right.
+        "update reporting.kpi_weekly set pieces_channel_1 = pieces_channel_1 + 1, "
+        "pieces_channel_2 = pieces_channel_2 - 1 where week_start = "
+        "(select min(week_start) from reporting.kpi_weekly where pieces_channel_2 > 0)",
+    ],
+)
+def test_the_check_on_the_weekly_split_by_channel_notices_a_fault(world, tmp_path, fault):
+    """The split is empty exactly where a channel had a very small group, and right elsewhere."""
+    broken = tmp_path / "broken.duckdb"
+    shutil.copy(world[0], broken)
+    with duckdb.connect(str(broken)) as connection:
+        connection.execute(fault)
+    check = "weekly_figures_equal_the_purchases"
+    statuses = run_dbt("test", broken, tmp_path, smallest_group=SMALLEST_GROUP, select=check)
+    assert statuses[check] == "fail"
 
 
 def test_the_years_and_quarters_are_counted_back_from_the_end(bench):

@@ -7,7 +7,8 @@ before a single number of it is printed.
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
 rules make sure that it really is one: few rows, no column that names a customer or a product,
-no text that looks like an id, and no row that speaks of fewer than ten customers.
+no text that looks like an id, and no count of fewer than ten customers. A count of nobody at
+all is fine.
 
 The same rules are applied twice: when a GitHub job prints the tables (export_answers.py), and
 when the printed tables are saved in this repository (collect_answers.py).
@@ -26,8 +27,12 @@ from datetime import date
 # The largest result table has one row per week: 105. More rows than this would be a list of
 # data, not a table of totals.
 MAX_ROWS = 120
-# A row that counts fewer customers than this is too close to a single person.
+# A count of fewer customers than this is too close to a single person. The same number is
+# "smallest_group" in dbt/dbt_project.yml, where the SQL leaves such a figure empty.
 SMALLEST_GROUP = 10
+# Columns with one of these words in their name count people, or the days and weeks on which
+# people bought.
+COUNTS_OF_PEOPLE = ("customers", "shopping_days", "customer_weeks", "came_back")
 # A customer id is a code of 64 characters. Nothing that long and of that kind is a total.
 LOOKS_LIKE_AN_ID = re.compile(r"[0-9a-f]{40,}")
 # A label names a group, such as "Both channels" or "Garment Upper body".
@@ -130,7 +135,8 @@ def check_table(table: ResultTable, names: Columns, rows: Rows, smallest_group: 
             if value is None or isinstance(value, bool | date):
                 continue
             if isinstance(value, int):
-                if "customers" in name and 0 < value < smallest_group:
+                counts_people = any(word in name for word in COUNTS_OF_PEOPLE)
+                if counts_people and 0 < value < smallest_group:
                     raise stop(f"a row counts fewer than {smallest_group} customers.")
             elif isinstance(value, float):
                 if not math.isfinite(value):

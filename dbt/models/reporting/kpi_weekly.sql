@@ -18,6 +18,12 @@
 --
 -- pieces_index and spend_index compare a week with the average full week, which is 100.
 -- Spend is the prices added up, in the data's own price units. It is not a currency.
+--
+-- The split by sales channel is left empty in a week in which one channel had only a handful
+-- of customers: at least one, but fewer than ten. A figure about so few people is not shown,
+-- and the other channel's figures are left empty too, so that nobody can work the small ones
+-- out from the week's totals. A week in which a channel had no customer at all keeps its
+-- split: "nobody" says nothing about anybody.
 {%- set day_after_the_data -%}
     (cast('{{ var("last_day_of_data") }}' as date) + 1)
 {%- endset %}
@@ -83,6 +89,17 @@ in_years as (
             when weeks_before_the_end <= 104 then 105 - weeks_before_the_end
         end as week_of_year
     from counted_back
+),
+
+-- The split by channel may be shown if each channel had no customer at all in the week, or
+-- at least as many as the smallest group that a result may speak of.
+with_the_rule as (
+    select
+        in_years.*,
+        (customers_channel_1 = 0 or customers_channel_1 >= {{ var('smallest_group') }})
+        and (customers_channel_2 = 0 or customers_channel_2 >= {{ var('smallest_group') }})
+            as split_is_shown
+    from in_years
 )
 
 select
@@ -98,12 +115,12 @@ select
     spend,
     100 * pieces / avg(case when is_full_week then pieces end) over () as pieces_index,
     100 * spend / avg(case when is_full_week then spend end) over () as spend_index,
-    pieces_channel_1,
-    pieces_channel_2,
-    spend_channel_1,
-    spend_channel_2,
-    customers_channel_1,
-    customers_channel_2,
-    pieces_channel_2 / pieces as share_of_pieces_channel_2,
-    spend_channel_2 / spend as share_of_spend_channel_2
-from in_years
+    case when split_is_shown then pieces_channel_1 end as pieces_channel_1,
+    case when split_is_shown then pieces_channel_2 end as pieces_channel_2,
+    case when split_is_shown then spend_channel_1 end as spend_channel_1,
+    case when split_is_shown then spend_channel_2 end as spend_channel_2,
+    case when split_is_shown then customers_channel_1 end as customers_channel_1,
+    case when split_is_shown then customers_channel_2 end as customers_channel_2,
+    case when split_is_shown then pieces_channel_2 / pieces end as share_of_pieces_channel_2,
+    case when split_is_shown then spend_channel_2 / spend end as share_of_spend_channel_2
+from with_the_rule

@@ -106,9 +106,23 @@ def fill_raw_tables(
             bench.executemany(f"insert into raw.{raw_file.table} values ({marks})", list(rows))
 
 
-def run_dbt(command: str, database: Path, work: Path) -> dict[str, str]:
-    """Run dbt on the test bench. Returns the status of every table and check by its name."""
+def run_dbt(
+    command: str,
+    database: Path,
+    work: Path,
+    smallest_group: int = 1,
+    select: str | None = None,
+) -> dict[str, str]:
+    """Run dbt on the test bench. Returns the status of every table and check by its name.
+
+    smallest_group replaces the setting of the same name in dbt_project.yml. The real tables
+    say nothing about a group of fewer than ten customers. A made-up world is far smaller
+    than the real data, so a test can use a smaller number. 1 switches the rule off.
+
+    select names the one table or check to run. Without it dbt runs everything.
+    """
     dbt = Path(sys.executable).with_name("dbt")
+    only = ["--select", select] if select else []
     done = subprocess.run(
         [
             str(dbt),
@@ -123,6 +137,9 @@ def run_dbt(command: str, database: Path, work: Path) -> dict[str, str]:
             str(work / "target"),
             "--log-path",
             str(work / "logs"),
+            "--vars",
+            json.dumps({"smallest_group": smallest_group}),
+            *only,
         ],
         env={**os.environ, "RETAIL_TEST_BENCH": str(database)},
         capture_output=True,

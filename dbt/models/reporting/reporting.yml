@@ -24,7 +24,8 @@ models:
     description: >
       Question 1 and 3. One row per week: buying customers, shopping days, pieces and spend,
       in total and for each sales channel. It also says which year and quarter of the data a
-      week belongs to.
+      week belongs to. The eight columns on the sales channels are empty in a week in which
+      one channel had at least one customer but fewer than ten.
     columns:
       - name: week_start
         description: The Wednesday that starts the week. Weeks run from Wednesday to Tuesday.
@@ -54,21 +55,21 @@ models:
       - name: spend_index
         description: The spend of the week compared with the average full week, which is 100.
       - name: pieces_channel_1
-        description: How many of the pieces came through sales channel 1.
+        description: How many of the pieces came through sales channel 1. Empty if a channel had fewer than ten customers.
       - name: pieces_channel_2
-        description: How many of the pieces came through sales channel 2.
+        description: How many of the pieces came through sales channel 2. Empty if a channel had fewer than ten customers.
       - name: spend_channel_1
-        description: The spend that came through sales channel 1.
+        description: The spend that came through sales channel 1. Empty if a channel had fewer than ten customers.
       - name: spend_channel_2
-        description: The spend that came through sales channel 2.
+        description: The spend that came through sales channel 2. Empty if a channel had fewer than ten customers.
       - name: customers_channel_1
-        description: How many customers bought through sales channel 1 in the week.
+        description: How many customers bought through sales channel 1 in the week. Empty if a channel had fewer than ten.
       - name: customers_channel_2
-        description: How many customers bought through sales channel 2 in the week.
+        description: How many customers bought through sales channel 2 in the week. Empty if a channel had fewer than ten.
       - name: share_of_pieces_channel_2
-        description: The share of the week's pieces that came through sales channel 2.
+        description: The share of the week's pieces that came through sales channel 2. Empty if a channel had fewer than ten customers.
       - name: share_of_spend_channel_2
-        description: The share of the week's spend that came through sales channel 2.
+        description: The share of the week's spend that came through sales channel 2. Empty if a channel had fewer than ten customers.
 
   - name: sales_year_on_year
     description: >

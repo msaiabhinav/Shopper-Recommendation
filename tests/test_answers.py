@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+import yaml
 from local_bench import DBT_PROJECT
 
 from retail.reports import collect_answers, export_answers
@@ -152,6 +153,20 @@ def test_a_table_that_breaks_a_rule_is_refused(change, reason):
     names, rows = broken(change)
     with pytest.raises(AnswersError, match=reason):
         check_table(A_TABLE, names, rows, SMALLEST_GROUP)
+
+
+@pytest.mark.parametrize("name", ["shopping_days", "customer_weeks", "came_back"])
+def test_days_and_weeks_of_customers_count_as_customers(name):
+    names, rows = broken(lambda names, rows: names.__setitem__(2, name))
+    check_table(A_TABLE, names, rows, SMALLEST_GROUP)
+    rows[0] = (*rows[0][:2], SMALLEST_GROUP - 1, *rows[0][3:])
+    with pytest.raises(AnswersError, match="fewer than 10 customers"):
+        check_table(A_TABLE, names, rows, SMALLEST_GROUP)
+
+
+def test_the_sql_and_the_rules_use_the_same_smallest_group():
+    project = yaml.safe_load((DBT_PROJECT / "dbt_project.yml").read_text(encoding="utf-8"))
+    assert project["vars"]["smallest_group"] == SMALLEST_GROUP
 
 
 def test_a_group_of_no_customers_is_not_a_small_group():

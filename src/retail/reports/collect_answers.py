@@ -111,6 +111,33 @@ def collect(log: str, run: str, folder: Path, smallest_group: int = SMALLEST_GRO
     return wanted
 
 
+def saved_answers(folder: Path = FOLDER) -> tuple[dict[str, list[dict[str, object]]], str]:
+    """The saved result tables, and the number of the run on GitHub they come from.
+
+    Each table is a list of rows, and each row gives its values by the name of the column.
+    A file that no longer fits its fingerprint in source.json is refused: someone changed it.
+    """
+    try:
+        source = json.loads((folder / SOURCE_FILE).read_text(encoding="utf-8"))
+        texts = {
+            table.name: (folder / f"{table.name}.csv").read_text(encoding="utf-8")
+            for table in RESULT_TABLES
+        }
+    except FileNotFoundError as problem:
+        raise AnswersError(
+            f"{problem.filename} is missing. Save the answers first: see collect_answers.py."
+        ) from None
+    tables = {}
+    for table in RESULT_TABLES:
+        text = texts[table.name]
+        if fingerprint(text) != source["tables"][table.name]["fingerprint"]:
+            raise AnswersError(f"{table.name}.csv was changed after it was saved.")
+        names, rows = from_csv(text)
+        check_table(table, names, rows, SMALLEST_GROUP)
+        tables[table.name] = [dict(zip(names, row, strict=True)) for row in rows]
+    return tables, source["github_run"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Save the printed result tables as CSV files.")
     parser.add_argument("--log", type=Path, required=True, help="a saved copy of the job's log")

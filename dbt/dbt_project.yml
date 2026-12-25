@@ -14,6 +14,10 @@ vars:
   # Weeks are counted back from the last day: see macros/week_start.sql.
   first_day_of_data: "2018-09-20"
   last_day_of_data: "2020-09-22"
+  # A result table says nothing about a group of fewer customers than this. Where a figure
+  # would, it is left empty. src/retail/reports/answers.py holds the same number and refuses
+  # to print a table that breaks the rule.
+  smallest_group: 10
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
