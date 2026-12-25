@@ -100,7 +100,14 @@ jobs:
         if: inputs.tables == 'all' || inputs.tables == 'none'
         # dbt/models/staging/sources.yml lists the checks: ids are there, no customer and no
         # product appears twice, every purchase belongs to a known customer and product.
-        run: uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery --select "source:raw"
+        # "cautious" means: only the checks that need nothing but the raw tables. The other
+        # checks compare the raw tables with the clean ones. The job "Build the tables" runs
+        # those, after it has built the clean tables from the new raw data.
+        run: >
+          uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "source:raw" --indirect-selection cautious
       - name: The same checks on the sample
         if: inputs.tables == 'all' || inputs.tables == 'none'
-        run: uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery_sample --select "source:raw"
+        run: >
+          uv run dbt test --project-dir dbt --profiles-dir dbt --target bigquery_sample
+          --select "source:raw" --indirect-selection cautious

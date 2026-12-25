@@ -6,6 +6,7 @@
 #
 # The checks below are the first ones on the data: every id is there, no customer and no
 # product appears twice, and every purchase belongs to a customer and a product that exist.
+# Two more make sure that the two flags of a customer hold nothing but 1.0.
 version: 2
 
 sources:
@@ -21,6 +22,21 @@ sources:
             data_tests:
               - not_null
               - unique
+          # The clean tables turn the next two columns into true or false: true where the
+          # file says 1.0, false where it says nothing. That is only right as long as the file
+          # holds no third value. These two checks make sure of it.
+          - name: FN
+            description: A flag that H&M does not explain. 1.0 or missing.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["1.0"]
+          - name: Active
+            description: A flag that H&M does not explain. 1.0 or missing.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["1.0"]
 
       - name: articles
         description: The products, from articles.csv.

@@ -1,0 +1,154 @@
+# The clean tables, and the checks on them.
+#
+# Three kinds of checks, as the design asks for:
+#   unique keys     no customer, product or customer-week appears twice
+#   no orphan rows  every purchase belongs to a customer and a product that exist
+#   equal totals    the clean tables hold exactly what the raw tables hold
+#
+# The short checks are written here, next to the column they test. The longer ones are queries
+# of their own in dbt/tests. docs/clean_tables.md lists them all in plain words.
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      One row per customer. The only clean table that still holds the long customer id from
+      the file.
+    columns:
+      - name: customer_key
+        description: The customer's short number, 1, 2, 3 and so on. Every other table uses it.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        description: The customer's id as it is in the file. A code of 64 characters, not a name.
+        data_tests:
+          - not_null
+          - unique
+      - name: fn_flag
+        description: >
+          True where the column FN of the file says 1.0, false where it says nothing. H&M does
+          not explain the column.
+        data_tests:
+          - not_null
+      - name: active_flag
+        description: >
+          True where the column Active of the file says 1.0, false where it says nothing. H&M
+          does not explain the column.
+        data_tests:
+          - not_null
+      - name: club_member_status
+        description: ACTIVE, PRE-CREATE, LEFT CLUB, or missing.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["ACTIVE", "PRE-CREATE", "LEFT CLUB"]
+      - name: fashion_news_frequency
+        description: >
+          How often the customer gets the newsletter: NONE, REGULARLY, MONTHLY, or missing.
+          Written in capitals, so that "None" and "NONE" of the file are one value.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["NONE", "REGULARLY", "MONTHLY"]
+      - name: age
+        description: The age in years, or missing. Never shown for a single customer.
+      - name: postal_code_key
+        description: >
+          A number in place of the postal code. Customers with the same postal code have the
+          same number. It does not say where anyone lives.
+        data_tests:
+          - not_null
+
+  - name: dim_articles
+    description: One row per product. A product is one design in one colour or pattern.
+    columns:
+      - name: article_id
+        description: The product's id as a number. The id in the file is this number with a 0 in front.
+        data_tests:
+          - not_null
+          - unique
+      - name: product_code
+        description: The first seven digits of the id. Products with the same code are versions of one design.
+      - name: prod_name
+        description: The name of the product.
+      - name: product_type_name
+        description: What kind of thing it is, for example trousers. 131 types.
+      - name: product_group_name
+        description: The larger group of the type, for example "Garment Lower body". 19 groups.
+      - name: index_group_name
+        description: "The broadest split of the range: Ladieswear, Baby/Children, Divided, Menswear, Sport."
+      - name: detail_desc
+        description: A description in words. The only column of this table that may be missing.
+
+  - name: fct_purchases
+    description: >
+      One row per piece bought. It has exactly as many rows as the raw purchases. Equal rows
+      are separate purchases and all stay, so this table has no key of its own.
+    columns:
+      - name: purchase_date
+        description: The day of the purchase.
+        data_tests:
+          - not_null
+      - name: week_start
+        description: The Wednesday that starts the week of the purchase. Weeks run from Wednesday to Tuesday.
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: Who bought. The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: article_id
+        description: What was bought. The product's id from dim_articles.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: price
+        description: The price paid, as a scaled number. It is not an amount in a currency.
+        data_tests:
+          - not_null
+      - name: sales_channel_id
+        description: The sales channel, 1 or 2. Which is the shop and which is online is not confirmed.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+
+  - name: fct_customer_week
+    description: >
+      One row per customer and week in which the customer bought something. A week without a
+      purchase has no row.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: week_start
+        description: The Wednesday that starts the week.
+        data_tests:
+          - not_null
+      - name: pieces
+        description: How many pieces the customer bought in the week.
+      - name: shopping_days
+        description: On how many different days of the week the customer bought. 1 to 7.
+      - name: different_articles
+        description: How many different products were among the pieces.
+      - name: spend
+        description: The prices of the pieces added up, in the data's own price units. Not a currency.
+      - name: pieces_channel_1
+        description: How many of the pieces came through sales channel 1.
+      - name: pieces_channel_2
+        description: How many of the pieces came through sales channel 2.

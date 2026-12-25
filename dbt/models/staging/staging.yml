@@ -1,0 +1,16 @@
+# The cleaned views of the three raw tables. Each SQL file starts with a note on what it
+# changes. These views store nothing. They are saved queries that read the raw tables.
+#
+# The checks are on the clean tables in ../marts, which are built from these views. A check
+# on a view would read the big raw table again every time.
+version: 2
+
+models:
+  - name: stg_customers
+    description: The customers with proper types and a short key. One row is one customer.
+
+  - name: stg_articles
+    description: The products with proper types. One row is one product in one colour or pattern.
+
+  - name: stg_purchases
+    description: The purchases with proper types and short keys. One row is one piece bought.

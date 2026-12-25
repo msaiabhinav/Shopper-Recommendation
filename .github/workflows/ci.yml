@@ -67,7 +67,8 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
       - name: Build and check everything on the sample
-        # "dbt build" builds every table and runs every check. Until step 1.1 there are no
-        # tables to build yet, only the checks on the raw tables.
+        # "dbt build" builds every table and runs every check, here from one customer in ten.
+        # The tables go into datasets of their own (sample_staging, sample_marts), apart from
+        # the real ones. The job "Build the tables" builds the real ones.
         # The log shows how many rows fail a check, never the rows themselves.
         run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample

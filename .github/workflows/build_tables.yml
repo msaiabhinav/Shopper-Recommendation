@@ -1,0 +1,70 @@
+# Builds every table that dbt owns from the full raw data in BigQuery, and runs every check.
+# It is started by hand: Actions tab, "Build the tables", "Run workflow".
+#
+# The checks that GitHub runs on every change build the same tables from one customer in ten.
+# This job builds the real ones. Every result of the project comes from them. Start it after a
+# change to the SQL has passed those checks.
+#
+# The job writes only to the datasets that dbt owns (staging and marts). It reads the raw
+# tables and never changes them. Its log shows counts, never rows of data, and it saves nothing
+# as an artifact. docs/clean_tables.md describes the tables and holds the counts of the last
+# run.
+name: Build the tables
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two builds at the same time would write the same tables. The second one waits for the first.
+concurrency:
+  group: build-tables
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    name: Clean tables from the full data, in BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Build every table and run every check
+        # "dbt build" goes through the tables in the order in which they depend on each other.
+        # After each table it runs the checks on it. If a check fails, the tables that would
+        # be built from the faulty one are skipped.
+        # The log shows how many rows fail a check, never the rows themselves. Its last line
+        # says how much data BigQuery read.
+        run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+      - name: Say what is stored in BigQuery now
+        # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
+        # every table, and how much of the free 10 GiB of storage they take together. It runs
+        # after a failed check as well, because the tables are stored either way.
+        if: ${{ !cancelled() }}
+        run: uv run python -m retail.ingest.describe_tables

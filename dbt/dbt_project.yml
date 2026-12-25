@@ -5,6 +5,34 @@ profile: retail
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+# The checks that are written as a query of their own. Each one returns the rows that break a
+# rule, so it passes when it returns nothing.
+test-paths: ["tests"]
+
+vars:
+  # The first and the last day with a purchase. A check fails if the data says otherwise.
+  # Weeks are counted back from the last day: see macros/week_start.sql.
+  first_day_of_data: "2018-09-20"
+  last_day_of_data: "2020-09-22"
+
+# What dbt builds from each folder of models, and where it goes.
+# macros/generate_schema_name.sql turns "staging" and "marts" into the names of the datasets.
+models:
+  retail:
+    staging:
+      # The raw tables with proper types and short keys. A view stores nothing. It is a saved
+      # query that reads the raw table whenever it is used.
+      +schema: staging
+      +materialized: view
+    marts:
+      # The clean tables that everything else reads. These are stored as real tables.
+      +schema: marts
+      +materialized: table
+      # Write the description of every table and column into the warehouse as well, so that
+      # someone who opens a table in BigQuery can read what it holds.
+      +persist_docs:
+        relation: true
+        columns: true
 
 # After every run in BigQuery, say how much data the run read (macros/log_bytes_read.sql).
 on-run-end:
