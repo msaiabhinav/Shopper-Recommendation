@@ -104,10 +104,12 @@ shows the tables and how they connect.
   in `dbt/models/intermediate`. Those three are not stored. dbt pastes them into each table.
   22 new checks, 108 in all. They pass on the full tables and on the sample.
 - What follows from the "no": the markdown habit of step 3.3 is not built as designed. The other
-  half of step 3.3, the one-page design of a test, stays. Asked of the owner on 25 Dec 2026, not
-  yet answered: leave the habit out, or try a narrower label as a second attempt, with its rule
-  written down before its result is looked at. Build nothing on the labels of the check before
-  the owner has answered.
+  half of step 3.3, the one-page design of a test, stays. Decided by the owner on 25 Dec 2026:
+  what takes the place of the habit is decided when stage 3 is reached. Ask again before
+  step 3.3, with the same two ways: leave the habit out, or try a narrower label as a second
+  attempt, with its rule written down before its result is looked at. Until then build nothing
+  on the labels of the check, and use no label for reduced prices as an input of a model in
+  stage 2.
 - Found in step 1.3, and to keep in mind later: the price column mixes price cuts for everybody
   with lower prices that only some buyers got on a day. 42.8% of all pieces cost 95 percent of
   their product's regular price or less. The share is highest in the weeks with Black Friday.

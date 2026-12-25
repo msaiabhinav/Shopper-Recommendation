@@ -38,8 +38,8 @@ data does not say what the second kind is.
 
 **What follows.** The design builds a "markdown habit" for each customer in step 3.3 only if this
 check passes. It did not pass, so that habit is not built as it was designed. The owner of the
-project decides whether something narrower takes its place. Until then nothing is built on these
-labels. The [last part of this page](#what-follows-for-the-project) says more.
+project decides at stage 3 whether something narrower takes its place. Until then nothing is built
+on these labels. The [last part of this page](#what-follows-for-the-project) says more.
 
 ## The rules were written first
 
@@ -261,7 +261,9 @@ The numbers: [markdown_weekly.csv](../reports/markdown_check/markdown_weekly.csv
 - **The owner decides what takes its place, if anything.** One way is to leave the habit out.
   Another is a narrower label that counts only price cuts for everybody, on busy days when the most
   common price was reduced. That would be a new rule. It would be written down before its result is
-  looked at, and its page would say that it is a second attempt.
+  looked at, and its page would say that it is a second attempt. On 25 Dec 2026 the owner chose to
+  decide this when the project reaches stage 3. Until then no label for reduced prices is used, also
+  not by the models of stage 2.
 - **The discount question does not rest on this check.** H&M's data cannot show what a discount
   changes, with or without this label. That question is answered with a real random test from
   another company, which is kept apart from these customers.

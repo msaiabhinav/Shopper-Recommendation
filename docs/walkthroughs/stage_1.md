@@ -192,7 +192,9 @@ BigQuery reads the first 1,024 GiB of a month for free.
 ## What is still open
 
 - **The markdown habit of step 3.3.** It is not built as designed. The owner decides whether
-  it is left out or whether a narrower label is tried as a second attempt.
+  it is left out or whether a narrower label is tried as a second attempt. On 25 Dec 2026 the
+  owner chose to decide that when stage 3 is reached. Until then no label for reduced prices
+  is used, also not by the models of stage 2.
 - **The data for the discount question.** The coupon test cannot be used, and the owner has
   been asked to confirm its agreed replacement.
 - **The sales channels.** Which is the shop and which is online is not confirmed.

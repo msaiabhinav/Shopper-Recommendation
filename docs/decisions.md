@@ -81,7 +81,9 @@ they are reworded for that test.
   shows that markdowns can be read from the prices, each H&M customer gets a yes or no from
   their own markdown habit in step 3.3. It is labelled as a habit, not as proof. If not, the app
   shows the yes or no on the coupon test only, next to the design of the test a retailer would
-  have to run.
+  have to run. Step 1.3 did not show it: [markdown_check.md](markdown_check.md) has the answer.
+  So the second case holds, unless the owner chooses a second attempt with a narrower label
+  when stage 3 is reached.
 - The coupon test has five groups. For a yes or no they are read as "no coupon" against "a
   coupon". Whether the four coupon groups are taken together or one of them is used changes the
   result, so the owner decides it at step 3.1, when the groups are known.
@@ -190,6 +192,7 @@ keep the two apart. No limit was changed after the result was known.
 | 25 Dec 2026 | The markdown habit of step 3.3 is not built as it was designed. Until the owner has decided what takes its place, nothing is built on the labels of the check. | The design builds the habit "only if step 1.3 passed". It did not pass. | The design |
 | 25 Dec 2026 | The other half of step 3.3 stays: the one-page design of the test a retailer should run. So does the discount part of stage 3, which never rested on H&M's prices. | H&M's data cannot show what a discount changes, with or without a label for reduced prices. | The design |
 | 25 Dec 2026 | A narrower label would be a new rule and a second attempt: for example only pieces bought on a busy day whose price of the day was reduced. It would be written down before its result is looked at, and its page would say that the first attempt said "no". | A rule that is changed after its result is known proves nothing. | Open: the owner decides |
+| 25 Dec 2026 | **The owner decides this when the project reaches stage 3.** The question is asked again before step 3.3. Until then no label for reduced prices is used anywhere, also not as an input of the models of stage 2. | The owner chose this from three ways: leave the habit out, try a narrower label as a second attempt, or decide at stage 3. Nothing before step 3.3 needs such a label. | Owner |
 
 ### Looked at and not chosen
 
@@ -274,4 +277,4 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 | The budget alert at $1 ([setup.md](setup.md), step 8) | Owner, optional | Any time |
 | What the sales channels 1 and 2 mean. No source that could be opened says it. The competition's pages on Kaggle may. Step 1.2 kept the names 1 and 2. | Owner, signed in to Kaggle | Before a result names the channels |
 | Swap one of the ten business questions of step 1.2 for another, if another matters more | Owner | Any time |
-| What takes the place of the markdown habit of step 3.3, now that the markdown check of step 1.3 said "no": nothing, or a narrower label as a second attempt | Owner decides | Before step 3.3 |
+| What takes the place of the markdown habit of step 3.3, now that the markdown check of step 1.3 said "no": nothing, or a narrower label as a second attempt. On 25 Dec 2026 the owner chose to decide it when stage 3 is reached | Owner decides | Before step 3.3 |

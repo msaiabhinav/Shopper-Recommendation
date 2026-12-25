@@ -17,9 +17,10 @@ Kaggle. H&M has no part in it.
 The setup and the first of seven stages are finished, and the design is frozen. Stage 1 made
 the data clean, answered ten business questions and ran one check. There are no models yet.
 
-Two points wait for the owner. The coupon test cannot be used, because its authors withdrew
-public access to it, and its agreed replacement waits for the owner's confirmation. And the
-markdown check said "no", so one part of a later step is not built as it was designed.
+One point waits for the owner. The coupon test cannot be used, because its authors withdrew
+public access to it, and its agreed replacement waits for the owner's confirmation. A second
+point waits for stage 3: the markdown check said "no", so one part of a later step is not built
+as it was designed, and the owner decides there what takes its place.
 
 The H&M data is in BigQuery, counted and cleaned: 31,788,324 purchases, 1,371,980 customers and
 105,542 products. Every count equals the file from Kaggle and the published figure. Four clean
