@@ -1,0 +1,73 @@
+# Fetches the files of the coupon test (MT-LIFT) and compares them with what its authors
+# published: the size, the share of clicks and orders, and which group got no coupon.
+# It is started by hand: Actions tab, "Check the coupon test", "Run workflow".
+#
+# The files are another company's data. They exist only on the temporary disk of the run,
+# which GitHub wipes afterwards. This job saves nothing as an artifact or in a cache, loads
+# nothing into BigQuery, and its log shows totals, never rows.
+#
+# Do not start it before the owner has agreed to fetch the files. docs/decisions.md explains
+# why, and docs/data_card.md holds the result once the job has run.
+name: Check the coupon test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line of the check in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+  # The file that the authors link from their page, https://github.com/MTDJDSP/MT-LIFT.
+  DRIVE_FILE_ID: 1dslFa9EGrVVoO_040ZYM16cIH-SKDuss
+
+jobs:
+  check:
+    name: Coupon test files against the published figures
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          # This job handles data files, so it uses no cache at all.
+          enable-cache: false
+      - name: Install the locked tools
+        run: uv sync
+      - name: Download the file from the authors' Google Drive link
+        # Google Drive needs no key for a file that is shared with everyone.
+        # The lines printed here are the kind of file, its size and the names of the files
+        # inside. Nothing from inside the files is printed.
+        run: |
+          mkdir -p "$RUNNER_TEMP/coupon/files"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/coupon/download" \
+            "https://drive.usercontent.google.com/download?id=${DRIVE_FILE_ID}&export=download&confirm=t"
+          kind=$(file --brief --mime-type "$RUNNER_TEMP/coupon/download")
+          echo "Google sent a file of the kind $kind, $(stat --format=%s "$RUNNER_TEMP/coupon/download") bytes."
+          case "$kind" in
+            application/zip)
+              unzip -q "$RUNNER_TEMP/coupon/download" -d "$RUNNER_TEMP/coupon/files" ;;
+            application/gzip | application/x-gzip | application/x-tar)
+              tar --extract --file "$RUNNER_TEMP/coupon/download" --directory "$RUNNER_TEMP/coupon/files" ;;
+            application/x-7z-compressed | application/x-rar | application/vnd.rar)
+              7z x -bd -o"$RUNNER_TEMP/coupon/files" "$RUNNER_TEMP/coupon/download" > /dev/null ;;
+            text/html)
+              echo "::error::Google Drive sent a web page instead of the file. The file may have moved, or too many people fetched it today."
+              exit 1 ;;
+            *)
+              echo "::error::This job does not know how to unpack a file of the kind $kind."
+              exit 1 ;;
+          esac
+          rm "$RUNNER_TEMP/coupon/download"
+          find "$RUNNER_TEMP/coupon/files" -type f -printf '%s bytes  %P\n'
+      - name: Count the groups and compare with the published figures
+        # src/retail/discount/coupon_test.py: totals only. The result is also shown as tables
+        # on the page of this run.
+        run: uv run python -m retail.discount.coupon_test --folder "$RUNNER_TEMP/coupon/files"

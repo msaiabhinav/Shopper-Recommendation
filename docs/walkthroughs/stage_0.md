@@ -45,6 +45,7 @@ the checks on every change are quick and read little data. No result ever comes 
 | Check access | When started by hand | Tests that both keys work and that billing is switched on |
 | Load raw data | When started by hand | Downloads the three files, loads them and counts them |
 | Describe raw data | When started by hand | Asks the tables eight sets of questions and prints the totals |
+| Check the coupon test | Not yet. It waits for the owner's go-ahead | Downloads the coupon test's files, counts its groups and compares them with the authors' figures |
 
 **Five pages that explain the project.** [design.md](../design.md) is the plan.
 [decisions.md](../decisions.md) says what was decided and why. [data_card.md](../data_card.md)

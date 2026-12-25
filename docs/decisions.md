@@ -156,7 +156,7 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 
 | What | Who | When |
 | --- | --- | --- |
-| Fetch the coupon test's files and check them, now or at step 3.1 | Owner decides | Before any result is built on them |
+| Fetch the coupon test's files and check them, now or at step 3.1. The job "Check the coupon test" is ready and has not been started. | Owner decides | Before any result is built on them |
 | Confirm that the billing overview says "Free Trial account" | Owner | Any time |
 | Activate the full Google Cloud account, then set the daily limit on queries | Owner | Before about 24 Mar 2027 |
 | The budget alert at $1 ([setup.md](setup.md), step 8) | Owner, optional | Any time |

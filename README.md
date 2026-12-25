@@ -51,7 +51,7 @@ here either.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, and a check that the keys and the billing work |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, a check that the keys and the billing work, and a check of the coupon test's files that has not been run yet |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.

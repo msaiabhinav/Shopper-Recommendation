@@ -310,9 +310,12 @@ from their figures, not a count in the file:
 | Share of all rows | about 28% | about 72% |
 
 So the file itself can settle the first open point: only one of the five groups can have these
-shares. A check for this is written and waits for the owner's go-ahead. It counts rows, clicks
-and orders for each group, tries each group as "no coupon" and says which one gives the authors'
-figures. It prints totals only.
+shares. The job "Check the coupon test" does this
+(`.github/workflows/check_coupon_test.yml`, with its code in
+`src/retail/discount/coupon_test.py`). It downloads the files to the temporary disk of the run,
+counts rows, clicks and orders for each group, tries each group as "no coupon" and says which
+one gives the authors' figures. It prints totals only. **It has not been run.** It waits for the
+owner's go-ahead.
 
 ### What it can and cannot prove
 

@@ -44,7 +44,8 @@ as it is, and `docs/data_card.md` says what the data holds and what it does not.
   not say in words which of the five groups got no coupon, and the page has no licence file.
   The owner has still to choose: fetch and check the files now, check them at step 3.1, or
   switch to the Hillstrom e-mail test. Fetch nothing from the authors' Google Drive link before
-  the owner has chosen.
+  the owner has chosen. The job "Check the coupon test" is ready and has never been started.
+  Do not start it before the owner has chosen. Its code is `src/retail/discount/coupon_test.py`.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
