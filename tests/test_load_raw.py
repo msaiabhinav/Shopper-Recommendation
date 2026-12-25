@@ -46,7 +46,8 @@ class FakeBigQuery:
         )
 
     def get_table(self, table_id):
-        return SimpleNamespace(expires=None)
+        # Pretend every row takes 1,024 bytes.
+        return SimpleNamespace(expires=None, num_bytes=1024 * len(self.tables[table_id]))
 
     def query(self, sql, job_config):
         assert job_config.maximum_bytes_billed == 10 * 1024**3
@@ -102,8 +103,10 @@ def test_all_three_files_are_loaded_counted_and_reported(folder, tmp_path, monke
 
     printed = capsys.readouterr().out
     assert "Every count is equal." in printed
-    assert "| `raw.transactions_train` | 20 | 20 | 20 | 20 | all equal |" in printed
-    assert "| `raw_sample.customers` | 2 | 2 | 2 |  | all equal |" in summary.read_text()
+    assert "| `raw.transactions_train` | 20 | 20 | 20 | 20 | all equal | 0.0 MiB |" in printed
+    assert "| `raw_sample.customers` | 2 | 2 | 2 |  | all equal | 0.0 MiB |" in summary.read_text()
+    assert "- `raw_sample.customers` holds 10.00% of the rows of `raw.customers`." in printed
+    assert "- `raw_sample.articles` holds 100.00% of the rows of `raw.articles`." in printed
     # Counts only: no customer id may appear in what the job prints.
     assert not any(customer_id in printed for customer_id in IDS)
 

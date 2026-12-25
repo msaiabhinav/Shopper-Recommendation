@@ -88,8 +88,11 @@ def load_file(
     path: Path,
     dataset: str,
     has_line_breaks_in_values: bool,
-) -> int:
-    """Send one file to BigQuery as a table and return the number of rows BigQuery wrote."""
+) -> tuple[int, int]:
+    """Send one file to BigQuery as a table.
+
+    Returns the number of rows BigQuery says it wrote, and the size of the table in bytes.
+    """
     one_in_ten = "" if dataset == RAW else " Rows of about one customer in ten."
     if dataset == SAMPLE and raw_file.customer_column is None:
         one_in_ten = " Every row, because this table is not about customers."
@@ -125,14 +128,15 @@ def load_file(
         ) from None
     if job.output_rows is None:
         raise LoadError(f"BigQuery did not say how many rows it wrote to {table_id}.")
-    if client.get_table(table_id).expires is not None:
+    table = client.get_table(table_id)
+    if table.expires is not None:
         raise LoadError(f"The table {dataset}.{raw_file.table} is set to be deleted later.")
     seconds = time.monotonic() - started
     print(
         f"  {dataset}.{raw_file.table}: {job.output_rows:,} rows loaded "
         f"from {path.stat().st_size:,} bytes in {seconds:.0f} seconds"
     )
-    return job.output_rows
+    return job.output_rows, table.num_bytes or 0
 
 
 def count_table(client: bigquery.Client, dataset: str, table: str) -> int:
@@ -172,7 +176,9 @@ def load_one(
         (RAW, path, count.rows, raw_file.published_rows),
         (SAMPLE, sample_path, count.sample_rows, None),
     ):
-        loaded = load_file(client, raw_file, file_path, dataset, count.has_line_breaks_in_values)
+        loaded, stored_bytes = load_file(
+            client, raw_file, file_path, dataset, count.has_line_breaks_in_values
+        )
         results.append(
             LoadResult(
                 table=f"{dataset}.{raw_file.table}",
@@ -180,6 +186,7 @@ def load_one(
                 rows_loaded=loaded,
                 rows_in_table=count_table(client, dataset, raw_file.table),
                 published_rows=published,
+                stored_bytes=stored_bytes,
             )
         )
     return count, results

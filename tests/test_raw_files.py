@@ -21,6 +21,7 @@ from retail.ingest.raw_files import (
     count_rows,
     format_report,
     in_sample,
+    readable_size,
     sample_share_problem,
 )
 
@@ -174,17 +175,31 @@ def test_a_sample_table_has_no_published_figure():
     assert LoadResult("raw_sample.notes", 2, 2, 2).problems() == []
 
 
-def test_the_report_is_a_table_with_one_line_per_table():
+def test_the_report_is_a_table_with_one_line_per_table_and_two_notes():
     report = format_report(
         [
-            LoadResult("raw.notes", 1234, 1234, 1234, published_rows=1234),
-            LoadResult("raw_sample.notes", 120, 120, 119),
+            LoadResult(
+                "raw.notes", 1234, 1234, 1234, published_rows=1234, stored_bytes=3 * 1024**3
+            ),
+            LoadResult("raw_sample.notes", 120, 120, 119, stored_bytes=512 * 1024**2),
         ]
     )
     assert report.splitlines()[2:] == [
-        "| `raw.notes` | 1,234 | 1,234 | 1,234 | 1,234 | all equal |",
-        "| `raw_sample.notes` | 120 | 120 | 119 |  | not equal |",
+        "| `raw.notes` | 1,234 | 1,234 | 1,234 | 1,234 | all equal | 3.00 GiB |",
+        "| `raw_sample.notes` | 120 | 120 | 119 |  | not equal | 512.0 MiB |",
+        "",
+        "- `raw_sample.notes` holds 9.64% of the rows of `raw.notes`.",
+        "- Together these tables take 3.50 GiB. "
+        "BigQuery stores the first 10 GiB of a month for free.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("size_in_bytes", "expected"),
+    [(0, "0.0 MiB"), (36_127_865, "34.5 MiB"), (1024**3, "1.00 GiB"), (3_700_000_000, "3.45 GiB")],
+)
+def test_sizes_are_shown_in_the_units_of_the_price_list(size_in_bytes, expected):
+    assert readable_size(size_in_bytes) == expected
 
 
 @pytest.mark.parametrize(("sample_rows", "is_a_problem"), [(100, False), (125, True), (62, True)])

@@ -2,7 +2,7 @@
 # It is started by hand: Actions tab, "Load raw data", "Run workflow".
 #
 # The files exist only on the temporary disk of the run, which GitHub wipes afterwards.
-# Nothing is saved as an artifact or in a cache, and the log shows counts, never rows.
+# This job saves nothing as an artifact or in a cache, and its log shows counts, never rows.
 # docs/raw_data.md explains the job and holds the counts of the last run.
 name: Load raw data
 
@@ -60,6 +60,9 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
+          # The other jobs keep the downloaded Python tools in GitHub's cache to start faster.
+          # This job handles the data files, so it uses no cache at all.
+          enable-cache: false
       - name: Install the locked tools
         run: uv sync
       - name: Download the files from Kaggle

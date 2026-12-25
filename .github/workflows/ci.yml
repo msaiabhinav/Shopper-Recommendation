@@ -1,4 +1,8 @@
 # GitHub runs these checks on every pull request and on every change to main.
+#
+# First the checks that need no data: code style, tests, and whether the SQL project is valid.
+# Then, for changes to main, dbt builds and checks everything in BigQuery on a sample of about
+# one customer in ten (the dataset raw_sample, which the "Load raw data" job fills).
 name: Checks
 
 on:
@@ -39,3 +43,31 @@ jobs:
         run: uv run pytest
       - name: SQL project is valid
         run: uv run dbt parse --project-dir dbt --profiles-dir dbt
+
+  sample:
+    name: Data checks on a tenth of the customers, in BigQuery
+    needs: checks
+    # This job needs the Google key. GitHub hands the key only to changes made in this
+    # repository itself, not to a pull request that comes from someone else's copy.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Build and check everything on the sample
+        # "dbt build" builds every table and runs every check. Until step 1.1 there are no
+        # tables to build yet, only the checks on the raw tables.
+        # The log shows how many rows fail a check, never the rows themselves.
+        run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample

@@ -225,6 +225,7 @@ class LoadResult:
     rows_loaded: int  # what BigQuery's load job says it wrote
     rows_in_table: int  # what a count query on the finished table returns
     published_rows: int | None = None  # None for the sample tables
+    stored_bytes: int = 0  # the size BigQuery reports for the table
 
     def problems(self) -> list[str]:
         found = []
@@ -260,18 +261,39 @@ def sample_share_problem(raw_file: RawFile, count: FileCount) -> str | None:
     )
 
 
+def readable_size(size_in_bytes: int) -> str:
+    """A size in the units of BigQuery's price list, where 1 GiB is 1,024 MiB."""
+    mib = size_in_bytes / 1024**2
+    return f"{mib / 1024:.2f} GiB" if mib >= 1024 else f"{mib:.1f} MiB"
+
+
 def format_report(results: list[LoadResult]) -> str:
     """The counts as a table in Markdown, which GitHub shows on the page of the run."""
     lines = [
         "| Table | Rows in the file | Rows BigQuery loaded | Rows counted in BigQuery "
-        "| Published figure | Result |",
-        "| --- | ---: | ---: | ---: | ---: | --- |",
+        "| Published figure | Result | Size in BigQuery |",
+        "| --- | ---: | ---: | ---: | ---: | --- | ---: |",
     ]
     for result in results:
         published = "" if result.published_rows is None else f"{result.published_rows:,}"
         verdict = "not equal" if result.problems() else "all equal"
         lines.append(
             f"| `{result.table}` | {result.rows_in_file:,} | {result.rows_loaded:,} "
-            f"| {result.rows_in_table:,} | {published} | {verdict} |"
+            f"| {result.rows_in_table:,} | {published} | {verdict} "
+            f"| {readable_size(result.stored_bytes)} |"
         )
+
+    lines.append("")
+    rows_of = {result.table: result.rows_in_table for result in results}
+    for result in results:
+        dataset, _, name = result.table.partition(".")
+        full_rows = rows_of.get(f"raw.{name}")
+        if dataset == "raw_sample" and full_rows:
+            share = result.rows_in_table / full_rows
+            lines.append(f"- `{result.table}` holds {share:.2%} of the rows of `raw.{name}`.")
+    total = sum(result.stored_bytes for result in results)
+    lines.append(
+        f"- Together these tables take {readable_size(total)}. "
+        "BigQuery stores the first 10 GiB of a month for free."
+    )
     return "\n".join(lines)
