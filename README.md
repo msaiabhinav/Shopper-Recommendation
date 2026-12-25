@@ -37,6 +37,7 @@ There are no models yet. This page becomes the case study once their results exi
 - [The result tables behind the answers, and how they are checked](docs/result_tables.md)
 - [What the data holds and what it does not](docs/data_card.md)
 - [The clean tables and how they are checked](docs/clean_tables.md)
+- [The tables and how they connect: the ERD](docs/erd.md)
 - [What was decided, and why](docs/decisions.md)
 - [A plain walkthrough of the setup](docs/walkthroughs/stage_0.md)
 
@@ -98,7 +99,8 @@ way of a number from BigQuery onto the findings page.
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data
 was loaded and counted is in [docs/raw_data.md](docs/raw_data.md). What the clean tables hold is
-in [docs/clean_tables.md](docs/clean_tables.md).
+in [docs/clean_tables.md](docs/clean_tables.md). A picture of the tables with all their columns
+and the links between them, an ERD, is in [docs/erd.md](docs/erd.md).
 
 ## Sources
 

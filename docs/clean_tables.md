@@ -134,6 +134,9 @@ numbers are numbers now, and the fourteen that hold words are unchanged.
 Two tables are connected when they share a column. A value in that column of one table points
 to the row with the same value in the other table. Such a column is called a **key**.
 
+The picture below shows only the keys. [erd.md](erd.md) has the same picture with every column
+of every table, and a second one that shows which table is built from which.
+
 ```mermaid
 erDiagram
     dim_customers ||--o{ fct_purchases : "customer_key"

@@ -7,6 +7,7 @@ anything is sent to BigQuery:
 
 1. Does dbt build the clean tables, and do they hold what the SQL files promise?
 2. Does each check really fail when the thing it guards against happens?
+3. Do the two pictures on docs/erd.md show the tables as dbt builds them?
 
 tests/local_bench.py holds the test bench itself: how the raw tables are filled and how dbt is run.
 tests/test_result_tables.py tests the answers to the business questions on more made-up rows.
@@ -14,16 +15,20 @@ tests/test_result_tables.py tests the answers to the business questions on more 
 
 from __future__ import annotations
 
+import json
+import re
 import shutil
 from datetime import date
 from pathlib import Path
 
 import duckdb
 import pytest
+import yaml
 from local_bench import (
     DBT_PROJECT,
     FIRST_DAY,
     LAST_DAY,
+    ROOT,
     all_days,
     fill_raw_tables,
     made_up_id,
@@ -314,3 +319,163 @@ def test_every_check_fails_when_its_rule_is_broken(built, tmp_path):
     assert {name: statuses[name] for name in FAULTS} == dict.fromkeys(FAULTS, "fail")
     # The faults are small. Most of the checks have nothing to do with them and still pass.
     assert sum(status == "pass" for status in statuses.values()) >= 10
+
+
+# ----------------------------------------------------------------------------------------
+# The two pictures on docs/erd.md
+# ----------------------------------------------------------------------------------------
+
+ERD_PAGE = ROOT / "docs" / "erd.md"
+# The word that the first picture uses for the kind of value in a column, by the word of the
+# test bench. BigQuery has other words again: INT64, FLOAT64, DATE, STRING and BOOL.
+KIND_IN_THE_PICTURE = {
+    "BIGINT": "number",
+    "HUGEINT": "number",
+    "DOUBLE": "decimal",
+    "DATE": "date",
+    "VARCHAR": "text",
+    "BOOLEAN": "true_or_false",
+}
+# A customer-week is named by two columns together, and it is linked to the purchases through
+# the same two. dbt's short checks take one column, so these two rules have longer checks.
+TWO_COLUMN_KEY = {("fct_customer_week", "customer_key"), ("fct_customer_week", "week_start")}
+CHECK_OF_THE_TWO_COLUMN_KEY = "customer_weeks_have_one_row_per_customer_and_week"
+TWO_COLUMN_LINK = ("fct_customer_week", "fct_purchases", "customer_key and week_start")
+CHECK_OF_THE_TWO_COLUMN_LINK = "customer_weeks_add_up_to_the_purchases"
+# In the second picture all result tables are one box.
+RESULT_TABLES_BOX = "result_tables"
+
+
+def pictures() -> tuple[str, str]:
+    """The text of the two pictures: the tables with their links, and the way of the data."""
+    found = re.findall(r"```mermaid\n(.*?)```", ERD_PAGE.read_text(encoding="utf-8"), flags=re.S)
+    assert [text.split("\n", 1)[0] for text in found] == ["erDiagram", "flowchart LR"]
+    return found[0], found[1]
+
+
+def boxes_of_the_first_picture() -> dict[str, list[list[str]]]:
+    """Every table in the first picture, and the words of each line in its box."""
+    tables, _ = pictures()
+    found = re.findall(r"^    (\w+) \{\n(.*?)^    \}", tables, flags=re.S | re.M)
+    return {name: [line.split() for line in body.splitlines()] for name, body in found}
+
+
+def short_checks(kind: str) -> dict[tuple[str, str], dict]:
+    """The columns of the clean tables that have a short check of one kind, by table and column.
+
+    A short check is written next to its column in dbt/models/marts/marts.yml. "unique" has
+    no settings, so it is written as a word. A check with settings is written as a small table.
+    """
+    file = DBT_PROJECT / "models" / "marts" / "marts.yml"
+    found = {}
+    for table in yaml.safe_load(file.read_text(encoding="utf-8"))["models"]:
+        for column in table["columns"]:
+            for check in column.get("data_tests", []):
+                if check == kind:
+                    found[table["name"], column["name"]] = {}
+                elif isinstance(check, dict) and kind in check:
+                    found[table["name"], column["name"]] = check[kind]["arguments"]
+    return found
+
+
+def test_the_erd_shows_every_column_of_every_clean_table(bench):
+    drawn = {
+        table: [(column, kind) for kind, column, *_ in lines]
+        for table, lines in boxes_of_the_first_picture().items()
+    }
+    built: dict[str, list[tuple[str, str]]] = {}
+    for table, column, kind in bench.execute(
+        "select table_name, column_name, data_type from information_schema.columns "
+        "where table_schema = 'marts' order by table_name, ordinal_position"
+    ).fetchall():
+        built.setdefault(table, []).append((column, KIND_IN_THE_PICTURE[kind]))
+    # The same tables, the same columns in the same order, and the same kind of value in each.
+    assert drawn == built
+
+
+def test_every_key_in_the_erd_has_a_check_behind_it():
+    boxes = boxes_of_the_first_picture()
+    marks = {(table, column): mark for table, lines in boxes.items() for _, column, *mark in lines}
+    assert {mark for marks_of_column in marks.values() for mark in marks_of_column} == {"PK", "FK"}
+    primary = {column for column, mark in marks.items() if mark == ["PK"]}
+    foreign = {column for column, mark in marks.items() if mark == ["FK"]}
+    assert len(primary) + len(foreign) == sum(bool(mark) for mark in marks.values())
+
+    # A column marked PK names one row of its table, so a check makes sure that no value of
+    # it appears twice. A table with such a column has exactly one PK. The two columns that
+    # name a customer-week together have the longer check, and both are marked.
+    assert (DBT_PROJECT / "tests" / f"{CHECK_OF_THE_TWO_COLUMN_KEY}.sql").exists()
+    never_twice = set(short_checks("unique"))
+    for table in boxes:
+        keys = {key for key in primary if key[0] == table}
+        two_columns = {key for key in TWO_COLUMN_KEY if key[0] == table}
+        could_be_the_key = {key for key in never_twice if key[0] == table}
+        if two_columns:
+            assert keys == two_columns
+        else:
+            assert keys <= could_be_the_key and len(keys) == min(1, len(could_be_the_key))
+    # A column marked FK points to another table, and a check follows every pointer. A column
+    # that is part of a key keeps its PK: the line in the picture shows where it points.
+    assert foreign == set(short_checks("relationships")) - primary
+
+
+def test_the_erd_draws_a_line_for_every_link_that_is_checked():
+    tables, _ = pictures()
+    # dim_customers ||--o{ fct_purchases : "customer_key" reads: one customer, many purchases.
+    drawn = set(re.findall(r'^    (\w+) \|\|--[o|]\{ (\w+) : "([^"]+)"$', tables, flags=re.M))
+    checked = {TWO_COLUMN_LINK}
+    assert (DBT_PROJECT / "tests" / f"{CHECK_OF_THE_TWO_COLUMN_LINK}.sql").exists()
+    for (table, column), settings in short_checks("relationships").items():
+        assert settings["field"] == column, "the picture names a link by one shared column"
+        points_to = re.fullmatch(r"ref\('(\w+)'\)", settings["to"])[1]
+        checked.add((points_to, table, column))
+    assert drawn == checked
+    # Every line in the picture is one of these, so the picture has no line of another kind.
+    assert len(re.findall(r"^    \w+ \S+ \w+ : ", tables, flags=re.M)) == len(checked)
+
+
+def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
+    """dbt writes down which table is built from which. The second picture has to say the same."""
+    database, _ = built
+    plan = json.loads((database.parent / "target" / "manifest.json").read_text(encoding="utf-8"))
+    everything = {**plan["sources"], **plan["nodes"]}
+
+    def is_stored_or_a_view(name: str) -> bool:
+        # A check is not a table. Nor is a query that dbt only pastes into other queries.
+        about = everything[name]
+        return about["resource_type"] in ("source", "model") and (
+            about["config"].get("materialized") != "ephemeral"
+        )
+
+    def box(name: str) -> str:
+        about = everything[name]
+        if about["schema"] == "reporting":
+            return RESULT_TABLES_BOX
+        return f"raw_{about['name']}" if about["resource_type"] == "source" else about["name"]
+
+    def built_from(name: str) -> set[str]:
+        """The tables and views that this one reads, seen through the pasted queries."""
+        found = set()
+        for parent in plan["parent_map"][name]:
+            found |= {parent} if is_stored_or_a_view(parent) else built_from(parent)
+        return found
+
+    tables = [name for name in everything if is_stored_or_a_view(name)]
+    datasets: dict[str, set[str]] = {}
+    arrows = set()
+    for name in tables:
+        datasets.setdefault(everything[name]["schema"], set()).add(box(name))
+        arrows |= {(box(parent), box(name)) for parent in built_from(name)}
+    # One result table is often built from another. Inside the one box that is no arrow.
+    arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
+
+    _, way = pictures()
+    drawn_datasets = {
+        dataset: set(re.findall(r"^        (\w+)", body, flags=re.M))
+        for dataset, body in re.findall(
+            r"^    subgraph (\w+)\[[^\n]*\n(.*?)^    end$", way, flags=re.S | re.M
+        )
+    }
+    assert drawn_datasets == datasets
+    assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
+    assert len(re.findall("-->", way)) == len(arrows)

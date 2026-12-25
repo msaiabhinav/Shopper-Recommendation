@@ -3,7 +3,8 @@
 For a fashion retailer, this project answers three questions: who is likely to buy more, what
 to show them, and who really needs a discount. The design and the numbered build steps are in
 `docs/design.md`. Read it before changing anything. `docs/decisions.md` says why the design is
-as it is, and `docs/data_card.md` says what the data holds and what it does not.
+as it is, and `docs/data_card.md` says what the data holds and what it does not. `docs/erd.md`
+shows the tables and how they connect.
 
 ## Status
 
@@ -155,6 +156,11 @@ A third test writes the findings page once more from the saved result tables and
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
 `src/retail/reports/findings.py` or `charts.py`, run `uv run python -m retail.reports.findings`
 and commit the page and the charts with the code.
+
+`docs/erd.md` has two pictures: the four clean tables with all their columns and links (the
+ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
+tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
+key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
 After these, GitHub runs two more checks on every change to `main`. First `dbt build` on the
 target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, `sample_marts`
