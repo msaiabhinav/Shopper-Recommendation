@@ -16,12 +16,17 @@ Kaggle. H&M has no part in it.
 
 The setup is finished and the design is frozen. One point is open: the coupon test cannot be
 used, because its authors withdrew public access to it. Its agreed replacement waits for the
-owner's confirmation. The raw H&M data is in BigQuery and counted: 31,788,324 purchases,
-1,371,980 customers and 105,542 products. Every count equals the file from Kaggle and the
-published figure. There are no results yet. This page becomes the case study once the results
+owner's confirmation.
+
+The H&M data is in BigQuery, counted and cleaned: 31,788,324 purchases, 1,371,980 customers and
+105,542 products. Every count equals the file from Kaggle and the published figure. Four clean
+tables are built from the raw data, and 50 automatic checks pass. One of them proves that the
+clean purchases are exactly the raw purchases: every purchase as often as in the raw table, and
+nothing else. There are no results yet. This page becomes the case study once the results
 exist.
 
 - [What the data holds and what it does not](docs/data_card.md)
+- [The clean tables and how they are checked](docs/clean_tables.md)
 - [What was decided, and why](docs/decisions.md)
 - [A plain walkthrough of the setup](docs/walkthroughs/stage_0.md)
 
@@ -52,7 +57,7 @@ here either.
 | `reports/` | Small result tables and charts |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
-| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
+| `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
 | `.claude/skills/` | Two third-party guides for building recommenders, with their licences |
 
 Most folders are still empty. They fill up step by step.
@@ -67,13 +72,17 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run pytest
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
+`uv run pytest` also builds every table in a small local database from made-up rows. Then it
+breaks 17 rules on purpose and makes sure that their checks fail. Those rows feed no result.
+
 On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
 in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
-runs only on GitHub.
+runs only on GitHub. The full tables are built by the job "Build the tables", started by hand.
 
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data
-was loaded and counted is in [docs/raw_data.md](docs/raw_data.md).
+was loaded and counted is in [docs/raw_data.md](docs/raw_data.md). What the clean tables hold is
+in [docs/clean_tables.md](docs/clean_tables.md).
 
 ## Sources
 

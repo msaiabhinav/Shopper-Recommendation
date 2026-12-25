@@ -1,7 +1,8 @@
 -- One row per customer and week in which the customer bought something.
 --
--- A week without a purchase has no row. Most customers buy in only a few of the weeks, so a
--- row for every customer in every week would be a hundred times larger and almost all zeros.
+-- A week without a purchase has no row. A customer who bought at all did so in about 6 of the
+-- 105 weeks on average. A table with a row for every customer in every week would be about
+-- 18 times larger, and almost all of it would be zeros.
 --
 --   pieces               how many pieces the customer bought in the week
 --   shopping_days        on how many different days of the week they bought (1 to 7)

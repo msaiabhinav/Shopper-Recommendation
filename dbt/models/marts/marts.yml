@@ -73,7 +73,7 @@ models:
       - name: prod_name
         description: The name of the product.
       - name: product_type_name
-        description: What kind of thing it is, for example trousers. 131 types.
+        description: What kind of thing it is. 131 types.
       - name: product_group_name
         description: The larger group of the type, for example "Garment Lower body". 19 groups.
       - name: index_group_name

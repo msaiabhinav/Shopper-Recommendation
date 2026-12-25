@@ -2,8 +2,8 @@
 --
 -- What changes against the raw table: every column that holds a number becomes a number.
 --
---   article_id     The id in the file has ten digits and always starts with 0, for example
---                  0108775015. As a number it is 108775015. Nothing is lost: put the 0 back in
+--   article_id     The id in the file has ten digits and always starts with 0. As a number it
+--                  is the same digits without that 0. Nothing is lost: put the 0 back in
 --                  front and it is the id of the file again. A check makes sure that every id
 --                  has that form (tests/raw_article_ids_have_ten_digits.sql).
 --   product_code   The first seven digits of the id, as a number. Products that share a code

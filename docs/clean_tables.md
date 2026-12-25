@@ -1,0 +1,229 @@
+# The clean tables
+
+Step 1.1 turned the three raw tables into four clean ones and added 39 checks. This page says
+what the tables hold, what "clean" means here, how a week is counted and how the tables were
+checked. Every later step builds on these tables and not on the raw ones.
+
+## What was built
+
+| Table | One row is | Rows | Size |
+| --- | --- | ---: | ---: |
+| `marts.fct_purchases` | one piece bought: the day, the week, the customer, the product, the price and the sales channel | 31,788,324 | 1.42 GiB |
+| `marts.fct_customer_week` | one customer in one week in which they bought something | 8,076,318 | 492.9 MiB |
+| `marts.dim_customers` | one customer | 1,371,980 | 141.1 MiB |
+| `marts.dim_articles` | one product in one colour or pattern | 105,542 | 39.2 MiB |
+
+Built on 25 Dec 2026 by the job "Build the tables":
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51814073546).
+The page of the run shows the same counts, and all 50 checks passed.
+
+Two words from the names. A table that starts with `fct_` holds **facts**: things that
+happened, such as a purchase. A table that starts with `dim_` holds **dimensions**: the things a
+fact is about, such as the customer and the product. Facts are long and narrow. Dimensions are
+short and wide.
+
+Three things the counts already tell:
+
+- The clean purchases have exactly as many rows as the raw purchases: 31,788,324. Nothing was
+  dropped and nothing was added.
+- The clean purchases take 1.42 GiB where the raw ones take 3.40 GiB. A date and a number are
+  smaller than the same thing written as text, and the customer's number is far smaller than
+  the id of 64 characters.
+- A customer who bought at all did so in about 6 of the 105 weeks on average (8,076,318 rows
+  for 1,362,281 customers). In such a week they bought about 4 pieces.
+
+## Two layers
+
+dbt builds the tables in two steps, and each step has its own dataset in BigQuery.
+
+| Layer | Dataset | What it holds | Stored as |
+| --- | --- | --- | --- |
+| Staging | `staging` | The three raw tables with proper types and short keys: `stg_customers`, `stg_articles`, `stg_purchases` | Views |
+| Marts | `marts` | The four clean tables above | Tables |
+
+A **view** is a saved query. It stores nothing and reads the raw table whenever it is used. So
+the cleaned copies cost no storage. Only the four tables that everything else reads are stored.
+
+The SQL is in `dbt/models/staging` and `dbt/models/marts`. Every file starts with a note in
+plain words on what it does.
+
+## What "clean" means here
+
+**What was changed**
+
+- **Text became dates and numbers.** In the raw tables every column is text. Now a day is a
+  date, and a price, an age and a channel are numbers.
+- **Customers got a short number.** The id in the file is a code of 64 characters. Every
+  customer now also has a number, `customer_key`, counted in the order of the ids: 1, 2, 3 and
+  so on up to 1,371,980. Every table uses the number. The long id is kept in one place only,
+  `dim_customers`, so that a customer can still be traced back to the raw data.
+- **Product ids became numbers.** An id in the file has ten digits and always starts with 0.
+  As a number it is the same digits without that 0. Put the 0 back in front and it is the id of
+  the file again. A check makes sure that every id has that form.
+- **Postal codes became numbers.** They were codes of 64 characters too. Customers with the
+  same postal code have the same `postal_code_key`. Like the code in the file, the number does
+  not say where anyone lives.
+- **The two flags became true or false.** `FN` and `Active` hold `1.0` or nothing in the file.
+  Now they are `fn_flag` and `active_flag`, true or false. H&M does not explain them, so their
+  names stay close to the file.
+- **One spelling for "no newsletter".** The file has `NONE` and, for two customers, `None`.
+  Both are `NONE` now. The other two values are in capitals as well: `REGULARLY` and `MONTHLY`.
+
+**What was left alone on purpose**
+
+- **No row was removed.** Rows that are equal in every column are separate purchases of the
+  same product, so all of them stay. That is also why the purchases have no key of their own:
+  the data has no order number.
+- **A missing value stays missing.** 15,861 customers have no age. Nothing is filled in. If a
+  later step needs a value there, it decides how, and shows what that choice does.
+- **Nobody was taken out.** The customer with 1,895 pieces is still there, and so is the postal
+  code that 120,303 customers share. The [data card](data_card.md) describes both.
+- **The sales channels are still 1 and 2.** Which one is the shop is not confirmed.
+- **The price is still a scaled number**, not an amount in a currency.
+
+## The columns
+
+**`fct_purchases`**
+
+| Column | What it holds |
+| --- | --- |
+| `purchase_date` | The day of the purchase |
+| `week_start` | The Wednesday that starts the week of the purchase |
+| `customer_key` | Who bought: the customer's number |
+| `article_id` | What was bought: the product's id as a number |
+| `price` | The price paid, as a scaled number |
+| `sales_channel_id` | 1 or 2 |
+
+**`fct_customer_week`**
+
+| Column | What it holds |
+| --- | --- |
+| `customer_key`, `week_start` | The customer and the week. Together they are the key: one row for each pair |
+| `pieces` | How many pieces the customer bought in the week |
+| `shopping_days` | On how many different days of the week they bought, from 1 to 7 |
+| `different_articles` | How many different products were among the pieces |
+| `spend` | The prices of the pieces added up, in the data's own price units |
+| `pieces_channel_1`, `pieces_channel_2` | How many of the pieces came through each sales channel |
+
+A week in which a customer bought nothing has no row. A table with a row for every customer in
+every week would have 144 million rows, 18 times as many, and almost all of them would be
+zeros.
+
+**`dim_customers`**
+
+| Column | What it holds |
+| --- | --- |
+| `customer_key` | The customer's number. The key of the table |
+| `customer_id` | The id from the file, a code of 64 characters |
+| `fn_flag`, `active_flag` | True or false |
+| `club_member_status` | `ACTIVE`, `PRE-CREATE`, `LEFT CLUB` or missing |
+| `fashion_news_frequency` | `NONE`, `REGULARLY`, `MONTHLY` or missing |
+| `age` | A whole number from 16 to 99, or missing |
+| `postal_code_key` | A number in place of the postal code |
+
+This table says nothing about what a customer bought, such as their first purchase or how much
+they bought in total. That is left out on purpose. A model may only use what was known before
+its cut-off date, and a total over all purchases would give away the future.
+
+**`dim_articles`** has the 25 columns of the products file. The eleven columns that hold
+numbers are numbers now, and the fourteen that hold words are unchanged.
+[data_card.md](data_card.md) says what the columns mean.
+
+## How a week is counted
+
+A week runs from **Wednesday to Tuesday**.
+
+The data ends on Tuesday 22 Sep 2020, and the project keeps asking what a customer does "in the
+next seven days". Weeks that are counted back from the last day end exactly with the data, so
+the last week is a full one. With weeks from Monday to Sunday the last week would have two days.
+
+| Week | From | To | Days with purchases |
+| --- | --- | --- | ---: |
+| The first | Wed 19 Sep 2018 | Tue 25 Sep 2018 | 6, because the data starts on Thu 20 Sep 2018 |
+| The second | Wed 26 Sep 2018 | Tue 2 Oct 2018 | 7 |
+| Every week after it | a Wednesday | the Tuesday after | 7 |
+| The last | Wed 16 Sep 2020 | Tue 22 Sep 2020 | 7 |
+
+That makes 105 weeks: 104 full ones and the short first one. The first week has six days of
+data, so its figures cannot be compared with those of the other weeks. Weekly charts will leave
+it out or mark it. The last 12 weeks, which the design replays as if they were happening now,
+start on 1 Jul 2020.
+
+A week is named by its first day. `week_start` is a date, so it reads easily and works the
+same way in every table. The rule is written once, in `dbt/macros/week_start.sql`.
+
+## The checks
+
+dbt runs 50 checks: the 11 on the raw tables from step 0.3 and 39 new ones. All of them passed
+on the full tables and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| **On the raw tables** | |
+| The checks from step 0.3: every customer and every product has an id and none appears twice, and every purchase has its five values and belongs to a known customer and a known product | 11 |
+| The two flags of a customer hold nothing but `1.0` | 2 |
+| Every product id has ten digits and starts with 0 | 1 |
+| **On the clean tables** | |
+| Unique keys: no customer number, customer id or product id appears twice, and no customer-week has two rows | 4 |
+| No orphan rows: every purchase and every customer-week belongs to a customer that exists, and every purchase to a product that exists | 3 |
+| Equal to the raw data: the clean purchases, customers and products hold exactly what the raw tables hold, a postal code number stands for one postal code, and the customer-weeks add up to the purchases | 5 |
+| Nothing is missing where a value has to be | 15 |
+| Values are what they can be: the lists of allowed values, ages from 16 to 99, prices above zero, product codes that fit their ids, figures of a customer-week that fit together | 7 |
+| Days and weeks: the purchases start and end on the expected days and fall into 105 weeks, and every week runs from Wednesday to Tuesday | 2 |
+
+The short checks are written next to their column in `dbt/models/marts/marts.yml` and
+`dbt/models/staging/sources.yml`. The 14 longer ones are queries in `dbt/tests`. Each of those
+returns the rows that break a rule, so it passes when it returns nothing.
+
+**The most important check** is `clean_purchases_equal_the_raw_purchases`. It turns the clean
+purchases back into the form of the raw table: the date as text, the long customer id in place
+of the number, the product id with its 0 in front. Then it compares both sides row for row and
+counts how often each row appears. A row that is on one side only, or more often on one side,
+fails the check. So the clean table has the same purchases as the raw one, each as often, and
+nothing else. On the full data that is 31,788,324 rows on each side.
+
+**A check that cannot fail proves nothing.** So there is a test for the checks themselves,
+`tests/test_clean_tables.py`. It builds all tables from a small set of made-up rows in a local
+database. Then it breaks 17 rules on purpose in a copy, for example by deleting one purchase or
+by swapping two columns of the products, and makes sure that the check for each of those rules
+fails. That covers all 14 longer checks and three of the short ones. The made-up rows are only
+for this test. No result comes from them.
+
+## How the tables are built
+
+| When | What runs | From which data | Where the tables go |
+| --- | --- | --- | --- |
+| On every change to `main` | The job "Checks" | One customer in ten (`raw_sample`) | `sample_staging`, `sample_marts` |
+| When started by hand | The job "Build the tables" | The full raw tables | `staging`, `marts` |
+| With the tests, before every push and again on GitHub | The test with made-up rows | No real data | A temporary file |
+
+To build the real tables, open the **Actions** tab of the repository, choose **Build the
+tables** and click **Run workflow**. The run of 25 Dec 2026 took 70 seconds. It ends with a
+list of everything that is stored in BigQuery. Start it after a change to the SQL has passed
+the checks on the sample. Every result of the project comes from the full tables, never from
+the sample.
+
+## What this costs
+
+Nothing so far. [setup.md](setup.md) explains the limits.
+
+- **Storage.** Everything in BigQuery takes 6.36 GiB together, which is 64% of the 10 GiB that
+  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.08 GiB, and the
+  two sets for the sample 0.65 GiB. The job "Build the tables" prints these figures and fails
+  if the total ever goes above 10 GiB.
+- **Reading.** One build of the full tables with all checks read 15.62 GiB. The checks on every
+  change read 1.86 GiB on the sample. BigQuery reads the first 1,024 GiB of a month for free.
+- **Why a run can read more.** BigQuery keeps an answer for about 24 hours and reads nothing
+  when the same question comes again and the tables have not changed. The eleven older checks
+  on the raw tables had already run less than 24 hours before. The two figures above fit only
+  if BigQuery read nothing for them. That is worked out from the sizes of the columns, because dbt
+  prints one figure for a whole run. When BigQuery has to read for them again, a full build
+  reads about 6 GiB more and a run on the sample about 0.6 GiB more:
+  [raw_data.md](raw_data.md) has those two figures. The checks on the clean tables always read,
+  because each run has just built those tables again.
+
+## What these tables cannot tell
+
+They hold what the files hold, in a cleaner form. The gaps of the data are still there: no
+browsing, no discounts, no returns, no currency and no order number.
+[data_card.md](data_card.md) lists them and says what follows from each.

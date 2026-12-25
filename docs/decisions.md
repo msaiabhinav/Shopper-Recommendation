@@ -96,6 +96,29 @@ they are reworded for that test.
   "Customer A". For each it shows the scores, the recommended products and a short summary of
   what they bought before. It never shows their purchase rows, id, exact age or postal code.
 
+### During stage 1
+
+Step 1.1 built the clean tables. [clean_tables.md](clean_tables.md) describes them. None of
+these choices changes a result, and each can be undone by changing one SQL file and building
+the tables again.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 25 Dec 2026 | Clean means the same facts in a usable form. No row is removed, no missing value is filled in and no customer is taken out. | Leaving something out is a choice that changes a result. It belongs to the step that needs it, where its effect can be shown. | Claude, can be undone |
+| 25 Dec 2026 | Every customer gets a short number, `customer_key`, counted in the order of the ids. The long id stays in `dim_customers` only. | A number is far smaller than a code of 64 characters. With real types this shrinks the purchases from 3.40 to 1.42 GiB, and no other table carries the id. | Claude, can be undone |
+| 25 Dec 2026 | Product ids and product codes are numbers. | The id in the file is the number with a 0 in front. A check makes sure that every id has this form, so nothing is lost. | Claude, can be undone |
+| 25 Dec 2026 | A postal code becomes a number, `postal_code_key`. The code itself is not in the clean tables. | The code only tells whether two customers share a postal code. A number tells the same and is smaller. | Claude, can be undone |
+| 25 Dec 2026 | The two flags `FN` and `Active` are true or false. A missing flag is false. | The file holds `1.0` or nothing, and two checks make sure that it holds no third value. | Claude, can be undone |
+| 25 Dec 2026 | `None` and `NONE` in `fashion_news_frequency` become one value. A missing value stays missing. | They are two spellings of one answer. Missing is not the same as "no", so it is kept apart. | Claude, can be undone |
+| 25 Dec 2026 | The price is stored as a number with a floating point, in the data's own price units. | The price is a scaled number that is only added up, averaged and compared. This type keeps about 16 digits of a number, wherever the point is. BigQuery's plain decimal type keeps nine digits behind the point. Totals are compared with a tiny tolerance, because the last digits of a sum depend on the order of adding. | Claude, can be undone |
+| 25 Dec 2026 | A week is named by its first day, `week_start`, which is always a Wednesday. | A date reads easily and means the same in every table and every tool. Week numbers do not. | Claude, can be undone |
+| 25 Dec 2026 | `fct_customer_week` has a row only for a week in which the customer bought. | A row for every customer in every week would be 144 million rows, almost all of them zeros. A step that needs the empty weeks adds them for the customers and weeks it looks at. | Claude, can be undone |
+| 25 Dec 2026 | The customer and product tables hold no figures about purchases, such as a first purchase or a total. | Such a figure depends on the day it is counted for. A total over all purchases would give the future away to a model. | Claude, can be undone |
+| 25 Dec 2026 | The cleaned copies of the raw tables are views. Only the four clean tables are stored. | A view stores nothing, and storage is the tightest free limit. | Claude, can be undone |
+| 25 Dec 2026 | The checks on every change build their tables in datasets of their own, `sample_staging` and `sample_marts`. The full tables are built only by the job "Build the tables", started by hand. | A run on a tenth of the customers must never overwrite the real tables. A full build on every change would read about eight times as much. | Claude, can be undone |
+| 25 Dec 2026 | The tables are not split by date inside BigQuery. | They are small, and the queries so far read whole columns. Splitting can be added when a query would gain from it. | Claude, can be undone |
+| 25 Dec 2026 | Each of the 14 longer checks is made to fail on purpose in a test with made-up rows. | A check that cannot fail proves nothing. The made-up rows feed no result. | Claude, can be undone |
+
 ### Looked at and not chosen
 
 | Option | Why not |
@@ -127,7 +150,7 @@ provider's own page on the day given.
 
 | Fact | Source, read on | What follows |
 | --- | --- | --- |
-| Each month the first 10 GiB of storage and the first 1 TiB of queries are free, with a billing account. | [BigQuery prices](https://cloud.google.com/bigquery/pricing), 24 Dec 2026 | The raw tables take 4.03 GiB. Everything built later has to fit into the rest, or the owner is asked first. |
+| Each month the first 10 GiB of storage and the first 1 TiB of queries are free, with a billing account. | [BigQuery prices](https://cloud.google.com/bigquery/pricing), 24 Dec 2026 | The raw tables take 4.03 GiB. With the clean tables of step 1.1, 6.36 GiB are stored, so about 3.6 GiB are left. Everything built later has to fit into the rest, or the owner is asked first. |
 | A new customer gets a free trial of 90 days. The card is not charged during it. If the full account is not activated in time, Google stops the project and later deletes its data. | [Google's free programme](https://docs.cloud.google.com/free/docs/free-cloud-features), 24 Dec 2026 | The owner activates the full account before about 24 Mar 2027. |
 | During the trial the daily limit on queries cannot be set. | [Google's rule](https://docs.cloud.google.com/docs/quotas/view-manage#billing-eligibility), 24 Dec 2026 | The owner sets it right after activating. Until then every query has its own limit of 10 GiB, and 1 GiB on the sample. |
 | Google does not take rights in a customer's data and handles it only as its data processing terms allow. | [Google Cloud terms](https://cloud.google.com/terms), sections 5.1 and 5.2, 24 Dec 2026 | Keeping H&M's data in the owner's private project fits rule 7.B. |
@@ -159,7 +182,8 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 - One row in the purchases is one piece. Equal rows are kept.
 - A basket is a shopping day: everything one customer bought on one day.
 - A week runs from Wednesday to Tuesday, counted back from the last day of the data. The last
-  12 weeks, which the design replays as live weeks, are 1 Jul to 22 Sep 2020.
+  12 weeks, which the design replays as live weeks, are 1 Jul to 22 Sep 2020. The clean tables
+  of step 1.1 count their weeks this way.
 - Sales are reported as shares, as index numbers and in the data's own price units. The price
   is a scaled number, so there are no dollars.
 - The two sales channels are called "1" and "2" until their meaning is confirmed.

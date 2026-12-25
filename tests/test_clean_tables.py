@@ -355,6 +355,8 @@ FAULTS = {
 def test_every_check_fails_when_its_rule_is_broken(built, tmp_path):
     database, statuses_before = built
     assert set(FAULTS) <= set(statuses_before), "a check was renamed: update FAULTS"
+    own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
+    assert own_checks <= set(FAULTS), "a check in dbt/tests has no fault yet: add one to FAULTS"
     broken = tmp_path / "broken.duckdb"
     shutil.copy(database, broken)
     with duckdb.connect(str(broken)) as bench:

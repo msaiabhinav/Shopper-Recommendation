@@ -57,8 +57,19 @@ as it is, and `docs/data_card.md` says what the data holds and what it does not.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
   scaled number), no order number. Equal purchase rows are real purchases, one row per piece.
   Which sales channel is the shop and which is online is not confirmed.
-- In work since 25 Dec 2026: step 1.1 (clean tables with tests). Notes for it are under "What
-  the facts mean for the build" in `docs/decisions.md`.
+- Done: step 1.1 (clean tables with tests) on 25 Dec 2026. dbt builds three cleaned views in
+  `staging` and four tables in `marts`: `fct_purchases` (31,788,324 rows, exactly the raw
+  purchases), `fct_customer_week` (8,076,318), `dim_customers` (1,371,980) and `dim_articles`
+  (105,542). 50 dbt checks pass on the full tables and on the sample: the eleven from step 0.3
+  and 39 new ones. A customer has a short number, `customer_key`. A week runs from Wednesday to
+  Tuesday and is named by its first day, `week_start`. `docs/clean_tables.md` has the columns,
+  the checks and the costs.
+- The full tables are built by hand: "Build the tables". Start that job after a change to the
+  SQL has passed on the sample. Every result comes from the full tables, never from the sample.
+- BigQuery stores 6.36 GiB of its free 10 GiB: raw 3.63, clean 2.08, sample 0.65. About 3.6 GiB
+  are left for the tables of the later stages. "Build the tables" prints the total and fails
+  above 10 GiB. Ask the owner before anything would go above it.
+- Next: step 1.2 (ten business questions answered in SQL). It waits for the owner's message.
 
 Update this section with every step.
 
@@ -110,9 +121,16 @@ Run these before every push. GitHub runs the same ones.
     uv run pytest
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
+`uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
+and breaks 17 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). The
+made-up rows feed no result. A new check in `dbt/tests/` needs its own fault in that test, or
+the test fails.
+
 After these, GitHub runs one more check on every change to `main`: `dbt build` on the target
-`bigquery_sample`, which reads `raw_sample`. It needs the Google key, so it runs only on GitHub.
-Each dbt run in BigQuery ends with a line that says how much data it read.
+`bigquery_sample`, which reads `raw_sample` and writes `sample_staging` and `sample_marts`. It
+needs the Google key, so it runs only on GitHub. Each dbt run in BigQuery ends with a line that
+says how much data it read. A run on the sample reads 2 to 2.5 GiB of the 1,024 GiB that are
+free each month.
 
 ## Skills
 

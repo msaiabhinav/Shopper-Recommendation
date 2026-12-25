@@ -17,7 +17,8 @@ The page of the run shows the same counts.
 
 The tables hold the files as Kaggle delivers them. Every column is stored as text, so nothing is
 rounded and no leading zero is lost. A value that is empty in the file is NULL in the table,
-never an empty text. Step 1.1 builds clean tables from them, with real dates and numbers.
+never an empty text. Step 1.1 built clean tables from them, with real dates and numbers:
+[clean_tables.md](clean_tables.md) describes those.
 [data_card.md](data_card.md) says what each column means and what was measured in the tables.
 
 A second dataset, `raw_sample`, holds the same three tables for about one customer in ten. See
@@ -36,7 +37,7 @@ same content.
 4. It writes the rows of the sampled customers to a second file and loads that into
    `raw_sample`.
 5. It asks BigQuery how many rows each table has and compares the numbers.
-6. dbt runs the first checks on the tables.
+6. dbt runs the checks that need only the raw tables.
 
 The choice **none** in the "Run workflow" box skips steps 1 to 5 and only runs the checks.
 
@@ -97,8 +98,10 @@ The sample is for checks only. Every result of the project comes from the full t
 
 ## The first checks on the data
 
-dbt runs eleven checks on the raw tables. They are written down in
-`dbt/models/staging/sources.yml`.
+dbt runs fourteen checks on the raw tables. Step 0.3 wrote the first eleven. Step 1.1 added
+the last three, because the clean tables rely on them. All but one are written down in
+`dbt/models/staging/sources.yml`. The check on the form of the product ids is a query of its
+own in `dbt/tests`.
 
 | What is checked | Checks | Full tables | Sample |
 | --- | ---: | --- | --- |
@@ -107,13 +110,15 @@ dbt runs eleven checks on the raw tables. They are written down in
 | Every purchase has a day, a customer, a product, a price and a sales channel | 5 | passed | passed |
 | Every purchase belongs to a customer in the customer table | 1 | passed | passed |
 | Every purchase is of a product in the product table | 1 | passed | passed |
+| The two flags of a customer, `FN` and `Active`, hold `1.0` or nothing | 2 | passed | passed |
+| Every product id has ten digits and starts with 0 | 1 | passed | passed |
 
 After every change to `main`, GitHub first runs the checks that need no data. Then dbt builds
-and checks everything on the sample in BigQuery. Until step 1.1 there are no tables to build
-yet, so for now that second part is these eleven checks.
+the clean tables from the sample in BigQuery and runs all 50 checks: these fourteen and the 36
+on the clean tables, which [clean_tables.md](clean_tables.md) describes.
 
-In the log dbt ends with "PASS=12". The twelfth line is not a check. It is the line that reports
-how much data the run read.
+In the log of that run dbt ends with "PASS=58". That is 3 views, 4 tables and 50 checks. The
+last line is not a check. It is the line that reports how much data the run read.
 
 ## What this costs
 
@@ -121,11 +126,12 @@ Nothing so far, and the figures below show how far the project is from the free 
 [setup.md](setup.md) explains the limits and the free trial.
 
 - **Loading** data into BigQuery is free.
-- **Storage.** The six tables take 4.03 GiB together. BigQuery stores the first 10 GiB of a
-  month for free.
+- **Storage.** The six raw tables take 4.03 GiB together. With the clean tables of step 1.1,
+  6.36 GiB are stored. BigQuery stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
-  1,024 GiB of a month are free. One run of the eleven checks read 5.98 GiB on the full tables
-  and 0.63 GiB on the sample. dbt prints this figure at the end of every run.
+  1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
+  full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.
+  [clean_tables.md](clean_tables.md) has the figures for a build of the clean tables.
 - **Reading nothing.** BigQuery keeps the answer of every query for about 24 hours. If the same
   check runs again and the tables have not changed, BigQuery reads nothing and the figure is
   0.00 GiB

@@ -224,14 +224,15 @@ and "Stationery" with 5.
 5. **"No newsletter" is written in three ways.** `fashion_news_frequency` has `NONE`, `None` and
    missing. `FN` is probably the same information as a flag: 476,930 customers have it, close to
    the 478,258 whose frequency is `Regularly` or `Monthly`. That is a guess from the numbers.
+   The clean tables write `NONE` for both spellings and leave a missing value missing.
 6. **One postal code holds 120,303 customers.** That is one customer in eleven. It is most
    likely a stand-in for "unknown" and not a real place, so it must not count as a shared
    neighbourhood.
 7. **The first and the last month are not full.** The data starts on a Thursday and ends on a
    Tuesday. The 734 days are 104 full weeks plus six days. The competition asked for the seven
    days after the last day, so a week that runs from Wednesday to Tuesday ends exactly with the
-   data. Counted that way, the six days from 20 to 25 Sep 2018 do not fill a week. Step 1.1
-   will count its weeks this way.
+   data. Counted that way, the six days from 20 to 25 Sep 2018 do not fill a week. The clean
+   tables count their weeks this way: [clean_tables.md](clean_tables.md) shows how.
 8. **Spring 2020 is unusual.** April 2020 has the fewest different products sold of any full
    month (23,000) and one sales channel only. Models that learn from these weeks, or are judged
    on them, need a second look.
