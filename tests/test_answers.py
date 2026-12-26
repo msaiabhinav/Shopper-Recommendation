@@ -21,6 +21,7 @@ from retail.reports.answers import (
     RESULT_TABLES,
     SMALLEST_GROUP,
     TABLE_SETS,
+    TARGET_AND_FEATURES,
     AnswersError,
     ResultTable,
     as_csv,
@@ -61,6 +62,9 @@ def test_every_question_has_a_result_table():
     # The tables of the markdown check answer none of the ten questions.
     assert {table.question for table in MARKDOWN_CHECK.tables} == {None}
     assert all(table.name.startswith("markdown_") for table in MARKDOWN_CHECK.tables)
+    # Nor do the two tables on the target and the features of stage 2.
+    assert {table.question for table in TARGET_AND_FEATURES.tables} == {None}
+    assert all(table.name.startswith("target_") for table in TARGET_AND_FEATURES.tables)
 
 
 def test_every_table_is_in_one_set_and_every_set_has_its_own_folder():

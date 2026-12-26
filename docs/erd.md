@@ -4,16 +4,18 @@ An ERD is a picture of a database. The letters stand for "entity relationship di
 one box for each table, with the columns of the table in it, and a line wherever two tables
 share a column.
 
-This page has that picture for the four clean tables in the dataset `marts`. Every answer of
-the project is worked out from these four. A second picture shows where they sit between the
-files from Kaggle and the results.
+This page has that picture for the six tables in the dataset `marts`. Four of them are the
+clean tables, and every answer of the project is worked out from these four. The other two
+belong to stage 2, which predicts who buys in the next week: `features_customer_week` and
+`labels_customer_week`. A second picture shows where all of them sit between the files from
+Kaggle and the results.
 
 Both pictures are written as text on this page, and GitHub draws them. So they are kept in the
 repository like the code, and they change together with the tables. Four tests compare them
 with what dbt really builds (`tests/test_clean_tables.py`). If a column is added to a table and
 not to the picture, one of them fails.
 
-## The four clean tables
+## The tables of `marts`
 
 ```mermaid
 erDiagram
@@ -21,6 +23,10 @@ erDiagram
     dim_articles ||--o{ fct_purchases : "article_id"
     dim_customers ||--o{ fct_customer_week : "customer_key"
     fct_customer_week ||--|{ fct_purchases : "customer_key and week_start"
+    dim_customers ||--o{ features_customer_week : "customer_key"
+    dim_customers ||--o{ labels_customer_week : "customer_key"
+    features_customer_week ||--|| labels_customer_week : "customer_key and week_start"
+    labels_customer_week |o--o| fct_customer_week : "customer_key and week_start"
 
     dim_customers {
         number customer_key PK
@@ -76,6 +82,33 @@ erDiagram
         decimal spend
         number pieces_channel_1
         number pieces_channel_2
+        date last_purchase_date
+        number spend_in_billionths
+    }
+    features_customer_week {
+        number customer_key PK
+        date week_start PK
+        number days_since_last_purchase
+        number weeks_since_first_purchase
+        number weeks_with_purchase_last_4
+        number shopping_days_last_4
+        number pieces_last_4
+        number spend_in_billionths_last_4
+        number weeks_with_purchase_last_13
+        number shopping_days_last_13
+        number pieces_last_13
+        number spend_in_billionths_last_13
+        number weeks_with_purchase_last_52
+        number shopping_days_last_52
+        number pieces_last_52
+        number spend_in_billionths_last_52
+        number pieces_channel_2_last_52
+        number weeks_with_purchase_a_year_ago
+    }
+    labels_customer_week {
+        number customer_key PK
+        date week_start PK
+        true_or_false bought
     }
 ```
 
@@ -86,19 +119,19 @@ erDiagram
 - **The kinds of value.** `number` is a whole number. `decimal` is a number with digits behind
   the point. `date` is a day. `text` is words or a code. `true_or_false` is one of the two.
 - **PK** marks the column that names one row of the table. No two rows have the same value in
-  it. In `fct_customer_week` two columns do that together: the customer and the week. The
-  letters stand for "primary key".
+  it. In `fct_customer_week` two columns do that together: the customer and the week. The same
+  two name a row of the features and of the labels. The letters stand for "primary key".
 - **FK** marks a column that points to a row of another table. The letters stand for "foreign
   key".
 - **A line joins two tables that share a column.** The words on the line name the column.
 - **The ends of a line say how many.** The end with two short strokes is the "one" side. The
   end that splits into three is the "many" side: one customer has many purchases, and one
-  purchase has one customer. A small ring at the "many" end means "or none at all".
+  purchase has one customer. A small ring at an end means "or none at all".
 
 `fct_purchases` has no PK. One row is one piece bought, and the files give a piece no number
 of its own. Two rows that are equal in every column are two pieces, and both are kept.
 
-### The four links in words
+### The four clean tables and their links
 
 | Link | In words | What a check makes sure of |
 | --- | --- | --- |
@@ -115,6 +148,32 @@ their names start with `dim_`.
 [clean_tables.md](clean_tables.md#the-columns) says what each column means.
 [The section on the links](clean_tables.md#how-the-tables-connect) there says how many customers
 and products no purchase points to, and has an example query that follows a link.
+
+### The features and the labels of stage 2
+
+Stage 2 asks, for a customer and a week: will this customer buy in that week? The two tables
+hold one row for each such question. `week_start` is the first day of the week that is
+predicted. It is also the **cut-off date** of the row.
+
+- `features_customer_week` says what was known about the customer before that day. Each of its
+  sixteen figures is counted from the customer's purchases in the 52 weeks before it.
+- `labels_customer_week` says what happened from that day on: whether the customer bought in
+  the week.
+
+A customer has a row for a week only if they bought in the 52 weeks before it. The two tables
+are **views**. A view stores nothing: it is a saved query, and BigQuery works its rows out from
+`fct_customer_week` whenever somebody reads it. [decisions.md](decisions.md#during-stage-2)
+gives the reason for each of these choices.
+
+| Link | In words | What a check makes sure of |
+| --- | --- | --- |
+| `dim_customers` to `features_customer_week` and to `labels_customer_week`, through `customer_key` | A customer has a row for every week before which they bought, so many rows or none. | Every row belongs to a customer that exists |
+| `features_customer_week` to `labels_customer_week`, through `customer_key` and `week_start` | Every row of features has exactly one row of labels, for the same customer and week, and the other way round. | No customer and week is in one of the two tables only |
+| `labels_customer_week` to `fct_customer_week`, through `customer_key` and `week_start` | A label that says "bought" has the customer-week that holds what was bought. A label that says "not bought" has none. A customer-week has no label if the customer had not bought in the 52 weeks before it, or if its week is not one that is predicted. | Every label says what the purchases of that week say |
+
+No line leads from the features to `fct_customer_week`, although they are counted from it. A
+row of features does not point to one customer-week: it adds up all the customer-weeks of the
+52 weeks before its cut-off date.
 
 ## Where the four tables sit
 
@@ -134,11 +193,13 @@ flowchart LR
         stg_customers
         stg_articles
     end
-    subgraph marts["marts: the four clean tables"]
+    subgraph marts["marts: the four clean tables, and the features and labels"]
         fct_purchases
         fct_customer_week
         dim_customers
         dim_articles
+        features_customer_week
+        labels_customer_week
     end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
@@ -152,30 +213,37 @@ flowchart LR
     stg_customers --> dim_customers
     stg_articles --> dim_articles
     fct_purchases --> fct_customer_week
+    fct_customer_week --> features_customer_week
+    fct_customer_week --> labels_customer_week
+    features_customer_week --> labels_customer_week
     fct_purchases --> result_tables
     fct_customer_week --> result_tables
     dim_customers --> result_tables
     dim_articles --> result_tables
+    features_customer_week --> result_tables
+    labels_customer_week --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
 | --- | --- | --- |
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
-| `marts` | The four clean tables of the first picture | dbt |
+| `marts` | The six tables of the first picture: the four clean tables, which are stored, and the features and labels of stage 2, which are views | dbt |
 | `reporting` | Small tables of totals, such as one row per week. The findings page and the page of the markdown check are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
-each customer's short number in `stg_customers`.
+each customer's short number in `stg_customers`. The view of the labels reads the features to
+know which customers and weeks have a row, and `fct_customer_week` to see who bought.
 
 ## What the pictures do not show
 
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Three steps of SQL that are not stored.** The tables of the markdown check share three
-  steps, in `dbt/models/intermediate`. dbt pastes them into each table that uses them. They are
-  not tables in BigQuery, so the second picture has no box for them.
+- **Four steps of SQL that are not stored.** The tables of the markdown check share three
+  steps, in `dbt/models/intermediate`, and the tables of stage 2 share the list of the weeks
+  that are predicted. dbt pastes them into each table that uses them. They are not tables in
+  BigQuery, so the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.

@@ -11,6 +11,7 @@ anything is sent to BigQuery:
 
 tests/local_bench.py holds the test bench itself: how the raw tables are filled and how dbt is run.
 tests/test_result_tables.py tests the answers to the business questions on more made-up rows.
+tests/test_target_and_features.py does the same for the features and the labels of stage 2.
 """
 
 from __future__ import annotations
@@ -111,10 +112,13 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("markdown_depth", "markdown_same_day", "markdown_by_weeks_on_sale"):
         assert statuses[table] == "success"
-    # 32 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
-    # result tables of the business questions and 6 on those of the markdown check.
+    for table in ("features_customer_week", "labels_customer_week", "target_weekly"):
+        assert statuses[table] == "success"
+    # 40 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    # result tables of the business questions, 6 on those of the markdown check, and 8 on
+    # the features, the labels and the two result tables of stage 2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 32
+    assert len(own_checks) == 40
     assert own_checks <= set(statuses)
 
 
@@ -183,6 +187,19 @@ def test_customer_weeks_add_up_the_purchases_of_a_week(bench):
         (3, date(2018, 9, 26), 1, 1, 1, pytest.approx(high), 0, 1),
         (3, date(2020, 9, 9), 1, 1, 1, pytest.approx(high), 1, 0),
     ]
+    # The last day with a purchase, and the spend as a whole number of billionths of a price
+    # unit. The high price is 50,830,508.47 billionths and the low one 16,949.15: each piece
+    # is rounded before the pieces are added.
+    exact = bench.execute(
+        "select customer_key, week_start, last_purchase_date, spend_in_billionths "
+        "from marts.fct_customer_week where customer_key in (2, 3) order by 1, 2"
+    ).fetchall()
+    assert exact == [
+        (2, date(2020, 9, 16), date(2020, 9, 22), 3 * 50_830_508 + 16_949),
+        (3, date(2018, 9, 19), date(2018, 9, 25), 50_830_508),
+        (3, date(2018, 9, 26), date(2018, 9, 26), 50_830_508),
+        (3, date(2020, 9, 9), date(2020, 9, 15), 50_830_508),
+    ]
     # Customer 1 bought on every day: six days in the first week, seven in every other week.
     days_per_week = bench.execute(
         "select shopping_days, count(*) from marts.fct_customer_week "
@@ -192,6 +209,47 @@ def test_customer_weeks_add_up_the_purchases_of_a_week(bench):
     # Customers 4 and 5 bought nothing, so they have no row.
     assert bench.execute(
         "select count(*) from marts.fct_customer_week where customer_key in (4, 5)"
+    ).fetchone() == (0,)
+
+
+def test_features_and_labels_of_three_customers(bench):
+    """What stage 2 knows about a customer before a week, and whether they bought in it."""
+    features = bench.execute(
+        "select week_start, days_since_last_purchase, weeks_since_first_purchase, "
+        "weeks_with_purchase_last_4, pieces_last_13, pieces_last_52, "
+        "spend_in_billionths_last_52, pieces_channel_2_last_52, weeks_with_purchase_a_year_ago "
+        "from marts.features_customer_week where customer_key = 3 order by 1"
+    ).fetchall()
+    assert features == [
+        # The first week that is predicted starts on 25 Sep 2019. Customer 3 bought 364 days
+        # before, on 26 Sep 2018: just inside the 52 weeks. The purchase of the day before
+        # that is too old. So one piece counts, bought a year ago, through channel 2.
+        (date(2019, 9, 25), 364, 52, 0, 0, 1, 50_830_508, 1, 1),
+        # The last week starts on 16 Sep 2020. Customer 3 bought on the day before it.
+        (date(2020, 9, 16), 1, 1, 1, 1, 1, 50_830_508, 0, 0),
+    ]
+    # In neither of those two weeks did customer 3 buy.
+    assert bench.execute(
+        "select bought from marts.labels_customer_week where customer_key = 3 order by week_start"
+    ).fetchall() == [(False,), (False,)]
+
+    # Customer 1 buys one piece on every day, at 0.01. So in every week that is predicted the
+    # last purchase was the day before, and the customer buys again.
+    always = bench.execute(
+        "select count(*), min(days_since_last_purchase), max(days_since_last_purchase), "
+        "min(weeks_with_purchase_last_52), min(shopping_days_last_13), "
+        "min(spend_in_billionths_last_4), max(spend_in_billionths_last_4) "
+        "from marts.features_customer_week where customer_key = 1"
+    ).fetchone()
+    assert always == (52, 1, 1, 52, 91, 280_000_000, 280_000_000)
+    assert bench.execute(
+        "select count(*) from marts.labels_customer_week where customer_key = 1 and bought"
+    ).fetchone() == (52,)
+
+    # Customer 2 buys for the first time in the last week of the data. Nothing is known
+    # about them before it, so they have no row at all: no model could have found them.
+    assert bench.execute(
+        "select count(*) from marts.features_customer_week where customer_key in (2, 4, 5)"
     ).fetchone() == (0,)
 
 
@@ -318,6 +376,43 @@ FAULTS = {
         "update reporting.markdown_by_weeks_on_sale set products = products + 2 "
         "where weeks_on_sale = 1"
     ),
+    # The checks on the features and the labels of stage 2. The two are views. Before the
+    # faults are made, the test turns them into tables that hold the same rows.
+    "features_have_one_row_per_customer_and_week": (
+        "insert into marts.features_customer_week select * from marts.features_customer_week "
+        "where customer_key = 3 and week_start = date '2019-09-25'"
+    ),
+    "labels_have_one_row_per_customer_and_week": (
+        "insert into marts.labels_customer_week select * from marts.labels_customer_week "
+        "where customer_key = 3 and week_start = date '2020-09-16'"
+    ),
+    "features_and_labels_have_the_same_rows": (
+        "delete from marts.labels_customer_week "
+        "where customer_key = 1 and week_start = date '2019-10-02'"
+    ),
+    "feature_figures_fit_together": (
+        # More pieces in the last 4 weeks than in the last 13, which hold those 4.
+        "update marts.features_customer_week set pieces_last_4 = pieces_last_13 + 1 "
+        "where customer_key = 1 and week_start = date '2019-10-09'"
+    ),
+    "features_use_only_purchases_from_before_the_cut_off": (
+        # The seven pieces that customer 1 bought in the week itself are counted as well.
+        "update marts.features_customer_week set pieces_last_52 = pieces_last_52 + 7 "
+        "where customer_key = 1 and week_start = date '2019-10-16'"
+    ),
+    "labels_say_who_bought_in_the_week": (
+        "update marts.labels_customer_week set bought = false "
+        "where customer_key = 1 and week_start = date '2019-10-23'"
+    ),
+    "target_weekly_adds_up": (
+        # A live week must not say how many of its customers bought.
+        "update reporting.target_weekly set scored_customers_who_bought = 1 "
+        "where week_start = date '2020-07-01'"
+    ),
+    "target_bands_cover_every_scored_customer_week": (
+        "update reporting.target_by_feature_band set customer_weeks = customer_weeks + 1 "
+        "where feature_order = 2 and band_order = 7"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -341,6 +436,13 @@ def test_every_check_fails_when_its_rule_is_broken(built, tmp_path):
     broken = tmp_path / "broken.duckdb"
     shutil.copy(database, broken)
     with duckdb.connect(str(broken)) as bench:
+        # A view holds no rows of its own, so none of them can be changed. Each view of the
+        # clean tables becomes a table with the same rows first. The labels come before the
+        # features, because the view of the labels reads the features.
+        for view in ("labels_customer_week", "features_customer_week"):
+            bench.execute(f"create table marts.as_a_table as select * from marts.{view}")
+            bench.execute(f"drop view marts.{view}")
+            bench.execute(f"alter table marts.as_a_table rename to {view}")
         for fault in FAULTS.values():
             bench.execute(fault)
 
@@ -366,12 +468,29 @@ KIND_IN_THE_PICTURE = {
     "VARCHAR": "text",
     "BOOLEAN": "true_or_false",
 }
-# A customer-week is named by two columns together, and it is linked to the purchases through
-# the same two. dbt's short checks take one column, so these two rules have longer checks.
-TWO_COLUMN_KEY = {("fct_customer_week", "customer_key"), ("fct_customer_week", "week_start")}
-CHECK_OF_THE_TWO_COLUMN_KEY = "customer_weeks_have_one_row_per_customer_and_week"
-TWO_COLUMN_LINK = ("fct_customer_week", "fct_purchases", "customer_key and week_start")
-CHECK_OF_THE_TWO_COLUMN_LINK = "customer_weeks_add_up_to_the_purchases"
+# In three tables a row is named by two columns together: the customer and the week. dbt's
+# short checks take one column, so each of these keys has a longer check, named here.
+TWO_COLUMN_KEYS = {
+    "fct_customer_week": "customer_weeks_have_one_row_per_customer_and_week",
+    "features_customer_week": "features_have_one_row_per_customer_and_week",
+    "labels_customer_week": "labels_have_one_row_per_customer_and_week",
+}
+# The same two columns link these tables with each other. Each link is written as the picture
+# draws it: the table on the left, the sign for how many rows stand on each side, and the
+# table on the right. Behind each is a longer check, named here.
+BY_CUSTOMER_AND_WEEK = "customer_key and week_start"
+TWO_COLUMN_LINKS = {
+    # A customer-week adds up one or more purchases.
+    ("fct_customer_week", "||--|{", "fct_purchases"): "customer_weeks_add_up_to_the_purchases",
+    # A row of features has exactly one row of labels.
+    ("features_customer_week", "||--||", "labels_customer_week"): (
+        "features_and_labels_have_the_same_rows"
+    ),
+    # A label has a customer-week if the customer bought in the week, and none if not.
+    ("labels_customer_week", "|o--o|", "fct_customer_week"): "labels_say_who_bought_in_the_week",
+}
+# A link through one column: one row on the left, many rows or none on the right.
+ONE_TO_MANY = "||--o{"
 # In the second picture all result tables are one box.
 RESULT_TABLES_BOX = "result_tables"
 
@@ -432,16 +551,15 @@ def test_every_key_in_the_erd_has_a_check_behind_it():
     assert len(primary) + len(foreign) == sum(bool(mark) for mark in marks.values())
 
     # A column marked PK names one row of its table, so a check makes sure that no value of
-    # it appears twice. A table with such a column has exactly one PK. The two columns that
-    # name a customer-week together have the longer check, and both are marked.
-    assert (DBT_PROJECT / "tests" / f"{CHECK_OF_THE_TWO_COLUMN_KEY}.sql").exists()
+    # it appears twice. A table with such a column has exactly one PK. Where the customer and
+    # the week name a row together, both are marked, and the longer check stands behind them.
     never_twice = set(short_checks("unique"))
     for table in boxes:
         keys = {key for key in primary if key[0] == table}
-        two_columns = {key for key in TWO_COLUMN_KEY if key[0] == table}
         could_be_the_key = {key for key in never_twice if key[0] == table}
-        if two_columns:
-            assert keys == two_columns
+        if table in TWO_COLUMN_KEYS:
+            assert keys == {(table, "customer_key"), (table, "week_start")}
+            assert (DBT_PROJECT / "tests" / f"{TWO_COLUMN_KEYS[table]}.sql").exists()
         else:
             assert keys <= could_be_the_key and len(keys) == min(1, len(could_be_the_key))
     # A column marked FK points to another table, and a check follows every pointer. A column
@@ -452,13 +570,15 @@ def test_every_key_in_the_erd_has_a_check_behind_it():
 def test_the_erd_draws_a_line_for_every_link_that_is_checked():
     tables, _ = pictures()
     # dim_customers ||--o{ fct_purchases : "customer_key" reads: one customer, many purchases.
-    drawn = set(re.findall(r'^    (\w+) \|\|--[o|]\{ (\w+) : "([^"]+)"$', tables, flags=re.M))
-    checked = {TWO_COLUMN_LINK}
-    assert (DBT_PROJECT / "tests" / f"{CHECK_OF_THE_TWO_COLUMN_LINK}.sql").exists()
+    drawn = set(re.findall(r'^    (\w+) (\S+) (\w+) : "([^"]+)"$', tables, flags=re.M))
+    checked = set()
+    for (left, how_many, right), check in TWO_COLUMN_LINKS.items():
+        assert (DBT_PROJECT / "tests" / f"{check}.sql").exists()
+        checked.add((left, how_many, right, BY_CUSTOMER_AND_WEEK))
     for (table, column), settings in short_checks("relationships").items():
         assert settings["field"] == column, "the picture names a link by one shared column"
         points_to = re.fullmatch(r"ref\('(\w+)'\)", settings["to"])[1]
-        checked.add((points_to, table, column))
+        checked.add((points_to, ONE_TO_MANY, table, column))
     assert drawn == checked
     # Every line in the picture is one of these, so the picture has no line of another kind.
     assert len(re.findall(r"^    \w+ \S+ \w+ : ", tables, flags=re.M)) == len(checked)

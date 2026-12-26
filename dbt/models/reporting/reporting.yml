@@ -1,5 +1,6 @@
-# The result tables: one small table, or a few, for each of the ten business questions, and
-# seven for the markdown check of step 1.3 at the end of this file.
+# The result tables: one small table, or a few, for each of the ten business questions, then
+# seven for the markdown check of step 1.3, and at the end of this file two for the target
+# and the features of step 2.1.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -28,6 +29,13 @@
 #
 # dbt/models/intermediate holds the steps these seven share: how the regular price of a
 # product is found, and when a price counts as reduced.
+#
+# Stage 2 predicts who buys in the next week. Its two tables here both start with "target_":
+#
+#   How many customers can be scored, and how many of them buy?   target_weekly
+#   Do the features say anything about who buys?                  target_by_feature_band
+#
+# They are counted from features_customer_week and labels_customer_week in dbt/models/marts.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -614,3 +622,67 @@ models:
         description: How many of them were reduced.
       - name: share_reduced
         description: reduced_pieces as a share of the channel's pieces.
+
+  - name: target_weekly
+    description: >
+      Stage 2. One row per week that is predicted: how many customers are scored, how many of
+      them bought in the week, and how many of the week's buyers had no row and so get no
+      score. In a live week the five columns about what happened in the week are empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week that is predicted, and its cut-off date.
+        data_tests:
+          - not_null
+          - unique
+      - name: last_day
+        description: The Tuesday that ends the week.
+      - name: is_live_week
+        description: >
+          True for the last weeks of the data, on which the model is judged. Nothing about what
+          happened in them is looked at before the replay of step 2.3.
+        data_tests:
+          - not_null
+      - name: scored_customers
+        description: Customers with a row for the week. They bought in the 52 weeks before it.
+        data_tests:
+          - not_null
+      - name: scored_customers_who_bought
+        description: How many of them bought in the week. Empty in a live week.
+      - name: share_of_scored_who_bought
+        description: scored_customers_who_bought divided by scored_customers. Empty in a live week.
+      - name: buying_customers
+        description: Everybody who bought in the week, scored or not. Empty in a live week.
+      - name: buying_customers_not_scored
+        description: >
+          How many of the week's buyers had no row. They had not bought in the 52 weeks before.
+          Empty in a live week.
+      - name: share_of_buyers_scored
+        description: >
+          scored_customers_who_bought divided by buying_customers. Empty in a live week.
+
+  - name: target_by_feature_band
+    description: >
+      Stage 2. Three features, each cut into a few groups, and for each group the share of
+      its customers who bought in the following week. Counted on every scored customer in
+      every one of the 40 weeks to learn from. The live weeks are left out.
+    columns:
+      - name: feature_order
+        description: >
+          1 for the days since the last purchase, 2 for the weeks with a purchase in the last
+          52 weeks, 3 for the weeks with a purchase a year ago.
+        data_tests:
+          - not_null
+      - name: feature_name
+        description: The feature in words.
+      - name: band_order
+        description: The place of the group among the groups of its feature, counted from 1.
+        data_tests:
+          - not_null
+      - name: band_name
+        description: The group in words, such as "8 to 14 days".
+      - name: customer_weeks
+        description: How many times a scored customer was in this group in a week to learn from.
+      - name: customer_weeks_that_bought
+        description: In how many of them the customer bought in the week that followed.
+      - name: share_that_bought
+        description: customer_weeks_that_bought divided by customer_weeks.

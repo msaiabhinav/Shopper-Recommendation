@@ -1,12 +1,13 @@
-# Steps on the way from the clean tables to the result tables of the markdown check.
+# Steps on the way from the clean tables to other tables: three for the result tables of the
+# markdown check, and the list of the weeks that stage 2 predicts.
 #
-# These three are not tables. dbt pastes each query into every result table that uses it, so
-# nothing of them is stored in the warehouse. Their names start with "int_", for
-# "intermediate". The files themselves explain every column.
+# These four are not tables. dbt pastes each query into every table that uses it, so nothing
+# of them is stored in the warehouse. Their names start with "int_", for "intermediate". The
+# files themselves explain every column.
 #
 # They have no checks of their own here, because each check would run the whole query once
-# more. The checks are on the result tables that are built from them (dbt/tests), and
-# tests/test_result_tables.py works every figure out a second time in plain Python.
+# more. The checks are on the tables that are built from them (dbt/tests), and the tests in
+# tests/ work every figure out a second time in plain Python.
 version: 2
 
 models:
@@ -24,3 +25,7 @@ models:
       int_daily_prices with labels: each price as a percentage of the product's regular price,
       whether that counts as reduced, and how it compares with what most buyers of the product
       paid on the same day in the same sales channel.
+  - name: int_target_weeks
+    description: >
+      One row for each week that stage 2 predicts: the 52 weeks of year 2. It says which of
+      them are the live weeks, on which the model is judged.

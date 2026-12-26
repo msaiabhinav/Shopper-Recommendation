@@ -1,9 +1,10 @@
 """The result tables: where they are, and what may be made public.
 
 dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
-Fourteen of them answer the ten business questions of step 1.2, and seven belong to the
-markdown check of step 1.3. This file names those tables and holds the rules that a table must
-pass before a single number of it is printed.
+Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
+check of step 1.3, and two describe the target and the features of step 2.1. This file names
+those tables and holds the rules that a table must pass before a single number of it is
+printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -171,7 +172,27 @@ MARKDOWN_CHECK = TableSet(
     ),
 )
 
-TABLE_SETS: tuple[TableSet, ...] = (BUSINESS_QUESTIONS, MARKDOWN_CHECK)
+# Step 2.1 says what the model of stage 2 predicts: whether a customer buys in the next week.
+# These two tables count how many customers are scored in a week and how many of them buy,
+# and give a first look at three features. They count customers, and customers in a week.
+TARGET_AND_FEATURES = TableSet(
+    "target_and_features",
+    "The target of stage 2 and a first look at the features",
+    (
+        ResultTable(
+            "target_weekly",
+            "Scored customers week by week, and how many of them bought",
+            ("week_start",),
+        ),
+        ResultTable(
+            "target_by_feature_band",
+            "Who bought in the following week, by groups of three features",
+            ("feature_order", "band_order"),
+        ),
+    ),
+)
+
+TABLE_SETS: tuple[TableSet, ...] = (BUSINESS_QUESTIONS, MARKDOWN_CHECK, TARGET_AND_FEATURES)
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(
     table for table_set in TABLE_SETS for table in table_set.tables

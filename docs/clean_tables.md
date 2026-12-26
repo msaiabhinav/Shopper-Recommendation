@@ -104,6 +104,12 @@ plain words on what it does.
 | `different_articles` | How many different products were among the pieces |
 | `spend` | The prices of the pieces added up, in the data's own price units |
 | `pieces_channel_1`, `pieces_channel_2` | How many of the pieces came through each sales channel |
+| `last_purchase_date` | The last day of the week on which the customer bought |
+| `spend_in_billionths` | The spend once more, as a whole number: every price in billionths of a price unit, a half rounded up, and added |
+
+Step 2.1 added the last two columns, for the features of stage 2. `spend` is a sum of numbers
+with many decimals, and the last digits of such a sum change from one build to the next. A
+whole number comes out the same every time, which a model needs.
 
 A week in which a customer bought nothing has no row. A table with a row for every customer in
 every week would have 144 million rows, 18 times as many, and almost all of them would be

@@ -7,6 +7,12 @@
 #
 # The short checks are written here, next to the column they test. The longer ones are queries
 # of their own in dbt/tests. docs/clean_tables.md lists them all in plain words.
+#
+# At the end of this file come the two tables of stage 2: features_customer_week holds what is
+# known about a customer before a week, and labels_customer_week says whether the customer
+# bought in that week. Both are views. A check on a view runs the whole query of the view once
+# more, so they have few short checks here. The longer checks in dbt/tests look at every
+# column: the files that start with "features_" and "labels_".
 version: 2
 
 models:
@@ -152,3 +158,87 @@ models:
         description: How many of the pieces came through sales channel 1.
       - name: pieces_channel_2
         description: How many of the pieces came through sales channel 2.
+      - name: last_purchase_date
+        description: The last day of the week on which the customer bought.
+        data_tests:
+          - not_null
+      - name: spend_in_billionths
+        description: >
+          The spend once more, as a whole number: every price in billionths of a price unit,
+          a half rounded up, and added. It comes out the same on every build, which the sum
+          of decimal numbers in "spend" does not. Not a currency.
+        data_tests:
+          - not_null
+
+  - name: features_customer_week
+    description: >
+      Stage 2, the features. One row per customer and week that is predicted, for every
+      customer who bought in the 52 weeks before that week. The row says what is known about
+      the customer on the first day of the week, counted from the purchases before that day
+      only. A view: it stores nothing.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: week_start
+        description: >
+          The Wednesday that starts the week that is predicted. It is also the cut-off date:
+          every other column uses purchases from before this day only.
+      - name: days_since_last_purchase
+        description: Days from the last day with a purchase to the cut-off date. 1 to 364.
+      - name: weeks_since_first_purchase
+        description: >
+          How many weeks before the cut-off date the first purchase of the 52 weeks was.
+          1 to 52.
+      - name: weeks_with_purchase_last_4
+        description: In how many of the 4 weeks before the cut-off date the customer bought.
+      - name: shopping_days_last_4
+        description: On how many different days of those 4 weeks.
+      - name: pieces_last_4
+        description: How many pieces in those 4 weeks.
+      - name: spend_in_billionths_last_4
+        description: The spend of those 4 weeks, in billionths of a price unit. Not a currency.
+      - name: weeks_with_purchase_last_13
+        description: In how many of the 13 weeks before the cut-off date the customer bought.
+      - name: shopping_days_last_13
+        description: On how many different days of those 13 weeks.
+      - name: pieces_last_13
+        description: How many pieces in those 13 weeks.
+      - name: spend_in_billionths_last_13
+        description: The spend of those 13 weeks, in billionths of a price unit. Not a currency.
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the cut-off date the customer bought. At least 1.
+      - name: shopping_days_last_52
+        description: On how many different days of those 52 weeks.
+      - name: pieces_last_52
+        description: How many pieces in those 52 weeks.
+      - name: spend_in_billionths_last_52
+        description: The spend of those 52 weeks, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_last_52
+        description: How many of the pieces of the 52 weeks came through sales channel 2.
+      - name: weeks_with_purchase_a_year_ago
+        description: >
+          In how many of the four weeks that began a year before the week that is predicted
+          the customer bought. 0 to 4.
+
+  - name: labels_customer_week
+    description: >
+      Stage 2, the target. One row for every row of features_customer_week: did the customer
+      buy in the week? It says what happened from the cut-off date on, so it is kept apart
+      from the features. A view: it stores nothing.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: week_start
+        description: The Wednesday that starts the week that is predicted, and its cut-off date.
+      - name: bought
+        description: True if the customer bought at least one piece in the seven days of the week.

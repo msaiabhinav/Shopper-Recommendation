@@ -33,6 +33,11 @@ vars:
   # A second way to find the regular price takes the most common price of the first weeks
   # in which a product was sold. This is the number of those weeks.
   early_weeks: 4
+  # Stage 2: who is likely to buy in the next week. The design treats the last weeks of the
+  # data as live weeks: the model is judged on them. So while the model is built, nothing is
+  # looked at about what happened in them. This is the number of those weeks. The weeks that
+  # are predicted and the features are described in models/marts/features_customer_week.sql.
+  live_weeks: 12
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -51,7 +56,9 @@ models:
       +schema: staging
       +materialized: view
     marts:
-      # The clean tables that everything else reads. These are stored as real tables.
+      # The clean tables that everything else reads. These are stored as real tables. The two
+      # tables of stage 2, features_customer_week and labels_customer_week, are views: their
+      # own files say so, and why.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

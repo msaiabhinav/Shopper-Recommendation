@@ -4,6 +4,9 @@
 --   fewer than 1 or more than 7 shopping days, or more shopping days than pieces
 --   no product, or more different products than pieces
 --   the pieces of the two sales channels do not add up to all pieces
+--   a last day with a purchase that is not one of the seven days of the week
+--   a spend in whole numbers that is far from the plain spend: more than half a billionth
+--   of a price unit for each piece, which is the most that rounding can do
 select
     customer_key,
     week_start
@@ -16,3 +19,9 @@ where pieces < 1
     or different_articles < 1
     or different_articles > pieces
     or pieces_channel_1 + pieces_channel_2 != pieces
+    or last_purchase_date is null
+    or last_purchase_date < week_start
+    or last_purchase_date > week_start + 6
+    or spend_in_billionths is null
+    or spend_in_billionths < 1
+    or abs(spend_in_billionths - spend * 1000000000) > 0.5 * pieces + 0.001

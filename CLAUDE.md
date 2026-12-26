@@ -118,6 +118,13 @@ shows the tables and how they connect.
   After the fix two builds gave the same counts in all 21 tables. `collect_answers` prints how
   each newly printed table differs from the saved copy.
 
+- In work since 25 Dec 2026: step 2.1 (target and features). What is predicted, for whom and
+  from which sixteen features is written down in `docs/decisions.md`, under "During stage 2".
+  It was pushed before the two new tables were built from the full data for the first time.
+  `features_customer_week` and `labels_customer_week` are views in `marts`, and two small
+  result tables `target_*` are in `reporting`. Still to do: build from the full data, print
+  the two result tables, and write the page of the step.
+
 Update this section with every step.
 
 ## How the work runs
@@ -177,7 +184,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 35 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 43 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -188,6 +195,14 @@ The tables of the markdown check are compared a second time, on made-up rows tha
 side of every limit (`tests/test_markdown_check.py`). The same file tests the four pass lines.
 The limits are in `dbt/dbt_project.yml` and in `src/retail/reports/markdown_check.py`, and a
 test makes sure that the two agree.
+
+The features and the labels of stage 2 are tested in `tests/test_target_and_features.py`, on
+made-up rows that sit on each side of every limit. Every feature, every label and the two
+result tables `target_*` are worked out a second time in plain Python, day by day. The same
+file removes every purchase from a cut-off date on and makes sure that no feature up to that
+week changes. It also makes a copy of the features look ahead on purpose, and both guards have
+to catch that. A new feature needs its line in the second calculation there, in the check
+`dbt/tests/feature_figures_fit_together.sql` and on `docs/erd.md`.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -201,7 +216,7 @@ code. A change to `charts.py` or to the helpers of `findings.py` can change both
 both. Every percentage and every large count in a walkthrough has to stand on another page as
 well (`tests/test_pages.py`).
 
-`docs/erd.md` has two pictures: the four clean tables with all their columns and links (the
+`docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
