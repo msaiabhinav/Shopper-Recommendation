@@ -3,8 +3,9 @@
 # First the checks that need no data: code style, tests, and whether the SQL project is valid.
 # Then, for changes to main, dbt builds and checks everything in BigQuery on a sample of about
 # one customer in ten (the dataset raw_sample, which the "Load raw data" job fills). In the
-# middle of that build the likely-buyer job compares the models of step 2.2 on the sample, to
-# make sure that the job works. It does that only if its program or its data has changed.
+# middle of that build the likely-buyer job compares the models of step 2.2 on the sample, and
+# the replay of step 2.3 scores the live weeks of the sample, to make sure that both jobs
+# work. Each does that only if its program or its data has changed.
 name: Checks
 
 on:
@@ -77,7 +78,7 @@ jobs:
         # sample_reporting), apart from the real ones. The job "Build the tables" builds the
         # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
-        # A build has three parts since step 2.2. This first part leaves out everything that
+        # A build has four parts since step 2.3. This first part leaves out everything that
         # needs the scores of the customers: "source:ml+" means the tables of the dataset ml
         # and whatever is built from them.
         run: >-
@@ -90,9 +91,17 @@ jobs:
         # stored tables and is done in a minute.
         # Its log shows counts and times. It shows nothing about how good a model is.
         run: uv run python -m retail.propensity.compare_models --target bigquery_sample
+      - name: Replay the live weeks on the sample
+        # The third part: the replay (src/retail/replay/live_weeks.py). The best model of the
+        # comparison learns from the 40 weeks before the live weeks, scores the 12 live
+        # weeks, and only then is it read who bought. It writes three tables into sample_ml.
+        # This is a trial of the job: nobody looks at what the sample says. If nothing that
+        # decides the scores has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good the model is.
+        run: uv run python -m retail.replay.live_weeks --target bigquery_sample
       - name: Build and check everything that needs the scores
-        # The third part: dbt checks the tables of the job and builds the result tables of
-        # step 2.2 from them.
+        # The fourth part: dbt checks the tables of both jobs and builds the result tables of
+        # steps 2.2 and 2.3 from them.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --select "source:ml+"

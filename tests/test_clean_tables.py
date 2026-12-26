@@ -97,8 +97,9 @@ def made_up_purchases() -> list[tuple]:
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after the whole build: every table built and every check run, once.
 
-    The build has three parts, as on GitHub: dbt, then the job of step 2.2 that compares the
-    models and gives the customers a score, then dbt again for what needs the scores.
+    The build has four parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    models and gives the customers a score, then the replay of step 2.3 that scores the live
+    weeks, then dbt again for what needs the scores.
     """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
@@ -126,12 +127,14 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("propensity_contest", "propensity_lift_weekly", "propensity_model"):
         assert statuses[table] == "success"
-    # 47 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("replay_weekly", "replay_model"):
+        assert statuses[table] == "success"
+    # 51 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
-    # features, the labels and the two result tables of step 2.1, and 7 on the scores and the
-    # comparison of the models of step 2.2.
+    # features, the labels and the two result tables of step 2.1, 7 on the scores and the
+    # comparison of the models of step 2.2, and 4 on the replay of step 2.3.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 47
+    assert len(own_checks) == 51
     assert own_checks <= set(statuses)
 
 
@@ -462,6 +465,27 @@ FAULTS = {
         "top_tenth_customer_weeks_that_bought_when_shuffled = customer_weeks_that_bought + 1 "
         "where input_order = 1"
     ),
+    # The checks on what the replay of step 2.3 wrote, and on its two result tables. In this
+    # small world customer 1 has a score in every live week, and customer 3 in the last one.
+    "every_scored_customer_of_a_live_week_has_one_score": (
+        # A score for a judging week: the replay gives scores for the live weeks only.
+        "insert into ml.replay_scores values (1, date '2020-04-08', 500000)"
+    ),
+    "the_replay_model_learned_from_the_weeks_before_the_live_weeks": (
+        # The model would have learned from the first live week as well.
+        "update ml.replay_run set last_training_week = date '2020-07-01'"
+    ),
+    "replay_job_and_sql_count_the_same": (
+        # The job found a buyer more in the top tenth than the SQL finds.
+        "update ml.evaluation_weekly set top_tenth_customers_who_bought = "
+        "top_tenth_customers_who_bought + 1 "
+        "where line_order = 2 and week_start = date '2020-07-08'"
+    ),
+    "replay_tables_add_up": (
+        # More pieces than the weekly sales of step 1.2 count for the week.
+        "update reporting.replay_weekly set pieces = pieces + 1 "
+        "where week_start = date '2020-07-15'"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -546,6 +570,17 @@ RESULT_TABLES_BOX = "result_tables"
 # a rounded box of its own, between the tables it reads and the tables it writes.
 JOB_BOX = "likely_buyer_job"
 THE_JOB_READS = ("features_customer_week", "labels_customer_week")
+# The replay of step 2.3 is a second job, drawn in the same way. It also reads the weekly
+# purchases of the customers, for the number of all buyers of a live week, and the two
+# tables in which the comparison names its best model.
+REPLAY_BOX = "replay_job"
+THE_REPLAY_READS = (
+    "features_customer_week",
+    "labels_customer_week",
+    "fct_customer_week",
+    "propensity_contest",
+    "propensity_run",
+)
 
 
 def pictures() -> tuple[str, str]:
@@ -673,12 +708,17 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     # One result table is often built from another. Inside the one box that is no arrow.
     arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
     # dbt knows the tables of the dataset "ml" only as tables that are already there. The
-    # job of step 2.2 writes them, from the features and the labels.
+    # job of step 2.2 writes five of them, from the features and the labels. The replay of
+    # step 2.3 writes the other three.
     from retail.propensity.compare_models import TABLES
+    from retail.replay.live_weeks import TABLES as TABLES_OF_THE_REPLAY
 
-    assert datasets["ml"] == set(TABLES)
+    assert datasets["ml"] == set(TABLES) | set(TABLES_OF_THE_REPLAY)
+    assert not set(TABLES) & set(TABLES_OF_THE_REPLAY)
     arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
     arrows |= {(JOB_BOX, table) for table in TABLES}
+    arrows |= {(table, REPLAY_BOX) for table in THE_REPLAY_READS}
+    arrows |= {(REPLAY_BOX, table) for table in TABLES_OF_THE_REPLAY}
 
     _, way = pictures()
     drawn_datasets = {
@@ -690,5 +730,6 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
-    # The job is drawn once, outside every dataset.
-    assert len(re.findall(rf"^    {JOB_BOX}\(\[", way, flags=re.M)) == 1
+    # Each of the two jobs is drawn once, outside every dataset.
+    for job in (JOB_BOX, REPLAY_BOX):
+        assert len(re.findall(rf"^    {job}\(\[", way, flags=re.M)) == 1

@@ -1233,10 +1233,12 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     return {
         "README.md": part_of(readme, "**The best model", "**One idea did not hold up"),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2.2", "- The rules of step 2.2"),
+        # The piece ends where the rules of the next step begin. Those are not results of
+        # this step, and tests/test_replay_page.py reads them.
         "docs/decisions.md": part_of(
             text_of("docs/decisions.md"),
             "**What happened when the models were compared.**",
-            "### Looked at and not chosen",
+            "**Step 2.3: the replay of the live weeks.**",
         ),
     }
 
@@ -1307,4 +1309,4 @@ def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together()
     assert "`docs/model_comparison.md` is the page of the step" in done
     # The test of step 2.1 reads the status up to here, so the two parts must stay apart.
     assert status.index("Found in step 2.1") < status.index("Done: step 2.2")
-    assert status.index("Found in step 2.2") < status.index("Open for step 2.3")
+    assert status.index("Found in step 2.2") < status.index("for step 2.3")

@@ -81,6 +81,11 @@ Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `pro
 the scores, and four small tables about the comparison of the models and about the run. The
 owner widened that step on 26 Dec 2026.
 
+Step 2.3 builds the first half of the replay runner: a job that replays all 12 live weeks in
+one run and writes `ml.evaluation_weekly`, together with the scores of those weeks
+(`ml.replay_scores`) and one row about the run (`ml.replay_run`). The weekly schedule and
+`ops.replay_state`, which remembers the current week, come with step 6.1.
+
 The load job was first planned to run every month as well. That was for BigQuery without a card,
 where tables delete themselves after 60 days. With billing switched on the tables stay, so the
 job runs only when it is started. [raw_data.md](raw_data.md) explains the job and holds the row
@@ -96,7 +101,9 @@ counts.
   `features_customer_week`, `labels_customer_week`.
 - `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`. Since step 2.2 also
   `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
-  `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them.
+  `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them. Since
+  step 2.3 also `replay_scores` and `replay_run`, which the replay writes together with
+  `evaluation_weekly`.
 - `reporting`: small tables behind the app and the brief, such as `kpi_weekly`,
   `propensity_lift`, `discount_readout`, `discount_policy`, `recommender_quality`,
   `customer_examples`.

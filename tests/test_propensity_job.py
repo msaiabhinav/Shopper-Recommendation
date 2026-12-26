@@ -294,8 +294,12 @@ def test_the_tables_of_the_job_are_the_ones_dbt_expects(bench):
     """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them."""
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
+    # The file also describes the three tables of the replay of step 2.3.
+    # tests/test_replay_job.py compares the whole file with the tables of both jobs.
     assert {
-        table["name"]: [column["name"] for column in table["columns"]] for table in described
+        table["name"]: [column["name"] for column in table["columns"]]
+        for table in described
+        if table["name"] in COLUMNS
     } == {name: list(columns) for name, columns in COLUMNS.items()}
     assert set(TABLES) == set(COLUMNS)
     kinds = {"BIGINT": "int64", "VARCHAR": "string", "DATE": "date32[day]", "BOOLEAN": "bool"}
@@ -857,8 +861,9 @@ def test_the_log_says_nothing_about_how_good_a_model_is(built_world, written, tm
     assert tables_of_the_job(copy) == written
 
 
-def test_the_builds_on_github_have_the_same_three_parts_as_the_test_bench():
-    """dbt up to the features, then the job, then dbt for everything that needs the scores."""
+def test_the_builds_on_github_have_the_same_four_parts_as_the_test_bench():
+    """dbt up to the features, the comparison of the models, the replay of the live weeks,
+    then dbt for everything that needs the scores."""
     workflows = DBT_PROJECT.parent / ".github" / "workflows"
     for file, target in (("ci.yml", "bigquery_sample"), ("build_tables.yml", "bigquery")):
         text = " ".join((workflows / file).read_text(encoding="utf-8").split())
@@ -866,14 +871,17 @@ def test_the_builds_on_github_have_the_same_three_parts_as_the_test_bench():
         parts = [
             f'{dbt} --exclude "{NEEDS_THE_SCORES}"',
             f"uv run python -m retail.propensity.compare_models --target {target} ",
+            # The replay takes the best model from the comparison, so it comes after it.
+            f"uv run python -m retail.replay.live_weeks --target {target} ",
             f'{dbt} --select "{NEEDS_THE_SCORES}"',
         ]
         places = [text.find(part) for part in parts]
         assert -1 not in places, (file, places)
         assert places == sorted(places), file
         # No other build: each part is there once, and dbt builds nothing outside them.
-        assert [text.count(part) for part in parts] == [1, 1, 1], file
+        assert [text.count(part) for part in parts] == [1, 1, 1, 1], file
         assert text.count("uv run dbt build") == 2, file
+        assert text.count("uv run python -m retail.") == 3, file
 
 
 def test_the_job_from_the_command_line(built_world, tmp_path, monkeypatch, capsys):

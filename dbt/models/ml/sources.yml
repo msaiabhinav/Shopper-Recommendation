@@ -1,29 +1,43 @@
-# The tables that the likely-buyer job writes. dbt reads them and never changes them.
+# The tables that the two model jobs write. dbt reads them and never changes them.
 #
 # Stage 2 gives every customer a score for a week: how likely they are to buy in it. The
 # design calls this score "propensity". The score comes from a model, and a model is trained
-# in Python, not in SQL. So a job on GitHub does that (src/retail/propensity) and writes its
-# results into the dataset "ml". This file tells dbt what to expect there.
+# in Python, not in SQL. So two jobs on GitHub do that and write their results into the
+# dataset "ml". This file tells dbt what to expect there.
+#
+#   the likely-buyer job   step 2.2 (src/retail/propensity). It compares the models, names the
+#                          best one and scores the judging weeks. Its five tables start with
+#                          "propensity_".
+#   the replay             step 2.3 (src/retail/replay). It lets the best model learn from
+#                          all weeks before the live weeks, scores the 12 live weeks, and
+#                          only then counts who bought. Its tables are replay_scores,
+#                          evaluation_weekly and replay_run.
 #
 # Which dataset dbt reads depends on the target, as for the raw tables:
 #   bigquery          the tables for all customers, in the dataset `ml`
 #   bigquery_sample   the tables for about one customer in ten, in the dataset `sample_ml`
 #
-# The job runs between two parts of the build. First dbt builds the clean tables, the
-# features and the labels. Then the job compares the models on them and writes these tables.
-# Then dbt builds the result tables that read them. .github/workflows has the three steps.
+# The jobs run between two parts of the build. First dbt builds the clean tables, the
+# features and the labels. Then the likely-buyer job compares the models on them, and then
+# the replay scores the live weeks with the best one. Then dbt builds the result tables that
+# read these tables. .github/workflows has the four steps.
 #
-# The short checks are written next to the columns. The longer ones are in dbt/tests: every
-# scored customer of a judging week has exactly one score, the job counted the customers of
-# every week as the clean tables do, the best model is the one that the rule names, and it
-# learned only from weeks before the judging weeks.
+# The short checks are written next to the columns. The longer ones are in dbt/tests. For
+# step 2.2: every scored customer of a judging week has exactly one score, the job counted
+# the customers of every week as the clean tables do, the best model is the one that the
+# rule names, and it learned only from weeks before the judging weeks. For step 2.3: every
+# scored customer of a live week has exactly one score, the model of the replay is the one
+# that the comparison named and learned from exactly the weeks before the live weeks, and
+# the job and the SQL of the result tables count the same buyers in every live week.
 version: 2
 
 sources:
   - name: ml
     description: >
-      What the likely-buyer job writes: how the models compared, the scores of the best one,
-      and what it leans on. Only that job writes here.
+      What the two model jobs write. The likely-buyer job of step 2.2: how the models
+      compared, the scores of the best one for the judging weeks, and what it leans on. The
+      replay of step 2.3: the scores for the live weeks and what happened in them. Only these
+      two jobs write here.
     schema: "{{ 'sample_ml' if target.name == 'bigquery_sample' else 'ml' }}"
     tables:
       - name: propensity_scores
@@ -270,6 +284,169 @@ sources:
               - not_null
           - name: selection_customer_weeks_that_bought
             description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: version_of_numpy
+            description: The version of the library NumPy.
+          - name: version_of_scipy
+            description: The version of the library SciPy.
+          - name: version_of_scikit_learn
+            description: The version of the library scikit-learn.
+          - name: version_of_lightgbm
+            description: The version of the library LightGBM.
+          - name: version_of_xgboost_cpu
+            description: The version of the library XGBoost.
+
+      - name: replay_scores
+        description: >
+          Step 2.3. One row for each scored customer and live week: how likely the customer
+          is to buy in that week, as the best model sees it on the first day of the week. The
+          replay wrote down these scores before it read what happened in the live weeks.
+        columns:
+          - name: customer_key
+            description: The customer, by the short number of dim_customers.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('dim_customers')
+                    field: customer_key
+          - name: week_start
+            description: The Wednesday that starts the live week, and its cut-off date.
+            data_tests:
+              - not_null
+          - name: score_in_millionths
+            description: >
+              The model's estimate of the chance that the customer buys in the week, as a
+              whole number of millionths. 250000 means 25%.
+            data_tests:
+              - not_null
+
+      - name: evaluation_weekly
+        description: >
+          Step 2.3. The replay as the job counted it. One row for each live week and each of
+          three lines of customers: by the score of the model, by "Bought most often" and by
+          "Bought most recently". dbt counts the same figures once more in SQL
+          (reporting.replay_weekly), and a check compares the two.
+        columns:
+          - name: week_start
+            description: The live week.
+            data_tests:
+              - not_null
+          - name: line_order
+            description: 1 for the line by the model, 2 and 3 for the two simple rules.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3]
+                    quote: false
+          - name: line_name
+            description: The name of the model or of the simple rule that the line follows.
+            data_tests:
+              - not_null
+          - name: kind
+            description: A single model, a blend of models, or a simple rule.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["A single model", "A blend of models", "A simple rule"]
+          - name: scored_customers
+            description: The customers with a score in that week.
+            data_tests:
+              - not_null
+          - name: scored_customers_who_bought
+            description: How many of them bought in the week.
+            data_tests:
+              - not_null
+          - name: buying_customers
+            description: Everybody who bought in the week, with or without a score.
+            data_tests:
+              - not_null
+          - name: customers_in_top_tenth
+            description: How many customers the top tenth of the line holds.
+            data_tests:
+              - not_null
+          - name: top_tenth_customers_who_bought
+            description: How many customers of the top tenth bought in the week.
+            data_tests:
+              - not_null
+          - name: sum_of_scores_in_millionths
+            description: >
+              The scores of all scored customers of the week added up, in millionths. Divided
+              by a million, it is the number of buyers that the model expected. Empty for a
+              simple rule, which gives an order and no chance.
+          - name: top_tenth_sum_of_scores_in_millionths
+            description: The same sum for the top tenth of the line. Empty for a simple rule.
+
+      - name: replay_run
+        description: >
+          Step 2.3. One row about the last run of the replay: when it ran, the model and the
+          weeks it learned from, and three short codes. One is worked out from the program of
+          the job and the versions of its libraries, one from what decides the scores (the
+          features, the answers of the weeks to learn from, and the run of the comparison
+          that named the model), and one from the scores themselves. The job runs again only
+          if one of the first two has changed.
+        columns:
+          - name: run_on
+            description: The day on which the job ran.
+            data_tests:
+              - not_null
+          - name: recipe_fingerprint
+            description: The code of the program and the libraries.
+            data_tests:
+              - not_null
+          - name: inputs_fingerprint
+            description: The code of everything that decides the scores.
+            data_tests:
+              - not_null
+          - name: model
+            description: The name of the model. It is the best model of the comparison.
+            data_tests:
+              - not_null
+          - name: models_in_the_blend
+            description: 1 for a single model, 2 or 3 if it is a blend.
+            data_tests:
+              - not_null
+          - name: first_training_week
+            description: The first week the model learned from.
+            data_tests:
+              - not_null
+          - name: last_training_week
+            description: The last week the model learned from. It lies before the live weeks.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks
+            description: The scored customers of the weeks the model learned from, added up.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks_that_bought
+            description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: customer_weeks_learned_from
+            description: >
+              How many of those rows the model learned from: all of them, or two million
+              drawn by chance for a slower method.
+            data_tests:
+              - not_null
+          - name: first_live_week
+            description: The first week that was scored.
+            data_tests:
+              - not_null
+          - name: last_live_week
+            description: The last week that was scored.
+            data_tests:
+              - not_null
+          - name: scored_customer_weeks
+            description: How many scores the model gave.
+            data_tests:
+              - not_null
+          - name: scores_fingerprint
+            description: >
+              A short code worked out from all the scores, before the job read what happened
+              in the live weeks. Two runs that give the same scores give the same code.
             data_tests:
               - not_null
           - name: version_of_numpy

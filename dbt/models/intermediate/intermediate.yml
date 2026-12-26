@@ -1,8 +1,8 @@
 # Steps on the way from the clean tables to other tables: three for the result tables of the
-# markdown check, the list of the weeks that stage 2 predicts, and the lines of customers
-# that step 2.2 cuts into parts.
+# markdown check, the list of the weeks that stage 2 predicts, the lines of customers that
+# step 2.2 cuts into parts, and the same lines for the live weeks of step 2.3.
 #
-# These five are not tables. dbt pastes each query into every table that uses it, so nothing
+# These six are not tables. dbt pastes each query into every table that uses it, so nothing
 # of them is stored in the warehouse. Their names start with "int_", for "intermediate". The
 # files themselves explain every column.
 #
@@ -37,3 +37,9 @@ models:
       customer bought in the week, and in which hundredth of a line of customers they stand,
       best first. The line is drawn up in three ways: by the score of the best model (judging
       weeks only), by "bought most often" and by "bought most recently".
+  - name: int_live_customers_in_order
+    description: >
+      One row for each scored customer of a live week: whether the customer bought in the
+      week, how many pieces and for how much, the score of the replay, and in which
+      hundredth of a line of customers they stand, best first. The line is drawn up in three
+      ways: by the score of the model, by "bought most often" and by "bought most recently".

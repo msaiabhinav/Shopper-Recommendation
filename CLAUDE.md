@@ -192,17 +192,41 @@ shows the tables and how they connect.
   `propensity_*` in `reporting` from them. The job never reads the answers of a judging week
   and never reads a live week. It does nothing if neither its program nor what it reads has
   changed. Its log shows counts and times, never how good a model is or which one is best.
-- A build has three parts since step 2.2: `dbt build --exclude "source:ml+"`, then the job,
-  then `dbt build --select "source:ml+"`. "Build the tables" and the checks on the sample
-  both run them. The five tables of `ml` and the five result tables have 71 new checks, 197
+- A build has four parts since step 2.3: `dbt build --exclude "source:ml+"`, then the
+  likely-buyer job, then the replay, then `dbt build --select "source:ml+"`. "Build the
+  tables" and the checks on the sample both run them. Step 2.2 had three parts, without the
+  replay. Its five tables of `ml` and its five result tables have 71 checks, which made 197
   in all. They pass on the full tables and on the sample.
 - The comparison ran once on the full data. Change a file that is listed in `THE_PROGRAM` of
   `compare_models.py` only if a fix needs it: after such a change the next build lets all
   models learn again. That is a second run, and the page and `docs/decisions.md` have to name
   it and say why.
-- Open for step 2.3, and a choice that changes a result, so ask the owner: whether the
-  read-out "share of next week's buyers found in the top 10%" counts all buyers of the week or
-  only the buyers with a score.
+- Answered by the owner on 26 Dec 2026, for step 2.3: the read-out "share of next week's
+  buyers found in the top 10%" shows both numbers. The share of all buyers of the week comes
+  first, and the share of the buyers with a score stands next to it. Do not ask this again.
+- In progress: step 2.3 (the week-by-week replay of the 12 live weeks). The rules and the
+  code were pushed on 26 Dec 2026, before the replay ran on real data and before anything
+  about a live week was looked at: `docs/decisions.md`, "Step 2.3". Still to do when this
+  line was written: the trial on the sample in GitHub's checks, the one run on the full data
+  ("Build the tables"), the page of the step, the walkthrough of stage 2.
+- The rules of step 2.3: the best model of step 2.2 learns once more, from all 40 weeks before
+  the live weeks, with the same settings. It scores all 12 live weeks, and only then is it
+  read who bought. It is not trained again as the weeks go by. The lines of customers and the
+  top tenth are those of step 2.2. The model holds up if it finds more buyers in its top
+  tenth than the better of the two simple rules over the 12 live weeks together, and in at
+  least 10 of the 12 weeks. Do not change a rule of the replay after a result is known,
+  unless the owner decides it and the page says so.
+- The replay is `python -m retail.replay.live_weeks --target ...`. It takes the name of the
+  best model from the tables of the comparison and compares nothing itself. It writes three
+  tables into `ml`: `replay_scores`, `evaluation_weekly` and `replay_run`. dbt builds two
+  result tables in `reporting` from them, `replay_weekly` and `replay_model`, and counts
+  every figure a second time in SQL. The three tables and the two result tables have 37 new
+  checks, 234 in all. The job does nothing if nothing that decides the scores has changed.
+  Its log shows counts and times, never how good the model is and never its name.
+- New code for the replay goes into `src/retail/replay/`, never into
+  `src/retail/propensity/`: every file there is part of the program of the comparison, and a
+  change to it lets all models learn again. For the same reason, add or change no column of
+  `features_customer_week` or `labels_customer_week`.
 
 Update this section with every step.
 
@@ -244,9 +268,9 @@ Update this section with every step.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
   proof of the method.
-- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job writes `ml` and nothing
-  else, and dbt checks what it wrote. Nobody edits a warehouse table by hand. The app and the
-  brief read only `reporting` and `ml`.
+- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job and the replay write
+  `ml` and nothing else, and dbt checks what they wrote. Nobody edits a warehouse table by
+  hand. The app and the brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -265,7 +289,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 50 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 54 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -291,9 +315,17 @@ inputs, the measure, the neural network and every candidate. `tests/test_propens
 runs the whole job on the test bench, works out every table of the job and every result table
 `propensity_*` a second time in plain Python, takes away everything the job may not read and
 expects the same tables, and makes sure that the log names no result. On the test bench a
-build has the same three parts as on GitHub (`build_with_scores` in `tests/local_bench.py`).
+build has the same four parts as on GitHub (`build_with_scores` in `tests/local_bench.py`).
 A new input needs its line in `inputs.py` and in the second calculation of that test. A new
 candidate or another setting is a new rule: ask the owner first.
+
+The replay of step 2.3 is tested in `tests/test_replay_job.py`, on the same made-up world.
+It works out the three tables of the replay and its two result tables a second time in plain
+Python. It takes the answers of the live weeks away, and then turns them round, and the
+scores have to come out the same to the last digit. It marks another model as the best one in
+the tables of the comparison, and the replay has to follow. It removes every purchase from
+the first live week on, and the scores of that week may not change. And it makes sure that
+the log names no result and no model.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -329,9 +361,9 @@ ERD), and which table is built from which. The owner asked for the ERD on 25 Dec
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
-After these, GitHub runs more checks on every change to `main`. First the three parts of a
+After these, GitHub runs more checks on every change to `main`. First the four parts of a
 build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
-`sample_marts` and `sample_reporting`, and the likely-buyer job writes `sample_ml`. Then it
+`sample_marts` and `sample_reporting`, and the two model jobs write `sample_ml`. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a public
 log, without printing a number. All of them need the Google key, so they run only on GitHub.
 Each dbt run in BigQuery ends with a line that says how much data it read, and so does the

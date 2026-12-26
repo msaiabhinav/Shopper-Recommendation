@@ -1,6 +1,7 @@
 # The result tables: one small table, or a few, for each of the ten business questions, then
 # seven for the markdown check of step 1.3, two for the target and the features of step 2.1,
-# and at the end of this file five for the comparison of the models in step 2.2.
+# five for the comparison of the models in step 2.2, and at the end of this file two for the
+# replay of the live weeks in step 2.3.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -48,6 +49,15 @@
 #
 # They are built from the tables that the likely-buyer job writes (dbt/models/ml) and from
 # the features and the labels. docs/decisions.md has the rules of the comparison.
+#
+# Step 2.3 replays the 12 live weeks: the best model gives its scores first, and only then
+# is it read who bought. Its two tables start with "replay_":
+#
+#   Does the model still find more buyers than a simple rule?     replay_weekly
+#   Which model gave the scores, and what had it learned from?    replay_model
+#
+# They are built from the tables that the replay job writes (dbt/models/ml), from the
+# features, the labels and the weekly purchases of the customers.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -909,3 +919,138 @@ models:
         description: >
           How many of the found buyers drop out of the top tenth after the shuffling, as a
           share. Around zero means that the model does not lean on the input.
+
+  - name: replay_weekly
+    description: >
+      Step 2.3. One row per live week of the replay: how many of the week's buyers stand in
+      the top tenth of the customers, by the score of the best model and by two simple
+      rules, how many buyers the model expected, and what the top tenth bought. The scores
+      were fixed before anything about these weeks was read.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the live week.
+        data_tests:
+          - not_null
+          - unique
+      - name: last_day
+        description: The Tuesday that ends the week.
+      - name: scored_customers
+        description: Customers with a score for the week.
+      - name: scored_customers_who_bought
+        description: How many of them bought in the week.
+      - name: buying_customers
+        description: Everybody who bought in the week, with or without a score.
+      - name: buying_customers_not_scored
+        description: How many of the week's buyers had no score. They stand in no line.
+      - name: customers_in_top_tenth
+        description: How many customers the top tenth holds. The same for all three lines.
+      - name: top_tenth_customers_who_bought_model
+        description: Buyers in the top tenth when the customers stand by the score of the model.
+      - name: top_tenth_customers_who_bought_most_often
+        description: The same when they stand by "bought most often".
+      - name: top_tenth_customers_who_bought_most_recent
+        description: The same when they stand by "bought most recently".
+      - name: share_of_all_buyers_found_model
+        description: >
+          top_tenth_customers_who_bought_model divided by buying_customers: the share of all
+          of the week's buyers who stand in the top tenth of the model.
+      - name: share_of_all_buyers_found_most_often
+        description: The same share for "bought most often".
+      - name: share_of_all_buyers_found_most_recent
+        description: The same share for "bought most recently".
+      - name: share_of_scored_buyers_found_model
+        description: >
+          top_tenth_customers_who_bought_model divided by scored_customers_who_bought, the
+          measure of step 2.2. A tenth picked by chance would hold a share of 0.1.
+      - name: share_of_scored_buyers_found_most_often
+        description: The same share for "bought most often".
+      - name: share_of_scored_buyers_found_most_recent
+        description: The same share for "bought most recently".
+      - name: scored_customers_expected_to_buy
+        description: >
+          The buyers that the model expected among the scored customers: their scores added
+          up, rounded to a whole customer.
+      - name: top_tenth_customers_expected_to_buy
+        description: The buyers that the model expected in its own top tenth.
+      - name: pieces
+        description: All pieces sold in the week, to customers with and without a score.
+      - name: top_tenth_pieces_model
+        description: The pieces bought in the week by the top tenth of the model.
+      - name: top_tenth_pieces_most_often
+        description: The same for the top tenth of "bought most often".
+      - name: top_tenth_pieces_most_recent
+        description: The same for the top tenth of "bought most recently".
+      - name: share_of_pieces_model
+        description: top_tenth_pieces_model divided by pieces.
+      - name: share_of_pieces_most_often
+        description: The same share for "bought most often".
+      - name: share_of_pieces_most_recent
+        description: The same share for "bought most recently".
+      - name: spend
+        description: >
+          The prices of all pieces sold in the week added up, in the data's own price units.
+          It is not a currency.
+      - name: top_tenth_spend_model
+        description: What the top tenth of the model spent in the week, in price units.
+      - name: top_tenth_spend_most_often
+        description: The same for the top tenth of "bought most often".
+      - name: top_tenth_spend_most_recent
+        description: The same for the top tenth of "bought most recently".
+      - name: share_of_spend_model
+        description: top_tenth_spend_model divided by spend.
+      - name: share_of_spend_most_often
+        description: The same share for "bought most often".
+      - name: share_of_spend_most_recent
+        description: The same share for "bought most recently".
+
+  - name: replay_model
+    description: >
+      Step 2.3. One row about the model of the replay: its name, the weeks it had learned
+      from before it gave its scores, the live weeks it gave scores for, and the day and the
+      libraries of the run.
+    columns:
+      - name: model
+        description: The name of the model. It is the best model of the comparison of step 2.2.
+        data_tests:
+          - not_null
+          - unique
+      - name: models_in_the_blend
+        description: 1 for a single model, 2 or 3 if it is a blend.
+      - name: first_training_week
+        description: The first week it learned from.
+      - name: last_training_week
+        description: The last week it learned from. It lies before the first live week.
+      - name: training_weeks
+        description: How many weeks it learned from.
+      - name: training_customer_weeks
+        description: The scored customers of those weeks, added up.
+      - name: training_customer_weeks_that_bought
+        description: How many of them bought in their week.
+      - name: customer_weeks_learned_from
+        description: >
+          How many of those rows the model learned from: all of them, or two million drawn by
+          chance for a slower method.
+      - name: first_scored_week
+        description: The first week it gave scores for, the first live week.
+      - name: last_scored_week
+        description: The last week it gave scores for, the last live week.
+      - name: scored_weeks
+        description: How many weeks it gave scores for.
+      - name: scored_customer_weeks
+        description: How many scores it gave.
+      - name: scores_fingerprint
+        description: >
+          A short code worked out from all the scores, before the job read what happened in
+          the live weeks. Two runs that give the same scores give the same code.
+      - name: run_on
+        description: The day on which the job ran.
+      - name: version_of_numpy
+        description: The version of the library NumPy.
+      - name: version_of_scipy
+        description: The version of the library SciPy.
+      - name: version_of_scikit_learn
+        description: The version of the library scikit-learn.
+      - name: version_of_lightgbm
+        description: The version of the library LightGBM.
+      - name: version_of_xgboost_cpu
+        description: The version of the library XGBoost.

@@ -2,7 +2,8 @@
 
 tests/test_result_tables.py works every result table out a second time on a world of made-up
 customers who buy by chance. tests/test_propensity_job.py tests the job of step 2.2 on the
-same world. Building it takes a while, so both files use the one build made here.
+same world, and tests/test_replay_job.py the replay of step 2.3. Building it takes a while,
+so all three files use the one build made here.
 
 Every customer, product and purchase of that world is made up. They feed no result, no chart
 and no example of the project.
@@ -20,8 +21,9 @@ from retail.reports.answers import SMALLEST_GROUP
 def built_world(tmp_path_factory):
     """The test bench after the whole build on the made-up world, and the raw rows themselves.
 
-    The build has three parts, as on GitHub: dbt, then the job of step 2.2 that compares the
-    models on these made-up rows, then dbt again for the result tables that need its scores.
+    The build has four parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    models on these made-up rows, then the replay of step 2.3 that scores the live weeks,
+    then dbt again for the result tables that need the scores.
     """
     # Loaded here and not at the top, so that this file does not load a file of tests before
     # pytest does.

@@ -74,8 +74,9 @@ def made_up_product(
     )
 
 
-# What dbt can build only after the job of step 2.2 has given the customers a score: the
-# tables in the dataset "ml", which that job writes, and everything that reads them.
+# What dbt can build only after the two model jobs have given the customers a score: the
+# tables in the dataset "ml", which the job of step 2.2 and the replay of step 2.3 write,
+# and everything that reads them.
 NEEDS_THE_SCORES = "source:ml+"
 
 
@@ -164,19 +165,22 @@ def run_dbt(
 
 
 def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> dict[str, str]:
-    """Build everything on the test bench, in the three parts that GitHub runs.
+    """Build everything on the test bench, in the four parts that GitHub runs.
 
     1. dbt builds the clean tables, the features, the labels and every result table that
        needs no score.
     2. The job of step 2.2 compares the models on those made-up rows and writes its tables.
-    3. dbt checks those tables and builds the result tables that read them.
+    3. The replay of step 2.3 lets the best model score the live weeks, then counts who
+       bought in them, and writes its tables.
+    4. dbt checks the tables of both jobs and builds the result tables that read them.
 
     Returns the status of every table and check of the two dbt runs, by its name.
     """
-    # The job is loaded here and not at the top: it brings the model libraries with it, and
-    # most tests do not need them.
-    from retail.propensity.compare_models import run
+    # The jobs are loaded here and not at the top: they bring the model libraries with them,
+    # and most tests do not need them.
+    from retail.propensity.compare_models import run as compare_the_models
     from retail.propensity.warehouse import TestBench
+    from retail.replay.live_weeks import run as replay_the_live_weeks
 
     statuses = run_dbt("build", database, work, smallest_group, exclude=NEEDS_THE_SCORES)
     bench = TestBench(database)
@@ -184,7 +188,8 @@ def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> di
         with warnings.catch_warnings():
             # A made-up world is tiny, and one of the libraries remarks on that.
             warnings.filterwarnings("ignore", message="Using the fractional value max_samples")
-            assert run(bench, say=lambda line: None) == 0
+            assert compare_the_models(bench, say=lambda line: None) == 0
+            assert replay_the_live_weeks(bench, say=lambda line: None) == 0
     finally:
         bench.close()
     statuses.update(run_dbt("build", database, work, smallest_group, select=NEEDS_THE_SCORES))

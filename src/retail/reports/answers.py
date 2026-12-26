@@ -2,9 +2,10 @@
 
 dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
 Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
-check of step 1.3, two describe the target and the features of step 2.1, and five hold the
-comparison of the models of step 2.2. This file names those tables and holds the rules that a
-table must pass before a single number of it is printed.
+check of step 1.3, two describe the target and the features of step 2.1, five hold the
+comparison of the models of step 2.2, and two hold the replay of the live weeks of step 2.3.
+This file names those tables and holds the rules that a table must pass before a single number
+of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -228,11 +229,34 @@ MODEL_COMPARISON = TableSet(
     ),
 )
 
+# Step 2.3 replays the 12 live weeks, which nothing had looked at before: the best model of
+# step 2.2 gives its scores first, and only then is it read who bought. These two tables hold
+# the buyers that the model and the simple rules found week by week, what the model expected,
+# what its top tenth bought, and what the model had learned from. They count customers in a
+# week, and they name a model, never a customer.
+REPLAY = TableSet(
+    "replay",
+    "The replay of the live weeks",
+    (
+        ResultTable(
+            "replay_weekly",
+            "Buyers found in the top tenth, live week by live week",
+            ("week_start",),
+        ),
+        ResultTable(
+            "replay_model",
+            "The model of the replay, and the weeks it had learned from",
+            ("model",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
     TARGET_AND_FEATURES,
     MODEL_COMPARISON,
+    REPLAY,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

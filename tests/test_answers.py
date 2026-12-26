@@ -19,6 +19,7 @@ from retail.reports.answers import (
     MARKDOWN_CHECK,
     MAX_ROWS,
     MODEL_COMPARISON,
+    REPLAY,
     RESULT_TABLES,
     SMALLEST_GROUP,
     TABLE_SETS,
@@ -70,11 +71,16 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in MODEL_COMPARISON.tables} == {None}
     assert all(table.name.startswith("propensity_") for table in MODEL_COMPARISON.tables)
     assert len(MODEL_COMPARISON.tables) == 5
+    # Nor do the two tables of step 2.3, on the replay of the live weeks.
+    assert {table.question for table in REPLAY.tables} == {None}
+    assert all(table.name.startswith("replay_") for table in REPLAY.tables)
+    assert len(REPLAY.tables) == 2
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
         TARGET_AND_FEATURES,
         MODEL_COMPARISON,
+        REPLAY,
     )
 
 

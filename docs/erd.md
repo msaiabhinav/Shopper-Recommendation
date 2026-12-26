@@ -197,8 +197,10 @@ row of features does not point to one customer-week: it adds up all the customer
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
 each stage of the way from the files to the results. An arrow leads from a table to the
-table that is built from it. The rounded box is not a table: it is the job of step 2.2, a
-Python program that compares the models and gives the customers a score.
+table that is built from it. The two rounded boxes are not tables. They are Python programs:
+the job of step 2.2, which compares the models and gives the customers a score, and the
+replay of step 2.3, which scores the 12 live weeks with the best model and then counts who
+bought.
 
 ```mermaid
 flowchart LR
@@ -220,17 +222,21 @@ flowchart LR
         features_customer_week
         labels_customer_week
     end
-    subgraph ml["ml: what the likely-buyer job writes"]
+    subgraph ml["ml: what the two model jobs write"]
         propensity_scores
         propensity_scored_weeks
         propensity_contest
         propensity_importance
         propensity_run
+        replay_scores
+        evaluation_weekly
+        replay_run
     end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
     end
     likely_buyer_job(["the likely-buyer job, in Python"])
+    replay_job(["the replay of the live weeks, in Python"])
 
     raw_transactions_train --> stg_purchases
     raw_customers --> stg_customers
@@ -261,6 +267,16 @@ flowchart LR
     propensity_contest --> result_tables
     propensity_importance --> result_tables
     propensity_run --> result_tables
+    features_customer_week --> replay_job
+    labels_customer_week --> replay_job
+    fct_customer_week --> replay_job
+    propensity_contest --> replay_job
+    propensity_run --> replay_job
+    replay_job --> replay_scores
+    replay_job --> evaluation_weekly
+    replay_job --> replay_run
+    replay_scores --> result_tables
+    replay_run --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
@@ -268,7 +284,7 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
 | `marts` | The six tables of the first picture: the four clean tables, which are stored, and the features and labels of stage 2, which are views | dbt |
-| `ml` | What the likely-buyer job of step 2.2 writes: how the models compared, the scores that the best model gives the customers, and what it leans on | The job `retail.propensity.compare_models`, between two runs of dbt |
+| `ml` | What the two model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them | The jobs `retail.propensity.compare_models` and `retail.replay.live_weeks`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
@@ -279,7 +295,8 @@ know which customers and weeks have a row, and `fct_customer_week` to see who bo
 
 A model is trained in Python, not in SQL. So one dataset is not built by dbt. The likely-buyer
 job reads the features and the labels, compares the models, and writes five tables into `ml`.
-dbt then reads them like the raw tables, checks them, and builds result tables from them.
+The replay writes three more. dbt then reads all of them like the raw tables, checks them, and
+builds result tables from them.
 
 | Table | One row is | Columns |
 | --- | --- | --- |
@@ -292,6 +309,23 @@ dbt then reads them like the raw tables, checks them, and builds result tables f
 `propensity_scores` is the only one of them with a row per customer. Its `customer_key` points
 to `dim_customers`, and a check follows that link. A second check makes sure that every row of
 `features_customer_week` in a judging week has exactly one score, and that no other row has one.
+
+The replay of step 2.3 takes the model that the comparison named, lets it learn once more from
+all 40 weeks before the live weeks, and scores the 12 live weeks. Only after the scores are
+fixed does it read who bought. So besides the features and the labels it reads
+`propensity_contest` and `propensity_run`, which name the best model, and `fct_customer_week`,
+which says how many customers bought in a week at all.
+
+| Table | One row is | Columns |
+| --- | --- | --- |
+| `replay_scores` | a customer and a live week | `customer_key`, `week_start`, `score_in_millionths` |
+| `evaluation_weekly` | a live week and one of three lines of customers: by the model and by the two simple rules | the scored customers, the buyers, and the buyers in the top tenth of the line, as the job counted them |
+| `replay_run` | the last run of the replay | the day, the model, the weeks it learned from, and three codes: two say whether anything has changed, and one stands for all the scores |
+
+`replay_scores` has a row per customer too, with the same two checks: its `customer_key` points
+to `dim_customers`, and every row of `features_customer_week` in a live week has exactly one
+score. No result table is built from `evaluation_weekly`. dbt counts the same figures a second
+time in SQL, and a check compares the two counts for every week and line.
 `dbt/models/ml/sources.yml` describes every column.
 
 ## What the pictures do not show
