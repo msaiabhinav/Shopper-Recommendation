@@ -25,3 +25,21 @@ Noted in step 2.2, when the owner asked for a comparison of many models:
   from the customer file, the time of the year, and which kinds of products were bought.
 - A faster way to read the features from BigQuery (its Storage Read API). The job of step 2.2
   packs the rows into text and reads them through the plain interface.
+
+Noted in step 2.3, the replay of the live weeks:
+
+- Training again every week. The model of the replay learned once, from the 40 weeks before
+  the live weeks, and then scored all twelve of them. A retailer could let it learn again each
+  week from everything up to then. That is twelve trainings in place of one, and a second
+  replay to compare with the first.
+- How much of the list changes from week to week. A marketing team that writes to the top
+  tenth every week wants to know how many of last week's names are on this week's list. The
+  scores of all twelve live weeks are stored, so it can be counted without a new model.
+- The chances by part of the line. Step 2.3 sets the model's forecast against what happened
+  for all scored customers and for the top tenth. The same can be done for each tenth of the
+  line, which shows where the chances are too high and where too low.
+- Setting the chances right after the fact. If the forecast is off in the same direction week
+  after week, a simple correction learned on earlier weeks could bring it into line without
+  changing the order of the customers.
+- A margin of error for the read-out, worked out by drawing the customers of a week again and
+  again by chance. The page of step 2.3 gives none.

@@ -1,0 +1,14 @@
+{
+  "what": "The replay of the live weeks, as BigQuery held them.",
+  "github_run": "52006284099",
+  "tables": {
+    "replay_weekly": {
+      "rows": 12,
+      "fingerprint": "20dc81bda76af05efccde21e9d414b8f"
+    },
+    "replay_model": {
+      "rows": 1,
+      "fingerprint": "6ddaef35cb534d65adf503e35f472e7b"
+    }
+  }
+}

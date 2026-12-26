@@ -113,9 +113,15 @@ FIRST_TRIAL = "52001105199"
 FIRST_BUILD = "52002484830"
 # The commits between the rules and that run, each with what it changed. None changed a rule.
 COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
+# The commit that holds the code of this page, with a sentence for either outcome. It was
+# pushed while the replay was still running on the full data, before any result was printed.
+PAGE_CODE_COMMIT = "168e84f432b039ac0833d3731d7b331d17c0e206"
 
 # The two ways in which the page can open its verdict. A test makes sure that the pages
 # typed by hand use the same words.
+# How far the spend of a week may lie from the spend that step 1.2 counted, for each piece
+# sold: a billionth of a price unit. The check in dbt uses the same limit.
+ROUNDING_OF_A_PRICE = 1e-9
 HOLDS_UP = "The model holds up in the replay"
 DID_NOT_HOLD_UP = "The model did not hold up in the replay"
 
@@ -397,9 +403,13 @@ def rules_first() -> str:
         )
     lines.append(
         wrap(
-            "The code that writes this page was written before the replay had run on the "
-            "full data as well. It has a sentence for either outcome, and tests write the "
-            "page from made-up tables for each of them."
+            "The code that writes this page was pushed before any result was printed as "
+            f"well, in [this commit]({REPOSITORY}/commit/{PAGE_CODE_COMMIT}), while the "
+            "replay was still running on the full data. It has a sentence for either "
+            "outcome, and tests write the page from made-up tables for each of them. This "
+            "paragraph was added afterwards, because a commit cannot name itself. Whatever "
+            "else was changed on this page after the result was known is listed on "
+            '[the decisions page](decisions.md), under "What happened in the replay".'
         )
     )
     return "\n\n".join(lines)
@@ -573,12 +583,16 @@ def the_read_out(tables: Tables) -> str:
     unusual = live_without_channel_1(tables, weeks)
     usual = [week for week in weeks if week not in unusual]
     sales = sales_of_the_live_weeks(tables)
+    # The spend of the replay is added up from prices rounded to a billionth of a price
+    # unit, and the spend of step 1.2 from the prices as they are. So the two may differ by
+    # a billionth for each piece and no more: the limit of the check in dbt
+    # (dbt/tests/replay_tables_add_up.sql).
     holds(
         len(sales) == len(weeks)
         and all(
             week["buying_customers"] == sold["buying_customers"]
             and week["pieces"] == sold["pieces"]
-            and math.isclose(week["spend"], sold["spend"], rel_tol=1e-9)
+            and abs(week["spend"] - sold["spend"]) <= week["pieces"] * ROUNDING_OF_A_PRICE
             for week, sold in zip(weeks, sales, strict=True)
         ),
         "The live weeks count the buyers, the pieces and the spend that step 1.2 counted.",

@@ -1,6 +1,6 @@
 {
   "what": "The target of stage 2 and a first look at the features, as BigQuery held them.",
-  "github_run": "51986353697",
+  "github_run": "52006284099",
   "tables": {
     "target_weekly": {
       "rows": 52,

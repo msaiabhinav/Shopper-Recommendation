@@ -67,11 +67,12 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 6.78 GiB of its free 10 GiB: raw 3.63, clean 2.20, the scores of step 2.2
-  0.26, sample 0.69. About 3.2 GiB are left for the tables of the later stages. It was
-  6.49 GiB until step 2.2 stored the scores of the 12 judging weeks, and 6.36 GiB until step 2.1
-  gave `fct_customer_week` two more columns. The 28 result tables are too small to show in
-  that figure, and views store nothing. "Build the tables" prints the total and fails above
+- BigQuery stores 7.07 GiB of its free 10 GiB: raw 3.63, clean 2.20, the scores of steps 2.2
+  and 2.3 0.53, sample 0.71. About 2.9 GiB are left for the tables of the later stages. It was
+  6.78 GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2
+  stored the scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave
+  `fct_customer_week` two more columns. The 30 result tables are too small to show in that
+  figure, and views store nothing. "Build the tables" prints the total and fails above
   10 GiB. Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
   dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
@@ -81,14 +82,15 @@ shows the tables and how they connect.
   questions and can swap any of them.
 - How an answer gets onto a page: "Build the tables", then "Print the answers", then
   `python -m retail.reports.collect_answers` saves the printed tables in
-  `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features` and
-  `reports/model_comparison`, then `python -m retail.reports.findings`,
-  `python -m retail.reports.markdown_page`, `python -m retail.reports.target_page` and
-  `python -m retail.reports.model_page` draw the charts and write the four pages.
-  `docs/result_tables.md` has the steps. Never type a result into `docs/findings.md`,
-  `docs/markdown_check.md`, `docs/target_and_features.md` or `docs/model_comparison.md`: code
-  writes those pages, and tests compare them with the saved tables. All four name the run
-  that printed their tables, so after a new print all four are written again.
+  `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
+  `reports/model_comparison` and `reports/replay`, then `python -m retail.reports.findings`,
+  `python -m retail.reports.markdown_page`, `python -m retail.reports.target_page`,
+  `python -m retail.reports.model_page` and `python -m retail.reports.replay_page` draw the
+  charts and write the five pages. `docs/result_tables.md` has the steps. Never type a result
+  into `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
+  `docs/model_comparison.md` or `docs/replay.md`: code writes those pages, and tests compare
+  them with the saved tables. All five name the run that printed their tables, so after a new
+  print all five are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -136,13 +138,14 @@ shows the tables and how they connect.
   known, unless the owner decides it and the page says so. Four choices are marked as the
   owner's to change: who gets a score, the 52 weeks a feature looks back, the list of
   features, and what is left out (the customer file, the time of the year, the products).
-- The live weeks, 1 Jul to 22 Sep 2020, stay unseen until the replay of step 2.3. Look at
-  nothing about what happened in them: not how many scored customers bought, and not how a
-  feature goes together with buying. Train and compare models on the 40 weeks before them,
-  25 Sep 2019 to 30 Jun 2020. For a live week `target_weekly` says only how many customers get a
-  score, and a test makes sure that the page and its charts do not use the sales of those
-  weeks. They read the weekly sales through one function,
-  `sales_of_the_weeks_to_learn_from` in `target_charts.py`.
+- The live weeks, 1 Jul to 22 Sep 2020, stayed unseen until the replay of step 2.3. Since
+  26 Dec 2026 what happened in them is shown, on the page of step 2.3 only. The pages of
+  steps 2.1 and 2.2 describe how the model was built, and it was built without those weeks:
+  keep them free of anything that happened in a live week. Train and compare models on the
+  40 weeks before them, 25 Sep 2019 to 30 Jun 2020. For a live week `target_weekly` says only
+  how many customers get a score, and a test makes sure that the page of step 2.1 and its
+  charts do not use the sales of those weeks. They read the weekly sales through one
+  function, `sales_of_the_weeks_to_learn_from` in `target_charts.py`.
 - Three guards keep a feature from looking ahead: the dbt check
   `features_use_only_purchases_from_before_the_cut_off`, which counts every row a second time
   at every build, the test that removes later purchases, and the second calculation in
@@ -204,11 +207,28 @@ shows the tables and how they connect.
 - Answered by the owner on 26 Dec 2026, for step 2.3: the read-out "share of next week's
   buyers found in the top 10%" shows both numbers. The share of all buyers of the week comes
   first, and the share of the buyers with a score stands next to it. Do not ask this again.
-- In progress: step 2.3 (the week-by-week replay of the 12 live weeks). The rules and the
-  code were pushed on 26 Dec 2026, before the replay ran on real data and before anything
-  about a live week was looked at: `docs/decisions.md`, "Step 2.3". Still to do when this
-  line was written: the trial on the sample in GitHub's checks, the one run on the full data
-  ("Build the tables"), the page of the step, the walkthrough of stage 2.
+- Done: step 2.3 (the week-by-week replay of the 12 live weeks) on 26 Dec 2026. **The model
+  holds up in the replay**, by the two conditions that were set in advance. Over the 12 live
+  weeks together the model found 31.9% of all buyers in its top tenth of the customers, and
+  the rule "Bought most often" found 31.1%. Counted among the buyers with a score, which is
+  the measure of step 2.2, that is 35.4% and 34.5%. The model was ahead in 12 of the 12 weeks.
+  `docs/replay.md` is the page of the step, with four charts. Stage 2 is finished:
+  `docs/walkthroughs/stage_2.md` is the walkthrough.
+- Found in step 2.3, and to keep in mind later: the lead stays small. The model found 292,876
+  buyers where the rule found 285,376, which is 2.6% more. Of the customers in the model's top
+  tenth, 24.8% bought in their week, against 7.0% of all scored customers, and they bought
+  33.5% of all pieces sold in the live weeks. 9.8% of the buyers of the live weeks had no
+  score. The scores are good as an order of the customers and less sure as chances. Added up
+  over the 12 weeks, they expected 1.2% fewer buyers than there were. But one week was off by
+  10.1%, and in the top tenth the forecast was 17.7% too low. Look at that again before a
+  later stage uses a score as a chance and not only as an order. The live weeks have been
+  seen now, so they can no longer serve as weeks that nothing has looked at.
+- The rules and the code of step 2.3 were pushed on 26 Dec 2026, before the replay ran on
+  real data and before anything about a live week was looked at: `docs/decisions.md`,
+  "Step 2.3". No commit lies between the rules and the one run on the full data ("Build the
+  tables" of 26 Dec 2026). The code that writes the page was pushed while that run was under
+  way, before any result was printed. `docs/decisions.md` says what happened in the run and
+  what was changed afterwards.
 - The rules of step 2.3: the best model of step 2.2 learns once more, from all 40 weeks before
   the live weeks, with the same settings. It scores all 12 live weeks, and only then is it
   read who bought. It is not trained again as the weeks go by. The lines of customers and the
@@ -221,8 +241,13 @@ shows the tables and how they connect.
   tables into `ml`: `replay_scores`, `evaluation_weekly` and `replay_run`. dbt builds two
   result tables in `reporting` from them, `replay_weekly` and `replay_model`, and counts
   every figure a second time in SQL. The three tables and the two result tables have 37 new
-  checks, 234 in all. The job does nothing if nothing that decides the scores has changed.
-  Its log shows counts and times, never how good the model is and never its name.
+  checks, 234 in all. They pass on the full tables and on the sample. The job does nothing
+  if nothing that decides the scores has changed. Its log shows counts and times, never how
+  good the model is and never its name.
+- The replay ran once on the full data. `src/retail/replay/live_weeks.py` is its whole
+  program. Change that file only if a fix needs it: after such a change the next build
+  replays the live weeks again. That is a second run, and the page and `docs/decisions.md`
+  have to name it and say why.
 - New code for the replay goes into `src/retail/replay/`, never into
   `src/retail/propensity/`: every file there is part of the program of the comparison, and a
   change to it lets all models learn again. For the same reason, add or change no column of
@@ -344,7 +369,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all four pages, so run all four.
+to the helpers of `findings.py` can change all five pages, so run all five.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -355,6 +380,19 @@ helped or not. It works out the verdict of the saved tables a second time. And i
 that the pages typed by hand repeat the verdict and the figures of the saved tables:
 `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After a new run of
 the comparison those four have to be typed anew.
+
+The page of step 2.3 is tested in the same way (`tests/test_replay_page.py`). After a change
+to `src/retail/reports/replay_page.py` or `replay_charts.py`, run
+`uv run python -m retail.reports.replay_page` and commit the page and the charts with the
+code. The same file writes the page from the tables of the made-up world for every outcome:
+the model holds up or not, it is ahead of the rule in many weeks or in few, the rule to beat
+is the one of step 2.2 or the other one, the forecast is too high, too low or right. It works
+out the verdict of the saved tables a second time. And it makes sure that the pages typed by
+hand repeat the verdict and the figures of the saved tables: `README.md`, this file,
+`docs/decisions.md`, `docs/result_tables.md` and `docs/walkthroughs/stage_2.md`. After a new
+run of the replay those five have to be typed anew. The code of the page was pushed before
+any result of the replay was printed. Change a sentence of it only to mend a mistake, never
+to suit the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -367,8 +405,10 @@ build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample
 reads the result tables of the sample and applies the rules on what may be printed in a public
 log, without printing a number. All of them need the Google key, so they run only on GitHub.
 Each dbt run in BigQuery ends with a line that says how much data it read, and so does the
-job. A run on the sample reads about 5.3 GiB and a full build about 41.1 GiB, of the
-1,024 GiB that are free each month. Before step 2.2 it was about 4.7 GiB and 36.3 GiB.
+job. A run on the sample reads about 5.7 GiB and a full build about 43.2 GiB, of the
+1,024 GiB that are free each month. Before step 2.3 it was about 5.3 GiB and 41.1 GiB, and
+before step 2.2 about 4.7 GiB and 36.3 GiB. So push changes together, and start a full build
+only when a result needs it.
 
 ## Skills
 

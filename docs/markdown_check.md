@@ -281,7 +281,7 @@ The numbers: [markdown_weekly.csv](../reports/markdown_check/markdown_weekly.csv
   limit, and compares the two.
 - The job "Build the tables" builds the tables from the full data. The job "Print the answers" then
   prints them: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51986353697).
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52006284099).
 - The printed tables are saved in [reports/markdown_check](../reports/markdown_check), each with a
   fingerprint, so a number changed by hand is noticed.
 - [markdown_check.py](../src/retail/reports/markdown_check.py) holds the limits of the four pass

@@ -4,8 +4,9 @@ The "Print the answers" job on GitHub prints each result table as CSV text betwe
 lines (export_answers.py). This file reads that text out of a saved copy of the job's log and
 writes one file per table. The tables that belong together share a folder: the answers to the
 ten business questions go into reports/business_questions, the tables of the markdown check
-into reports/markdown_check, and the tables on the target and the features of stage 2 into
-reports/target_and_features (answers.py lists the three sets).
+into reports/markdown_check, the tables on the target and the features of stage 2 into
+reports/target_and_features, the tables of the model comparison into reports/model_comparison
+and the tables of the replay into reports/replay (answers.py lists the five sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 

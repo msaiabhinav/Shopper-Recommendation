@@ -1367,12 +1367,15 @@ def can_change() -> str:
 
 
 def comes_next() -> str:
+    # This part names the page of the next step and says nothing about its result: this
+    # page describes how the model was built, and it was built without the live weeks.
     return wrap(
         "Step 2.3 replays the 12 live weeks one after the other, as if each were the coming "
         "week: the best model scores the customers, and only then is it counted who bought. "
-        "The read-out is written in business terms. One question goes to the owner of the "
-        'project before that step starts: whether "buyers found" counts all buyers of a '
-        "week or only the buyers with a score."
+        "The read-out is written in business terms. Before that step the owner of the "
+        'project decided how "buyers found" is counted there: as a share of all buyers of a '
+        "week first, and as a share of the buyers with a score next to it. [The page of the "
+        "replay](replay.md) has what came out."
     )
 
 

@@ -397,6 +397,36 @@ read a live week.
 | 26 Dec 2026 | **What the pages of steps 2.1 and 2.2 keep.** `target_weekly` still leaves the columns about what happened in a live week empty, and the pages of steps 2.1 and 2.2 stay as they are. The live weeks are shown on the page of this step only. | Those pages describe how the model was built, and it was built without the live weeks. | Claude |
 | 26 Dec 2026 | **Checks.** On the real data, at every build, four new longer ones. Every scored customer of a live week has exactly one score, and nobody else has one. The model learned from exactly the 40 weeks before the live weeks, and it is the one that the comparison named. The job, in Python, and dbt, in SQL, count the same customers, the same buyers and the same buyers in the top tenth, for each of the three lines in every live week. And the result tables add up to each other and to the weekly sales of step 1.2. On made-up rows: every table of the job and both result tables are worked out a second time in plain Python. The job writes the same tables twice. The scores stay the same when the answers of the live weeks are taken away or turned round. And each new check fails when its rule is broken on purpose. | The replay is only worth something if no score saw what happened, and if every figure on the page can be traced back to the purchases. | Claude |
 
+**What happened in the replay.** The rules above were pushed in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/101cc8c6b871d689d34647ae8b23b748a5a0a809),
+together with the code of the job. The job was first tried on a tenth of the customers, in
+[these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52001105199).
+Their log shows counts and times, and nobody looked at the result tables of the sample. Then
+the replay ran once on the full data, on 26 Dec 2026, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52002484830).
+It ran on the commit with the rules itself: no commit lies between the rules and the run. The
+job took 27 minutes, and every one of the 234 checks passed. While it ran, the code that
+writes the page was pushed, with a sentence for either outcome, in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/168e84f432b039ac0833d3731d7b331d17c0e206).
+That was before any result was printed. No week, feature, model, setting or rule was changed
+after the first numbers were seen.
+
+**The model holds up in the replay.** Over the 12 live weeks together the model, "Neural
+network, 3 layers", found 31.9% of all buyers in its top tenth of the customers, and the rule
+"Bought most often" found 31.1%. Counted among the buyers with a score, which is the measure
+of step 2.2, that is 35.4% for the model and 34.5% for the rule. It found more than the rule
+in 12 of the 12 weeks, and at least 10 were asked for. The lead is small, as it was in
+step 2.2: the model found 2.6% more buyers than the rule. The page on [the replay](replay.md)
+has the numbers. What follows was decided or changed after the tables of the replay had been
+printed.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 26 Dec 2026 | **One limit in the code of the page was set right. No figure changed.** Before the page writes a sentence, it makes sure that the tables support it. One of these tests compares the spend of each live week in the table of the replay with the spend that step 1.2 counted for the same week. It allowed a difference of a billionth of the spend, and the page stopped there before it was written for the first time. The limit is now the one of the check in dbt, which was pushed with the rules: a billionth of a price unit for each piece sold. | The replay adds the spend up from prices rounded to a billionth of a price unit, so that the sum comes out the same at every build. Step 1.2 adds up the prices as they are. The two sums of a week differed by about two parts in a billion, which is what the rounding explains. The check in dbt had the right limit and passed on the full data. The made-up prices of the tests are round numbers, so the tests had not shown the mistake. A new test makes the two sums differ by rounding. The buyers and the pieces of every week were the same in both tables. | Claude |
+| 26 Dec 2026 | **Nothing else on the page was changed after the result was known:** no sentence and no chart. The four charts were looked at with the real numbers and left as they were drawn. One paragraph of the page was added after the commit with its code: the one that names that commit. It was written before the tables were printed. | The code of the page was pushed before any result was printed, so that no sentence could be bent to suit the result. A commit cannot name itself, so the paragraph about it had to come later. | Claude |
+| 26 Dec 2026 | **The pages of steps 2.1 and 2.2 name the page of the replay** where they say what comes next. They still show nothing about what happened in a live week. | A reader of those pages should find the page of the step that they announce. The two sentences name the page and no result, and they were written before the tables of the replay were printed. | Claude, can be undone |
+| 26 Dec 2026 | **The live weeks have been seen now.** From here on they are weeks like the judging weeks: a later change to the model can be tried on them, but they are no longer weeks that nothing has looked at. | A set of weeks can be seen for the first time only once. Whoever changes the model after this page and tries it on the same weeks again has chosen with those weeks in view. The data ends with them, so a new untouched test would need new data. | Claude |
+
 ### Looked at and not chosen
 
 | Option | Why not |

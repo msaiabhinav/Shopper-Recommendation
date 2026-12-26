@@ -981,13 +981,15 @@ def can_change() -> str:
 def comes_next() -> str:
     return bullets(
         [
+            # The two lines name the pages of the later steps and say nothing about their
+            # results: this page stays a page about the 40 weeks to learn from.
             "**Step 2.2** adds more features, compares many kinds of models, and tries the "
             "best of them against a simple rule on later weeks that no model has seen. The "
             "design had one LightGBM model here. The owner asked for the wider comparison on "
-            "26 Dec 2026.",
+            "26 Dec 2026. [The model comparison](model_comparison.md) is its page.",
             "**Step 2.3** replays the live weeks one by one and reads the result out in "
             "business terms, such as the share of next week's buyers found among the tenth of "
-            "the customers that the model puts first.",
+            "the customers that the model puts first. [The replay](replay.md) is its page.",
         ]
     )
 

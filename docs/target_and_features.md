@@ -362,9 +362,11 @@ written again from them.
 
 - **Step 2.2** adds more features, compares many kinds of models, and tries the best of them against
   a simple rule on later weeks that no model has seen. The design had one LightGBM model here. The
-  owner asked for the wider comparison on 26 Dec 2026.
+  owner asked for the wider comparison on 26 Dec 2026. [The model comparison](model_comparison.md)
+  is its page.
 - **Step 2.3** replays the live weeks one by one and reads the result out in business terms, such as
   the share of next week's buyers found among the tenth of the customers that the model puts first.
+  [The replay](replay.md) is its page.
 
 ## How this page is made
 
@@ -376,7 +378,7 @@ written again from them.
   purchases.
 - The job "Build the tables" builds the tables from the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51986353697). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52006284099). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/target_and_features](../reports/target_and_features),
   each with a fingerprint, so a number changed by hand is noticed.

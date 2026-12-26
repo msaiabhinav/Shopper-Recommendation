@@ -15,8 +15,8 @@ It is designed to answer three questions about every customer:
 The aim is more sales without wasted discounts.
 
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
-> features and the comparison of purchase models are finished. A week-by-week replay of the best
-> model comes next, then the discount rule, the product picks and the app. The
+> features, the comparison of purchase models and a week-by-week replay of the best model are
+> finished. The discount rule comes next, then the product picks and the app. The
 > [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
@@ -36,6 +36,7 @@ no part in it.*
 | **46.5%** of year 2's pieces came from products on sale for under 13 weeks. | Recommendations have to cope with new products that have little history. |
 | On average, **6.7%** of the scored customers buy in a given week. | A model has to be judged by the buyers it finds, not by its share of right answers. |
 | The best of 13 models finds **34.2%** of the buyers among the tenth of the customers it puts first. A simple rule finds 33.0%. | The model earns its place, but a rule that needs no model gets most of the way. |
+| Replayed on 12 later weeks that had no part in building the model, its top tenth of the customers holds **31.9%** of all buyers. The simple rule's holds 31.1%. | The result holds on new weeks, and the lead over the rule stays small. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -56,6 +57,19 @@ before, and only buyers with a score are counted.
 
 [![Two lines over 12 weeks from April to June 2020: the share of each week's buyers that the best model found in its top tenth of the customers, and the share that the simple rule found. The model's line lies above the rule's line in every week.](reports/model_comparison/charts/buyers_found_by_week.png)](docs/model_comparison.md#the-best-model-against-the-simple-rule-on-the-judging-weeks)
 
+**The model holds up in the replay.** The last 12 weeks of the data, from July to September 2020,
+had no part in building the model. It scored the customers for each of these weeks from what was
+known before the week began, and only then was it counted who bought. Over the 12 weeks the model's
+top tenth of the customers held 31.9% of all buyers, and the top tenth of the rule "Bought most
+often" held 31.1%. Counted among the buyers with a score, as in the comparison above, that is 35.4%
+against 34.5%. The model was ahead in 12 of the 12 weeks, and at least 10 had been asked for in
+advance. The lead is small again: 2.6% more buyers than the rule. Of the customers in the model's
+top tenth, 24.8% bought in their week, against 7.0% of all customers with a score. And 9.8% of the
+buyers had no score, because they were new or back after more than a year. No list made from past
+purchases can hold them.
+
+[![Two lines over the 12 weeks from July to September 2020: the share of all buyers of each week that the model found in its top tenth of the customers, and the share that the simple rule found. The model's line lies above the rule's line in every week.](reports/replay/charts/live_buyers_found_by_week.png)](docs/replay.md#the-read-out-next-weeks-buyers-found-in-the-top-tenth)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -64,7 +78,8 @@ price that only some buyers got.
 Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
-[the model comparison](docs/model_comparison.md)
+[the model comparison](docs/model_comparison.md) ·
+[the replay](docs/replay.md)
 
 ## How it works
 
@@ -101,7 +116,8 @@ Dashed parts are planned. GitHub Actions runs every job: loading, building, mode
 The purchase model starts from 30 features per customer and week, all worked out in SQL from
 purchases before the week it predicts. Thirteen models learned from them, from logistic regression
 to boosted trees and a neural network. The one that found the most buyers on later weeks was then
-tried against a simple rule, on weeks later still.
+tried against a simple rule, on weeks later still. Last, it scored the final 12 weeks of the data
+one by one, and only then was it counted who bought.
 
 ## Data
 
@@ -135,7 +151,8 @@ score or a table of totals.
 - **No looking ahead.** A check at every build counts every feature a second time, using only
   purchases from before the predicted week.
 - **Judged on later weeks.** Models are compared on weeks they never saw. The last 12 weeks of the
-  data stay untouched for a final week-by-week replay.
+  data stayed untouched until the model was chosen. Then they were replayed week by week: every
+  score was fixed before anybody read who bought.
 - **A simple rule to beat.** Every model is compared with a simple baseline, and a model that does
   not win is reported as such.
 - **Checked against the source.** dbt checks prove that the clean purchases are exactly the raw
@@ -195,7 +212,7 @@ pages and charts.
 | --- | --- | --- |
 | 0. Setup | Accounts, raw data in BigQuery, frozen design | Done |
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
-| 2. Who is likely to buy | Features, model comparison, week-by-week replay | In progress |
+| 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned |
 | 4. What to show | Twelve products for each customer | Planned |
 | 5. App | Dashboard and customer look-up in Streamlit | Planned |
@@ -206,10 +223,10 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
-| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) |
+| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) |
 
 ## Sources
 

@@ -135,6 +135,10 @@ Since step 2.2 a build has three parts. The first is the run above, and it still
 tables and runs 71 more checks, so it ends with "PASS=77": 5 tables, 71 checks and that line.
 That makes 197 checks.
 
+Since step 2.3 a build has four parts. The replay of the live weeks runs after the job that
+compares the models. The last part then builds seven result tables and runs 108 checks, so it
+ends with "PASS=116": 7 tables, 108 checks and that line. That makes 234 checks.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.
@@ -143,7 +147,8 @@ Nothing so far, and the figures below show how far the project is from the free 
 - **Loading** data into BigQuery is free.
 - **Storage.** The six raw tables take 4.03 GiB together. With the clean tables of step 1.1,
   6.36 GiB were stored, since step 2.1 it was 6.49 GiB, and since step 2.2, with the scores of
-  the best model, it is 6.78 GiB. BigQuery stores the first 10 GiB of a month for free.
+  the best model, it was 6.78 GiB. Since step 2.3, with the scores of the replay, it is
+  7.07 GiB. BigQuery stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
   full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.

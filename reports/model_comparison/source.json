@@ -1,6 +1,6 @@
 {
   "what": "The comparison of the models, and the best one against a simple rule, as BigQuery held them.",
-  "github_run": "51986353697",
+  "github_run": "52006284099",
   "tables": {
     "propensity_contest": {
       "rows": 18,

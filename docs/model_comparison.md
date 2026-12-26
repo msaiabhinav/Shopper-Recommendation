@@ -419,8 +419,9 @@ The SQL:
 
 Step 2.3 replays the 12 live weeks one after the other, as if each were the coming week: the best
 model scores the customers, and only then is it counted who bought. The read-out is written in
-business terms. One question goes to the owner of the project before that step starts: whether
-"buyers found" counts all buyers of a week or only the buyers with a score.
+business terms. Before that step the owner of the project decided how "buyers found" is counted
+there: as a share of all buyers of a week first, and as a share of the buyers with a score next to
+it. [The page of the replay](replay.md) has what came out.
 
 ## How this page is made
 
@@ -442,7 +443,7 @@ business terms. One question goes to the owner of the project before that step s
   simple rules, and that the best model is the one that the written rule names.
 - The job "Build the tables" runs all of this on the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51986353697). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52006284099). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/model_comparison](../reports/model_comparison), each with
   a fingerprint, so a number changed by hand is noticed.

@@ -513,7 +513,7 @@ SQL: [range_newness_weekly.sql](../dbt/models/reporting/range_newness_weekly.sql
   test works out every result table once more in plain Python and compares the two.
 - The job "Build the tables" builds the tables from the full data. The job "Print the answers" then
   prints them: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51986353697). Before it
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52006284099). Before it
   prints, it makes sure that each table is a small table of totals, with no count of 1 to 9
   customers.
 - The printed tables are saved in [reports/business_questions](../reports/business_questions), each

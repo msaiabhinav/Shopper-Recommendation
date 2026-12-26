@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import re
+import shutil
 import struct
 from datetime import timedelta
 from pathlib import Path
@@ -43,6 +44,7 @@ from retail.reports.answers import (
     as_csv,
     from_csv,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.findings import FindingsError
 from retail.reports.markdown_page import in_a_word
 from retail.reports.model_charts import MODEL, MOST_OFTEN, MOST_RECENT
@@ -204,9 +206,13 @@ def test_the_page_says_whose_project_it_is_and_what_the_data_holds(made_up):
     # The data holds purchases only, and the two sales channels have numbers, not names.
     assert not re.search(r"\b(clicks?|visits?|browsing|app activity|sessions?)\b", text)
     assert not re.search(r"\b(online|offline|in store|in-store|web ?shop|e-commerce)\b", text)
-    # No currency, and no id of a customer: the one long code is the commit of the rules.
+    # No currency, and no id of a customer: the only long codes are the commit of the rules
+    # and the commit of the code that writes the page.
     assert not re.search(r"[$€£¥]|\b(USD|EUR|SEK|dollars?|euros?|kronor)\b", page)
-    assert re.findall(r"[0-9a-f]{40,}", page) == [replay_page.RULES_COMMIT]
+    assert re.findall(r"[0-9a-f]{40,}", page) == [
+        replay_page.RULES_COMMIT,
+        replay_page.PAGE_CODE_COMMIT,
+    ]
     assert "customer_id" not in page and "customer_key" not in page
     # Sales are given as shares. The page says why.
     assert "the prices in the data are scaled numbers and no currency" in text
@@ -238,6 +244,8 @@ def test_every_picture_has_words_for_readers_who_cannot_see_it(made_up):
 
 def test_the_rules_of_the_page_are_those_of_the_decisions_page():
     assert re.fullmatch(r"[0-9a-f]{40}", replay_page.RULES_COMMIT)
+    assert re.fullmatch(r"[0-9a-f]{40}", replay_page.PAGE_CODE_COMMIT)
+    assert replay_page.PAGE_CODE_COMMIT != replay_page.RULES_COMMIT
     decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
     rules = decisions[decisions.index("**Step 2.3: the replay of the live weeks.**") :]
     assert f"in at least {WEEKS_TO_WIN} of the 12 weeks" in rules
@@ -846,6 +854,12 @@ def other_pieces_than_step_1_2(tables: dict) -> None:
     replay_charts.live_weeks(tables)[5]["pieces"] += 1
 
 
+def another_spend_than_step_1_2(tables: dict) -> None:
+    # Further off than the rounding of the prices can explain: two billionths for each piece.
+    week = replay_charts.live_weeks(tables)[5]
+    week["spend"] -= 2 * week["pieces"] * replay_page.ROUNDING_OF_A_PRICE
+
+
 def a_share_that_is_not_its_count(tables: dict) -> None:
     replay_charts.live_weeks(tables)[2]["share_of_all_buyers_found_model"] += 0.01
 
@@ -904,6 +918,10 @@ CHANGES = {
         other_pieces_than_step_1_2,
         "The live weeks count the buyers, the pieces and the spend that step 1.2 counted.",
     ),
+    "another spend than step 1.2 counted": (
+        another_spend_than_step_1_2,
+        "The live weeks count the buyers, the pieces and the spend that step 1.2 counted.",
+    ),
     "a share that is not its count": (
         a_share_that_is_not_its_count,
         "Each share of a week is its buyers in the top tenth divided by its buyers.",
@@ -935,6 +953,21 @@ def test_a_sentence_that_is_no_longer_true_stops_the_page(changed, change):
     break_it(changed)
     with pytest.raises(FindingsError, match=re.escape(sentence)):
         replay_page.render(changed, NO_RUN)
+
+
+def test_a_spend_that_differs_by_the_rounding_of_the_prices_is_the_same_spend(changed):
+    """The replay adds the spend up from prices rounded to a billionth of a price unit, and
+    step 1.2 from the prices as they are. On the real data the two differ in their last
+    digits, and the made-up prices are too round to show that. So this test makes them
+    differ: by half a billionth for each piece, which is as far as rounding can take them."""
+    before = page_of(changed)
+    for week in replay_charts.live_weeks(changed):
+        week["spend"] -= 0.5 * week["pieces"] * replay_page.ROUNDING_OF_A_PRICE
+    assert page_of(changed) == before
+    # The limit is the one of the check in dbt, which looks at the real tables at every build.
+    check = (ROOT / "dbt" / "tests" / "replay_tables_add_up.sql").read_text(encoding="utf-8")
+    assert "abs(weekly.spend - weekly.all_spend) > weekly.pieces * 0.000000001" in check
+    assert replay_page.ROUNDING_OF_A_PRICE == 0.000000001
 
 
 # ----------------------------------------------------------------------------------------
@@ -1003,3 +1036,345 @@ def test_the_page_of_step_2_2_does_not_read_the_tables_of_the_replay(made_up):
     without = {name: rows for name, rows in made_up.items() if name not in of_the_replay}
     assert len(without) == len(made_up) - len(REPLAY.tables)
     assert model_page.render(without, NO_RUN) == model_page.render(made_up, NO_RUN)
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+
+PAGE = ROOT / replay_page.PAGE
+SAVED = ROOT / REPLAY.folder
+CHARTS = ROOT / replay_charts.FOLDER
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[dict, str]:
+    """All four sets of saved tables together, as the page reads them, and their run."""
+    replay, run = saved_answers(REPLAY, SAVED)
+    comparison, comparison_run = saved_answers(MODEL_COMPARISON, ROOT / MODEL_COMPARISON.folder)
+    target, target_run = saved_answers(TARGET_AND_FEATURES, ROOT / TARGET_AND_FEATURES.folder)
+    business, business_run = saved_answers(BUSINESS_QUESTIONS, ROOT / BUSINESS_QUESTIONS.folder)
+    assert run == comparison_run == target_run == business_run, (
+        "the saved tables come from different runs"
+    )
+    return {**business, **target, **comparison, **replay}, run
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in REPLAY.tables]
+    assert names == ["replay_weekly", "replay_model"]
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(REPLAY, folder)[1].isdigit()
+
+    file = folder / "replay_weekly.csv"
+    text = file.read_text(encoding="utf-8")
+    first_week = "\n2020-07-01,2020-07-07,"
+    assert text.count(first_week) == 1
+    file.write_text(text.replace(first_week, first_week + "1"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"replay_weekly\.csv was changed"):
+        saved_answers(REPLAY, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, page):
+    """If this fails, run: uv run python -m retail.reports.replay_page"""
+    tables, run = saved
+    assert replay_page.render(tables, run) == page
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, page):
+    """Worked out here a second time, straight from the table by week."""
+    tables, _ = saved
+    weeks = sorted(tables["replay_weekly"], key=lambda week: week["week_start"])
+    assert len(weeks) == 12
+    found = {
+        order: [week[f"top_tenth_customers_who_bought_{order}"] for week in weeks]
+        for order in ORDERS
+    }
+    rule = MOST_OFTEN if sum(found[MOST_OFTEN]) >= sum(found[MOST_RECENT]) else MOST_RECENT
+    weeks_won = sum(mine > theirs for mine, theirs in zip(found[MODEL], found[rule], strict=True))
+    holds_up = sum(found[MODEL]) > sum(found[rule]) and weeks_won >= WEEKS_TO_WIN
+    assert replay_charts.rule_to_beat(tables) == rule
+    assert replay_page.holds_up(tables) is holds_up
+    text = in_one_line(page)
+    assert ("**The model holds up in the replay.**" in text) is holds_up
+    assert ("**The model did not hold up in the replay" in text) is not holds_up
+    assert f"in {weeks_won} of the 12 weeks, and at least {WEEKS_TO_WIN} were asked for" in text
+    # Both shares, and the share of all buyers first.
+    everybody = sum(week["buying_customers"] for week in weeks)
+    with_a_score = sum(week["scored_customers_who_bought"] for week in weeks)
+    for order in (MODEL, rule):
+        assert findings.share(sum(found[order]) / everybody) in text
+        assert findings.share(sum(found[order]) / with_a_score) in text
+    assert (
+        f"the model found {findings.share(sum(found[MODEL]) / everybody)} of all buyers in "
+        f"its top tenth of the customers" in text
+    )
+
+
+def test_the_saved_tables_agree_with_each_other(saved):
+    """The checks in dbt make sure of this in BigQuery. Here it is seen on the saved copies."""
+    tables, _ = saved
+    weeks = replay_charts.live_weeks(tables)
+    sales = {week["week_start"]: week for week in tables["kpi_weekly"]}
+    of_step_2_1 = {week["week_start"]: week for week in tables["target_weekly"]}
+    for week in weeks:
+        sold, counted = sales[week["week_start"]], of_step_2_1[week["week_start"]]
+        assert counted["is_live_week"]
+        assert week["scored_customers"] == counted["scored_customers"]
+        assert week["buying_customers"] == sold["buying_customers"]
+        assert week["pieces"] == sold["pieces"]
+        # The spend of the replay is added up from prices rounded to a billionth of a price
+        # unit, so each piece may be a billionth away from the spend of step 1.2 and no more.
+        assert abs(week["spend"] - sold["spend"]) <= (
+            week["pieces"] * replay_page.ROUNDING_OF_A_PRICE
+        )
+        assert week["buying_customers_not_scored"] == (
+            week["buying_customers"] - week["scored_customers_who_bought"]
+        )
+        assert 0 < week["scored_customers_who_bought"] <= week["scored_customers"]
+        # The top tenth is a tenth of the line, to within one customer in each of ten parts.
+        assert abs(week["customers_in_top_tenth"] - week["scored_customers"] / 10) <= 10
+        assert 0 < week["top_tenth_customers_expected_to_buy"] <= week["customers_in_top_tenth"]
+        assert (
+            week["top_tenth_customers_expected_to_buy"] <= week["scored_customers_expected_to_buy"]
+        )
+        assert week["scored_customers_expected_to_buy"] <= week["scored_customers"]
+        for order in ORDERS:
+            in_top = week[f"top_tenth_customers_who_bought_{order}"]
+            assert (
+                0
+                <= in_top
+                <= min(week["customers_in_top_tenth"], week["scored_customers_who_bought"])
+            )
+            assert week[f"share_of_all_buyers_found_{order}"] == pytest.approx(
+                in_top / week["buying_customers"], rel=1e-12
+            )
+            assert week[f"share_of_scored_buyers_found_{order}"] == pytest.approx(
+                in_top / week["scored_customers_who_bought"], rel=1e-12
+            )
+            assert week[f"share_of_pieces_{order}"] == pytest.approx(
+                week[f"top_tenth_pieces_{order}"] / week["pieces"], rel=1e-12
+            )
+            assert week[f"share_of_spend_{order}"] == pytest.approx(
+                week[f"top_tenth_spend_{order}"] / week["spend"], rel=1e-9
+            )
+            assert 0 < week[f"top_tenth_pieces_{order}"] < week["pieces"]
+    model = replay_page.model_row(tables)
+    before = replay_page.weeks_before(tables)
+    assert len(before) == model["training_weeks"] == 40
+    assert model["training_customer_weeks"] == sum(week["scored_customers"] for week in before)
+    assert model["training_customer_weeks_that_bought"] == sum(
+        week["scored_customers_who_bought"] for week in before
+    )
+    assert model["scored_weeks"] == len(weeks) == 12
+    assert model["scored_customer_weeks"] == sum(week["scored_customers"] for week in weeks)
+    assert model["model"] == model_page.the_best(tables)["candidate"]
+    assert re.fullmatch(r"scores-[0-9a-f]{16}", model["scores_fingerprint"])
+    # The same libraries as in the comparison: the model of the replay is the same recipe.
+    of_the_comparison = model_page.model_row(tables)
+    for column in model:
+        if column.startswith("version_of_"):
+            assert model[column] == of_the_comparison[column]
+
+
+def test_the_saved_tables_of_the_replay_hold_the_live_weeks_and_no_other(saved):
+    tables, _ = saved
+    live = [week["week_start"] for week in target_charts.live_weeks(tables)]
+    assert len(live) == 12
+    assert [week["week_start"] for week in replay_charts.live_weeks(tables)] == live
+    model = replay_page.model_row(tables)
+    assert (model["first_scored_week"], model["last_scored_week"]) == (live[0], live[-1])
+    assert model["last_training_week"] == live[0] - timedelta(days=7)
+    # The table of step 2.1 still keeps what happened in a live week empty.
+    for week in target_charts.live_weeks(tables):
+        assert week["scored_customers_who_bought"] is None
+        assert week["buying_customers"] is None
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, page):
+    drawn = replay_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    assert names == sorted(Path(target).name for target in re.findall(r"\(([^)]+\.png)\)", page))
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in REPLAY.tables:
+        assert f"/{table.name}.csv)" in page and f"/{table.name}.sql)" in page
+
+
+def test_the_page_says_that_the_rules_came_first(page):
+    assert f"/commit/{replay_page.RULES_COMMIT})" in page
+    assert f"/commit/{replay_page.PAGE_CODE_COMMIT})" in page
+    for run in (replay_page.FIRST_TRIAL, replay_page.FIRST_BUILD):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in page
+    assert replay_page.FIRST_TRIAL != replay_page.FIRST_BUILD
+    for commit, _ in replay_page.COMMITS_BETWEEN:
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        assert f"/commit/{commit})" in page
+    text = in_one_line(page)
+    assert "No week, feature, model, setting or rule was changed because of a result." in text
+    assert "nobody looked at the tables of that trial" in text
+    # The page sends its reader to the list of what was changed after the result was known,
+    # so that list has to exist.
+    assert 'under "What happened in the replay"' in text
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count("**What happened in the replay.**") == 1
+
+
+# ----------------------------------------------------------------------------------------
+# The pages that are typed by hand
+# ----------------------------------------------------------------------------------------
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+THE_VERDICT = {True: replay_page.HOLDS_UP, False: replay_page.DID_NOT_HOLD_UP}
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def part_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of five pages that repeat results of this step, by the name of the page."""
+    return {
+        "README.md": part_of(text_of("README.md"), "**The model ", "**One idea did not hold up"),
+        "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2.3", "- The rules of step 2.3"),
+        "docs/decisions.md": part_of(
+            text_of("docs/decisions.md"),
+            "**What happened in the replay.**",
+            "### Looked at and not chosen",
+        ),
+        "docs/walkthroughs/stage_2.md": part_of(
+            text_of("docs/walkthroughs/stage_2.md"),
+            "## The replay: twelve weeks the model had never seen",
+            "## What was decided",
+        ),
+    }
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status, of the decisions page and of the walkthrough are compared
+    with the tables."""
+    tables, _ = saved
+    holds_up = replay_page.holds_up(tables)
+    weeks = replay_charts.live_weeks(tables)
+    rule = replay_charts.rule_to_beat(tables)
+    of_model = findings.share(replay_charts.share_of_all_found(weeks, MODEL))
+    of_rule = findings.share(replay_charts.share_of_all_found(weeks, rule))
+    scored_model = findings.share(model_charts.share_found(weeks, MODEL))
+    scored_rule = findings.share(model_charts.share_found(weeks, rule))
+    won = f"in {len(replay_page.weeks_won(tables))} of the {len(weeks)} weeks"
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        assert THE_VERDICT[holds_up] in part, f"{name} does not give the verdict"
+        assert THE_VERDICT[not holds_up] not in part, f"{name} gives the wrong verdict"
+        assert of_model in part and of_rule in part, f"{name} does not give the two shares"
+        # All buyers first, and the buyers with a score next to them.
+        assert scored_model in part and scored_rule in part, (
+            f"{name} does not give the shares of the buyers with a score"
+        )
+        assert part.index(of_model) < part.index(scored_model), (
+            f"{name} does not put the share of all buyers first"
+        )
+        assert won in part, f"{name} does not say in how many weeks the model was ahead"
+        assert f'"{model_charts.NAME_OF_RULE[rule]}"' in part, f"{name} does not name the rule"
+    # The front page has the share of all buyers in its table of findings as well.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| Replayed on 12 ")]
+    assert len(rows) == 1, "the table of findings has no row about the replay, or several"
+    assert f"**{of_model}**" in rows[0] and of_rule in rows[0]
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(page):
+    """The page of the step is written by code from the saved tables. A figure that only a
+    page typed by hand has is a typing mistake, or a result that nobody can trace."""
+    on_the_page = set(FIGURE.findall(page))
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        figures = set(FIGURE.findall(part))
+        assert len(figures) >= 3, f"{name} names hardly any figure"
+        assert sorted(figures - on_the_page) == [], f"{name} has figures that the page lacks"
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, _ = saved
+    result_tables = text_of("docs/result_tables.md")
+    part = part_of(result_tables, "## The tables of the replay", "## How the tables are checked")
+    for table in REPLAY.tables:
+        assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)
+    model = replay_page.model_row(tables)
+    scores = findings.whole(model["scored_customer_weeks"])
+    assert re.search(rf"\| `replay_scores` \| [^|]+ \| {scores} \|", part)
+    assert re.search(r"\| `evaluation_weekly` \| [^|]+ \| 36 \|", part)
+    assert f"/actions/runs/{replay_page.FIRST_BUILD})" in part
+    # The smallest count of customers in the two tables, as the page gives it.
+    people = [
+        value
+        for table in REPLAY.tables
+        for row in tables[table.name]
+        for column, value in row.items()
+        if "customer" in column and isinstance(value, int) and not isinstance(value, bool)
+    ]
+    smallest = findings.whole(min(people))
+    assert f"The smallest count in the two tables is {smallest} customers." in part
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{saved[1]})" in result_tables
+
+
+def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together():
+    status = text_of("CLAUDE.md")
+    done = part_of(status, "- Done: step 2.3", "- Found in step 2.3")
+    assert "`docs/replay.md` is the page of the step" in done
+    assert "`docs/walkthroughs/stage_2.md` is the walkthrough" in done
+    # The test of step 2.2 reads the status up to the rules of step 2.2, so the parts of
+    # the two steps must stay apart and in order.
+    assert status.index("Done: step 2.2") < status.index("Done: step 2.3")
+    assert status.index("Found in step 2.3") < status.index("The rules of step 2.3")
+
+
+def test_the_walkthrough_of_stage_2_gives_the_verdicts_of_both_steps(saved):
+    tables, _ = saved
+    walkthrough = text_of("docs/walkthroughs/stage_2.md")
+    assert THE_VERDICT[replay_page.holds_up(tables)].lower() in walkthrough.lower()
+    step_2_2 = (
+        "The best model beats the simple rule"
+        if model_page.verdict(tables)
+        else "The best model does not beat the simple rule"
+    )
+    assert step_2_2.lower() in walkthrough.lower()
+    for page_of_a_step in ("target_and_features.md", "model_comparison.md", "replay.md"):
+        assert f"(../{page_of_a_step})" in walkthrough

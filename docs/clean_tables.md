@@ -286,12 +286,13 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 6.78 GiB together, which is 68% of the 10 GiB that
+- **Storage.** Everything in BigQuery takes 7.07 GiB together, which is 71% of the 10 GiB that
   BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.20 GiB, the
-  scores of step 2.2 0.26 GiB, and the sets for the sample 0.69 GiB. Until step 2.2 stored the
-  scores, the total was 6.49 GiB, and until step 2.1 gave `fct_customer_week` its two new
-  columns, it was 6.36 GiB. The job "Build the tables" prints these figures and fails if the
-  total ever goes above 10 GiB.
+  scores of steps 2.2 and 2.3 0.53 GiB, and the sets for the sample 0.71 GiB. Until step 2.3
+  stored the scores of the live weeks, the total was 6.78 GiB. Until step 2.2 stored the
+  scores of the judging weeks, it was 6.49 GiB, and until step 2.1 gave `fct_customer_week`
+  its two new columns, it was 6.36 GiB. The job "Build the tables" prints these figures and
+  fails if the total ever goes above 10 GiB.
 - **Reading.** One build of the full tables with all checks read 15.62 GiB. The checks on every
   change read 1.86 GiB on the sample. BigQuery reads the first 1,024 GiB of a month for free.
 - **Why a run can read more.** BigQuery keeps an answer for about 24 hours and reads nothing
@@ -336,6 +337,13 @@ dataset `ml`, among them one score for each scored customer in each of 12 weeks.
 five more result tables from them and added 71 checks, which makes 197.
 [model_comparison.md](model_comparison.md) has what came out, and
 [result_tables.md](result_tables.md#the-tables-of-the-model-comparison) describes the tables.
+
+Step 2.3 replayed the last 12 weeks of the data, which had no part in building the model. A
+second job let the best model learn from the 40 weeks before them, gave every scored customer
+a score for each of the 12 weeks, and only then read who bought. It wrote three tables into
+the dataset `ml`. dbt built two more result tables from them and added 37 checks, which makes
+234. [replay.md](replay.md) has what came out, and
+[result_tables.md](result_tables.md#the-tables-of-the-replay) describes the tables.
 
 ## What these tables cannot tell
 

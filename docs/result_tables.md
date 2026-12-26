@@ -16,6 +16,10 @@ Step 2.2 added five for the page on [the model comparison](model_comparison.md).
 first result tables that dbt cannot work out from the purchases alone: a job that lets models
 learn stands in between. [Their part](#the-tables-of-the-model-comparison) explains that.
 
+Step 2.3 added two for the page on [the replay of the live weeks](replay.md). A second job
+stands behind them: it lets the best model score the last 12 weeks of the data and only then
+reads who bought. [Their part](#the-tables-of-the-replay) comes last.
+
 ## What was built
 
 dbt builds one or more small tables for each question, in the dataset `reporting`. A result
@@ -243,6 +247,86 @@ same tables, and it makes sure that the job's log names no result.
 `tests/test_propensity_models.py` tests the inputs, the measure, the neural network and every
 candidate. The made-up rows feed no result.
 
+## The tables of the replay
+
+Step 2.3 replayed the 12 live weeks, the last weeks of the data: the best model of step 2.2
+gave every scored customer a score for each of these weeks, and only then was it read who
+bought. The page of [the replay](replay.md) has the words and the charts. Two more tables in
+`reporting` hold its numbers.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `replay_weekly` | one live week: the buyers that the model and the two simple rules found in their top tenth of the customers, as a share of all buyers and of the buyers with a score, the buyers that the model expected, and what the top tenth bought | 12 |
+| `replay_model` | the model of the replay: the weeks it learned from, the weeks it scored, a short code of all its scores, and the versions of the libraries | 1 |
+
+Built from the full data on 26 Dec 2026 by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52002484830).
+What is replayed, with which model and what counts as holding up was pushed before that run
+started: [decisions.md](decisions.md#during-stage-2) has the rules under "Step 2.3".
+
+**A second job stands between the purchases and these tables.** The replay
+(`python -m retail.replay.live_weeks`) takes the name of the best model from the tables of
+the comparison, lets that model learn from the 40 weeks before the live weeks, and writes
+three tables into the dataset `ml`:
+
+| Table in `ml` | One row is | Rows |
+| --- | --- | ---: |
+| `replay_scores` | one scored customer in one live week: the score that the model gives | 11,832,242 |
+| `evaluation_weekly` | one live week and one of the three lines of customers: the customers, the buyers and the buyers in the top tenth, as the job counted them | 36 |
+| `replay_run` | the run: what the model learned from, a short code of all the scores, and the libraries | 1 |
+
+dbt knows these three as a source, next to the five of the comparison. It checks them and
+builds the two result tables from them and from the clean tables. So a build has four parts
+since step 2.3: dbt up to the features, then the comparison of the models, then the replay,
+then dbt for everything that needs the scores.
+
+**A score first, then what happened.** The job reads the features of the live weeks without
+the answers and gives every score. It works out a short code from all the scores. Only then
+does it read who bought. One test takes the answers of the live weeks away, another turns
+them round, and the scores have to come out the same to the last digit.
+
+**Counted twice.** The job counts the customers, the buyers and the buyers in the top tenth
+in Python and writes them into `evaluation_weekly`. dbt counts the same in SQL, from the
+scores and the clean tables, for `replay_weekly`. A check compares the two for each of the
+three lines in every live week. So the main figure of stage 2 has a second calculation on the
+real data, and not only on made-up rows.
+
+**The scores stay in BigQuery.** `ml.replay_scores` has a row for a customer in a week, so it
+is never printed. Only the two tables of totals above are printed and saved.
+
+**What the tables count.** Customers in a week. So the rule about small groups applies to
+every count in them. The smallest count in the two tables is 6,373 customers.
+
+**The pages of steps 2.1 and 2.2 still show nothing about what happened in a live week.**
+`target_weekly` leaves its columns about that empty, and no table of the model comparison
+holds a live week. The live weeks are shown on the page of the replay only.
+
+**The job does nothing when nothing has changed.** It keeps a short code of its own program
+with the versions of its libraries, and one of the features, of the answers of the 40 weeks
+and of what the last run of the comparison wrote about itself. If both are those of the last
+run, the stored tables are kept. The answers of the live weeks are no part of that code: they
+decide no score.
+
+**37 new checks**, 234 in all. They pass on the full data and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| The columns of the three tables that the job writes are filled, every line and every kind is one that exists, and every customer with a score is in `dim_customers` | 29 |
+| The keys of the two result tables are filled and appear once | 4 |
+| Every scored customer of a live week has exactly one score, and nobody else has one: no judging week and no earlier week | 1 |
+| The model learned from exactly the 40 weeks before the live weeks, and it is the model that the comparison named | 1 |
+| The job, in Python, and dbt, in SQL, count the same customers, the same buyers and the same buyers in the top tenth, for each of the three lines in every live week | 1 |
+| The result tables add up: to the scored customers of step 2.1, and to the buyers, the pieces and the spend of the weekly sales of step 1.2 | 1 |
+
+The four longer checks are queries in `dbt/tests`.
+
+**The same tables, worked out twice.** `tests/test_replay_job.py` runs the replay on the test
+bench, on made-up rows, and works out the three tables of the job and the two result tables
+once more in plain Python. It marks another model as the best one in the tables of the
+comparison, and the replay has to follow. It removes every purchase from the first live week
+on, and the scores of that week may not change. And it makes sure that the job's log names no
+result and no model. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -287,10 +371,10 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 50 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 54 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 47 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
-of step 2.1 and the seven of step 2.2 among them.
+covers all 51 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+of step 2.1, the seven of step 2.2 and the four of step 2.3 among them.
 
 ## From BigQuery to the pages
 
@@ -299,13 +383,14 @@ data on. So a number takes a guarded way onto the page.
 
 1. **Build.** The job "Build the tables" builds the result tables from the full data and runs
    all checks. Since step 2.2 the likely-buyer job runs in the middle of it, between two runs
-   of dbt.
-2. **Print.** The job "Print the answers" reads all 28 result tables and prints them into its
+   of dbt, and since step 2.3 the replay runs right after that job.
+2. **Print.** The job "Print the answers" reads all 30 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
    them into `reports/business_questions`, `reports/markdown_check`,
-   `reports/target_and_features` and `reports/model_comparison`, one CSV file per table.
+   `reports/target_and_features`, `reports/model_comparison` and `reports/replay`, one CSV
+   file per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -315,8 +400,9 @@ data on. So a number takes a guarded way onto the page.
 5. **Write.** `findings.py` draws the charts and writes [findings.md](findings.md) from the
    saved files. `markdown_page.py` does the same for
    [markdown_check.md](markdown_check.md), `target_page.py` for
-   [target_and_features.md](target_and_features.md), and `model_page.py` for
-   [model_comparison.md](model_comparison.md). No result is typed by hand. A claim in words,
+   [target_and_features.md](target_and_features.md), `model_page.py` for
+   [model_comparison.md](model_comparison.md), and `replay_page.py` for
+   [replay.md](replay.md). No result is typed by hand. A claim in words,
    such as "fewer" or "in both years", is tested against the tables first, and the page is not
    written if one fails.
 
@@ -345,7 +431,7 @@ without printing a number. A number from the sample is not a result.
 1. Open the **Actions** tab of the repository, choose **Build the tables** and click
    **Run workflow**. When it has passed, do the same with **Print the answers**. The models
    learn again only if the program of the likely-buyer job, one of its libraries or the data
-   has changed. Otherwise the job keeps its stored tables.
+   has changed. Otherwise the job keeps its stored tables. The replay does the same.
 2. Save the log of the job as a text file. With GitHub's command-line tool, where `JOB` is
    the number at the end of the address of the job's page:
 
@@ -359,18 +445,19 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the four pages:
+4. Draw the charts and write the five pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
        uv run python -m retail.reports.target_page
        uv run python -m retail.reports.model_page
+       uv run python -m retail.reports.replay_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
-`markdown_page.py`, in `target_page.py` or in `model_page.py`.
+`markdown_page.py`, in `target_page.py`, in `model_page.py` or in `replay_page.py`.
 
 ### The same on every build
 
@@ -418,34 +505,52 @@ tables of the model comparison were saved for the first time, so there was nothi
 them with. On the full data the models learned once, and the job does not run again while
 nothing changes. That a second run writes the same tables is tested on made-up rows.
 
+Step 2.3 built the full tables once more on 26 Dec 2026 (print run
+[52006284099](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52006284099)),
+and the 28 older tables were compared with their saved copies in the same way. Every count was
+the same again. Sixteen tables were the same in every digit: the eleven named above and the
+five of the model comparison. The job that compares the models found nothing changed in that
+build and kept its tables, so dbt built the five result tables from the same scores as
+before. The other twelve differed only in the last digits of decimal numbers. The two tables
+of the replay were saved for the first time, so there was nothing to compare them with. On
+the full data the replay ran once, and its job does not run again while nothing changes. That
+a second run writes the same tables is tested on made-up rows.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 28 result tables are too small to show in BigQuery's figures. Everything
-  together takes 6.78 GiB, which is 68% of the 10 GiB that BigQuery stores for free. It was
-  6.49 GiB before step 2.2: the scores of the 12 judging weeks take 269.8 MiB, and the scores
-  of the sample 27.4 MiB. Before step 2.1, which gave `fct_customer_week` two more columns, it
-  was 6.36 GiB. The three shared steps of the markdown check and the two views of stage 2 are
-  not stored at all.
-- **Reading.** A build of the full tables with all 197 checks read 41.13 GiB on 26 Dec 2026
+- **Storage.** The 30 result tables are too small to show in BigQuery's figures. Everything
+  together takes 7.07 GiB, which is 71% of the 10 GiB that BigQuery stores for free. It was
+  6.78 GiB before step 2.3: the scores of the 12 live weeks take 270.8 MiB, and the scores of
+  the sample 27.5 MiB. It was 6.49 GiB before step 2.2: the scores of the 12 judging weeks
+  take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
+  `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
+  markdown check and the two views of stage 2 are not stored at all.
+- **Reading.** A build of the full tables with all 234 checks read 43.16 GiB on 26 Dec 2026
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52002484830)):
+  36.40 GiB for dbt up to the features, 0.67 GiB for the job that compares the models, which
+  found nothing changed, 2.19 GiB for the replay, and 3.90 GiB for the tables and checks that
+  need the scores. With the 197 checks of step 2.2 it was 41.13 GiB
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51977540086)):
-  36.40 GiB for dbt up to the features, 1.99 GiB for the job that compares the models, and
-  2.74 GiB for the tables and checks that need the scores. With the 126 checks of step 2.1 it
-  was 36.28 GiB
+  36.40 GiB for dbt up to the features, 1.99 GiB for the job that compares the models, in
+  which they learned, and 2.74 GiB for the tables and checks that need the scores. With the
+  126 checks of step 2.1 it was 36.28 GiB
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875589164)).
   With the 108 checks of step 1.3 it was 31.70 GiB, with the 86 checks of step 1.2 about
   22.5 GiB, and in step 1.1 it was 15.62 GiB. Each of the seven tables of the markdown check
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  5.30 GiB on the sample when the models do not have to learn again, and 5.92 GiB in the run
-  in which they learned on the sample for the first time. It was 4.72 GiB in step 2.1, 4.13 GiB
-  and 4.16 GiB in step 1.3 and about 2.9 GiB in step 1.2. These figures move a little with
-  what BigQuery still remembers from the last 24 hours:
+  5.69 GiB on the sample when neither model job has to run again, and 6.12 GiB in the run in
+  which the replay ran on the sample for the first time. In step 2.2 it was 5.30 GiB, and
+  5.92 GiB in the run in which the models learned on the sample for the first time. It was
+  4.72 GiB in step 2.1, 4.13 GiB and 4.16 GiB in step 1.3 and about 2.9 GiB in step 1.2. These
+  figures move a little with what BigQuery still remembers from the last 24 hours:
   [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
   1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  941 GiB.
+  1,001 GiB, which is close to that limit. So changes are pushed together, and a full build
+  is started only when a result needs it.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the
   ones that cost nothing
