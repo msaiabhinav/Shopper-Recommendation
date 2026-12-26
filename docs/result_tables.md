@@ -51,7 +51,7 @@ counts and how. `dbt/models/reporting/reporting.yml` describes every column, and
 those descriptions next to the columns. [decisions.md](decisions.md) says why each answer is
 counted the way it is.
 
-The app and the weekly brief of the later stages read these tables. They never read the
+The dashboard and the weekly brief of the later stages read these tables. They never read the
 purchases.
 
 ## The tables of the markdown check

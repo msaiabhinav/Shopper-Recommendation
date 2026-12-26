@@ -16,8 +16,8 @@ The aim is more sales without wasted discounts.
 
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
-> finished. The discount rule comes next, then the product picks and the app. The
-> [roadmap](#roadmap) shows each stage.
+> finished. A closer look at who the customers are comes next, then the discount rule, the
+> product picks and the dashboard. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -94,7 +94,7 @@ flowchart LR
         ML --> RP
     end
     RP --> P[Result pages<br/>and charts]
-    RP -.-> A[Streamlit app]
+    RP -.-> A[Power BI dashboard]
     ML -.-> A
     RP -.-> B[Weekly brief]
     classDef planned stroke-dasharray: 5 5
@@ -111,7 +111,7 @@ Dashed parts are planned. GitHub Actions runs every job: loading, building, mode
 | Charts | Matplotlib |
 | Automation | GitHub Actions |
 | Local testing | pytest, DuckDB, Ruff, uv |
-| Planned | Streamlit app, weekly brief, ask-the-data assistant |
+| Planned | Power BI dashboard on BigQuery, weekly brief, ask-the-data assistant |
 
 The purchase model starts from 30 features per customer and week, all worked out in SQL from
 purchases before the week it predicts. Thirteen models learned from them, from logistic regression
@@ -136,9 +136,10 @@ a currency, so spend appears as a share or an index, never as money. The
 
 **The discount question needs a second data set,** from a real random test. The planned one,
 [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot be used, because its authors withdrew public
-access in November 2026. The proposed replacement is the Hillstrom e-mail test, which is not yet
-confirmed. Either one comes from another company, so it can show that the method works. It says
-nothing about H&M's customers.
+access in November 2026. The proposed replacement is the Hillstrom e-mail test, a public file
+from 2008 about a past test of marketing e-mails. It is not yet confirmed: the owner put the
+choice aside until the customers are understood. Either one comes from another company, so it can
+show that the method works. It says nothing about H&M's customers.
 
 **Privacy and licence of the data.** H&M allows non-commercial use and forbids passing the data on.
 This repository holds no raw data, no customer ids and no keys. Everything public is a chart, a
@@ -204,7 +205,7 @@ pages and charts.
 | [`reports/`](reports) | Saved result tables and charts |
 | [`docs/`](docs) | Design, decisions, data card, results and walkthroughs |
 | [`.github/workflows/`](.github/workflows) | The jobs that GitHub runs |
-| [`app/`](app), [`briefs/`](briefs) | Empty for now: the Streamlit app and the weekly briefs |
+| [`app/`](app), [`briefs/`](briefs) | Empty for now: the dashboard and the weekly briefs |
 | [`.claude/skills/`](.claude/skills) | Two third-party guides for building recommenders, with their licences |
 
 ## Roadmap
@@ -214,9 +215,10 @@ pages and charts.
 | 0. Setup | Accounts, raw data in BigQuery, frozen design | Done |
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
+| 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Next |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned |
 | 4. What to show | Twelve products for each customer | Planned |
-| 5. App | Dashboard and customer look-up in Streamlit | Planned |
+| 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
 

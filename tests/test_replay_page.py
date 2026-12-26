@@ -1274,10 +1274,12 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     return {
         "README.md": part_of(text_of("README.md"), "**The model ", "**One idea did not hold up"),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2.3", "- The rules of step 2.3"),
+        # The piece ends where the decisions of the next stage begin. Those are not results
+        # of this step.
         "docs/decisions.md": part_of(
             text_of("docs/decisions.md"),
             "**What happened in the replay.**",
-            "### Looked at and not chosen",
+            "### During stage 2B",
         ),
         "docs/walkthroughs/stage_2.md": part_of(
             text_of("docs/walkthroughs/stage_2.md"),

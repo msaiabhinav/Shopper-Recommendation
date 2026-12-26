@@ -281,7 +281,9 @@ and the replay 27 minutes.
 ## What is still open
 
 - **The data for the discount question.** The coupon test cannot be used, and the owner has
-  been asked to confirm its agreed replacement. Stage 3 needs that answer first.
+  been asked to confirm its agreed replacement. Stage 3 needs that answer first. On
+  26 Dec 2026, right after this stage, the owner put the question aside: the customers are
+  understood first.
 - **The markdown habit of step 3.3.** It is not built as designed. The owner decides before
   step 3.3 whether it is left out or whether a narrower label is tried as a second attempt.
 - **What the owner can change in this stage.** Who gets a score, the features, the list of
@@ -313,5 +315,10 @@ and the replay 27 minutes.
 
 ## Next
 
-Stage 3 asks who really needs a discount. It starts with step 3.1, which needs a real random
-test from another company. The owner's answer on which test to use comes first.
+The owner changed the plan right after this stage, on 26 Dec 2026. Stage 2B comes next: who
+the customers are. It sorts the customers into plain groups, describes each group and shows
+how customers move between the groups. The owner also changed the tool of the dashboard: it
+is built in Power BI, connected to BigQuery, and not in Streamlit.
+
+Stage 3 follows it and asks who really needs a discount. It starts with step 3.1, which needs
+a real random test from another company. The owner's choice of that test comes first.

@@ -6,14 +6,24 @@ step 0.4. Since then the data, the tools and the design do not change. New ideas
 
 One point is still open: the coupon test cannot be used, because its authors withdrew public
 access to it. The agreed replacement, the Hillstrom e-mail test, waits for the owner's
-confirmation. Until then this page still speaks of the coupon test.
+choice. On 26 Dec 2026 the owner put that question aside until the customers are understood
+(see below). Until it is answered this page still speaks of the coupon test.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
-One point was changed by the owner after the freeze. On 26 Dec 2026 the owner widened
-step 2.2: more features first, and then a comparison of many kinds of models in place of one
-LightGBM model. The places it touches are marked on this page, and
-[decisions.md](decisions.md) has the rules under "Step 2.2".
+Three points were changed by the owner after the freeze, all on 26 Dec 2026. The places they
+touch are marked on this page.
+
+- **Step 2.2 was widened:** more features first, and then a comparison of many kinds of models
+  in place of one LightGBM model. [decisions.md](decisions.md) has the rules under "Step 2.2".
+- **The customers come first.** Before the discount question, the project identifies and
+  understands the customers: it sorts them into plain groups and describes each group. That
+  is the new stage 2B, and stage 3 waits behind it.
+- **The dashboard is built in Power BI,** connected to BigQuery. It takes the place of the
+  Streamlit app as the thing people open. What that means for the other parts of the app is
+  decided with the owner before stage 5.
+
+[decisions.md](decisions.md) records the last two under "During stage 2B".
 
 ## What the project answers
 
@@ -41,7 +51,7 @@ project on data that H&M published for a competition. H&M has no part in it.
 | What is public | Results only: charts, scores, summaries and recommended products by name. Never raw data. |
 | Warehouse | Google BigQuery, with a payment card and a planned bill of $0. |
 | Deliverables | Dashboard, weekly brief, ask-the-data assistant, customer look-up app, written case study. |
-| Order | The three answers first, then the things people can open. |
+| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. |
 | Step size | Small steps. Work stops after each numbered step. |
 | AI model | Chosen at step 6.3 by a test. The model is one setting, so this choice does not change the system. |
 | Cost | Free where possible. Any paid part gets a stated cap first. |
@@ -60,9 +70,13 @@ project on data that H&M published for a competition. H&M has no part in it.
  │   raw ──► staging ──► marts ──► ml (scores, picks) ──► reporting         │
  └──────────────────────────────────────┬──────────────────────────────────┘
                                         ▼ read-only
-                          5 Streamlit app (public link)
-            dashboard · customer look-up · ask the data · weekly briefs
+                    5 Power BI dashboard, connected to BigQuery
+               customer look-up · ask the data · weekly briefs:
+                    their place is decided before stage 5
 ```
+
+The last box was "5 Streamlit app (public link)" until 26 Dec 2026, with the dashboard, the
+customer look-up, the ask-the-data assistant and the weekly briefs as its pages.
 
 ### Parts and their one job
 
@@ -75,7 +89,7 @@ project on data that H&M published for a competition. H&M has no part in it.
 | 3c What-to-show job | Picks 12 products per customer. | GitHub Actions | `ml.recommendations` |
 | 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly` |
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
-| 5 App | Shows everything. Includes the ask-the-data assistant. | Streamlit Community Cloud | Nothing |
+| 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before stage 5. | Power BI | Nothing |
 
 Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `propensity_`:
 the scores, and four small tables about the comparison of the models and about the run. The
@@ -135,6 +149,11 @@ counts.
     first page says that it is a personal project on H&M's public competition data and that H&M
     has no part in it. It uses no H&M logo and no H&M brand design.
 
+Since 26 Dec 2026 "the app" in these rules is the Power BI dashboard. The rules hold for it as
+they stand: it reads only `reporting` and `ml`, it shows results only, and its first page
+carries the label of rule 10. A dashboard file holds the data it has loaded. So the dashboard
+loads the small tables of totals and never the purchases.
+
 ### Technologies
 
 | Job | Tool | Cost |
@@ -143,14 +162,16 @@ counts.
 | Warehouse | Google BigQuery, free tier | $0 |
 | SQL tables and data checks | dbt Core with the BigQuery adapter | $0 |
 | Models | Python 3.12: scikit-learn, LightGBM; two-model and X-learner uplift. Since 26 Dec 2026 also XGBoost, on the owner's ask | $0 |
-| App | Streamlit on Streamlit Community Cloud | $0 |
+| Dashboard | Power BI, connected to BigQuery. Changed by the owner on 26 Dec 2026: the frozen design had Streamlit on Streamlit Community Cloud | Confirmed before stage 5 |
 | Checks and weekly run | GitHub Actions | $0 |
 | AI features | A hosted model behind one setting (address, model name, key) | Cap set first |
 
 - **Keys.** GitHub Actions secrets hold the Kaggle token and a Google service-account key.
-  Streamlit secrets hold a second, read-only Google key. The model key is added at step 6.3. No
-  key is stored in the repository or typed in chat. [setup.md](setup.md) says where each key
-  is stored, how billing is set up and how to check that it all works.
+  The frozen design kept a second, read-only Google key in Streamlit's secrets. How the
+  Power BI dashboard signs in to BigQuery is settled before stage 5, and only the owner enters
+  a key. The model key is added at step 6.3. No key is stored in the repository or typed in
+  chat. [setup.md](setup.md) says where each key is stored, how billing is set up and how to
+  check that it all works.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
   with DuckDB. This is a test bench, not part of the system. BigQuery's result is the reference.
 - **How each step is delivered.** Each step is pushed straight to the `main` branch once the
@@ -224,7 +245,20 @@ Pre-agreed switches, possible only at line F:
 - 2.3 Week-by-week replay, with a read-out in business terms, such as the share of next week's
   buyers found in the top 10%.
 
-**Stage 3. Who really needs a discount**
+**Stage 2B. Who the customers are** (put in front of stage 3 by the owner on 26 Dec 2026)
+
+- 2B.1 Customer groups by plain rules that are written down before any result, such as new,
+  occasional, regular, best, slipping away and gone. A profile of each group: how many
+  customers, their share of the sales, how often they buy, what they buy, their age band, and
+  how many of them are likely to buy next week.
+- 2B.2 How customers move between the groups over a year.
+- 2B.3 Only if the owner asks for it: groups found by a model, compared with the rule groups.
+
+The owner asked for this stage in a few words: first the identification and understanding of
+the customers, then anything else. The three steps are how those words were read, and the
+owner can change them.
+
+**Stage 3. Who really needs a discount** (waits behind stage 2B since 26 Dec 2026)
 
 - 3.1 Test read-out on the coupon test: conversion by coupon group with confidence intervals.
 - 3.2 Uplift model, then a yes or no targeting rule against "a coupon for everyone" on held-out
@@ -241,9 +275,12 @@ Pre-agreed switches, possible only at line F:
 
 **Stage 5. Things people can open**
 
-- 5.1 Overview dashboard page in the Streamlit app.
-- 5.2 Customer look-up page, for the fixed set of example customers.
-- 5.3 Deployment. The owner clicks deploy.
+- 5.1 Overview dashboard. **Changed by the owner on 26 Dec 2026:** it is built in Power BI,
+  connected to BigQuery. The frozen design had a page of a Streamlit app.
+- 5.2 Customer look-up page, for the fixed set of example customers. Whether it becomes a page
+  of the Power BI dashboard is decided before stage 5.
+- 5.3 Deployment. The owner clicks deploy. How a Power BI dashboard is shown in public is
+  confirmed before stage 5.
 
 **Stage 6. Automation and AI**
 
@@ -251,7 +288,8 @@ Pre-agreed switches, possible only at line F:
 - 6.2 Weekly brief.
 - 6.3 Ask-the-data assistant: question, then SQL, then safety checks (read-only, `reporting`
   tables only, size limit), then the answer with the SQL shown. Model chosen here by a test on
-  questions with known answers.
+  questions with known answers. The frozen design had the assistant as a page of the Streamlit
+  app. Where it lives now is decided before stage 5.
 
 **Stage 7. Case study**
 
@@ -267,7 +305,8 @@ Pre-agreed switches, possible only at line F:
 - Uplift results come from held-out random-test data. Coupon groups are checked for balance
   first.
 - The app is opened in a clean browser by an automated test, with screenshots. Numbers on screen
-  equal the warehouse.
+  equal the warehouse. This line was written for the Streamlit app. How the numbers on the
+  Power BI dashboard are checked is settled before stage 5.
 - Every number in a weekly brief is checked by code against the data. If the check fails, the
   brief is published with numbers only.
 - The assistant is scored on a question set with known answers.

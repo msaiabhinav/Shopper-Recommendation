@@ -3,7 +3,8 @@
 New ideas are collected here while the plan is being built. They are looked at only after
 stage 7 is finished.
 
-- A hand-built Tableau or Power BI version of the dashboard.
+- A hand-built Tableau version of the dashboard. A Power BI version stood here as well. Since
+  26 Dec 2026 Power BI is the tool of the dashboard itself, on the owner's word.
 - Product pictures in the app, if H&M's rules allow.
 - The ZOZOTOWN random test as extra proof for "what to show".
 - Browsing data (Mercari) or a second retailer (The Complete Journey).

@@ -47,12 +47,16 @@ shows the tables and how they connect.
   the authors' page, dated 13 Nov 2026, says they withdrew public access because of their
   company's privacy rules. Nothing was downloaded. Do not start that job again, and do not look
   for a copy of the files anywhere else.
-- Asked of the owner on 25 Dec 2026, not yet answered: confirm the agreed switch to the
-  Hillstrom e-mail test and allow a GitHub job to fetch its file from its author's site, or
-  look for another real random discount test first, or leave the point open until step 3.1.
-  Fetch no file for the discount question before the owner has answered. Until then the pages
-  still speak of the coupon test, and the code of the old check stays in
-  `src/retail/discount/`.
+- Put aside by the owner on 26 Dec 2026: which real experiment proves the discount method.
+  The owner was asked on 25 Dec and again on 26 Dec 2026 to choose between the Hillstrom
+  e-mail test, with a GitHub job that fetches its file from its author's site, and a search
+  for another real random discount test. The owner answered: no e-mails are sent out, and
+  first comes the identification and understanding of the customers, then anything else. Both
+  cards are taken back. Fetch no file for the discount question before the owner has chosen.
+  Ask again when stage 2B is finished, and in plain words: "e-mail test" can be read as
+  sending e-mails. Say that it is a public file from 2008 about a past test of marketing
+  e-mails and that the project never sends anything to anybody. Until then the pages still
+  speak of the coupon test, and the code of the old check stays in `src/retail/discount/`.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
@@ -252,6 +256,21 @@ shows the tables and how they connect.
   `src/retail/propensity/`: every file there is part of the program of the comparison, and a
   change to it lets all models learn again. For the same reason, add or change no column of
   `features_customer_week` or `labels_customer_week`.
+- Changed by the owner on 26 Dec 2026, after stage 2: **the customers come first.** A new
+  stage 2B, "Who the customers are", stands in front of stage 3. Step 2B.1: plain groups of
+  customers by rules that are written down before any result, and a profile of each group.
+  Step 2B.2: how customers move between the groups over a year. Step 2B.3, only if the owner
+  asks for it: groups found by a model, compared with the rule groups. The three steps are
+  Claude's reading of the owner's words "identification and understanding of customers". The
+  owner was told the reading on that day and can change it. `docs/design.md` has the steps
+  and `docs/decisions.md`, "During stage 2B", the decisions.
+- Changed by the owner on 26 Dec 2026: **the dashboard is built in Power BI, connected to
+  BigQuery, and not in Streamlit.** Nothing is built for it before stage 5. The Power BI
+  dashboard loads only the small tables of `reporting` and `ml`, never the purchases: a
+  dashboard file holds the data it has loaded. Ask the owner before stage 5: where the
+  customer look-up, the ask-the-data assistant and the weekly briefs live, how the dashboard
+  is shown in public, how it signs in to BigQuery, and how the numbers on screen are checked.
+  Read Microsoft's own pages for the facts at that time.
 
 Update this section with every step.
 
@@ -264,7 +283,8 @@ Update this section with every step.
 - Stop and ask before a choice that changes a result, before anything that needs an account or
   key only the owner can create, and before anything that costs money or becomes public.
 - The design is frozen since 25 Dec 2026. Do not switch data, tools or design. New ideas go in
-  `docs/improvements.md` and wait until stage 7 is finished.
+  `docs/improvements.md` and wait until stage 7 is finished. Only the owner changes the design.
+  The owner did so three times on 26 Dec 2026, and `docs/design.md` marks each place.
 - If something breaks, fix it inside the design. If a fix needs a design change, stop and ask.
 - Every stage ends with a plain walkthrough in `docs/walkthroughs/`.
 
@@ -278,9 +298,9 @@ Update this section with every step.
   pictures, and no download of data. Example customers appear under neutral labels.
 - The discount answer is yes or no for each customer: "give a discount" or "no discount
   needed". Never a percentage or an amount.
-- The app speaks to the retailer's marketing team as an internal tool. Its first page says that
-  it is a personal project on H&M's public competition data and that H&M has no part in it. No
-  H&M logo and no H&M brand design.
+- The dashboard speaks to the retailer's marketing team as an internal tool. Its first page
+  says that it is a personal project on H&M's public competition data and that H&M has no part
+  in it. No H&M logo and no H&M brand design.
 - Speak of purchases, never of browsing or app activity. The data holds purchases only.
 - Report sales as shares, index numbers or in the data's price units, never in a currency.
 - The logs of the GitHub jobs are public too. A job prints counts, never rows of data, and keeps
@@ -295,7 +315,7 @@ Update this section with every step.
   proof of the method.
 - dbt builds `staging`, `marts` and `reporting`. The likely-buyer job and the replay write
   `ml` and nothing else, and dbt checks what they wrote. Nobody edits a warehouse table by
-  hand. The app and the brief read only `reporting` and `ml`.
+  hand. The dashboard and the brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by

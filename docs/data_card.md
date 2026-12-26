@@ -350,8 +350,9 @@ it, and cites the paper wherever those results appear.
 - **What takes the place of the coupon test.** Its files cannot be fetched any more, so
   nothing in section 2 could be confirmed and no result can be built on it. For this case the
   [design](design.md) names the replacement: the Hillstrom e-mail test. It tested marketing
-  e-mails, not coupons, so it answers the discount question less directly. The owner has been
-  asked to confirm the switch. No file is fetched before that.
+  e-mails, not coupons, so it answers the discount question less directly. The owner was
+  asked to confirm the switch and put the question aside on 26 Dec 2026, until the customers
+  are understood (stage 2B). No file is fetched before the owner has chosen.
 - **The meaning of the two sales channels.** See point 3 above. The competition's Data page and
   its forum on Kaggle may say it. They did not open for the automated reader, so someone who is
   signed in to Kaggle has to look.
@@ -361,7 +362,7 @@ it, and cites the paper wherever those results appear.
 | Data | Why it was looked at | Result |
 | --- | --- | --- |
 | dunnhumby "The Complete Journey" | The agreed replacement if H&M's rules had not allowed this use. About 2,500 households that shop often at one retailer, with every purchase over two years ([dunnhumby](https://www.dunnhumby.com/source-files/)). | Not needed. H&M's data stays. |
-| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | Due now, because the coupon test cannot be used. It waits for the owner's confirmation. It tested e-mails, not coupons, so it answers the discount question less directly. |
+| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | Due, because the coupon test cannot be used. It waits for the owner's choice, which the owner put aside on 26 Dec 2026 until stage 2B is finished. It tested e-mails, not coupons, so it answers the discount question less directly. |
 
 ## How the facts were measured
 

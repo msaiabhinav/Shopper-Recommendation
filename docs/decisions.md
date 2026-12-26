@@ -29,6 +29,15 @@ agreed before the build started. It changes what the discount part can show, bec
 was about marketing e-mails and not about coupons. So the owner has been asked to confirm it.
 Nothing else in the design depends on it.
 
+**On 26 Dec 2026 the owner put this question aside.** Asked which real experiment should prove
+the discount method, the owner answered that the customers are identified and understood
+first, and everything else after that. So nothing is chosen in place of the coupon test, and
+no file is fetched. The question comes back when the stage on discounts is due.
+
+**The owner changed the design twice more on that day,** after stage 2: a new stage 2B about
+who the customers are stands in front of the discount question, and the dashboard is built in
+Power BI and not in Streamlit. "During stage 2B" below has both.
+
 ## Decisions
 
 "Owner" is the person the project belongs to. "Claude" is the AI that writes the code. Claude
@@ -65,7 +74,7 @@ decides only what is easy to undo, and says so.
 | 25 Dec 2026 | **The app is written as an internal tool of the retailer's marketing team.** It tells the team whom to address, what to show and whether a discount is needed. | That is who would use these three answers. | Owner |
 | 25 Dec 2026 | The project speaks of purchases, never of browsing or app activity. | The data holds purchases only. | Owner, agreed in the plan |
 | 25 Dec 2026 | The coupon test's files are fetched and checked at once, not at step 3.1. | A fault in the data should show before anything is built on it. | Owner |
-| 25 Dec 2026 | The coupon test (MT-LIFT) cannot be used. The agreed switch to the Hillstrom e-mail test is due. | Its authors withdrew public access on 13 Nov 2026. See the open point above. | Open: the owner confirms the switch |
+| 25 Dec 2026 | The coupon test (MT-LIFT) cannot be used. The agreed switch to the Hillstrom e-mail test is due. | Its authors withdrew public access on 13 Nov 2026. See the open point above. | Open. The owner put the question aside on 26 Dec 2026: see "During stage 2B" |
 
 ### What the two newest rules mean in practice
 
@@ -427,6 +436,21 @@ printed.
 | 26 Dec 2026 | **The pages of steps 2.1 and 2.2 name the page of the replay** where they say what comes next. They still show nothing about what happened in a live week. | A reader of those pages should find the page of the step that they announce. The two sentences name the page and no result, and they were written before the tables of the replay were printed. | Claude, can be undone |
 | 26 Dec 2026 | **The live weeks have been seen now.** From here on they are weeks like the judging weeks: a later change to the model can be tried on them, but they are no longer weeks that nothing has looked at. | A set of weeks can be seen for the first time only once. Whoever changes the model after this page and tries it on the same weeks again has chosen with those weeks in view. The data ends with them, so a new untouched test would need new data. | Claude |
 
+### During stage 2B
+
+Stage 2B asks who the customers are. The owner put it in front of the discount question on
+26 Dec 2026, after stage 2, and changed the tool of the dashboard on the same day. The rules
+of each step of the stage are added here before its tables are built from the full data.
+
+| Date | Decision | Why | Who |
+| --- | --- | --- | --- |
+| 26 Dec 2026 | **The customers come first.** Before the discount question, the customers are identified and understood. A new stage 2B stands in front of stage 3. | The owner's words: first the identification and understanding of the customers, then anything else. | Owner |
+| 26 Dec 2026 | Stage 2B has three steps. 2B.1: plain groups of customers by rules that are written down before any result, and a profile of each group. 2B.2: how customers move between the groups over a year. 2B.3, only if the owner asks for it: groups found by a model, compared with the rule groups. | This is how the owner's few words were read. The owner was told the reading on the same day. Groups by plain rules come first because a marketing team can read why a customer is in a group, and because a model's groups need a simple yardstick to be compared with. | Claude, the owner can change it |
+| 26 Dec 2026 | **The question of the discount experiment is put aside.** Nothing is chosen in place of the coupon test, and no file is fetched for the discount question. The two cards that asked the owner were taken back. | The owner answered the question with the words of the first line, and with the words that no e-mails are to be sent. The question had named the replacement "the Hillstrom e-mail test", which can be read as sending e-mails. It is a public file from 2008 about a past test of marketing e-mails, and the project never sends anything to anybody. The question is asked again in those words when stage 3 is due. | Owner |
+| 26 Dec 2026 | **The dashboard is built in Power BI, connected to BigQuery.** It takes the place of the Streamlit app as the thing people open. | The owner's decision. | Owner |
+| 26 Dec 2026 | The rules on what is public hold for the Power BI dashboard as they stand. It reads only `reporting` and `ml`, shows results only, and carries the label of a personal project on its first page. | A dashboard file holds the data it has loaded, and whoever gets the file gets that data. Rule 7.B of H&M's rules forbids passing the data on. So the dashboard loads the small tables of totals and never the purchases. | Claude |
+| 26 Dec 2026 | What the change means for the other parts of the app is decided before stage 5: where the customer look-up, the ask-the-data assistant and the weekly briefs live, how the dashboard is shown in public, how it signs in to BigQuery, and how the numbers on screen are checked. Nothing is built for them before that. | None of it is needed before stage 5. Each point rests on facts about Power BI that are read from Microsoft's own pages at that time, because such facts change. | Claude, the owner decides before stage 5 |
+
 ### Looked at and not chosen
 
 | Option | Why not |
@@ -477,6 +501,9 @@ provider's own page on the day given.
 
 ### Streamlit Community Cloud
 
+Since 26 Dec 2026 the dashboard is built in Power BI. These facts matter again only if a part
+of the app stays in Streamlit, which is decided before stage 5.
+
 | Fact | Source, read on | What follows |
 | --- | --- | --- |
 | It is free. An app gets about 0.078 to 2 processors, 690 MB to 2.7 GB of memory and up to 50 GB of storage. Streamlit gives these figures as of February 2024 and may change them without notice. | [Manage your app](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app), 25 Dec 2026 | The app reads only the small tables in `reporting` and `ml`, never the purchases. Step 5.3 reads the limits again. |
@@ -504,7 +531,8 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 
 | What | Who | When |
 | --- | --- | --- |
-| Confirm the switch from the coupon test to the Hillstrom e-mail test, and allow a job on GitHub to fetch that test's file from its author's site. | Owner decides | Before step 3.1 |
+| Choose the real experiment that proves the discount method: the Hillstrom e-mail test, with a job on GitHub that fetches its file from its author's site, or another real random discount test that is looked for first. The owner put the question aside on 26 Dec 2026. | Owner decides | After stage 2B, before step 3.1 |
+| Where the customer look-up, the ask-the-data assistant and the weekly briefs live, now that the dashboard is built in Power BI. How the dashboard is shown in public, and how it signs in to BigQuery. | Owner decides | Before stage 5 |
 | Confirm that the billing overview says "Free Trial account" | Owner | Any time |
 | Activate the full Google Cloud account, then set the daily limit on queries | Owner | Before about 24 Mar 2027 |
 | The budget alert at $1 ([setup.md](setup.md), step 8) | Owner, optional | Any time |
