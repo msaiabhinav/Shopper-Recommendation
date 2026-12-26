@@ -511,6 +511,12 @@ def the_plan_in_words(tables: Tables) -> str:
     ]
     unusual_selection = without_channel_1(tables, selection)
     unusual_judging = without_channel_1(tables, judging)
+    marked = (
+        " A short bar at the bottom marks the weeks in which nothing was sold through sales "
+        "channel 1."
+        if model_charts.weeks_without_channel_1(tables)
+        else ""
+    )
     return "\n\n".join(
         [
             wrap(
@@ -544,7 +550,7 @@ def the_plan_in_words(tables: Tables) -> str:
                 f"the weeks from {from_to(training + selection + judging)}. Above it the "
                 f"three parts: {len(training)} training weeks, {len(selection)} selection "
                 f"weeks and {len(judging)} judging weeks. The live weeks after them are a "
-                f"grey band without a line.",
+                f"grey band without a line.{marked}",
             ),
             wrap(
                 f"Both later parts hold unusual weeks. Nothing was sold through sales channel "
@@ -602,8 +608,9 @@ def the_inputs() -> str:
                 "A model made of decision trees asks about one number at a time. It cannot "
                 'easily ask "more than 2 pieces per shopping day?". Given that ratio as a '
                 "number of its own, it can. Every input is worked out from purchases before "
-                "the cut-off date only, and the three guards of step 2.1 cover the new "
-                "features too."
+                "the cut-off date only. The new features are added up from the same weeks of "
+                "purchases as the first ones, so the three guards of step 2.1 watch over "
+                "them too."
             ),
             wrap(
                 "Still left out, as in step 2.1: a label for reduced prices, everything from "
