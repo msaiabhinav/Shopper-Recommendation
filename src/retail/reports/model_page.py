@@ -109,7 +109,7 @@ RULES_COMMIT = "1053e67876d41a7fe8102e21ffe94d86f06a4d89"
 # The run of GitHub's checks in which the job first ran on real data: on the sample, a tenth
 # of the customers. Its log shows counts and times only.
 FIRST_TRIAL = "51974164235"
-FIRST_BUILD = ""
+FIRST_BUILD = "51977540086"
 # The commits between the two, each with what it changed. None of them changed a rule.
 COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The names of three candidates that the page compares with each other. A test makes sure
@@ -206,6 +206,20 @@ def without_channel_1(tables: Tables, weeks: Rows) -> Rows:
 
 def more_or_fewer(difference: int) -> str:
     return "more" if difference > 0 else "fewer"
+
+
+def more_than_the_rule(tables: Tables, weeks: Rows) -> str:
+    """The buyers the model found, set against the rule's own count: "3.7% more"."""
+    model_found, rule_found = found(weeks, MODEL), found(weeks, rule_to_beat(tables))
+    counted = (
+        f"The model found {whole(model_found)} buyers where the rule found {whole(rule_found)}"
+    )
+    if model_found == rule_found:
+        return f"{counted}: exactly as many."
+    if rule_found == 0:
+        return f"{counted}."
+    ahead = abs(model_found / rule_found - 1)
+    return f"{counted}: {share(ahead)} {more_or_fewer(model_found - rule_found)}."
 
 
 def rows_of_training(tables: Tables) -> int:
@@ -323,33 +337,37 @@ def in_short(tables: Tables) -> str:
             f"**The best of {len(models)} models and {len(blends)} blends is "
             f'"{best["candidate"]}"** ({best["settings"]}).'
         )
+    in_selection = best["customer_weeks_that_bought"]
     which += (
-        f" In the selection weeks it found {share(found_share(best))} of the buyers in its "
-        f"top tenth of the customers."
+        f" In the selection weeks it found {whole(found_in_selection(best))} of the "
+        f"{whole(in_selection)} buyers in its top tenth of the customers: "
+        f"{share(found_share(best))}."
     )
 
     gain = found_in_selection(with_all) - found_in_selection(first)
+    counted = (
+        f"With the same settings, LightGBM found {whole(found_in_selection(first))} of the "
+        f"{whole(in_selection)} buyers of the selection weeks from the 16 features of step "
+        f"2.1 and {whole(found_in_selection(with_all))} from all {len(INPUTS)} inputs"
+    )
     if gain > 0:
         engineering = (
-            f"**The new features helped.** With the same settings, LightGBM found "
-            f"{share(found_share(first))} of the buyers of the selection weeks from the 16 "
-            f"features of step 2.1 and {share(found_share(with_all))} from all {len(INPUTS)} "
-            f"inputs: {points(found_share(with_all) - found_share(first))} points."
+            f"**The new features helped.** {counted}: {whole(gain)} more, "
+            f"{share(found_share(with_all))} instead of {share(found_share(first))}."
         )
+    elif gain == 0:
+        engineering = f"**The new features did not help.** {counted}: exactly as many."
     else:
-        engineering = (
-            f"**The new features did not help.** With the same settings, LightGBM found "
-            f"{share(found_share(first))} of the buyers of the selection weeks from the 16 "
-            f"features of step 2.1 and {share(found_share(with_all))} from all {len(INPUTS)} "
-            f"inputs."
-        )
+        engineering = f"**The new features did not help.** {counted}: {whole(-gain)} fewer."
 
+    better_rule = from_most_buyers_found(of_kind(tables, A_RULE))[0]
     spread = (
-        f"**The single models lie between {share(found_share(singles[-1]))} and "
-        f"{share(found_share(singles[0]))}** on the selection weeks: "
-        f'"{singles[-1]["candidate"]}" at the low end and "{singles[0]["candidate"]}" at the '
-        f"high end. A tenth of the customers picked by chance would hold "
-        f"{share(BY_CHANCE, 0)} of the buyers."
+        f"**The {len(models)} models lie within "
+        f"{points(found_share(singles[0]) - found_share(singles[-1])).lstrip('+')} points of "
+        f"each other** on the selection weeks: from {share(found_share(singles[-1]))} for "
+        f'"{singles[-1]["candidate"]}" to {share(found_share(singles[0]))} for '
+        f'"{singles[0]["candidate"]}". The better simple rule, "{better_rule["candidate"]}", '
+        f"found {share(found_share(better_rule))} there."
     )
     if share_lost(groups[0]) > 0:
         leans = (
@@ -375,7 +393,8 @@ def in_short(tables: Tables) -> str:
             verdict_in_words(tables).replace("\n", " "),
             f"A tenth of the customers picked by chance would hold {share(BY_CHANCE, 0)} of "
             f"the buyers. The rule finds {decimal(rule_share / BY_CHANCE, 1)} times as many "
-            f"as chance, and the model {decimal(model_share / BY_CHANCE, 1)} times.",
+            f"as chance, and the model {decimal(model_share / BY_CHANCE, 1)} times. "
+            f"{more_than_the_rule(tables, weeks)}",
             which,
             spread,
             engineering,
@@ -755,29 +774,37 @@ def the_comparison(tables: Tables) -> str:
         best["candidate"] == (best_blend if blend_earns_its_place else best_single)["candidate"],
         "The best model is the one that the written rule names.",
     )
+    the_single = (
+        f'The best single model is "{best_single["candidate"]}": it found '
+        f"{whole(found_in_selection(best_single))} of the {whole(all_buyers)} buyers."
+    )
+    the_blend = (
+        f'The best blend, "{best_blend["candidate"]}", found '
+        f"{whole(found_in_selection(best_blend))}"
+    )
+    a_blend_needs = (
+        f"{whole(abs(more))} more, which is {decimal(more_per_thousand, 1)} more for every "
+        f"{whole(A_BLEND_NEEDS_ONE_MORE_BUYER_IN)} buyers. A blend has to add at least one "
+        f"for every {whole(A_BLEND_NEEDS_ONE_MORE_BUYER_IN)}, because it costs the work of "
+        f"all its members."
+    )
     if blend_earns_its_place:
         how_named = (
-            f'The best single model is "{best_single["candidate"]}" with '
-            f'{share(found_share(best_single))}. The best blend, "{best_blend["candidate"]}", '
-            f"found {share(found_share(best_blend))}: {decimal(more_per_thousand, 1)} more "
-            f"buyers for every {whole(A_BLEND_NEEDS_ONE_MORE_BUYER_IN)} buyers. A blend has "
-            f"to add at least one, because it costs the work of all its members. It does, so "
-            f"**the best model is the blend**."
+            f"{the_single} {the_blend}: {a_blend_needs} It does, so **the best model is the "
+            f"blend**."
         )
     elif more > 0:
         how_named = (
-            f'The best single model is "{best_single["candidate"]}" with '
-            f'{share(found_share(best_single))}. The best blend, "{best_blend["candidate"]}", '
-            f"found {share(found_share(best_blend))}: {decimal(more_per_thousand, 1)} more "
-            f"buyers for every {whole(A_BLEND_NEEDS_ONE_MORE_BUYER_IN)} buyers. A blend has "
-            f"to add at least one, because it costs the work of all its members. It does "
-            f"not, so **the best model is the single model**."
+            f"{the_single} {the_blend}: {a_blend_needs} It does not, so **the best model is "
+            f"the single model**."
+        )
+    elif more == 0:
+        how_named = (
+            f"{the_single} {the_blend}: exactly as many. So **the best model is the single model**."
         )
     else:
         how_named = (
-            f'The best single model is "{best_single["candidate"]}" with '
-            f"{share(found_share(best_single))}. No blend found more buyers: the best blend, "
-            f'"{best_blend["candidate"]}", found {share(found_share(best_blend))}. So '
+            f"{the_single} No blend found more buyers. {the_blend}: {whole(-more)} fewer. So "
             f"**the best model is the single model**."
         )
 
@@ -803,16 +830,21 @@ def the_comparison(tables: Tables) -> str:
     first, with_all = named(tables, AS_FIRST_DESIGNED), named(tables, SAME_WITH_ALL_INPUTS)
     gain = found_in_selection(with_all) - found_in_selection(first)
     if gain == 0:
-        what_engineering_added = "exactly as many buyers. The new inputs added nothing here"
+        what_engineering_added = "exactly as many. The new inputs added nothing here"
     else:
-        what_engineering_added = (
-            f"{points(found_share(with_all) - found_share(first))} points, or "
-            f"{whole(abs(gain))} {more_or_fewer(gain)} buyers of {whole(all_buyers)}"
+        what_engineering_added = f"{whole(abs(gain))} {more_or_fewer(gain)}"
+
+    def with_the_larger_setting(kind: str, plain: str, larger: str) -> str:
+        """What the larger setting of a kind found, set against its plain setting."""
+        difference = found_in_selection(named(tables, larger)) - found_in_selection(
+            named(tables, plain)
         )
-    sizes = "; ".join(
-        f"{kind}: {share(found_share(named(tables, plain)))} with the plain setting and "
-        f"{share(found_share(named(tables, larger)))} with the larger one"
-        for kind, plain, larger in PLAIN_AND_LARGER
+        if difference == 0:
+            return f"as many buyers for {kind}"
+        return f"{whole(abs(difference))} {more_or_fewer(difference)} buyers for {kind}"
+
+    sizes = in_words(
+        [with_the_larger_setting(kind, plain, larger) for kind, plain, larger in PLAIN_AND_LARGER]
     )
     larger_found_more = sum(
         found_in_selection(named(tables, larger)) > found_in_selection(named(tables, plain))
@@ -827,6 +859,7 @@ def the_comparison(tables: Tables) -> str:
         return [
             name,
             row["kind"],
+            whole(found_in_selection(row)),
             share(found_share(row)),
             share(row["lowest_weekly_share"]),
             share(row["highest_weekly_share"]),
@@ -858,6 +891,7 @@ def the_comparison(tables: Tables) -> str:
                     "Candidate",
                     "Kind",
                     "Buyers found in the top tenth",
+                    "Share of the buyers",
                     "Lowest week",
                     "Highest week",
                     "Area under the curve",
@@ -875,12 +909,15 @@ def the_comparison(tables: Tables) -> str:
                     f'"{first["candidate"]}" is the model as it was first designed: LightGBM '
                     f"with the {first['inputs']} features of step 2.1. "
                     f'"{with_all["candidate"]}" has the same settings and all '
-                    f"{with_all['inputs']} inputs. The first found {share(found_share(first))} "
-                    f"of the buyers and the second {share(found_share(with_all))}: "
+                    f"{with_all['inputs']} inputs. The first found "
+                    f"{whole(found_in_selection(first))} of the {whole(all_buyers)} buyers "
+                    f"({share(found_share(first))}) and the second "
+                    f"{whole(found_in_selection(with_all))} ({share(found_share(with_all))}): "
                     f"{what_engineering_added}.",
-                    f"**Does a larger setting help?** {sizes[0].upper() + sizes[1:]}. The "
-                    f"larger setting found more buyers for {in_a_word(larger_found_more)} of "
-                    f"the {in_a_word(len(PLAIN_AND_LARGER))} kinds.",
+                    f"**Does a larger setting help?** Set against the plain setting of "
+                    f"its kind, the larger one found {sizes}. So it found more buyers for "
+                    f"{in_a_word(larger_found_more)} of the "
+                    f"{in_a_word(len(PLAIN_AND_LARGER))} kinds.",
                     f"**Two more figures, which decide nothing.** The area under the curve "
                     f"is the chance that a buyer picked at random has a higher score than a "
                     f"customer picked at random who did not buy. One half is what chance "
@@ -892,6 +929,8 @@ def the_comparison(tables: Tables) -> str:
                 ]
             ),
             wrap(
+                "Several candidates show the same share, because a share is rounded to a "
+                "tenth of a percent. The column with the buyers found gives their order. "
                 '"Lowest week" and "highest week" are the smallest and the largest share '
                 "that a candidate found in a single selection week. They show how much the "
                 "measure moves from week to week, next to the differences between the "
@@ -993,7 +1032,8 @@ def against_the_rule(tables: Tables) -> str:
             f"A tenth of the customers picked by chance would hold {share(BY_CHANCE, 0)} of "
             f"the buyers, so the rule finds "
             f"{decimal(share_found(weeks, rule) / BY_CHANCE, 1)} times as many as chance and "
-            f"the model {decimal(share_found(weeks, MODEL) / BY_CHANCE, 1)} times."
+            f"the model {decimal(share_found(weeks, MODEL) / BY_CHANCE, 1)} times. "
+            f"{more_than_the_rule(tables, weeks)}"
         ),
         wrap(
             f"What that means for a marketing team: of all scored customers of these weeks, "
@@ -1025,6 +1065,10 @@ def against_the_rule(tables: Tables) -> str:
                 "Model minus the rule to beat, in points",
             ],
             rows,
+        ),
+        wrap(
+            "A difference in the last column is worked out before the shares are rounded, so "
+            "it can be 0.1 away from the difference of the two rounded shares next to it."
         ),
     ]
     if unusual:
@@ -1072,13 +1116,26 @@ def other_cuts(tables: Tables) -> str:
             if 2 * row[f"customer_weeks_that_bought_{order}"] >= buyers(weeks)
         )
 
+    if half(MODEL) == half(rule):
+        where_half_is = (
+            f"For the model and for the rule alike, the first cut of the table that holds at "
+            f"least half of the buyers is the one at {half(MODEL)} percent."
+        )
+    else:
+        where_half_is = (
+            f"The first cut of the table that holds at least half of the buyers is the one at "
+            f"{half(MODEL)} percent for the model and the one at {half(rule)} percent for the "
+            f"rule."
+        )
+
     return "\n\n".join(
         [
             wrap(
-                "The top tenth is one cut of the line. A marketing team may reach fewer "
-                "customers or more. The chart shows, for every cut, how many of the buyers "
-                "stand before it. The further a line runs above the dashed one, the better "
-                "the order."
+                f"The top tenth is one cut of the line. A marketing team may reach fewer "
+                f"customers or more. The line of each week was cut at {len(rows)} places, and "
+                f"the chart shows for each of them how many of the buyers stand before it, "
+                f"with straight lines from one cut to the next. The further a line runs above "
+                f"the dashed one, the better the order."
             ),
             picture(
                 "buyers_found_by_cut",
@@ -1115,10 +1172,7 @@ def other_cuts(tables: Tables) -> str:
                 f"{share(first['share_of_buyers_found_model'])} of the buyers, which is "
                 f"{decimal(100 * first['share_of_buyers_found_model'] / first['top_percent'], 1)} "
                 f"times what chance would find. For the rule it is "
-                f"{share(first[f'share_of_buyers_found_{rule}'])}. Half of the buyers stand "
-                f"in the first {half(MODEL)} percent of the model's line and in the first "
-                f"{half(rule)} percent of the rule's. The cuts are those of the table, so "
-                f"this is read to the nearest cut."
+                f"{share(first[f'share_of_buyers_found_{rule}'])}. {where_half_is}"
             ),
             sources("propensity_lift"),
         ]
@@ -1148,6 +1202,25 @@ def what_it_leans_on(tables: Tables) -> str:
         row["input_name"]: sum(other["group_name"] == row["input_name"] for other in inputs)
         for row in groups
     }
+    # The job takes every customer of the selection weeks, or every second, third and so
+    # on by customer number, so that at most a million rows are scored again and again.
+    in_selection = total(parts_of_the_plan(tables)["selection"], "scored_customers")
+    every = -(-in_selection // ROWS_FOR_IMPORTANCE)
+    if every == 1:
+        holds(
+            first["customer_weeks"] == in_selection,
+            "The inputs were shuffled among all customers of the selection weeks.",
+        )
+        measured_on = f"all {whole(in_selection)} customer-weeks of the selection weeks"
+    else:
+        holds(
+            abs(first["customer_weeks"] * every - in_selection) < in_selection / 100,
+            "The inputs were shuffled among one customer in so many of the selection weeks.",
+        )
+        measured_on = (
+            f"one customer in {in_a_word(every)} of the selection weeks, picked by customer "
+            f"number: {whole(first['customer_weeks'])} customer-weeks"
+        )
     shown = inputs[:INPUTS_SHOWN]
     hardly = [row for row in inputs if share_lost(row) < HARDLY_ANY]
     best = the_best(tables)
@@ -1178,8 +1251,7 @@ def what_it_leans_on(tables: Tables) -> str:
             ),
             wrap(
                 f'This was measured with "{best["candidate"]}" as it stood in the '
-                f"comparison, on {whole(first['customer_weeks'])} customer-weeks of the "
-                f"selection weeks. There it found "
+                f"comparison, on {measured_on}. There it found "
                 f"{whole(first['top_tenth_customer_weeks_that_bought'])} of "
                 f"{whole(first['customer_weeks_that_bought'])} buyers in its top tenth. The "
                 f"judging weeks were not used for this."

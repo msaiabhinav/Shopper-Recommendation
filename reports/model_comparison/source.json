@@ -1,0 +1,26 @@
+{
+  "what": "The comparison of the models, and the best one against a simple rule, as BigQuery held them.",
+  "github_run": "51986353697",
+  "tables": {
+    "propensity_contest": {
+      "rows": 18,
+      "fingerprint": "e7f98fab130573de8c20a96714b9f0e1"
+    },
+    "propensity_model": {
+      "rows": 1,
+      "fingerprint": "8f0dc549386d9fdc61d94692bf1f27a7"
+    },
+    "propensity_lift_weekly": {
+      "rows": 12,
+      "fingerprint": "a35af0c80272eb42287c76f45591ecb6"
+    },
+    "propensity_lift": {
+      "rows": 13,
+      "fingerprint": "f0d858537db2437f8b409bdcfaccd3cf"
+    },
+    "propensity_feature_importance": {
+      "rows": 63,
+      "fingerprint": "964d812c374f758186523ad6ab3585eb"
+    }
+  }
+}

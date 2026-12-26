@@ -337,6 +337,33 @@ chance from the weeks the candidate may learn from.
 | 15 | Blend: three kinds of boosting | The average of candidate 6, the best of candidates 7 to 9 and the better of candidates 10 and 11. | Nothing: it averages |
 | 16 | Blend: boosting, network, forest | The average of the best of candidates 6 to 11, the better of candidates 12 and 13, and candidate 5. | Nothing: it averages |
 
+**What happened when the models were compared.** The rules above were pushed in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/1053e67876d41a7fe8102e21ffe94d86f06a4d89).
+The job was first tried on a tenth of the customers, in
+[these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51974164235).
+Their log shows counts and times, and nobody looked at the result tables of the sample. Then
+the models learned from the full data, on 26 Dec 2026, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51977540086).
+It ran on the commit with the rules itself: no commit lies between the rules and the run. The
+job took 42 minutes, and every one of the 197 checks passed. No week, feature, candidate,
+setting or rule was changed after the first numbers were seen.
+
+**The best model beats the simple rule.** The best of the 13 models and 3 blends is "Neural
+network, 3 layers". Over the 12 judging weeks together it found 34.2% of the buyers in its top
+tenth of the customers, and the rule "Bought most often" found 33.0%. It found more than the
+rule in 12 of the 12 weeks, and at least 10 were asked for. The lead is small: the model found
+3.7% more buyers than the rule. The page on [the model comparison](model_comparison.md) has
+the numbers. The decisions below were taken while that page was written.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 26 Dec 2026 | **A warning of scikit-learn changes nothing.** While the polynomial regression learned, the library printed a warning: its fast way of finding the weights could not go on, because some of the squares and products say nearly the same thing, and it switched to its general way by itself. The model came out, was measured like every other one, and stays in the comparison as it is. | The settings were fixed before the run, and no setting is changed because of what a run shows. The warning stands in the public log of the run. A polynomial regression with fewer terms, or with a firmer limit on its weights, would be a new candidate and a new comparison. | Claude |
+| 26 Dec 2026 | **The best blend found more buyers than the best single model, and the single model is still the best one.** "Blend: boosting and network" found 79 more of the 446,991 buyers of the selection weeks than "Neural network, 3 layers". That is 0.2 more for every 1,000 buyers, and the rule asks for one. | The rule on blends was written down in advance and is applied as written. | The rule of 26 Dec 2026 |
+| 26 Dec 2026 | **What the best model leans on was measured on one customer in eight** of the selection weeks, picked by customer number: 964,204 customer-weeks. | The selection weeks hold 7,717,312 customer-weeks, and the rule allows at most a million. Every eighth customer is the largest part within that limit. | The rule of 26 Dec 2026 |
+| 26 Dec 2026 | **The page gives whole buyers next to the shares.** The table of the comparison has a column with the buyers that each candidate found, and the sentences about small differences count buyers. This was added after the result was known. It changes how figures are shown and changes no figure. | Seven candidates show the same share, 35.6%, when a share is rounded to a tenth of a percent. The shares alone could not show their order. | Claude, can be undone |
+| 26 Dec 2026 | **The page sets the lead against the rule's own count as well**: 283,509 buyers found by the model where the rule found 273,336. This too was added after the result was known, and it is no part of the verdict. | A lead of 1.2 points can be read as large or as small. Set against what the rule finds without any model, a reader sees how much the model adds. | Claude, can be undone |
+| 26 Dec 2026 | **The chart of the cuts says that the line was cut at 13 places.** Between two cuts the chart draws a straight line. | Nothing was measured between the cuts, and above 50 percent the next cut is the whole line. A reader should not take the straight piece for a measurement. | Claude, can be undone |
+
 ### Looked at and not chosen
 
 | Option | Why not |

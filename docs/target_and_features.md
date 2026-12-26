@@ -376,7 +376,7 @@ written again from them.
   purchases.
 - The job "Build the tables" builds the tables from the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875955009). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51986353697). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/target_and_features](../reports/target_and_features),
   each with a fingerprint, so a number changed by hand is noticed.

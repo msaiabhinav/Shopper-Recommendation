@@ -373,8 +373,8 @@ def buyers_found_by_cut(tables: Tables, folder: Path) -> Path:
     figure, axes = new_chart(
         4.6,
         "Buyers found, by how many of the customers are reached",
-        f"The {len(judging_weeks(tables))} judging weeks together. From the left: the first "
-        f"1 percent of each week's line of customers, the first 2 percent, and so on.",
+        f"The {len(judging_weeks(tables))} judging weeks together. Each week's line of "
+        f"customers is cut at {len(rows)} places, with straight lines from one cut to the next.",
         left=0.62,
         top=1.1,
         bottom=0.62,

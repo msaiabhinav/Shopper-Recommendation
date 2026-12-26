@@ -1,0 +1,64 @@
+kind,input_order,input_name,group_name,customer_weeks,customer_weeks_that_bought,top_tenth_customer_weeks_that_bought,top_tenth_customer_weeks_that_bought_when_shuffled,share_of_found_buyers_lost
+A group of inputs,1,How recently,How recently,964204,55637,19735,19099,0.03222700785406638
+A group of inputs,2,How often,How often,964204,55637,19735,16163,0.1809982265011401
+A group of inputs,3,How much,How much,964204,55637,19735,19283,0.022903470990625792
+A group of inputs,4,The rhythm,The rhythm,964204,55637,19735,19468,0.013529262731188244
+A group of inputs,5,More or less than before,More or less than before,964204,55637,19735,19582,0.007752723587534836
+A group of inputs,6,The basket,The basket,964204,55637,19735,19606,0.006536610083607803
+A group of inputs,7,The sales channel,The sales channel,964204,55637,19735,19501,0.011857106663288574
+A group of inputs,8,This time a year ago,This time a year ago,964204,55637,19735,19676,0.0029896123638206234
+One input,9,days since last purchase,How recently,964204,55637,19735,19258,0.024170255890549785
+One input,10,weeks since first purchase,How often,964204,55637,19735,19607,0.006485938687610843
+One input,11,weeks with purchase last 4,How often,964204,55637,19735,19696,0.0019761844438814288
+One input,12,shopping days last 4,How often,964204,55637,19735,19637,0.0049657968077020526
+One input,13,pieces last 4,How much,964204,55637,19735,19628,0.00542183937167469
+One input,14,spend last 4,How much,964204,55637,19735,19669,0.0033443121357993413
+One input,15,weeks with purchase last 13,How often,964204,55637,19735,19649,0.004357740055738536
+One input,16,shopping days last 13,How often,964204,55637,19735,19590,0.007347352419559159
+One input,17,pieces last 13,How much,964204,55637,19735,19698,0.0018748416518875096
+One input,18,spend last 13,How much,964204,55637,19735,19708,0.0013681276919179123
+One input,19,weeks with purchase last 52,How often,964204,55637,19735,19641,0.004763111223714213
+One input,20,shopping days last 52,How often,964204,55637,19735,19526,0.010590321763364581
+One input,21,pieces last 52,How much,964204,55637,19735,19714,0.001064099315936154
+One input,22,spend last 52,How much,964204,55637,19735,19649,0.004357740055738536
+One input,23,pieces channel 2 last 52,The sales channel,964204,55637,19735,19713,0.0011147707119331138
+One input,24,weeks with purchase a year ago,This time a year ago,964204,55637,19735,19714,0.001064099315936154
+One input,25,weeks with purchase last 26,How often,964204,55637,19735,19645,0.004560425639726374
+One input,26,shopping days last 26,How often,964204,55637,19735,19719,0.0008107423359513554
+One input,27,pieces last 26,How much,964204,55637,19735,19721,0.000709399543957436
+One input,28,spend last 26,How much,964204,55637,19735,19762,-0.0013681276919179123
+One input,29,pieces channel 2 last 4,The sales channel,964204,55637,19735,19677,0.0029389409678236634
+One input,30,pieces channel 2 last 13,The sales channel,964204,55637,19735,19725,0.0005067139599695972
+One input,31,weeks with channel 1 last 52,The sales channel,964204,55637,19735,19755,-0.0010134279199391944
+One input,32,weeks with channel 2 last 52,The sales channel,964204,55637,19735,19361,0.018951102102862934
+One input,33,different articles by week last 52,The basket,964204,55637,19735,19626,0.005523182163668609
+One input,34,most pieces in a week last 52,How much,964204,55637,19735,19685,0.002533569799847986
+One input,35,pieces in last purchase week,How recently,964204,55637,19735,19715,0.0010134279199391944
+One input,36,spend in last purchase week,How recently,964204,55637,19735,19743,-0.0004053711679756777
+One input,37,pieces channel 2 in last purchase week,The sales channel,964204,55637,19735,19700,0.00177349885989359
+One input,38,weeks since second last purchase week,How recently,964204,55637,19735,19714,0.001064099315936154
+One input,39,current run of weeks,How recently,964204,55637,19735,19653,0.004155054471750697
+One input,40,weeks with purchase last 2,How often,964204,55637,19735,19699,0.0018241702558905498
+One input,41,weeks with purchase last 8,How often,964204,55637,19735,19651,0.004256397263744616
+One input,42,longest run of weeks,How often,964204,55637,19735,19707,0.001418799087914872
+One input,43,gap between last two purchase weeks,The rhythm,964204,55637,19735,19698,0.0018748416518875096
+One input,44,longest break in weeks,The rhythm,964204,55637,19735,19592,0.00724600962756524
+One input,45,typical wait in weeks,The rhythm,964204,55637,19735,19669,0.0033443121357993413
+One input,46,waited against typical wait,The rhythm,964204,55637,19735,19665,0.00354699771978718
+One input,47,waited against last gap,The rhythm,964204,55637,19735,19715,0.0010134279199391944
+One input,48,share of purchase weeks in last 4,More or less than before,964204,55637,19735,19692,0.002178870027869268
+One input,49,share of purchase weeks in last 13,More or less than before,964204,55637,19735,19692,0.002178870027869268
+One input,50,share of pieces in last 13,More or less than before,964204,55637,19735,19714,0.001064099315936154
+One input,51,share of spend in last 13,More or less than before,964204,55637,19735,19681,0.0027362553838358246
+One input,52,pieces per shopping day,The basket,964204,55637,19735,19695,0.0020268558398783888
+One input,53,spend per piece,The basket,964204,55637,19735,19720,0.0007600709399543957
+One input,54,spend per shopping day,The basket,964204,55637,19735,19701,0.0017228274638966304
+One input,55,shopping days per purchase week,The basket,964204,55637,19735,19683,0.0026349125918419054
+One input,56,pieces per different product,The basket,964204,55637,19735,19718,0.0008614137319483152
+One input,57,share of pieces in largest week,The basket,964204,55637,19735,19634,0.005117810995692931
+One input,58,spend per piece in last purchase week,The basket,964204,55637,19735,19730,0.0002533569799847986
+One input,59,share of pieces through channel 2,The sales channel,964204,55637,19735,19729,0.0003040283759817583
+One input,60,share through channel 2 in last purchase week,The sales channel,964204,55637,19735,19736,-5.0671395996959714e-05
+One input,61,uses both channels,The sales channel,964204,55637,19735,19704,0.0015708132759057513
+One input,62,bought in the same week a year ago,This time a year ago,964204,55637,19735,19742,-0.000354699771978718
+One input,63,weeks with purchase in the quarter a year ago,This time a year ago,964204,55637,19735,19697,0.0019255130478844692

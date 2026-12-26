@@ -14,12 +14,19 @@ purpose. None is a result, and none is kept.
 The live weeks. The last weeks of the data stay unseen until the replay of step 2.3. One
 test changes the sales of those weeks and then takes them away, and the page and its charts
 have to come out the same.
+
+The last part of this file is about the real page. The models learned from the full data
+once, the job "Print the answers" printed the five result tables, and they are saved in
+reports/model_comparison. Those tests write the page once more from the saved tables and
+compare it with docs/model_comparison.md, work out the verdict a second time, and make sure
+that the few pages typed by hand repeat the same verdict and the same figures.
 """
 
 from __future__ import annotations
 
 import copy
 import re
+import shutil
 import struct
 from datetime import timedelta
 from pathlib import Path
@@ -47,6 +54,7 @@ from retail.reports.answers import (
     as_csv,
     from_csv,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.model_charts import MODEL, MOST_OFTEN, MOST_RECENT
 
 ROOT = Path(__file__).parents[1]
@@ -420,6 +428,73 @@ def test_the_weeks_without_channel_1_are_shown_apart_and_decide_nothing(changed)
     assert marked == [charts.day_text(week["week_start"]) for week in unusual]
 
 
+def test_the_lead_over_the_rule_is_also_given_in_whole_buyers(changed):
+    """Two shares that are close say little. The buyers behind them say how close."""
+    give(changed, MOST_OFTEN, [3] * 12)
+    give(changed, MOST_RECENT, [2] * 12)
+    for model, words in (
+        ([4] * 12, "The model found 48 buyers where the rule found 36: 33.3% more."),
+        ([2] * 12, "The model found 24 buyers where the rule found 36: 33.3% fewer."),
+        ([3] * 12, "The model found 36 buyers where the rule found 36: exactly as many."),
+    ):
+        give(changed, MODEL, model)
+        # In short and in the part on the judging weeks.
+        assert page_of(changed).count(words) == 2
+    # A rule that found nobody has nothing to set the model against.
+    give(changed, MOST_OFTEN, [0] * 12)
+    give(changed, MOST_RECENT, [0] * 12)
+    weeks = model_charts.judging_weeks(changed)
+    assert model_page.more_than_the_rule(changed, weeks) == (
+        "The model found 36 buyers where the rule found 0."
+    )
+
+
+def test_the_page_says_that_a_difference_is_worked_out_before_rounding(made_up):
+    part = in_one_line(model_page.against_the_rule(made_up))
+    assert (
+        "A difference in the last column is worked out before the shares are rounded, so it "
+        "can be 0.1 away from the difference of the two rounded shares next to it." in part
+    )
+
+
+def test_the_page_names_the_first_cut_that_holds_half_of_the_buyers(changed):
+    weeks = model_charts.judging_weeks(changed)
+    buyers = model_charts.buyers(weeks)
+    assert buyers > 24, "the made-up world has too few buyers for this test"
+    give(changed, MODEL, [1] * 12)
+    give(changed, MOST_OFTEN, [1] * 12)
+    give(changed, MOST_RECENT, [0] * 12)
+
+    def let_find(order: str, percent: int, found: int) -> None:
+        row = findings.one(changed["propensity_lift"], "top_percent", percent)
+        row[f"customer_weeks_that_bought_{order}"] = found
+        row[f"share_of_buyers_found_{order}"] = found / buyers
+
+    for row in model_charts.cuts(changed):
+        percent = row["top_percent"]
+        if percent < model_charts.TOP_TENTH:
+            for order in (MODEL, MOST_OFTEN, MOST_RECENT):
+                let_find(order, percent, 0)
+        elif percent > model_charts.TOP_TENTH:
+            # The model has every buyer from 15 percent on, and the rule from 20 percent on.
+            let_find(MODEL, percent, buyers)
+            let_find(MOST_OFTEN, percent, 12 if percent == 15 else buyers)
+            let_find(MOST_RECENT, percent, buyers if percent == 100 else 0)
+    part = in_one_line(model_page.other_cuts(changed))
+    assert (
+        "The first cut of the table that holds at least half of the buyers is the one at 15 "
+        "percent for the model and the one at 20 percent for the rule." in part
+    )
+    assert "The line of each week was cut at 13 places" in part
+
+    let_find(MOST_OFTEN, 15, buyers)
+    part = in_one_line(model_page.other_cuts(changed))
+    assert (
+        "For the model and for the rule alike, the first cut of the table that holds at least "
+        "half of the buyers is the one at 15 percent." in part
+    )
+
+
 # ----------------------------------------------------------------------------------------
 # The comparison: which one is the best, and what the page says about it
 # ----------------------------------------------------------------------------------------
@@ -431,10 +506,21 @@ def test_a_single_model_is_the_best_when_no_blend_finds_more(changed):
     give_in_selection(changed, best, 25)
     name_the_best(changed, best)
     text = in_one_line(model_page.the_comparison(changed))
-    assert f'The best single model is "{best}"' in text
-    assert "No blend found more buyers" in text
+    buyers = model_page.named(changed, best)["customer_weeks_that_bought"]
+    assert f'The best single model is "{best}": it found 25 of the {buyers} buyers.' in text
+    assert "No blend found more buyers." in text
+    assert "found 20: 5 fewer. So **the best model is the single model**." in text
+    page = page_of(changed)
+    assert f'**The best of 13 models and 3 blends is "{best}"**' in page
+    assert f"In the selection weeks it found 25 of the {buyers} buyers in its top tenth" in page
+
+    # A blend that is level with the best single model adds nothing: the single model stays.
+    blend = the_candidates.BLENDS[2].name
+    give_in_selection(changed, blend, 25)
+    text = in_one_line(model_page.the_comparison(changed))
+    assert f'The best blend, "{blend}", found 25: exactly as many.' in text
+    assert "No blend found more buyers" not in text
     assert "So **the best model is the single model**." in text
-    assert f'**The best of 13 models and 3 blends is "{best}"**' in page_of(changed)
 
 
 def test_of_two_models_that_are_level_the_earlier_one_is_the_best(changed):
@@ -465,7 +551,8 @@ def test_a_blend_is_the_best_only_if_it_adds_one_buyer_in_a_thousand(changed):
     give_in_selection(changed, blend, 1_004)
     name_the_best(changed, single)
     text = in_one_line(model_page.the_comparison(changed))
-    assert "0.8 more buyers for every 1,000 buyers" in text
+    assert f'The best blend, "{blend}", found 1,004: 4 more, which is 0.8 more for every' in text
+    assert "A blend has to add at least one for every 1,000, because" in text
     assert "It does not, so **the best model is the single model**." in text
     name_the_best(changed, blend)
     with pytest.raises(findings.FindingsError, match="the one that the written rule names"):
@@ -474,7 +561,7 @@ def test_a_blend_is_the_best_only_if_it_adds_one_buyer_in_a_thousand(changed):
     # Five more are exactly one in a thousand: the blend is the best.
     give_in_selection(changed, blend, 1_005)
     text = in_one_line(model_page.the_comparison(changed))
-    assert "1.0 more buyers for every 1,000 buyers" in text
+    assert "found 1,005: 5 more, which is 1.0 more for every 1,000 buyers." in text
     assert "It does, so **the best model is the blend**." in text
     name_the_best(changed, single)
     with pytest.raises(findings.FindingsError, match="the one that the written rule names"):
@@ -502,22 +589,60 @@ def test_the_page_says_whether_the_new_features_helped(changed):
     first, with_all = model_page.AS_FIRST_DESIGNED, model_page.SAME_WITH_ALL_INPUTS
     buyers = model_page.named(changed, first)["customer_weeks_that_bought"]
 
+    # In short the page counts the buyers, and so does the part on the comparison.
+    counted = f"LightGBM found 20 of the {buyers} buyers of the selection weeks from the 16"
     give_in_selection(changed, with_all, 26)
     name_the_best(changed, with_all)
     page = page_of(changed)
-    assert "**The new features helped.**" in page
-    assert f"{findings.whole(6)} more buyers of {findings.whole(buyers)}" in page
+    assert f"**The new features helped.** With the same settings, {counted}" in page
+    assert f"and 26 from all {len(INPUTS)} inputs: 6 more, " in page
+    assert f"The first found 20 of the {buyers} buyers (" in page
+    assert re.search(r"and the second 26 \([0-9.]+%\): 6 more\.", page)
 
     give_in_selection(changed, first, 29)
     name_the_best(changed, first)
     page = page_of(changed)
     assert "**The new features did not help.**" in page
-    assert f"{findings.whole(3)} fewer buyers of {findings.whole(buyers)}" in page
+    assert f"and 26 from all {len(INPUTS)} inputs: 3 fewer." in page
+    assert re.search(r"and the second 26 \([0-9.]+%\): 3 fewer\.", page)
 
     give_in_selection(changed, with_all, 29)
     page = page_of(changed)
     assert "**The new features did not help.**" in page
-    assert "exactly as many buyers. The new inputs added nothing here" in page
+    assert f"and 29 from all {len(INPUTS)} inputs: exactly as many." in page
+    assert "): exactly as many. The new inputs added nothing here." in page
+
+
+def test_the_page_says_what_a_larger_setting_found(changed):
+    level_field(changed)
+    kinds = model_page.PLAIN_AND_LARGER
+    assert [kind for kind, _, _ in kinds] == ["LightGBM", "XGBoost", "the neural network"]
+    # More for the first kind, fewer for the second, as many for the third.
+    give_in_selection(changed, kinds[0][2], 23)
+    give_in_selection(changed, kinds[1][2], 16)
+    name_the_best(changed, kinds[0][2])
+    text = in_one_line(model_page.the_comparison(changed))
+    assert (
+        "Set against the plain setting of its kind, the larger one found 3 more buyers for "
+        "LightGBM, 4 fewer buyers for XGBoost and as many buyers for the neural network. So it "
+        "found more buyers for one of the three kinds." in text
+    )
+
+
+def test_the_table_of_the_comparison_gives_the_buyers_that_each_candidate_found(changed):
+    """Shares that are rounded can look alike. The whole buyers give the order."""
+    part = model_page.the_comparison(changed)
+    lines = [line for line in part.splitlines() if line.startswith("| ")]
+    # The first line names the columns, and the second one is the rule under it.
+    header, rows = lines[0], lines[2:]
+    assert header.startswith("| Candidate | Kind | Buyers found in the top tenth | Share of the")
+    assert len(rows) == len(model_charts.candidates(changed))
+    found = [int(line.split(" | ")[2].replace(",", "")) for line in rows]
+    assert found == sorted(found, reverse=True)
+    assert sorted(found) == sorted(
+        row["top_tenth_customer_weeks_that_bought"] for row in model_charts.candidates(changed)
+    )
+    assert "The column with the buyers found gives their order." in in_one_line(part)
 
 
 def test_the_page_counts_the_models_that_found_more_than_the_better_rule(changed):
@@ -633,6 +758,43 @@ def test_what_the_model_leans_on_is_read_from_the_table(changed, tmp_path):
     assert model_charts.largest_share_lost(changed) == 0.01
     assert model_charts.leans_on_groups(changed, tmp_path).exists()
     assert model_charts.leans_on_inputs(changed, tmp_path).exists()
+
+
+def test_the_page_says_among_which_customers_the_inputs_were_shuffled(changed, monkeypatch):
+    """The job takes every customer, or one in so many if there are more than a million rows.
+
+    The made-up world is far smaller than a million rows. So the limit is lowered here.
+    """
+    rows = changed["propensity_feature_importance"]
+    parts = model_charts.parts_of_the_plan(changed)
+    in_selection = findings.total(parts["selection"], "scored_customers")
+    assert {row["customer_weeks"] for row in rows} == {in_selection}
+    part = in_one_line(model_page.what_it_leans_on(changed))
+    assert f"on all {findings.whole(in_selection)} customer-weeks of the selection weeks." in part
+
+    # A table that counts other customers than the selection weeks hold is refused.
+    for row in rows:
+        row["customer_weeks"] = in_selection - 1
+    with pytest.raises(findings.FindingsError, match="among all customers of the selection"):
+        model_page.what_it_leans_on(changed)
+
+    # With a limit of a third of the rows and a little more, the job takes one in three.
+    limit = in_selection // 3 + 5
+    monkeypatch.setattr(model_page, "ROWS_FOR_IMPORTANCE", limit)
+    with pytest.raises(findings.FindingsError, match="shuffled among the same customers"):
+        model_page.what_it_leans_on(changed)
+    # One customer in four is within the limit, but it is not what the job takes.
+    for row in rows:
+        row["customer_weeks"] = in_selection // 4
+    with pytest.raises(findings.FindingsError, match="one customer in so many"):
+        model_page.what_it_leans_on(changed)
+    for row in rows:
+        row["customer_weeks"] = in_selection // 3
+    part = in_one_line(model_page.what_it_leans_on(changed))
+    assert (
+        f"on one customer in three of the selection weeks, picked by customer number: "
+        f"{findings.whole(in_selection // 3)} customer-weeks." in part
+    )
 
 
 def test_small_differences_are_written_plainly():
@@ -836,3 +998,313 @@ def test_the_charts_of_the_pages_do_not_share_a_folder_or_a_name():
     assert len(names) == len(model_charts.CHARTS)
     for other in (charts, markdown_charts, target_charts):
         assert not names & {chart.__name__ for chart in other.CHARTS}
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+
+PAGE = ROOT / model_page.PAGE
+SAVED = ROOT / MODEL_COMPARISON.folder
+CHARTS = ROOT / model_charts.FOLDER
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[dict, str]:
+    """All three sets of saved tables together, as the page reads them, and their run."""
+    comparison, run = saved_answers(MODEL_COMPARISON, SAVED)
+    target, target_run = saved_answers(TARGET_AND_FEATURES, ROOT / TARGET_AND_FEATURES.folder)
+    business, business_run = saved_answers(BUSINESS_QUESTIONS, ROOT / BUSINESS_QUESTIONS.folder)
+    assert run == target_run == business_run, "the saved tables come from different runs"
+    return {**business, **target, **comparison}, run
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in MODEL_COMPARISON.tables]
+    assert names == [
+        "propensity_contest",
+        "propensity_model",
+        "propensity_lift_weekly",
+        "propensity_lift",
+        "propensity_feature_importance",
+    ]
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(MODEL_COMPARISON, folder)[1].isdigit()
+
+    file = folder / "propensity_lift.csv"
+    text = file.read_text(encoding="utf-8")
+    assert text.count("\n100,") == 1
+    file.write_text(text.replace("\n100,", "\n100,1"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"propensity_lift\.csv was changed"):
+        saved_answers(MODEL_COMPARISON, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, page):
+    """If this fails, run: uv run python -m retail.reports.model_page"""
+    tables, run = saved
+    assert model_page.render(tables, run) == page
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, page):
+    """Worked out here a second time, straight from the table by week."""
+    tables, _ = saved
+    weeks = sorted(tables["propensity_lift_weekly"], key=lambda week: week["week_start"])
+    assert len(weeks) == 12
+    found = {
+        order: [week[f"top_tenth_customers_who_bought_{order}"] for week in weeks]
+        for order in (MODEL, MOST_OFTEN, MOST_RECENT)
+    }
+    rule = MOST_OFTEN if sum(found[MOST_OFTEN]) >= sum(found[MOST_RECENT]) else MOST_RECENT
+    weeks_won = sum(mine > theirs for mine, theirs in zip(found[MODEL], found[rule], strict=True))
+    beats = sum(found[MODEL]) > sum(found[rule]) and weeks_won >= WEEKS_TO_WIN
+    assert model_charts.rule_to_beat(tables) == rule
+    assert model_page.verdict(tables) is beats
+    text = in_one_line(page)
+    assert ("**The best model beats the simple rule.**" in text) is beats
+    assert ("**The best model does not beat the simple rule" in text) is not beats
+    assert f"in {weeks_won} of the 12 weeks, and at least {WEEKS_TO_WIN} were asked for" in text
+    buyers = sum(week["scored_customers_who_bought"] for week in weeks)
+    for order in (MODEL, rule):
+        assert findings.share(sum(found[order]) / buyers) in text
+
+
+def test_the_saved_tables_agree_with_each_other(saved):
+    """The checks in dbt make sure of this in BigQuery. Here it is seen on the saved copies."""
+    tables, _ = saved
+    weeks = model_charts.judging_weeks(tables)
+    orders = (MODEL, MOST_OFTEN, MOST_RECENT)
+    for week in weeks:
+        for order in orders:
+            assert week[f"share_of_buyers_found_{order}"] == pytest.approx(
+                week[f"top_tenth_customers_who_bought_{order}"]
+                / week["scored_customers_who_bought"],
+                rel=1e-12,
+            )
+    cuts = model_charts.cuts(tables)
+    assert [cut["top_percent"] for cut in cuts] == [1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 100]
+    for order in orders:
+        counts = [cut[f"customer_weeks_that_bought_{order}"] for cut in cuts]
+        # A longer piece of the line never holds fewer buyers.
+        assert counts == sorted(counts)
+        assert counts[-1] == model_charts.buyers(weeks)
+        tenth = findings.one(cuts, "top_percent", 10)
+        assert tenth[f"customer_weeks_that_bought_{order}"] == model_charts.found(weeks, order)
+    assert [cut["customer_weeks"] for cut in cuts] == sorted(cut["customer_weeks"] for cut in cuts)
+    assert cuts[-1]["customer_weeks"] == sum(week["scored_customers"] for week in weeks)
+
+    rows = model_charts.candidates(tables)
+    assert [row["candidate_order"] for row in rows] == list(range(1, len(rows) + 1))
+    assert [row["candidate"] for row in rows] == [
+        *(candidate.name for candidate in the_candidates.CANDIDATES),
+        *(blend.name for blend in the_candidates.BLENDS),
+        *measure.SIMPLE_RULES,
+    ]
+    for row in rows:
+        assert row["share_of_buyers_found"] == pytest.approx(
+            row["top_tenth_customer_weeks_that_bought"] / row["customer_weeks_that_bought"],
+            rel=1e-12,
+        )
+        assert row["lowest_weekly_share"] <= row["share_of_buyers_found"]
+        assert row["share_of_buyers_found"] <= row["highest_weekly_share"]
+    # The best one, by the written rule, worked out here once more.
+    found = {row["candidate"]: row["top_tenth_customer_weeks_that_bought"] for row in rows}
+    buyers = rows[0]["customer_weeks_that_bought"]
+    assert the_candidates.the_best(found, buyers) == model_page.the_best(tables)["candidate"]
+    # The members of each blend are the best ones of their kinds.
+    for blend in the_candidates.BLENDS:
+        members = [candidate.name for candidate in the_candidates.members_of(blend, found)]
+        assert model_page.members(model_page.named(tables, blend.name)) == members
+
+
+def test_the_saved_tables_hold_no_live_week(saved):
+    tables, _ = saved
+    live = {week["week_start"] for week in target_charts.live_weeks(tables)}
+    assert len(live) == 12
+    days = [
+        value
+        for table in MODEL_COMPARISON.tables
+        for row in tables[table.name]
+        for column, value in row.items()
+        if column.endswith(("_week", "week_start", "last_day"))
+    ]
+    assert days and all(day < min(live) for day in days)
+
+
+def test_the_real_page_and_its_charts_do_not_use_the_live_weeks(saved, tmp_path):
+    tables, run = saved
+    live = {week["week_start"] for week in target_charts.live_weeks(tables)}
+    changed = copy.deepcopy(tables)
+    rows = [week for week in changed["kpi_weekly"] if week["week_start"] in live]
+    assert len(rows) == len(live) > 0
+    for week in rows:
+        for column, value in week.items():
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                continue
+            week[column] = 0 if column == "pieces_channel_1" else value * 3 + 1
+    without = copy.deepcopy(tables)
+    without["kpi_weekly"] = [
+        week for week in without["kpi_weekly"] if week["week_start"] not in live
+    ]
+    drawn = model_charts.draw_all(tables, tmp_path / "as_saved")
+    for name, other in (("changed", changed), ("without", without)):
+        assert model_page.render(other, run) == model_page.render(tables, run)
+        again = model_charts.draw_all(other, tmp_path / name)
+        for picture, same_picture in zip(drawn, again, strict=True):
+            assert picture.read_bytes() == same_picture.read_bytes()
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, page):
+    drawn = model_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    assert names == sorted(Path(target).name for target in re.findall(r"\(([^)]+\.png)\)", page))
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in MODEL_COMPARISON.tables:
+        assert f"/{table.name}.csv)" in page and f"/{table.name}.sql)" in page
+
+
+def test_the_page_says_that_the_rules_came_first(page):
+    assert f"/commit/{model_page.RULES_COMMIT})" in page
+    for run in (model_page.FIRST_TRIAL, model_page.FIRST_BUILD):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in page
+    assert model_page.FIRST_TRIAL != model_page.FIRST_BUILD
+    for commit, _ in model_page.COMMITS_BETWEEN:
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        assert f"/commit/{commit})" in page
+    text = in_one_line(page)
+    assert "No week, feature, model, setting or rule was changed because of a result." in text
+
+
+# ----------------------------------------------------------------------------------------
+# The pages that are typed by hand
+# ----------------------------------------------------------------------------------------
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+THE_VERDICT = {
+    True: "The best model beats the simple rule",
+    False: "The best model does not beat the simple rule",
+}
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def part_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of four pages that repeat results of this step, by the name of the page."""
+    readme = text_of("README.md")
+    return {
+        "README.md": part_of(readme, "**The best model", "**One idea did not hold up"),
+        "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2.2", "- The rules of step 2.2"),
+        "docs/decisions.md": part_of(
+            text_of("docs/decisions.md"),
+            "**What happened when the models were compared.**",
+            "### Looked at and not chosen",
+        ),
+    }
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status and of the decisions page are compared with the tables."""
+    tables, _ = saved
+    beats = model_page.verdict(tables)
+    weeks = model_charts.judging_weeks(tables)
+    rule = model_charts.rule_to_beat(tables)
+    of_model = findings.share(model_charts.share_found(weeks, MODEL))
+    of_rule = findings.share(model_charts.share_found(weeks, rule))
+    won = f"in {len(model_page.weeks_won(tables))} of the {len(weeks)} weeks"
+    best = model_page.the_best(tables)["candidate"]
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        assert THE_VERDICT[beats] in part, f"{name} does not give the verdict"
+        assert THE_VERDICT[not beats] not in part, f"{name} gives the wrong verdict"
+        assert of_model in part and of_rule in part, f"{name} does not give the two shares"
+        assert won in part, f"{name} does not say in how many weeks the model was ahead"
+    for name in ("CLAUDE.md", "docs/decisions.md"):
+        assert f'"{best}"' in what_the_pages_typed_by_hand_say()[name]
+        assert f'"{model_charts.NAME_OF_RULE[rule]}"' in what_the_pages_typed_by_hand_say()[name]
+    # The front page has the two shares in its table of findings as well.
+    row = part_of(text_of("README.md"), "| The best of 13 models finds", " |")
+    assert f"**{of_model}**" in row and f"A simple rule finds {of_rule}." in row
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(page):
+    """The page of the step is written by code from the saved tables. A figure that only a
+    page typed by hand has is a typing mistake, or a result that nobody can trace."""
+    on_the_page = set(FIGURE.findall(page))
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        figures = set(FIGURE.findall(part))
+        assert len(figures) >= 3, f"{name} names hardly any figure"
+        assert sorted(figures - on_the_page) == [], f"{name} has figures that the page lacks"
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, _ = saved
+    result_tables = text_of("docs/result_tables.md")
+    part = part_of(
+        result_tables, "## The tables of the model comparison", "## How the tables are checked"
+    )
+    for table in MODEL_COMPARISON.tables:
+        assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)
+    model = model_page.model_row(tables)
+    scores = findings.whole(model["scored_customer_weeks"])
+    assert re.search(rf"\| `propensity_scores` \| [^|]+ \| {scores} \|", part)
+    assert f"/actions/runs/{model_page.FIRST_BUILD})" in part
+    # The smallest count of customer-weeks in the five tables, as the page gives it.
+    people = [
+        value
+        for table in MODEL_COMPARISON.tables
+        for row in tables[table.name]
+        for column, value in row.items()
+        if "customer" in column and isinstance(value, int) and not isinstance(value, bool)
+    ]
+    smallest = findings.whole(min(people))
+    assert f"The smallest count in the five tables is {smallest} customer-weeks." in part
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{saved[1]})" in result_tables
+
+
+def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together():
+    status = text_of("CLAUDE.md")
+    done = part_of(status, "- Done: step 2.2", "- Found in step 2.2")
+    assert "`docs/model_comparison.md` is the page of the step" in done
+    # The test of step 2.1 reads the status up to here, so the two parts must stay apart.
+    assert status.index("Found in step 2.1") < status.index("Done: step 2.2")
+    assert status.index("Found in step 2.2") < status.index("Open for step 2.3")

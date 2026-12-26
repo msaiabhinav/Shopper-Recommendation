@@ -286,11 +286,12 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 6.49 GiB together, which is 65% of the 10 GiB that
-  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.20 GiB, and the
-  two sets for the sample 0.66 GiB. Until step 2.1 gave `fct_customer_week` its two new
-  columns, the total was 6.36 GiB. The job "Build the tables" prints these figures and fails if
-  the total ever goes above 10 GiB.
+- **Storage.** Everything in BigQuery takes 6.78 GiB together, which is 68% of the 10 GiB that
+  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.20 GiB, the
+  scores of step 2.2 0.26 GiB, and the sets for the sample 0.69 GiB. Until step 2.2 stored the
+  scores, the total was 6.49 GiB, and until step 2.1 gave `fct_customer_week` its two new
+  columns, it was 6.36 GiB. The job "Build the tables" prints these figures and fails if the
+  total ever goes above 10 GiB.
 - **Reading.** One build of the full tables with all checks read 15.62 GiB. The checks on every
   change read 1.86 GiB on the sample. BigQuery reads the first 1,024 GiB of a month for free.
 - **Why a run can read more.** BigQuery keeps an answer for about 24 hours and reads nothing
@@ -317,7 +318,7 @@ Step 2.1 began stage 2, which asks who is likely to buy in the next week. It bui
 
 | View | One row is | Rows |
 | --- | --- | ---: |
-| `marts.features_customer_week` | one customer and one week that is predicted: 16 numbers about the customer's purchases in the 52 weeks before that week | 50,967,878 |
+| `marts.features_customer_week` | one customer and one week that is predicted: numbers about the customer's purchases in the 52 weeks before that week. Step 2.1 gave it 16, and step 2.2 added 14 | 50,967,878 |
 | `marts.labels_customer_week` | the same customer and week: did the customer buy in that week, yes or no | 50,967,878 |
 
 A customer has a row for a week if they bought in the 52 weeks before it, and the weeks are the
@@ -327,6 +328,14 @@ fit into what BigQuery keeps for free. Step 2.1 also built two small result tabl
 week it predicts or from later. [target_and_features.md](target_and_features.md) says what is
 predicted and from which features, and [erd.md](erd.md) shows the columns and how the tables
 connect.
+
+Step 2.2 gave `features_customer_week` 14 more columns, so it holds 30 features now and still
+stores nothing. A job then let 13 models learn from these features, compared them and three
+blends of them, and tried the best one against a simple rule. It wrote five tables into the
+dataset `ml`, among them one score for each scored customer in each of 12 weeks. dbt built
+five more result tables from them and added 71 checks, which makes 197.
+[model_comparison.md](model_comparison.md) has what came out, and
+[result_tables.md](result_tables.md#the-tables-of-the-model-comparison) describes the tables.
 
 ## What these tables cannot tell
 

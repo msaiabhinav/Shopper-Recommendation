@@ -397,7 +397,7 @@ def test_the_figures_that_other_pages_repeat_are_those_of_the_saved_tables(saved
     assert f"with {rows} rows each" in status
     assert f"between {fewest} and {most} customers get a score in a week" in status
     # The shares that the status names all stand on the page, which code writes.
-    found = status[status.index("Found in step 2.1") : status.index("Open for step 2.3")]
+    found = status[status.index("Found in step 2.1") : status.index("Done: step 2.2")]
     shares = re.findall(r"[0-9]+\.[0-9]%", found)
     assert len(shares) >= 8
     assert [share for share in shares if share not in page] == []
