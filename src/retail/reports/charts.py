@@ -251,11 +251,15 @@ def bars(
     labels: Sequence[str],
     colour: str = BLUE,
     longest: float | None = None,
+    colours: Sequence[str] | None = None,
 ) -> None:
     """Bars from left to right, one per row, the first row on top, a label at each end.
 
     The longest bar fills the chart. Charts that are read side by side share one scale
     instead: each of them is given the same "longest", the largest value of them all.
+
+    All bars have one colour. If the bars are of two kinds, "colours" names the colour of
+    each bar, and the chart needs a key that says which colour is which kind.
     """
     axes.grid(False)
     axes.spines["bottom"].set_visible(False)
@@ -302,7 +306,12 @@ def bars(
             ],
         )
         figure.add_artist(
-            PathPatch(outline, facecolor=colour, edgecolor="none", transform=IdentityTransform())
+            PathPatch(
+                outline,
+                facecolor=colour if colours is None else colours[place],
+                edgecolor="none",
+                transform=IdentityTransform(),
+            )
         )
         note(axes, labels[place], value, place, move=(7, 0), align="left")
 
