@@ -97,6 +97,7 @@ from retail.reports.model_charts import (
     rule_to_beat,
     share_found,
     share_lost,
+    share_lost_as_text,
 )
 from retail.reports.target_page import WHAT_HAPPENED
 
@@ -205,15 +206,6 @@ def without_channel_1(tables: Tables, weeks: Rows) -> Rows:
 
 def more_or_fewer(difference: int) -> str:
     return "more" if difference > 0 else "fewer"
-
-
-def share_of_loss(row: Row) -> str:
-    """The share of the found buyers that is lost when an input is shuffled, as text.
-
-    It can be below zero: by chance the model may find a few more buyers without an input.
-    """
-    text = share(share_lost(row))
-    return "0.0%" if text == "-0.0%" else text.replace("-", MINUS)
 
 
 def rows_of_training(tables: Tables) -> int:
@@ -363,7 +355,7 @@ def in_short(tables: Tables) -> str:
         leans = (
             f'**The best model leans most on the group of inputs "{groups[0]["input_name"]}"**: '
             f"shuffle that group among the customers of a week, and "
-            f"{share_of_loss(groups[0])} of the buyers it found are no longer found."
+            f"{share_lost_as_text(groups[0])} of the buyers it found are no longer found."
         )
     else:
         leans = (
@@ -1015,7 +1007,12 @@ def against_the_rule(tables: Tables) -> str:
             f"of each week's buyers that the best model found in its top tenth, and the "
             f'share that the simple rule "{NAME_OF_RULE[rule]}" found. Over all weeks '
             f"together the model found {share(share_found(weeks, MODEL))} and the rule "
-            f"{share(share_found(weeks, rule))}.",
+            f"{share(share_found(weeks, rule))}."
+            + (
+                " A grey band marks the weeks in which nothing was sold through sales channel 1."
+                if unusual
+                else ""
+            ),
         ),
         table(
             [
@@ -1157,15 +1154,15 @@ def what_it_leans_on(tables: Tables) -> str:
     if len(groups) > 1:
         order = (
             f'The model leans most on the group "{first["input_name"]}": with that group '
-            f"shuffled, {share_of_loss(first)} of the buyers it found are no longer found. "
-            f'Then comes "{groups[1]["input_name"]}" with {share_of_loss(groups[1])}. The '
+            f"shuffled, {share_lost_as_text(first)} of the buyers it found are no longer found. "
+            f'Then comes "{groups[1]["input_name"]}" with {share_lost_as_text(groups[1])}. The '
             f'group that matters least is "{groups[-1]["input_name"]}" with '
-            f"{share_of_loss(groups[-1])}."
+            f"{share_lost_as_text(groups[-1])}."
         )
     else:
         order = (
             f'The model has inputs of one group only, "{first["input_name"]}": with that '
-            f"group shuffled, {share_of_loss(first)} of the buyers it found are no longer "
+            f"group shuffled, {share_lost_as_text(first)} of the buyers it found are no longer "
             f"found."
         )
     return "\n\n".join(
@@ -1191,12 +1188,12 @@ def what_it_leans_on(tables: Tables) -> str:
                 "leans_on_groups",
                 f"Bars for the {in_a_word(len(groups))} groups of inputs: the share of the "
                 f"found buyers that is lost when a group is shuffled. The longest bar is "
-                f'"{first["input_name"]}" with {share_of_loss(first)}.',
+                f'"{first["input_name"]}" with {share_lost_as_text(first)}.',
             ),
             table(
                 ["Group of inputs", "Inputs in it", "Found buyers lost when it is shuffled"],
                 [
-                    [row["input_name"], str(in_group[row["input_name"]]), share_of_loss(row)]
+                    [row["input_name"], str(in_group[row["input_name"]]), share_lost_as_text(row)]
                     for row in groups
                 ],
             ),
@@ -1204,8 +1201,8 @@ def what_it_leans_on(tables: Tables) -> str:
             picture(
                 "leans_on_inputs",
                 f"Bars for the {len(shown)} single inputs that matter most, on the same "
-                f'scale. The longest bar is "{shown[0]["input_name"]}" with '
-                f"{share_of_loss(shown[0])}.",
+                f'scale. The longest bar is "{shown[0]["input_name"].capitalize()}" with '
+                f"{share_lost_as_text(shown[0])}.",
             ),
             table(
                 ["Input", "What it says", "Group", "Found buyers lost when it is shuffled"],
@@ -1214,7 +1211,7 @@ def what_it_leans_on(tables: Tables) -> str:
                         f"`{row['input_name'].replace(' ', '_')}`",
                         said[row["input_name"]].says,
                         row["group_name"],
-                        share_of_loss(row),
+                        share_lost_as_text(row),
                     ]
                     for row in shown
                 ],
@@ -1222,7 +1219,7 @@ def what_it_leans_on(tables: Tables) -> str:
             ),
             wrap(
                 f"Shuffled alone, the input that matters most is "
-                f"`{shown[0]['input_name'].replace(' ', '_')}`: {share_of_loss(shown[0])} "
+                f"`{shown[0]['input_name'].replace(' ', '_')}`: {share_lost_as_text(shown[0])} "
                 f"of the found buyers are lost. {len(hardly)} of the {len(inputs)} inputs "
                 f"lose less than {share(HARDLY_ANY)} when they are shuffled alone. That does "
                 f"not make them useless: the model has other inputs that say much the same, "

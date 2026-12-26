@@ -145,6 +145,16 @@ def share_lost(row: Row) -> float:
     return lost(row) / row["top_tenth_customer_weeks_that_bought"]
 
 
+def share_lost_as_text(row: Row) -> str:
+    """That share as the charts and the page write it: 12.3%.
+
+    It can be below zero: by chance the model may find a few more buyers without an input.
+    Then it is written with a minus sign, and a bar of no length is drawn.
+    """
+    text = percent(share_lost(row), 1)
+    return "0.0%" if text == "-0.0%" else text.replace("-", "\u2212")
+
+
 def weeks_without_channel_1(tables: Tables) -> list[tuple[date, date]]:
     """Each run of weeks to learn from in which nothing was sold through channel 1."""
     return target_charts.weeks_without_channel_1(tables)
@@ -409,8 +419,11 @@ def buyers_found_by_cut(tables: Tables, folder: Path) -> Path:
 
 
 def largest_share_lost(tables: Tables) -> float:
-    """The largest share of found buyers that is lost, over groups and single inputs."""
-    return max(share_lost(row) for row in tables["propensity_feature_importance"])
+    """The largest share of found buyers that is lost, over groups and single inputs.
+
+    At least one percent, so that the charts have a scale even if nothing is lost at all.
+    """
+    return max(0.01, *(share_lost(row) for row in tables["propensity_feature_importance"]))
 
 
 def lost_when_shuffled(
@@ -429,7 +442,7 @@ def lost_when_shuffled(
         axes,
         [row["input_name"].capitalize() for row in rows],
         values,
-        [percent(share_lost(row), 1) for row in rows],
+        [share_lost_as_text(row) for row in rows],
         longest=largest_share_lost(tables),
     )
     return save(figure, folder, name)

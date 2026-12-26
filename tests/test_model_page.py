@@ -593,7 +593,7 @@ def test_the_page_says_which_models_learned_from_a_part_of_the_rows(changed, mon
     )
 
 
-def test_what_the_model_leans_on_is_read_from_the_table(changed):
+def test_what_the_model_leans_on_is_read_from_the_table(changed, tmp_path):
     groups = model_charts.leans_on(changed, model_charts.A_GROUP_OF_INPUTS)
     inputs = model_charts.leans_on(changed, model_charts.ONE_INPUT)
     assert len(groups) > 1 and len(inputs) > model_charts.INPUTS_SHOWN
@@ -616,7 +616,7 @@ def test_what_the_model_leans_on_is_read_from_the_table(changed):
     last["top_tenth_customer_weeks_that_bought_when_shuffled"] = (
         last["top_tenth_customer_weeks_that_bought"] + 1
     )
-    assert model_page.share_of_loss(last).startswith(findings.MINUS)
+    assert model_charts.share_lost_as_text(last).startswith(findings.MINUS)
     assert f"| {last['input_name']} |" in model_page.what_it_leans_on(changed)
 
     # Nothing is lost with any group shuffled: the page says so.
@@ -625,6 +625,14 @@ def test_what_the_model_leans_on_is_read_from_the_table(changed):
             "top_tenth_customer_weeks_that_bought"
         ]
     assert "**The best model leans on no single group of inputs**" in page_of(changed)
+    # The two charts can still be drawn: their scale never shrinks to nothing.
+    for row in inputs:
+        row["top_tenth_customer_weeks_that_bought_when_shuffled"] = row[
+            "top_tenth_customer_weeks_that_bought"
+        ]
+    assert model_charts.largest_share_lost(changed) == 0.01
+    assert model_charts.leans_on_groups(changed, tmp_path).exists()
+    assert model_charts.leans_on_inputs(changed, tmp_path).exists()
 
 
 def test_small_differences_are_written_plainly():
