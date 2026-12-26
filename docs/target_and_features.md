@@ -174,6 +174,13 @@ different things in different weeks.
 That makes 16 features. The names with `_last_4`, `_last_13` and `_last_52` at the end are three
 columns each.
 
+**Added on 26 Dec 2026.** The owner of the project asked for more features before the models of step
+2.2 are compared. The view now holds 14 more columns behind these, so 30 features in all.
+[decisions.md](decisions.md#during-stage-2) lists the new ones and gives the reasons. They follow
+the rules of this page: whole numbers, counted from the 52 weeks before the cut-off date, behind the
+same three guards. The numbers and the charts of this page stay as they are: its first look uses
+three of the 16 features above.
+
 - **How recently, how often, how much.** These are the plainest things a retailer knows about a
   customer.
 - **Three stretches of time side by side.** The last 4, 13 and 52 weeks together show whether a
@@ -342,7 +349,8 @@ the owner of the project:
 
 - **Who gets a score:** every customer who bought in the last 52 weeks.
 - **How far a feature looks back:** 52 weeks.
-- **Which features there are:** the 16 of the table above.
+- **Which features there are:** the 16 of the table above. The owner changed this one on 26 Dec
+  2026: step 2.2 added 14 more.
 - **What is left out:** the customer file, the time of the year of the week that is predicted, and
   the products.
 
@@ -352,8 +360,9 @@ written again from them.
 
 ## What comes next
 
-- **Step 2.2** builds a simple rule as the baseline and a LightGBM model, and judges both on later
-  weeks that were not used in training.
+- **Step 2.2** adds more features, compares many kinds of models, and tries the best of them against
+  a simple rule on later weeks that no model has seen. The design had one LightGBM model here. The
+  owner asked for the wider comparison on 26 Dec 2026.
 - **Step 2.3** replays the live weeks one by one and reads the result out in business terms, such as
   the share of next week's buyers found among the tenth of the customers that the model puts first.
 

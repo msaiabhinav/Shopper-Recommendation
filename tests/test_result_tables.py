@@ -167,15 +167,12 @@ def made_up_world() -> tuple[list[tuple], list[tuple], list[tuple], dict[int, in
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory):
-    """The test bench after "dbt build" on the made-up world, and the raw rows themselves."""
-    customers, products, purchases, ages = made_up_world()
-    work = tmp_path_factory.mktemp("results")
-    database = work / "bench.duckdb"
-    fill_raw_tables(database, customers, products, purchases)
-    # The same smallest group as for the real tables: this world has weeks on both sides.
-    statuses = run_dbt("build", database, work, smallest_group=SMALLEST_GROUP)
-    return database, statuses, purchases, ages
+def world(built_world):
+    """The test bench after the whole build on the made-up world, and the raw rows themselves.
+
+    tests/conftest.py builds it once for all test files that use it.
+    """
+    return built_world
 
 
 @pytest.fixture

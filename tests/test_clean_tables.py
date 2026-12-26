@@ -9,6 +9,11 @@ anything is sent to BigQuery:
 2. Does each check really fail when the thing it guards against happens?
 3. Do the two pictures on docs/erd.md show the tables as dbt builds them?
 
+The build includes the job of step 2.2, which compares the models and scores the customers.
+On these few rows it has next to nothing to learn from. This file only makes sure that the
+job and the SQL fit together, and that each check on its tables fails when it should.
+tests/test_propensity_job.py tests the job itself on more made-up rows.
+
 tests/local_bench.py holds the test bench itself: how the raw tables are filled and how dbt is run.
 tests/test_result_tables.py tests the answers to the business questions on more made-up rows.
 tests/test_target_and_features.py does the same for the features and the labels of stage 2.
@@ -31,6 +36,7 @@ from local_bench import (
     LAST_DAY,
     ROOT,
     all_days,
+    build_with_scores,
     fill_raw_tables,
     made_up_id,
     made_up_product,
@@ -89,11 +95,15 @@ def made_up_purchases() -> list[tuple]:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
-    """The test bench after "dbt build": every table built and every check run, once."""
+    """The test bench after the whole build: every table built and every check run, once.
+
+    The build has three parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    models and gives the customers a score, then dbt again for what needs the scores.
+    """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
     fill_raw_tables(database, MADE_UP_CUSTOMERS, MADE_UP_PRODUCTS, made_up_purchases())
-    return database, run_dbt("build", database, work)
+    return database, build_with_scores(database, work)
 
 
 @pytest.fixture
@@ -114,11 +124,14 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("features_customer_week", "labels_customer_week", "target_weekly"):
         assert statuses[table] == "success"
-    # 40 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
-    # result tables of the business questions, 6 on those of the markdown check, and 8 on
-    # the features, the labels and the two result tables of stage 2.
+    for table in ("propensity_contest", "propensity_lift_weekly", "propensity_model"):
+        assert statuses[table] == "success"
+    # 47 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    # result tables of the business questions, 6 on those of the markdown check, 8 on the
+    # features, the labels and the two result tables of step 2.1, and 7 on the scores and the
+    # comparison of the models of step 2.2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 40
+    assert len(own_checks) == 47
     assert own_checks <= set(statuses)
 
 
@@ -413,6 +426,42 @@ FAULTS = {
         "update reporting.target_by_feature_band set customer_weeks = customer_weeks + 1 "
         "where feature_order = 2 and band_order = 7"
     ),
+    # The checks on what the job of step 2.2 wrote, and on the result tables built from it.
+    # In this small world customer 1 is the only scored customer of every judging week.
+    "every_scored_customer_of_a_judging_week_has_one_score": (
+        # A score for a live week: the model was never meant to look at one.
+        "insert into ml.propensity_scores values (1, date '2020-07-01', 500000)"
+    ),
+    "the_best_model_learned_only_from_earlier_weeks": (
+        # The model would have learned from the first judging week as well.
+        "update ml.propensity_scored_weeks set last_training_week = date '2020-04-08'"
+    ),
+    "comparison_counts_equal_the_clean_tables": (
+        # One model was measured on a customer more than the week has.
+        "update ml.propensity_contest set scored_customers = scored_customers + 1 "
+        "where candidate = 'Random forest' and week_start = date '2020-02-12'"
+    ),
+    "comparison_and_sql_agree_on_the_simple_rules": (
+        # The job found no buyer where the SQL finds one.
+        "update ml.propensity_contest set top_tenth_customers_who_bought = 0 "
+        "where candidate = 'Bought most often' and week_start = date '2020-03-04'"
+    ),
+    "the_best_model_is_the_one_the_rule_names": (
+        # A simple rule is marked as the best model.
+        "update reporting.propensity_contest set is_the_best = true "
+        "where candidate = 'Bought most recently'"
+    ),
+    "lift_tables_add_up": (
+        # More buyers among the first 10 percent than the weekly table counts.
+        "update reporting.propensity_lift set customer_weeks_that_bought_model = "
+        "customer_weeks_that_bought_model + 1 where top_percent = 10"
+    ),
+    "importance_figures_fit_together": (
+        # After the shuffling the model would find more buyers than there are.
+        "update reporting.propensity_feature_importance set "
+        "top_tenth_customer_weeks_that_bought_when_shuffled = customer_weeks_that_bought + 1 "
+        "where input_order = 1"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -493,6 +542,10 @@ TWO_COLUMN_LINKS = {
 ONE_TO_MANY = "||--o{"
 # In the second picture all result tables are one box.
 RESULT_TABLES_BOX = "result_tables"
+# The job of step 2.2 is not a table and dbt does not run it. The second picture draws it as
+# a rounded box of its own, between the tables it reads and the tables it writes.
+JOB_BOX = "likely_buyer_job"
+THE_JOB_READS = ("features_customer_week", "labels_customer_week")
 
 
 def pictures() -> tuple[str, str]:
@@ -601,7 +654,8 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
         about = everything[name]
         if about["schema"] == "reporting":
             return RESULT_TABLES_BOX
-        return f"raw_{about['name']}" if about["resource_type"] == "source" else about["name"]
+        # The raw tables have the names of their files, which the picture marks with "raw_".
+        return f"raw_{about['name']}" if about["schema"] == "raw" else about["name"]
 
     def built_from(name: str) -> set[str]:
         """The tables and views that this one reads, seen through the pasted queries."""
@@ -618,6 +672,13 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
         arrows |= {(box(parent), box(name)) for parent in built_from(name)}
     # One result table is often built from another. Inside the one box that is no arrow.
     arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
+    # dbt knows the tables of the dataset "ml" only as tables that are already there. The
+    # job of step 2.2 writes them, from the features and the labels.
+    from retail.propensity.compare_models import TABLES
+
+    assert datasets["ml"] == set(TABLES)
+    arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
+    arrows |= {(JOB_BOX, table) for table in TABLES}
 
     _, way = pictures()
     drawn_datasets = {
@@ -629,3 +690,5 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
+    # The job is drawn once, outside every dataset.
+    assert len(re.findall(rf"^    {JOB_BOX}\(\[", way, flags=re.M)) == 1

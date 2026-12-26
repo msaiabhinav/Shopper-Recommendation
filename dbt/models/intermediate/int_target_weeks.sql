@@ -12,6 +12,22 @@
 --                  is looked at about what happened in them. The setting "live_weeks" in
 --                  dbt_project.yml says how many they are.
 --
+-- The weeks before the live weeks are the weeks to learn from. Step 2.2 compares many
+-- models and splits those weeks in three, in the order of time:
+--
+--   is_training_week    true for the first of them. Every model of the comparison learns
+--                       from these weeks.
+--   is_selection_week   true for the weeks after them. The models have not seen them. The
+--                       model that finds the most buyers in these weeks is the best one. The
+--                       setting "selection_weeks" says how many they are.
+--   is_judging_week     true for the last of them. Only the best model is tried on these
+--                       weeks, once, against a simple rule. Nothing about these weeks is
+--                       used to build or to pick a model. The setting "judging_weeks" says
+--                       how many they are.
+--
+-- Every week is exactly one of the four: a training week, a selection week, a judging week
+-- or a live week.
+--
 -- The weeks are counted back from the day after the last day of the data, like all weeks of
 -- the project (macros/week_start.sql). So this list does not read any table. It would be the
 -- same list if a week had no purchase at all.
@@ -19,10 +35,20 @@
     (cast('{{ var("last_day_of_data") }}' as date) + 1)
 {%- endset %}
 
+{%- set live = var('live_weeks') %}
+{%- set judging = var('judging_weeks') %}
+{%- set selection = var('selection_weeks') %}
+
 {% for weeks_before_the_end in range(52, 0, -1) -%}
 select
     {{ day_after_the_data }} - {{ 7 * weeks_before_the_end }} as week_start,
-    {{ 'true' if weeks_before_the_end <= var('live_weeks') else 'false' }} as is_live_week
+    {{ 'true' if weeks_before_the_end <= live else 'false' }} as is_live_week,
+    {{ 'true' if weeks_before_the_end > live + judging + selection else 'false' }}
+        as is_training_week,
+    {{ 'true' if live + judging < weeks_before_the_end <= live + judging + selection else 'false' }}
+        as is_selection_week,
+    {{ 'true' if live < weeks_before_the_end <= live + judging else 'false' }}
+        as is_judging_week
 {% if not loop.last %}union all
 {% endif %}
 {%- endfor %}

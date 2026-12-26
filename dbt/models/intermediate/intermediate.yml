@@ -1,7 +1,8 @@
 # Steps on the way from the clean tables to other tables: three for the result tables of the
-# markdown check, and the list of the weeks that stage 2 predicts.
+# markdown check, the list of the weeks that stage 2 predicts, and the lines of customers
+# that step 2.2 cuts into parts.
 #
-# These four are not tables. dbt pastes each query into every table that uses it, so nothing
+# These five are not tables. dbt pastes each query into every table that uses it, so nothing
 # of them is stored in the warehouse. Their names start with "int_", for "intermediate". The
 # files themselves explain every column.
 #
@@ -28,4 +29,11 @@ models:
   - name: int_target_weeks
     description: >
       One row for each week that stage 2 predicts: the 52 weeks of year 2. It says which of
-      them are the live weeks, on which the model is judged.
+      them are the live weeks, and how step 2.2 splits the weeks before them: training
+      weeks, selection weeks and judging weeks.
+  - name: int_customers_in_order
+    description: >
+      One row for each scored customer of a selection week or a judging week: whether the
+      customer bought in the week, and in which hundredth of a line of customers they stand,
+      best first. The line is drawn up in three ways: by the score of the best model (judging
+      weeks only), by "bought most often" and by "bought most recently".

@@ -30,7 +30,15 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-from local_bench import DBT_PROJECT, FIRST_DAY, LAST_DAY, fill_raw_tables, made_up_id, run_dbt
+from local_bench import (
+    DBT_PROJECT,
+    FIRST_DAY,
+    LAST_DAY,
+    NEEDS_THE_SCORES,
+    fill_raw_tables,
+    made_up_id,
+    run_dbt,
+)
 from test_result_tables import (
     PRICES,
     PRODUCTS,
@@ -132,7 +140,9 @@ def world(tmp_path_factory):
     work = tmp_path_factory.mktemp("target")
     database = work / "bench.duckdb"
     fill_raw_tables(database, customers, products, purchases)
-    statuses = run_dbt("build", database, work)
+    # The features and the labels come before any model. What needs the scores of step 2.2
+    # is left out here and is tested in tests/test_propensity_job.py.
+    statuses = run_dbt("build", database, work, exclude=NEEDS_THE_SCORES)
     return database, statuses, [Purchase(row) for row in purchases], added, work
 
 
@@ -199,8 +209,47 @@ def expected_features(purchases: list[Purchase]) -> list[dict]:
             row["weeks_with_purchase_a_year_ago"] = len(
                 {weeks_before(days) for days, _ in before if days >= 337}
             )
+            row.update(features_of_step_2_2(before))
             expected.append(row)
     return expected
+
+
+def features_of_step_2_2(before: list[tuple[int, Purchase]]) -> dict:
+    """The 14 features that step 2.2 added, from the same purchases and in the same order.
+
+    before holds every purchase of the 364 days before the cut-off date, each with the number
+    of days it lies before that date.
+    """
+    row = {}
+    inside = [(days, p) for days, p in before if days <= 7 * 26]
+    row["weeks_with_purchase_last_26"] = len({weeks_before(days) for days, _ in inside})
+    row["shopping_days_last_26"] = len({days for days, _ in inside})
+    row["pieces_last_26"] = len(inside)
+    row["spend_in_billionths_last_26"] = sum(in_billionths(p.price) for _, p in inside)
+    for stretch in (4, 13):
+        row[f"pieces_channel_2_last_{stretch}"] = sum(
+            1 for days, p in before if days <= 7 * stretch and p.channel == 2
+        )
+    for channel in (1, 2):
+        row[f"weeks_with_channel_{channel}_last_52"] = len(
+            {weeks_before(days) for days, p in before if p.channel == channel}
+        )
+    row["different_articles_by_week_last_52"] = len(
+        {(weeks_before(days), p.article) for days, p in before}
+    )
+    by_week = by(before, lambda pair: weeks_before(pair[0]))
+    row["most_pieces_in_a_week_last_52"] = max(len(pairs) for pairs in by_week.values())
+    # The week with the lowest number is the last one in which the customer bought.
+    last_week = [p for _, p in by_week[min(by_week)]]
+    row["pieces_in_last_purchase_week"] = len(last_week)
+    row["spend_in_billionths_in_last_purchase_week"] = sum(
+        in_billionths(p.price) for p in last_week
+    )
+    row["pieces_channel_2_in_last_purchase_week"] = sum(1 for p in last_week if p.channel == 2)
+    # One binary digit for each week with a purchase: 1 for the week before the cut-off
+    # date, 2 for the week before that, then 4, 8 and so on.
+    row["purchase_weeks_as_bits"] = sum(2 ** (week - 1) for week in by_week)
+    return row
 
 
 def buyers_of(purchases: list[Purchase], week: date) -> set[int]:
@@ -397,7 +446,8 @@ def test_the_two_tables_are_views_and_every_feature_is_a_whole_number(bench):
     ).fetchall()
     assert [name for name, _ in columns[:2]] == ["customer_key", "week_start"]
     features = columns[2:]
-    assert len(features) == 16
+    # 16 from step 2.1 and 14 that step 2.2 added.
+    assert len(features) == 16 + 14
     # A sum of decimal numbers changes in its last digits from build to build. A model cuts
     # customers by their features, so every feature has to be a whole number.
     assert {kind for _, kind in features} <= {"BIGINT", "HUGEINT"}
@@ -434,6 +484,17 @@ def test_the_made_up_world_sits_on_both_sides_of_every_limit(world, bench, purch
         )
     )
     assert (a_year_ago[336], a_year_ago[337], a_year_ago[364]) == (0, 1, 1)
+    # 182 days before is inside the last 26 weeks, and 183 days is not.
+    last_26 = dict(zip(DAYS_BEFORE, of_the_week("days_before", "pieces_last_26"), strict=True))
+    assert (last_26[182], last_26[183]) == (1, 0)
+    # One purchase so many days before the week sets one binary digit: the digit of its week.
+    bits = dict(zip(DAYS_BEFORE, of_the_week("days_before", "purchase_weeks_as_bits"), strict=True))
+    assert (bits[1], bits[7], bits[8], bits[14], bits[15]) == (1, 1, 2, 2, 4)
+    assert (bits[357 + 7], bits[337]) == (2**51, 2**48)
+    # So many weeks in a row before the week set that many digits from the lowest up.
+    assert of_the_week("weeks_in_a_row", "purchase_weeks_as_bits") == [
+        2**weeks - 1 for weeks in WEEKS_IN_A_ROW
+    ]
 
     assert of_the_week("weeks_in_a_row", "weeks_with_purchase_last_52") == WEEKS_IN_A_ROW
     assert of_the_week("weeks_a_year_ago", "weeks_with_purchase_a_year_ago") == WEEKS_A_YEAR_AGO

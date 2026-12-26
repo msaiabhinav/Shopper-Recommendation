@@ -224,6 +224,41 @@ models:
         description: >
           In how many of the four weeks that began a year before the week that is predicted
           the customer bought. 0 to 4.
+      - name: weeks_with_purchase_last_26
+        description: >
+          In how many of the 26 weeks before the cut-off date the customer bought. This and
+          the columns below were added in step 2.2.
+      - name: shopping_days_last_26
+        description: On how many different days of those 26 weeks.
+      - name: pieces_last_26
+        description: How many pieces in those 26 weeks.
+      - name: spend_in_billionths_last_26
+        description: The spend of those 26 weeks, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_last_4
+        description: How many of the pieces of the last 4 weeks came through sales channel 2.
+      - name: pieces_channel_2_last_13
+        description: How many of the pieces of the last 13 weeks came through sales channel 2.
+      - name: weeks_with_channel_1_last_52
+        description: In how many of the 52 weeks the customer bought through sales channel 1.
+      - name: weeks_with_channel_2_last_52
+        description: In how many of the 52 weeks the customer bought through sales channel 2.
+      - name: different_articles_by_week_last_52
+        description: >
+          How many different products the customer bought in the 52 weeks, counted week by
+          week and added up. A product bought in two weeks counts twice.
+      - name: most_pieces_in_a_week_last_52
+        description: The pieces of the week of the 52 in which the customer bought the most.
+      - name: pieces_in_last_purchase_week
+        description: How many pieces the customer bought in the last week in which they bought.
+      - name: spend_in_billionths_in_last_purchase_week
+        description: The spend of that week, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_in_last_purchase_week
+        description: How many of the pieces of that week came through sales channel 2.
+      - name: purchase_weeks_as_bits
+        description: >
+          Which of the 52 weeks had a purchase, as one whole number. Each week is one binary
+          digit, and the week before the cut-off date is the lowest. Not a feature by itself:
+          the customer's rhythm is worked out from it.
 
   - name: labels_customer_week
     description: >

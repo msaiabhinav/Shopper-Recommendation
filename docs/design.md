@@ -10,6 +10,11 @@ confirmation. Until then this page still speaks of the coupon test.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
+One point was changed by the owner after the freeze. On 26 Dec 2026 the owner widened
+step 2.2: more features first, and then a comparison of many kinds of models in place of one
+LightGBM model. The places it touches are marked on this page, and
+[decisions.md](decisions.md) has the rules under "Step 2.2".
+
 ## What the project answers
 
 For a fashion retailer, from what customers bought:
@@ -72,6 +77,10 @@ project on data that H&M published for a competition. H&M has no part in it.
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
 | 5 App | Shows everything. Includes the ask-the-data assistant. | Streamlit Community Cloud | Nothing |
 
+Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `propensity_`:
+the scores, and four small tables about the comparison of the models and about the run. The
+owner widened that step on 26 Dec 2026.
+
 The load job was first planned to run every month as well. That was for BigQuery without a card,
 where tables delete themselves after 60 days. With billing switched on the tables stay, so the
 job runs only when it is started. [raw_data.md](raw_data.md) explains the job and holds the row
@@ -85,7 +94,9 @@ counts.
 - `staging`: cleaned copies with proper types and short keys.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
   `features_customer_week`, `labels_customer_week`.
-- `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`.
+- `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`. Since step 2.2 also
+  `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
+  `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them.
 - `reporting`: small tables behind the app and the brief, such as `kpi_weekly`,
   `propensity_lift`, `discount_readout`, `discount_policy`, `recommender_quality`,
   `customer_examples`.
@@ -124,7 +135,7 @@ counts.
 | Code home | Public GitHub repository | $0 |
 | Warehouse | Google BigQuery, free tier | $0 |
 | SQL tables and data checks | dbt Core with the BigQuery adapter | $0 |
-| Models | Python 3.12: scikit-learn, LightGBM; two-model and X-learner uplift | $0 |
+| Models | Python 3.12: scikit-learn, LightGBM; two-model and X-learner uplift. Since 26 Dec 2026 also XGBoost, on the owner's ask | $0 |
 | App | Streamlit on Streamlit Community Cloud | $0 |
 | Checks and weekly run | GitHub Actions | $0 |
 | AI features | A hosted model behind one setting (address, model name, key) | Cap set first |
@@ -198,7 +209,11 @@ Pre-agreed switches, possible only at line F:
 - 2.1 Target and features. Target: buys in the next 7 days. Features use only data from before
   each cut-off date.
 - 2.2 A simple rule as baseline against a LightGBM model, judged on later weeks never used in
-  training.
+  training. **Widened by the owner on 26 Dec 2026:** more features are engineered first. Then
+  many kinds of models are compared on weeks none of them has seen: logistic and polynomial
+  regression, decision trees, a random forest, three kinds of gradient boosting (LightGBM
+  and XGBoost among them), a neural network with ReLU and dropout, and blends of them. The
+  best one is then tried against the simple rule, once, on still later weeks.
 - 2.3 Week-by-week replay, with a read-out in business terms, such as the share of next week's
   buyers found in the top 10%.
 

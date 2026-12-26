@@ -1,15 +1,21 @@
-# Builds every table that dbt owns from the full raw data in BigQuery, and runs every check.
+# Builds every table of the project from the full raw data in BigQuery, and runs every check.
 # It is started by hand: Actions tab, "Build the tables", "Run workflow".
 #
 # The checks that GitHub runs on every change build the same tables from one customer in ten.
 # This job builds the real ones. Every result of the project comes from them. Start it after a
-# change to the SQL has passed those checks.
+# change to the SQL or to the models has passed those checks.
 #
-# The job writes only to the datasets that dbt owns (staging, marts and reporting). It reads
-# the raw tables and never changes them. Its log shows counts, never rows of data, and it saves
-# nothing as an artifact. docs/clean_tables.md describes the clean tables and holds the counts
-# of the last run. The result tables in "reporting" hold the answers to the business questions.
-# The job "Print the answers" prints them.
+# A build has three parts since step 2.2. dbt builds the clean tables, the features and the
+# result tables of stage 1. Then the likely-buyer job compares the models and stores the
+# scores of the best one. Then dbt builds everything that needs those scores. The middle part
+# takes a few hours when the models have to learn again, and a minute when neither the
+# program of the job nor the features have changed.
+#
+# dbt writes only to the datasets staging, marts and reporting, and the likely-buyer job only
+# to the dataset ml. The raw tables are read and never changed. The log shows counts, never
+# rows of data, and nothing is saved as an artifact. docs/clean_tables.md describes the clean
+# tables and holds the counts of the last run. The result tables in "reporting" hold the
+# answers. The job "Print the answers" prints them.
 name: Build the tables
 
 on:
@@ -33,7 +39,8 @@ jobs:
   build:
     name: Clean tables and result tables from the full data, in BigQuery
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # GitHub stops any job after six hours. This job stops itself a little earlier.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,13 +63,33 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
-      - name: Build every table and run every check
+      - name: Build the tables and run the checks, up to the features
         # "dbt build" goes through the tables in the order in which they depend on each other.
         # After each table it runs the checks on it. If a check fails, the tables that would
         # be built from the faulty one are skipped.
         # The log shows how many rows fail a check, never the rows themselves. Its last line
         # says how much data BigQuery read.
-        run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+        # This first part leaves out everything that needs the scores of the customers:
+        # "source:ml+" means the tables of the dataset ml and whatever is built from them.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --exclude "source:ml+"
+      - name: Compare the models and score the customers
+        # The second part: the likely-buyer job (src/retail/propensity/compare_models.py). It
+        # lets every model of step 2.2 learn, names the best one by the rule in
+        # docs/decisions.md and stores its scores for the judging weeks, in the dataset ml.
+        # If neither its program nor the features have changed since the last run, it keeps
+        # the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a model is, and not
+        # which one is the best.
+        run: uv run python -m retail.propensity.compare_models --target bigquery
+      - name: Build and check everything that needs the scores
+        # The third part: dbt checks the tables of the job and builds the result tables of
+        # step 2.2 from them. How the best model and the simple rules did in the judging
+        # weeks is counted here, in SQL.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "source:ml+"
       - name: Say what is stored in BigQuery now
         # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
         # every table, and how much of the free 10 GiB of storage they take together. It runs

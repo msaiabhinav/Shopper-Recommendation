@@ -154,6 +154,32 @@ shows the tables and how they connect.
   the last purchase was 1 to 7 days ago and 1.8% when it was 183 to 364 days ago, and 51.4% of
   the customers with a purchase in 27 or more of the last 52 weeks. The model of step 2.2 has
   to beat a simple rule of that kind.
+- In work: step 2.2, widened by the owner on 26 Dec 2026: feature engineering first, then a
+  comparison of many kinds of models, then the best one against a simple rule. The design
+  named one LightGBM model. The owner's ask changes the frozen design at this one point, and
+  `docs/design.md` marks it.
+- The rules of step 2.2 were pushed on 26 Dec 2026, before any model was trained on real
+  data: `docs/decisions.md`, "Step 2.2", and `src/retail/propensity/plan.py`. Do not change a
+  week, a feature, a candidate, a setting, the measure, the rule that names the best model or
+  the verdict after a result is known, unless the owner decides it and the page says so.
+- The plan of step 2.2: the 40 weeks to learn from are split in three. 20 training weeks
+  (25 Sep 2019 to 11 Feb 2020), 8 selection weeks (12 Feb to 7 Apr 2020) and 12 judging weeks
+  (8 Apr to 30 Jun 2020). 13 candidates and 3 blends are compared on the selection weeks. The
+  best one learns once more from the 28 weeks and is tried once on the judging weeks, against
+  the better of two simple rules. The measure is the share of a week's buyers with a score
+  who stand in the top tenth of the customers.
+- `features_customer_week` has 30 features since step 2.2, 14 of them new.
+  `src/retail/propensity/inputs.py` works 26 more out of them: a model gets 55 inputs. Still
+  left out: a label for reduced prices, the customer file, the time of the year, and which
+  products were bought.
+- The likely-buyer job is `python -m retail.propensity.compare_models --target ...`. It
+  writes five tables into `ml` (`sample_ml` on the sample), and dbt builds five result tables
+  `propensity_*` in `reporting` from them. The job never reads the answers of a judging week
+  and never reads a live week. It does nothing if neither its program nor what it reads has
+  changed. Its log shows counts and times, never how good a model is or which one is best.
+- A build has three parts since step 2.2: `dbt build --exclude "source:ml+"`, then the job,
+  then `dbt build --select "source:ml+"`. "Build the tables" and the checks on the sample
+  both run them. Not yet done: the comparison on the full data, and the page of the step.
 - Open for step 2.3, and a choice that changes a result, so ask the owner: whether the
   read-out "share of next week's buyers found in the top 10%" counts all buyers of the week or
   only the buyers with a score.
@@ -198,7 +224,9 @@ Update this section with every step.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
   proof of the method.
-- Only dbt builds warehouse tables. The app and the brief read only `reporting` and `ml`.
+- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job writes `ml` and nothing
+  else, and dbt checks what it wrote. Nobody edits a warehouse table by hand. The app and the
+  brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -217,7 +245,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 43 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 50 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -236,6 +264,16 @@ file removes every purchase from a cut-off date on and makes sure that no featur
 week changes. It also makes a copy of the features look ahead on purpose, and both guards have
 to catch that. A new feature needs its line in the second calculation there, in the check
 `dbt/tests/feature_figures_fit_together.sql`, on `docs/erd.md` and on the page of step 2.1.
+
+Step 2.2 is tested in three files, all on made-up numbers. `tests/test_propensity_plan.py`
+compares the plan with the settings of dbt. `tests/test_propensity_models.py` tests the
+inputs, the measure, the neural network and every candidate. `tests/test_propensity_job.py`
+runs the whole job on the test bench, works out every table of the job and every result table
+`propensity_*` a second time in plain Python, takes away everything the job may not read and
+expects the same tables, and makes sure that the log names no result. On the test bench a
+build has the same three parts as on GitHub (`build_with_scores` in `tests/local_bench.py`).
+A new input needs its line in `inputs.py` and in the second calculation of that test. A new
+candidate or another setting is a new rule: ask the owner first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -261,13 +299,14 @@ ERD), and which table is built from which. The owner asked for the ERD on 25 Dec
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
-After these, GitHub runs two more checks on every change to `main`. First `dbt build` on the
-target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, `sample_marts`
-and `sample_reporting`. Then it reads the result tables of the sample and applies the rules on
-what may be printed in a public log, without printing a number. Both need the Google key, so
-they run only on GitHub. Each dbt run in BigQuery ends with a line that says how much data it
-read. A run on the sample reads about 4.7 GiB and a full build about 36.3 GiB, of the 1,024 GiB
-that are free each month.
+After these, GitHub runs more checks on every change to `main`. First the three parts of a
+build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
+`sample_marts` and `sample_reporting`, and the likely-buyer job writes `sample_ml`. Then it
+reads the result tables of the sample and applies the rules on what may be printed in a public
+log, without printing a number. All of them need the Google key, so they run only on GitHub.
+Each dbt run in BigQuery ends with a line that says how much data it read, and so does the
+job. Before step 2.2 a run on the sample read about 4.7 GiB and a full build about 36.3 GiB,
+of the 1,024 GiB that are free each month.
 
 ## Skills
 

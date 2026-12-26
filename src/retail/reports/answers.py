@@ -2,9 +2,9 @@
 
 dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
 Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
-check of step 1.3, and two describe the target and the features of step 2.1. This file names
-those tables and holds the rules that a table must pass before a single number of it is
-printed.
+check of step 1.3, two describe the target and the features of step 2.1, and five hold the
+comparison of the models of step 2.2. This file names those tables and holds the rules that a
+table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -192,7 +192,48 @@ TARGET_AND_FEATURES = TableSet(
     ),
 )
 
-TABLE_SETS: tuple[TableSet, ...] = (BUSINESS_QUESTIONS, MARKDOWN_CHECK, TARGET_AND_FEATURES)
+# Step 2.2 compares many models on the question "who buys in the next week?" and then tries
+# the best one against a simple rule. These five tables hold the comparison, the best model,
+# the buyers that it and the rule found in the judging weeks, and what the model leans on.
+# They count customers in a week, and they name models and inputs, never a customer.
+MODEL_COMPARISON = TableSet(
+    "model_comparison",
+    "The comparison of the models, and the best one against a simple rule",
+    (
+        ResultTable(
+            "propensity_contest",
+            "The models, blends and simple rules on the selection weeks",
+            ("candidate_order",),
+        ),
+        ResultTable(
+            "propensity_model",
+            "The best model, and the weeks it had learned from",
+            ("model",),
+        ),
+        ResultTable(
+            "propensity_lift_weekly",
+            "Buyers found in the top tenth, judging week by judging week",
+            ("week_start",),
+        ),
+        ResultTable(
+            "propensity_lift",
+            "Buyers found when more or fewer customers are reached",
+            ("top_percent",),
+        ),
+        ResultTable(
+            "propensity_feature_importance",
+            "What the best model leans on",
+            ("input_order",),
+        ),
+    ),
+)
+
+TABLE_SETS: tuple[TableSet, ...] = (
+    BUSINESS_QUESTIONS,
+    MARKDOWN_CHECK,
+    TARGET_AND_FEATURES,
+    MODEL_COMPARISON,
+)
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(
     table for table_set in TABLE_SETS for table in table_set.tables

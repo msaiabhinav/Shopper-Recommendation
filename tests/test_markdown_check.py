@@ -25,7 +25,15 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-from local_bench import DBT_PROJECT, all_days, fill_raw_tables, made_up_id, made_up_product, run_dbt
+from local_bench import (
+    DBT_PROJECT,
+    NEEDS_THE_SCORES,
+    all_days,
+    fill_raw_tables,
+    made_up_id,
+    made_up_product,
+    run_dbt,
+)
 from test_result_tables import (
     MARKDOWN_TABLES,
     Purchase,
@@ -196,7 +204,10 @@ def world(tmp_path_factory) -> tuple[Path, dict[str, str], list[Purchase]]:
     work = tmp_path_factory.mktemp("markdown")
     database = work / "bench.duckdb"
     fill_raw_tables(database, customers, products, purchases)
-    return database, run_dbt("build", database, work), [Purchase(row) for row in purchases]
+    # Everything but the tables of step 2.2 that need the scores of a model. This file
+    # does not test them.
+    statuses = run_dbt("build", database, work, exclude=NEEDS_THE_SCORES)
+    return database, statuses, [Purchase(row) for row in purchases]
 
 
 @pytest.fixture

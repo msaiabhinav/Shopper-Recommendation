@@ -1,0 +1,284 @@
+# The tables that the likely-buyer job writes. dbt reads them and never changes them.
+#
+# Stage 2 gives every customer a score for a week: how likely they are to buy in it. The
+# design calls this score "propensity". The score comes from a model, and a model is trained
+# in Python, not in SQL. So a job on GitHub does that (src/retail/propensity) and writes its
+# results into the dataset "ml". This file tells dbt what to expect there.
+#
+# Which dataset dbt reads depends on the target, as for the raw tables:
+#   bigquery          the tables for all customers, in the dataset `ml`
+#   bigquery_sample   the tables for about one customer in ten, in the dataset `sample_ml`
+#
+# The job runs between two parts of the build. First dbt builds the clean tables, the
+# features and the labels. Then the job compares the models on them and writes these tables.
+# Then dbt builds the result tables that read them. .github/workflows has the three steps.
+#
+# The short checks are written next to the columns. The longer ones are in dbt/tests: every
+# scored customer of a judging week has exactly one score, the job counted the customers of
+# every week as the clean tables do, the best model is the one that the rule names, and it
+# learned only from weeks before the judging weeks.
+version: 2
+
+sources:
+  - name: ml
+    description: >
+      What the likely-buyer job writes: how the models compared, the scores of the best one,
+      and what it leans on. Only that job writes here.
+    schema: "{{ 'sample_ml' if target.name == 'bigquery_sample' else 'ml' }}"
+    tables:
+      - name: propensity_scores
+        description: >
+          One row for each customer and week that was scored: how likely the customer is to
+          buy in that week, as the best model sees it on the first day of the week. The
+          scored weeks are the judging weeks.
+        columns:
+          - name: customer_key
+            description: The customer, by the short number of dim_customers.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('dim_customers')
+                    field: customer_key
+          - name: week_start
+            description: The Wednesday that starts the week, and its cut-off date.
+            data_tests:
+              - not_null
+          - name: score_in_millionths
+            description: >
+              The model's estimate of the chance that the customer buys in the week, as a
+              whole number of millionths. 250000 means 25%.
+            data_tests:
+              - not_null
+
+      - name: propensity_scored_weeks
+        description: >
+          One row for each week that was scored. It says which model gave the scores and
+          which weeks it had learned from.
+        columns:
+          - name: week_start
+            description: The week that was scored.
+            data_tests:
+              - not_null
+              - unique
+          - name: model
+            description: The name of the best model of the comparison.
+            data_tests:
+              - not_null
+          - name: models_in_the_blend
+            description: 1 for a single model, 2 or 3 if the best one is a blend.
+            data_tests:
+              - not_null
+          - name: first_training_week
+            description: The first week the model learned from.
+            data_tests:
+              - not_null
+          - name: last_training_week
+            description: The last week the model learned from. It lies before the scored week.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks
+            description: The scored customers of the weeks the model learned from, added up.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks_that_bought
+            description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: customer_weeks_learned_from
+            description: >
+              How many of those rows the model learned from: all of them, or two million
+              drawn by chance for a slower method.
+            data_tests:
+              - not_null
+          - name: scored_customers
+            description: How many customers got a score for the week.
+            data_tests:
+              - not_null
+          - name: scores_fingerprint
+            description: >
+              A short code worked out from all the scores. Two runs that give the same
+              scores give the same code.
+            data_tests:
+              - not_null
+
+      - name: propensity_contest
+        description: >
+          The comparison of the models. One row for each model, blend or simple rule in each
+          selection week, with the buyers it found in the top tenth of the customers.
+        columns:
+          - name: candidate_order
+            description: The place in the list, from simple to involved.
+            data_tests:
+              - not_null
+          - name: candidate
+            description: The name of the model, blend or rule.
+            data_tests:
+              - not_null
+          - name: family
+            description: The kind of model.
+            data_tests:
+              - not_null
+          - name: kind
+            description: A single model, a blend of models, or a simple rule.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["A single model", "A blend of models", "A simple rule"]
+          - name: settings
+            description: Its main settings, in a few words.
+            data_tests:
+              - not_null
+          - name: inputs
+            description: How many numbers about a customer it is given.
+            data_tests:
+              - not_null
+          - name: customer_weeks_learned_from
+            description: How many rows it learned from. Empty for a blend and for a rule.
+          - name: member_1
+            description: The first model that a blend averages. Empty for anything else.
+          - name: member_2
+            description: The second model that a blend averages.
+          - name: member_3
+            description: The third model, if the blend has three.
+          - name: week_start
+            description: The selection week.
+            data_tests:
+              - not_null
+          - name: scored_customers
+            description: The customers with a score in that week.
+            data_tests:
+              - not_null
+          - name: scored_customers_who_bought
+            description: How many of them bought in the week.
+            data_tests:
+              - not_null
+          - name: customers_in_top_tenth
+            description: How many customers the top tenth of the line holds.
+            data_tests:
+              - not_null
+          - name: top_tenth_customers_who_bought
+            description: How many customers of the top tenth bought in the week.
+            data_tests:
+              - not_null
+          - name: area_under_the_curve_in_millionths
+            description: >
+              AUC as a whole number of millionths. Empty if nobody or everybody bought in
+              the week.
+          - name: log_loss_in_millionths
+            description: The log loss as a whole number of millionths. Empty for a rule.
+          - name: is_the_best
+            description: True for the model that the rule of the comparison names as the best.
+            data_tests:
+              - not_null
+
+      - name: propensity_importance
+        description: >
+          What the best model leans on. One row for each input and each group of inputs: the
+          buyers found in the top tenth before and after its values are shuffled among the
+          customers of a week.
+        columns:
+          - name: kind
+            description: One input, or a group of inputs.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["One input", "A group of inputs"]
+          - name: input_order
+            description: The place in the list. The groups come first.
+            data_tests:
+              - not_null
+              - unique
+          - name: input_name
+            description: The name of the input or of the group.
+            data_tests:
+              - not_null
+              - unique
+          - name: group_name
+            description: The group that the input belongs to.
+            data_tests:
+              - not_null
+          - name: customer_weeks
+            description: The rows this was measured on.
+            data_tests:
+              - not_null
+          - name: customer_weeks_that_bought
+            description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: top_tenth_customer_weeks_that_bought
+            description: The buyers found in the top tenth with nothing shuffled.
+            data_tests:
+              - not_null
+          - name: top_tenth_customer_weeks_that_bought_when_shuffled
+            description: The buyers found in the top tenth after the shuffling.
+            data_tests:
+              - not_null
+
+      - name: propensity_run
+        description: >
+          One row about the last run of the job: when it ran, the weeks of the comparison,
+          and two short codes. One is worked out from the program of the job and the
+          versions of its libraries, the other from the features and answers it read. The
+          job runs again only if one of them has changed.
+        columns:
+          - name: run_on
+            description: The day on which the job ran.
+            data_tests:
+              - not_null
+          - name: recipe_fingerprint
+            description: The code of the program and the libraries.
+            data_tests:
+              - not_null
+          - name: inputs_fingerprint
+            description: The code of the features and answers that were read.
+            data_tests:
+              - not_null
+          - name: best_candidate
+            description: The name of the best model of the comparison.
+            data_tests:
+              - not_null
+          - name: first_training_week
+            description: The first week the models of the comparison learned from.
+            data_tests:
+              - not_null
+          - name: last_training_week
+            description: The last week they learned from.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks
+            description: The scored customers of the training weeks, added up.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks_that_bought
+            description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: first_selection_week
+            description: The first week on which the models were compared.
+            data_tests:
+              - not_null
+          - name: last_selection_week
+            description: The last week on which they were compared.
+            data_tests:
+              - not_null
+          - name: selection_customer_weeks
+            description: The scored customers of the selection weeks, added up.
+            data_tests:
+              - not_null
+          - name: selection_customer_weeks_that_bought
+            description: How many of them bought in their week.
+            data_tests:
+              - not_null
+          - name: version_of_numpy
+            description: The version of the library NumPy.
+          - name: version_of_scipy
+            description: The version of the library SciPy.
+          - name: version_of_scikit_learn
+            description: The version of the library scikit-learn.
+          - name: version_of_lightgbm
+            description: The version of the library LightGBM.
+          - name: version_of_xgboost_cpu
+            description: The version of the library XGBoost.

@@ -1,6 +1,6 @@
 # The result tables: one small table, or a few, for each of the ten business questions, then
-# seven for the markdown check of step 1.3, and at the end of this file two for the target
-# and the features of step 2.1.
+# seven for the markdown check of step 1.3, two for the target and the features of step 2.1,
+# and at the end of this file five for the comparison of the models in step 2.2.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -36,6 +36,18 @@
 #   Do the features say anything about who buys?                  target_by_feature_band
 #
 # They are counted from features_customer_week and labels_customer_week in dbt/models/marts.
+#
+# Step 2.2 compares many models and tries the best one against a simple rule. Its five
+# tables all start with "propensity_", the word of the design for "how likely to buy":
+#
+#   Which model finds the most buyers in the selection weeks?     propensity_contest
+#   Which model is the best one, and what had it learned from?    propensity_model
+#   Does it find more buyers than a simple rule, week by week?    propensity_lift_weekly
+#   How many buyers are found when more customers are reached?    propensity_lift
+#   What does the best model lean on?                             propensity_feature_importance
+#
+# They are built from the tables that the likely-buyer job writes (dbt/models/ml) and from
+# the features and the labels. docs/decisions.md has the rules of the comparison.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -686,3 +698,214 @@ models:
         description: In how many of them the customer bought in the week that followed.
       - name: share_that_bought
         description: customer_weeks_that_bought divided by customer_weeks.
+
+  - name: propensity_contest
+    description: >
+      Step 2.2. One row for each model, each blend of models and each of the two simple
+      rules: how many buyers it found in the top tenth of the customers, added up over the
+      selection weeks. The models had learned from the training weeks only. The model that
+      found the most buyers is the best one.
+    columns:
+      - name: candidate_order
+        description: The place in the list, from simple to involved.
+        data_tests:
+          - not_null
+          - unique
+      - name: candidate
+        description: The name of the model, blend or rule.
+        data_tests:
+          - not_null
+          - unique
+      - name: family
+        description: The kind of model, such as "LightGBM".
+      - name: kind
+        description: A single model, a blend of models, or a simple rule.
+      - name: settings
+        description: Its main settings, in a few words.
+      - name: inputs
+        description: How many numbers about a customer it is given.
+      - name: customer_weeks_learned_from
+        description: >
+          How many rows it learned from. The slower methods learn from two million rows drawn
+          by chance. Empty for a blend and for a rule.
+      - name: member_1
+        description: The first model that a blend averages. Empty for anything else.
+      - name: member_2
+        description: The second model that a blend averages.
+      - name: member_3
+        description: The third model, if the blend has three.
+      - name: selection_weeks
+        description: How many weeks are added together.
+      - name: customer_weeks
+        description: Scored customers, added up over the selection weeks.
+      - name: customer_weeks_that_bought
+        description: How many of them bought in their week.
+      - name: customer_weeks_in_top_tenth
+        description: How many stand in the top tenth of their week.
+      - name: top_tenth_customer_weeks_that_bought
+        description: How many of those bought in their week.
+      - name: share_of_buyers_found
+        description: >
+          top_tenth_customer_weeks_that_bought divided by customer_weeks_that_bought. The
+          measure of the comparison. A tenth picked by chance would hold a share of 0.1.
+      - name: lowest_weekly_share
+        description: The same share in the worst single week.
+      - name: highest_weekly_share
+        description: The same share in the best single week.
+      - name: area_under_the_curve
+        description: >
+          AUC, averaged over the weeks. Of one customer who bought and one who did not, how
+          often has the one who bought the higher score? 0.5 is a coin toss.
+      - name: log_loss
+        description: >
+          How far the scores are from what happened, when each is read as a chance. Lower is
+          better. Empty for a rule.
+      - name: is_the_best
+        description: True for the model that the rule of the comparison names as the best.
+        data_tests:
+          - not_null
+
+  - name: propensity_model
+    description: >
+      Step 2.2. One row about the best model: its name, the weeks it had learned from before
+      it gave its scores, the weeks it gave scores for, and the day and the libraries of the
+      run.
+    columns:
+      - name: model
+        description: The name of the best model of the comparison.
+        data_tests:
+          - not_null
+          - unique
+      - name: models_in_the_blend
+        description: 1 for a single model, 2 or 3 if the best one is a blend.
+      - name: first_training_week
+        description: The first week it learned from.
+      - name: last_training_week
+        description: The last week it learned from. It lies before the first scored week.
+      - name: training_weeks
+        description: How many weeks it learned from.
+      - name: training_customer_weeks
+        description: The scored customers of those weeks, added up.
+      - name: training_customer_weeks_that_bought
+        description: How many of them bought in their week.
+      - name: customer_weeks_learned_from
+        description: >
+          How many of those rows the model learned from: all of them, or two million drawn by
+          chance for a slower method.
+      - name: first_scored_week
+        description: The first week it gave scores for.
+      - name: last_scored_week
+        description: The last week it gave scores for.
+      - name: scored_weeks
+        description: How many weeks it gave scores for.
+      - name: scored_customer_weeks
+        description: How many scores it gave.
+      - name: scores_fingerprint
+        description: >
+          A short code worked out from all the scores. Two runs that give the same scores give
+          the same code.
+      - name: run_on
+        description: The day on which the job ran.
+      - name: version_of_numpy
+        description: The version of the library NumPy.
+      - name: version_of_scipy
+        description: The version of the library SciPy.
+      - name: version_of_scikit_learn
+        description: The version of the library scikit-learn.
+      - name: version_of_lightgbm
+        description: The version of the library LightGBM.
+      - name: version_of_xgboost_cpu
+        description: The version of the library XGBoost.
+
+  - name: propensity_lift_weekly
+    description: >
+      Step 2.2. One row per judging week: how many of the week's buyers stand in the top
+      tenth of the customers, by the score of the best model and by two simple rules. The
+      model had not learned from these weeks.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the judging week.
+        data_tests:
+          - not_null
+          - unique
+      - name: last_day
+        description: The Tuesday that ends the week.
+      - name: scored_customers
+        description: Customers with a score for the week.
+      - name: scored_customers_who_bought
+        description: How many of them bought in the week.
+      - name: customers_in_top_tenth
+        description: How many customers the top tenth holds. The same for all three lines.
+      - name: top_tenth_customers_who_bought_model
+        description: Buyers in the top tenth when the customers stand by the score of the model.
+      - name: top_tenth_customers_who_bought_most_often
+        description: The same when they stand by "bought most often".
+      - name: top_tenth_customers_who_bought_most_recent
+        description: The same when they stand by "bought most recently".
+      - name: share_of_buyers_found_model
+        description: >
+          top_tenth_customers_who_bought_model divided by scored_customers_who_bought. A tenth
+          picked by chance would hold a share of 0.1.
+      - name: share_of_buyers_found_most_often
+        description: The same share for "bought most often".
+      - name: share_of_buyers_found_most_recent
+        description: The same share for "bought most recently".
+
+  - name: propensity_lift
+    description: >
+      Step 2.2. One row for each of 13 places at which the line of customers is cut, from its
+      first hundredth to the whole line: how many buyers stand before the cut, added up over
+      the judging weeks, for the best model and for two simple rules.
+    columns:
+      - name: top_percent
+        description: Where the line is cut. 10 means the first tenth, 100 the whole line.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_weeks
+        description: >
+          How many customers stand before the cut, added up over the judging weeks. The same
+          for all three lines.
+      - name: customer_weeks_that_bought_model
+        description: How many of them bought in their week, by the score of the model.
+      - name: customer_weeks_that_bought_most_often
+        description: The same by "bought most often".
+      - name: customer_weeks_that_bought_most_recent
+        description: The same by "bought most recently".
+      - name: share_of_buyers_found_model
+        description: customer_weeks_that_bought_model divided by all scored customers who bought.
+      - name: share_of_buyers_found_most_often
+        description: The same share for "bought most often".
+      - name: share_of_buyers_found_most_recent
+        description: The same share for "bought most recently".
+
+  - name: propensity_feature_importance
+    description: >
+      Step 2.2. What the best model leans on. One row for each input and each group of
+      inputs: the buyers that the model finds in the top tenth, before and after the values
+      of that input are shuffled among the customers of a week. Measured in the selection
+      weeks.
+    columns:
+      - name: kind
+        description: One input, or a group of inputs.
+      - name: input_order
+        description: The place in the list. The groups come first.
+        data_tests:
+          - not_null
+          - unique
+      - name: input_name
+        description: The name of the input or of the group.
+      - name: group_name
+        description: The group that an input belongs to.
+      - name: customer_weeks
+        description: The rows this was measured on.
+      - name: customer_weeks_that_bought
+        description: How many of them bought in their week.
+      - name: top_tenth_customer_weeks_that_bought
+        description: The buyers found in the top tenth with nothing shuffled.
+      - name: top_tenth_customer_weeks_that_bought_when_shuffled
+        description: The buyers found in the top tenth after the shuffling.
+      - name: share_of_found_buyers_lost
+        description: >
+          How many of the found buyers drop out of the top tenth after the shuffling, as a
+          share. Around zero means that the model does not lean on the input.

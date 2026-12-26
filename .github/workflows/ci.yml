@@ -2,7 +2,9 @@
 #
 # First the checks that need no data: code style, tests, and whether the SQL project is valid.
 # Then, for changes to main, dbt builds and checks everything in BigQuery on a sample of about
-# one customer in ten (the dataset raw_sample, which the "Load raw data" job fills).
+# one customer in ten (the dataset raw_sample, which the "Load raw data" job fills). In the
+# middle of that build the likely-buyer job compares the models of step 2.2 on the sample, to
+# make sure that the job works. It does that only if its program or its data has changed.
 name: Checks
 
 on:
@@ -20,6 +22,8 @@ concurrency:
 env:
   # Fail instead of quietly changing uv.lock when it is out of date.
   UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
 
 jobs:
   checks:
@@ -51,7 +55,8 @@ jobs:
     # repository itself, not to a pull request that comes from someone else's copy.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Most runs take a few minutes. A run in which the models learn again takes longer.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,13 +71,31 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
-      - name: Build and check everything on the sample
+      - name: Build and check the tables on the sample, up to the features
         # "dbt build" builds every table and runs every check, here from one customer in ten.
         # The tables go into datasets of their own (sample_staging, sample_marts and
         # sample_reporting), apart from the real ones. The job "Build the tables" builds the
         # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
-        run: uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
+        # A build has three parts since step 2.2. This first part leaves out everything that
+        # needs the scores of the customers: "source:ml+" means the tables of the dataset ml
+        # and whatever is built from them.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
+          --exclude "source:ml+"
+      - name: Compare the models on the sample
+        # The second part: the likely-buyer job (src/retail/propensity/compare_models.py). It
+        # lets every model learn from the sample and writes five tables into sample_ml. If
+        # neither its program nor the features have changed since the last run, it keeps the
+        # stored tables and is done in a minute.
+        # Its log shows counts and times. It shows nothing about how good a model is.
+        run: uv run python -m retail.propensity.compare_models --target bigquery_sample
+      - name: Build and check everything that needs the scores
+        # The third part: dbt checks the tables of the job and builds the result tables of
+        # step 2.2 from them.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
+          --select "source:ml+"
       - name: The result tables are tables of totals
         # src/retail/reports/export_answers.py reads the result tables of the sample and
         # applies the rules on what may be printed in a public log. It prints no number here:

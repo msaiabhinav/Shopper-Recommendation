@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 from collections.abc import Iterable
 from datetime import date, timedelta
 from pathlib import Path
@@ -73,6 +74,11 @@ def made_up_product(
     )
 
 
+# What dbt can build only after the job of step 2.2 has given the customers a score: the
+# tables in the dataset "ml", which that job writes, and everything that reads them.
+NEEDS_THE_SCORES = "source:ml+"
+
+
 def all_days() -> list[date]:
     return [FIRST_DAY + timedelta(days=n) for n in range((LAST_DAY - FIRST_DAY).days + 1)]
 
@@ -112,6 +118,7 @@ def run_dbt(
     work: Path,
     smallest_group: int = 1,
     select: str | None = None,
+    exclude: str | None = None,
 ) -> dict[str, str]:
     """Run dbt on the test bench. Returns the status of every table and check by its name.
 
@@ -119,10 +126,12 @@ def run_dbt(
     say nothing about a group of fewer than ten customers. A made-up world is far smaller
     than the real data, so a test can use a smaller number. 1 switches the rule off.
 
-    select names the one table or check to run. Without it dbt runs everything.
+    select names the one table or check to run. Without it dbt runs everything. exclude names
+    what to leave out.
     """
     dbt = Path(sys.executable).with_name("dbt")
     only = ["--select", select] if select else []
+    only += ["--exclude", exclude] if exclude else []
     done = subprocess.run(
         [
             str(dbt),
@@ -152,3 +161,31 @@ def run_dbt(
     # "test.retail.prices_are_above_zero" becomes "prices_are_above_zero". A check that is
     # written next to a column also carries a code at the end, which is cut off here.
     return {result["unique_id"].split(".")[2]: result["status"] for result in results}
+
+
+def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> dict[str, str]:
+    """Build everything on the test bench, in the three parts that GitHub runs.
+
+    1. dbt builds the clean tables, the features, the labels and every result table that
+       needs no score.
+    2. The job of step 2.2 compares the models on those made-up rows and writes its tables.
+    3. dbt checks those tables and builds the result tables that read them.
+
+    Returns the status of every table and check of the two dbt runs, by its name.
+    """
+    # The job is loaded here and not at the top: it brings the model libraries with it, and
+    # most tests do not need them.
+    from retail.propensity.compare_models import run
+    from retail.propensity.warehouse import TestBench
+
+    statuses = run_dbt("build", database, work, smallest_group, exclude=NEEDS_THE_SCORES)
+    bench = TestBench(database)
+    try:
+        with warnings.catch_warnings():
+            # A made-up world is tiny, and one of the libraries remarks on that.
+            warnings.filterwarnings("ignore", message="Using the fractional value max_samples")
+            assert run(bench, say=lambda line: None) == 0
+    finally:
+        bench.close()
+    statuses.update(run_dbt("build", database, work, smallest_group, select=NEEDS_THE_SCORES))
+    return statuses

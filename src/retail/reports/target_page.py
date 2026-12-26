@@ -29,6 +29,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+from retail.propensity.inputs import FIRST_FEATURES, MORE_FEATURES
 from retail.reports import findings, target_charts
 from retail.reports.answers import (
     BUSINESS_QUESTIONS,
@@ -124,10 +125,16 @@ def sources(*names: str) -> str:
 
 
 def feature_names() -> list[str]:
-    """The features, in the order of the columns of features_customer_week."""
+    """The features of step 2.1, in the order of the columns of features_customer_week.
+
+    Step 2.2 added more columns behind them (MORE_FEATURES). This page describes the
+    features of its own step and says that more were added.
+    """
     names = ["days_since_last_purchase", "weeks_since_first_purchase"]
     names += [f"{what}_last_{weeks}" for weeks in STRETCHES for what in COUNTED_FOR_EACH_STRETCH]
-    return [*names, "pieces_channel_2_last_52", "weeks_with_purchase_a_year_ago"]
+    names += ["pieces_channel_2_last_52", "weeks_with_purchase_a_year_ago"]
+    holds(tuple(names) == FIRST_FEATURES, "The features of this page are those of step 2.1.")
+    return names
 
 
 def scored(week: Row) -> int:
@@ -603,6 +610,17 @@ def the_features() -> str:
                 f"That makes {len(names)} features. The names with {last_4}, {last_13} and "
                 f"{last_52} at the end are three columns each."
             ),
+            wrap(
+                f"**Added on 26 Dec 2026.** The owner of the project asked for more features "
+                f"before the models of step 2.2 are compared. The view now holds "
+                f"{len(MORE_FEATURES)} more columns behind these, so "
+                f"{len(names) + len(MORE_FEATURES)} features in all. "
+                f"[decisions.md](decisions.md#during-stage-2) lists the new ones and gives the "
+                f"reasons. They follow the rules of this page: whole numbers, counted from the "
+                f"{LOOKS_BACK_WEEKS} weeks before the cut-off date, behind the same three "
+                f"guards. The numbers and the charts of this page stay as they are: its first "
+                f"look uses three of the {len(names)} features above."
+            ),
             bullets(
                 [
                     "**How recently, how often, how much.** These are the plainest things a "
@@ -943,7 +961,9 @@ def can_change() -> str:
                     f"**Who gets a score:** every customer who bought in the last "
                     f"{LOOKS_BACK_WEEKS} weeks.",
                     f"**How far a feature looks back:** {LOOKS_BACK_WEEKS} weeks.",
-                    f"**Which features there are:** the {len(feature_names())} of the table above.",
+                    f"**Which features there are:** the {len(feature_names())} of the table "
+                    f"above. The owner changed this one on 26 Dec 2026: step 2.2 added "
+                    f"{len(MORE_FEATURES)} more.",
                     "**What is left out:** the customer file, the time of the year of the week "
                     "that is predicted, and the products.",
                 ]
@@ -961,8 +981,10 @@ def can_change() -> str:
 def comes_next() -> str:
     return bullets(
         [
-            "**Step 2.2** builds a simple rule as the baseline and a LightGBM model, and "
-            "judges both on later weeks that were not used in training.",
+            "**Step 2.2** adds more features, compares many kinds of models, and tries the "
+            "best of them against a simple rule on later weeks that no model has seen. The "
+            "design had one LightGBM model here. The owner asked for the wider comparison on "
+            "26 Dec 2026.",
             "**Step 2.3** replays the live weeks one by one and reads the result out in "
             "business terms, such as the share of next week's buyers found among the tenth of "
             "the customers that the model puts first.",

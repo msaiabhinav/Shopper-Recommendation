@@ -38,10 +38,27 @@ vars:
   # looked at about what happened in them. This is the number of those weeks. The weeks that
   # are predicted and the features are described in models/marts/features_customer_week.sql.
   live_weeks: 12
+  # Step 2.2 compares many models and then tries the best one against a simple rule. The
+  # weeks before the live weeks are the weeks to learn from, and step 2.2 splits them in
+  # three. The last of them are the judging weeks: only the best model is tried on them,
+  # once. The weeks before those are the selection weeks: they pick the best model. All
+  # weeks before that are the training weeks, from which every model learns. These are the
+  # numbers of judging weeks and of selection weeks. src/retail/propensity/plan.py holds the
+  # same numbers, a test makes sure that the two agree, and docs/decisions.md has the reasons.
+  judging_weeks: 12
+  selection_weeks: 8
+  # A blend of several models is the best one of the comparison only if it finds at least one
+  # buyer more for every so many buyers than the best single model does. 1000 means: 0.1
+  # percentage points more of the buyers. plan.py holds the same number.
+  a_blend_needs_one_more_buyer_in: 1000
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
 # the datasets.
+#
+# One dataset is not built by dbt: "ml". The job that trains the model writes its scores there
+# (src/retail/propensity). dbt reads those tables as a source (models/ml/sources.yml), checks
+# them, and builds result tables from them.
 models:
   retail:
     intermediate:

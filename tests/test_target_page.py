@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retail.propensity.inputs import FIRST_FEATURES, MORE_FEATURES
 from retail.reports import charts, findings, markdown_charts, target_charts, target_page
 from retail.reports.answers import BUSINESS_QUESTIONS, TARGET_AND_FEATURES, AnswersError
 from retail.reports.collect_answers import SOURCE_FILE, saved_answers
@@ -297,8 +298,16 @@ def test_the_features_on_the_page_are_the_columns_of_the_view(page):
     columns = [column["name"] for column in view["columns"]]
     assert columns[:2] == ["customer_key", "week_start"]
     names = target_page.feature_names()
-    assert names == columns[2:]
+    # The page describes the features of step 2.1. They are the first columns of the view.
+    # Step 2.2 added more columns behind them, and the page has to say how many.
+    assert names == columns[2 : 2 + len(names)]
+    added = columns[2 + len(names) :]
+    assert tuple(names) == FIRST_FEATURES and tuple(added) == MORE_FEATURES
     assert f"That makes {len(names)} features." in in_one_line(page)
+    assert (
+        f"The view now holds {len(added)} more columns behind these, so "
+        f"{len(names) + len(added)} features in all." in in_one_line(page)
+    )
     table = page[page.index("| Feature |") : page.index("That makes")]
     for name in names:
         if name.endswith(("_last_13", "_last_52")) and not name.startswith("pieces_channel_2"):
@@ -310,11 +319,11 @@ def test_the_features_on_the_page_are_the_columns_of_the_view(page):
     # Every feature is also named in the check that compares the features with each other.
     check = (DBT_PROJECT / "tests/feature_figures_fit_together.sql").read_text(encoding="utf-8")
     assert target_page.STRETCHES == (4, 13, 52)
-    assert "for weeks in [4, 13, 52]" in check
-    for name in names:
-        in_the_loop = name.replace("_last_4", "_last_{{ weeks }}")
-        in_the_loop = in_the_loop.replace("_last_13", "_last_{{ weeks }}")
-        in_the_loop = in_the_loop.replace("_last_52", "_last_{{ weeks }}")
+    # Step 2.2 counts the last 26 weeks as well, so the check has four stretches of time.
+    assert "for weeks in [4, 13, 26, 52]" in check
+    for name in [*names, *added]:
+        # Written once for all four stretches: pieces_last_{{ weeks }}.
+        in_the_loop = re.sub(r"_last_(4|13|26|52)$", "_last_{{ weeks }}", name)
         assert name in check or in_the_loop in check
 
 

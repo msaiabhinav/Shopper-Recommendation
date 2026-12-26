@@ -9,8 +9,21 @@ dependencies = [
     # The load job talks to BigQuery directly. Everything after loading goes through dbt.
     "google-cloud-bigquery>=3.47,<4",
     "kaggle>=2.2,<3",
+    # Step 2.2 compares many kinds of models. LightGBM and XGBoost build boosted trees.
+    # scikit-learn has the two regressions, the decision trees, the random forest and one
+    # more kind of boosting. "xgboost-cpu" is XGBoost without the parts for graphics cards.
+    "lightgbm>=4.6,<5",
     # Draws the charts of the findings page as pictures.
     "matplotlib>=3.11,<4",
+    # The models work on tables of numbers. The neural network of step 2.2 is written in
+    # NumPy too.
+    "numpy>=2.5,<3",
+    # Carries the tables of the likely-buyer job to BigQuery, as Parquet files.
+    "pyarrow>=27,<28",
+    "scikit-learn>=1.10,<2",
+    # Puts customers who are level into a fair order, for the area under the curve.
+    "scipy>=1.18,<2",
+    "xgboost-cpu>=3.5,<4",
 ]
 
 [dependency-groups]

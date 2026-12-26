@@ -18,6 +18,7 @@ from retail.reports.answers import (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
     MAX_ROWS,
+    MODEL_COMPARISON,
     RESULT_TABLES,
     SMALLEST_GROUP,
     TABLE_SETS,
@@ -65,6 +66,16 @@ def test_every_question_has_a_result_table():
     # Nor do the two tables on the target and the features of stage 2.
     assert {table.question for table in TARGET_AND_FEATURES.tables} == {None}
     assert all(table.name.startswith("target_") for table in TARGET_AND_FEATURES.tables)
+    # Nor do the five tables of step 2.2, on the comparison of the models.
+    assert {table.question for table in MODEL_COMPARISON.tables} == {None}
+    assert all(table.name.startswith("propensity_") for table in MODEL_COMPARISON.tables)
+    assert len(MODEL_COMPARISON.tables) == 5
+    assert TABLE_SETS == (
+        BUSINESS_QUESTIONS,
+        MARKDOWN_CHECK,
+        TARGET_AND_FEATURES,
+        MODEL_COMPARISON,
+    )
 
 
 def test_every_table_is_in_one_set_and_every_set_has_its_own_folder():

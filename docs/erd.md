@@ -104,6 +104,20 @@ erDiagram
         number spend_in_billionths_last_52
         number pieces_channel_2_last_52
         number weeks_with_purchase_a_year_ago
+        number weeks_with_purchase_last_26
+        number shopping_days_last_26
+        number pieces_last_26
+        number spend_in_billionths_last_26
+        number pieces_channel_2_last_4
+        number pieces_channel_2_last_13
+        number weeks_with_channel_1_last_52
+        number weeks_with_channel_2_last_52
+        number different_articles_by_week_last_52
+        number most_pieces_in_a_week_last_52
+        number pieces_in_last_purchase_week
+        number spend_in_billionths_in_last_purchase_week
+        number pieces_channel_2_in_last_purchase_week
+        number purchase_weeks_as_bits
     }
     labels_customer_week {
         number customer_key PK
@@ -156,7 +170,9 @@ hold one row for each such question. `week_start` is the first day of the week t
 predicted. It is also the **cut-off date** of the row.
 
 - `features_customer_week` says what was known about the customer before that day. Each of its
-  sixteen figures is counted from the customer's purchases in the 52 weeks before it.
+  thirty figures is counted from the customer's purchases in the 52 weeks before it. Step 2.1
+  wrote the first sixteen. Step 2.2 added fourteen, because the owner asked on 26 Dec 2026 for
+  more features before the models are compared.
 - `labels_customer_week` says what happened from that day on: whether the customer bought in
   the week.
 
@@ -181,7 +197,8 @@ row of features does not point to one customer-week: it adds up all the customer
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
 each stage of the way from the files to the results. An arrow leads from a table to the
-table that is built from it.
+table that is built from it. The rounded box is not a table: it is the job of step 2.2, a
+Python program that compares the models and gives the customers a score.
 
 ```mermaid
 flowchart LR
@@ -203,9 +220,17 @@ flowchart LR
         features_customer_week
         labels_customer_week
     end
+    subgraph ml["ml: what the likely-buyer job writes"]
+        propensity_scores
+        propensity_scored_weeks
+        propensity_contest
+        propensity_importance
+        propensity_run
+    end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
     end
+    likely_buyer_job(["the likely-buyer job, in Python"])
 
     raw_transactions_train --> stg_purchases
     raw_customers --> stg_customers
@@ -224,6 +249,18 @@ flowchart LR
     dim_articles --> result_tables
     features_customer_week --> result_tables
     labels_customer_week --> result_tables
+    features_customer_week --> likely_buyer_job
+    labels_customer_week --> likely_buyer_job
+    likely_buyer_job --> propensity_scores
+    likely_buyer_job --> propensity_scored_weeks
+    likely_buyer_job --> propensity_contest
+    likely_buyer_job --> propensity_importance
+    likely_buyer_job --> propensity_run
+    propensity_scores --> result_tables
+    propensity_scored_weeks --> result_tables
+    propensity_contest --> result_tables
+    propensity_importance --> result_tables
+    propensity_run --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
@@ -231,21 +268,42 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
 | `marts` | The six tables of the first picture: the four clean tables, which are stored, and the features and labels of stage 2, which are views | dbt |
-| `reporting` | Small tables of totals, such as one row per week. The findings page and the page of the markdown check are written from them | dbt |
+| `ml` | What the likely-buyer job of step 2.2 writes: how the models compared, the scores that the best model gives the customers, and what it leans on | The job `retail.propensity.compare_models`, between two runs of dbt |
+| `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
 each customer's short number in `stg_customers`. The view of the labels reads the features to
 know which customers and weeks have a row, and `fct_customer_week` to see who bought.
+
+### The dataset `ml`
+
+A model is trained in Python, not in SQL. So one dataset is not built by dbt. The likely-buyer
+job reads the features and the labels, compares the models, and writes five tables into `ml`.
+dbt then reads them like the raw tables, checks them, and builds result tables from them.
+
+| Table | One row is | Columns |
+| --- | --- | --- |
+| `propensity_scores` | a customer and a judging week | `customer_key`, `week_start`, `score_in_millionths` |
+| `propensity_scored_weeks` | a week that was scored | which model gave the scores, and the weeks and rows it had learned from |
+| `propensity_contest` | a model, blend or simple rule in a selection week | the buyers it found in the top tenth of the customers |
+| `propensity_importance` | an input of the best model, or a group of inputs | the buyers found before and after its values are shuffled |
+| `propensity_run` | the last run of the job | the day, the weeks of the comparison, and two codes that say whether anything has changed |
+
+`propensity_scores` is the only one of them with a row per customer. Its `customer_key` points
+to `dim_customers`, and a check follows that link. A second check makes sure that every row of
+`features_customer_week` in a judging week has exactly one score, and that no other row has one.
+`dbt/models/ml/sources.yml` describes every column.
 
 ## What the pictures do not show
 
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Four steps of SQL that are not stored.** The tables of the markdown check share three
-  steps, in `dbt/models/intermediate`, and the tables of stage 2 share the list of the weeks
-  that are predicted. dbt pastes them into each table that uses them. They are not tables in
-  BigQuery, so the second picture has no box for them.
+- **Five steps of SQL that are not stored.** The tables of the markdown check share three
+  steps, in `dbt/models/intermediate`. The tables of stage 2 share the list of the weeks that
+  are predicted, and two tables of step 2.2 share the lines of customers that are cut into
+  parts. dbt pastes them into each table that uses them. They are not tables in BigQuery, so
+  the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.
@@ -254,5 +312,5 @@ know which customers and weeks have a row, and `fct_customer_week` to see who bo
   read on 25 Dec 2026). So dbt looks for such rows at every build, with the checks that the
   table of the four links names.
 - **The sample.** The checks that GitHub runs on every change build the same tables from about
-  one customer in ten, in datasets of their own: `sample_staging`, `sample_marts` and
-  `sample_reporting`. They are linked exactly as shown here.
+  one customer in ten, in datasets of their own: `sample_staging`, `sample_marts`, `sample_ml`
+  and `sample_reporting`. They are linked exactly as shown here.
