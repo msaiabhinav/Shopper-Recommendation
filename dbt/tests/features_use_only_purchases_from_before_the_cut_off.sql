@@ -33,7 +33,8 @@ with weeks as (
     where week_start >= {{ day_after_the_data }} - 364
 ),
 
-shopping_days as (
+-- One row for each day on which a customer bought.
+by_day as (
     select
         customer_key,
         purchase_date,
@@ -45,17 +46,17 @@ shopping_days as (
 
 counted_again as (
     select
-        shopping_days.customer_key,
+        by_day.customer_key,
         weeks.week_start,
         count(*) as shopping_days,
-        sum(shopping_days.pieces) as pieces,
-        sum(shopping_days.spend_in_billionths) as spend_in_billionths,
-        max(shopping_days.purchase_date) as last_purchase_date
-    from shopping_days
+        sum(by_day.pieces) as pieces,
+        sum(by_day.spend_in_billionths) as spend_in_billionths,
+        max(by_day.purchase_date) as last_purchase_date
+    from by_day
     inner join weeks
-        on shopping_days.purchase_date < weeks.week_start
-        and shopping_days.purchase_date >= weeks.week_start - 364
-    group by shopping_days.customer_key, weeks.week_start
+        on by_day.purchase_date < weeks.week_start
+        and by_day.purchase_date >= weeks.week_start - 364
+    group by by_day.customer_key, weeks.week_start
 )
 
 select
