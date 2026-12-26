@@ -151,8 +151,9 @@ score or a table of totals.
 - **No looking ahead.** A check at every build counts every feature a second time, using only
   purchases from before the predicted week.
 - **Judged on later weeks.** Models are compared on weeks they never saw. The last 12 weeks of the
-  data stayed untouched until the model was chosen. Then they were replayed week by week: every
-  score was fixed before anybody read who bought.
+  data were kept back until the model was chosen: no model learned from them, and nobody looked at
+  who bought in them. Then they were replayed week by week, and every score was fixed before the
+  job read who bought.
 - **A simple rule to beat.** Every model is compared with a simple baseline, and a model that does
   not win is reported as such.
 - **Checked against the source.** dbt checks prove that the clean purchases are exactly the raw

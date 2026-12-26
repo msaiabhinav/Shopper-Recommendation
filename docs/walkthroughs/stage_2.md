@@ -127,8 +127,9 @@ asked for more: engineer more features first, then try many kinds of models and 
 one. So 14 features were added, which makes 30. From them the job works out more numbers,
 such as the pieces per shopping day and the usual wait between two weeks with a purchase, and
 a model is given 55 inputs in all. The candidates were a logistic regression, a polynomial
-regression, a decision tree, a random forest, gradient boosting from three libraries and two
-neural networks, together with three blends that average the scores of several models.
+regression, two decision trees, a random forest, gradient boosting from three libraries in
+six settings and two neural networks, together with three blends that average the scores of
+several models.
 
 **The measure.** In each week the scored customers stand in a line, the one with the highest
 score first. The measure is the share of the week's buyers who stand in the top tenth of that
@@ -230,8 +231,11 @@ as it lists everything that was changed after a result was known.
 
 - **A customer gets a score if they bought in the 52 weeks before the week.** The page of
   each step counts the buyers who have no score for that reason.
-- **The last 12 weeks stayed unseen until the replay.** While the models were built and
-  compared, nothing was looked at about what happened in those weeks.
+- **The last 12 weeks were kept back until the replay.** While the models were built and
+  compared, no model learned from those weeks, and nobody looked at who of the scored
+  customers bought in them. Two things were known about them: how much was sold in each
+  week, which step 1.2 had shown for every week of the data, and how many customers get a
+  score.
 - **Thirteen models and three blends in place of one model.** The owner's ask of 26 Dec 2026
   changed the frozen design at this one point, and the design marks it.
 - **The best model is named on the selection weeks, by a rule that was fixed in advance.** A
