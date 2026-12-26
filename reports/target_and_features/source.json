@@ -1,0 +1,14 @@
+{
+  "what": "The target of stage 2 and a first look at the features, as BigQuery held them.",
+  "github_run": "51875955009",
+  "tables": {
+    "target_weekly": {
+      "rows": 52,
+      "fingerprint": "656990058d8228c53b25cd24cfda63a0"
+    },
+    "target_by_feature_band": {
+      "rows": 19,
+      "fingerprint": "efe8189eea7333d41db114b996d12cbf"
+    }
+  }
+}

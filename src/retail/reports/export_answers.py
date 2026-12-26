@@ -1,8 +1,9 @@
 """Print the result tables, as BigQuery holds them.
 
-These are the answers to the ten business questions and the tables of the markdown check
-(answers.py lists them). The "Print the answers" job on GitHub runs this file after "Build the
-tables" has built the result tables from the full data:
+These are the answers to the ten business questions, the tables of the markdown check and
+the tables on the target and the features of stage 2 (answers.py lists them). The "Print the
+answers" job on GitHub runs this file after "Build the tables" has built the result tables
+from the full data:
 
     uv run python -m retail.reports.export_answers
 

@@ -223,6 +223,21 @@ choice would give other numbers later, so each one is written down with its reas
 | 25 Dec 2026 | **A first look, in groups chosen before looking.** For three features the page of this step shows how many customers bought in the following week: by the days since the last purchase (up to 7, 14, 28, 56, 91, 182 and 364 days, the steps of "comes back within" in step 1.2), by the weeks with a purchase in the last 52 weeks (1, 2, 3 to 4, 5 to 8, 9 to 13, 14 to 26, 27 to 52), and by the weeks with a purchase a year ago (0 to 4). Only the 40 weeks to learn from are counted. | It shows, before any model, whether the features say anything about buying. The groups are round steps that were chosen before looking. | Claude, can be undone |
 | 25 Dec 2026 | Two small result tables in `reporting` hold these figures: `target_weekly`, with one row per week that is predicted, and `target_by_feature_band`. In a live week the columns about what happened in that week are left empty. | They follow the same rules as every result table: totals only, and no count of 1 to 9 customers. The empty columns keep the live weeks unseen until the replay of step 2.3. | Claude, can be undone |
 
+**What happened when the tables were built.** The full tables were built for the first time
+on 25 Dec 2026, by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875589164),
+and every check passed. No rule of the table above was changed after the first numbers were
+seen. The page on [the target and the features](target_and_features.md) has the numbers. The
+decisions below were taken while that page was written.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 25 Dec 2026 | One commit lies between the rules and the first full build. It gave a step of one check another name and changed no rule and no table. | The step had the same name as a column that the check counts. The test bench could read that and BigQuery could not, so the build on the sample stopped at this check before the two result tables existed. | Claude |
+| 25 Dec 2026 | The page shows how many of a week's buyers had no score, next to how many of the scored customers bought. | The rule on who gets a score leaves out new customers and customers who come back after more than a year. A reader has to see how many buyers that is, because no model that is built on purchases can find them. | Claude, can be undone |
+| 25 Dec 2026 | The page and its charts read the weekly sales of step 1.2 only for the 40 weeks to learn from. A test changes the saved sales of the live weeks, and then takes them away, and the page and every chart have to come out the same. | The table of step 1.2 holds every week of the data, the live weeks too. The page takes two things from that table: the weeks without sales through sales channel 1, and the three of the 40 weeks in which the most pieces were sold. It must not pick up anything about a live week on the way, so one function hands out the rows of the 40 weeks and nothing else reads the table. | Claude, can be undone |
+| 25 Dec 2026 | The three bar charts of the first look share one scale. | They show the same measure, so a bar of the same length has to mean the same share in each of them. | Claude, can be undone |
+| 25 Dec 2026 | **Open, for the owner, before step 2.3.** The design reads a model out as the share of next week's buyers found among the tenth of the customers that the model puts first. Does that share count all buyers of the week, or only the buyers with a score? | The two differ by the buyers without a score. The choice changes a result, so it is the owner's. | Open |
+
 ### Looked at and not chosen
 
 | Option | Why not |

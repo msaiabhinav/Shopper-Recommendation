@@ -163,7 +163,9 @@ predicted. It is also the **cut-off date** of the row.
 A customer has a row for a week only if they bought in the 52 weeks before it. The two tables
 are **views**. A view stores nothing: it is a saved query, and BigQuery works its rows out from
 `fct_customer_week` whenever somebody reads it. [decisions.md](decisions.md#during-stage-2)
-gives the reason for each of these choices.
+gives the reason for each of these choices, and
+[target_and_features.md](target_and_features.md) describes the two tables in plain words and
+takes a first look at what they hold.
 
 | Link | In words | What a check makes sure of |
 | --- | --- | --- |

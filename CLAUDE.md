@@ -67,10 +67,11 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 6.36 GiB of its free 10 GiB: raw 3.63, clean 2.08, sample 0.65. About 3.6 GiB
-  are left for the tables of the later stages. The 21 result tables of stage 1 are too small to
-  show in that figure. "Build the tables" prints the total and fails above 10 GiB. Ask the
-  owner before anything would go above it.
+- BigQuery stores 6.49 GiB of its free 10 GiB: raw 3.63, clean 2.20, sample 0.66. About 3.5 GiB
+  are left for the tables of the later stages. It was 6.36 GiB until step 2.1 gave
+  `fct_customer_week` two more columns. The 23 result tables are too small to show in that
+  figure, and views store nothing. "Build the tables" prints the total and fails above 10 GiB.
+  Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
   dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
   checks: 86 in all, and they pass on the full tables and on the sample. `docs/findings.md` has
@@ -79,11 +80,13 @@ shows the tables and how they connect.
   questions and can swap any of them.
 - How an answer gets onto a page: "Build the tables", then "Print the answers", then
   `python -m retail.reports.collect_answers` saves the printed tables in
-  `reports/business_questions` and `reports/markdown_check`, then
-  `python -m retail.reports.findings` and `python -m retail.reports.markdown_page` draw the
-  charts and write the two pages. `docs/result_tables.md` has the steps. Never type a result
-  into `docs/findings.md` or `docs/markdown_check.md`: code writes those pages, and tests
-  compare them with the saved tables.
+  `reports/business_questions`, `reports/markdown_check` and `reports/target_and_features`,
+  then `python -m retail.reports.findings`, `python -m retail.reports.markdown_page` and
+  `python -m retail.reports.target_page` draw the charts and write the three pages.
+  `docs/result_tables.md` has the steps. Never type a result into `docs/findings.md`,
+  `docs/markdown_check.md` or `docs/target_and_features.md`: code writes those pages, and tests
+  compare them with the saved tables. All three name the run that printed their tables, so
+  after a new print all three are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -118,12 +121,42 @@ shows the tables and how they connect.
   After the fix two builds gave the same counts in all 21 tables. `collect_answers` prints how
   each newly printed table differs from the saved copy.
 
-- In work since 25 Dec 2026: step 2.1 (target and features). What is predicted, for whom and
-  from which sixteen features is written down in `docs/decisions.md`, under "During stage 2".
-  It was pushed before the two new tables were built from the full data for the first time.
-  `features_customer_week` and `labels_customer_week` are views in `marts`, and two small
-  result tables `target_*` are in `reporting`. Still to do: build from the full data, print
-  the two result tables, and write the page of the step.
+- Done: step 2.1 (target and features) on 25 Dec 2026. The target: does a customer buy at
+  least one piece in a week, from Wednesday to Tuesday. The cut-off date of a week is its first
+  day. A customer is scored for a week if they bought in the 52 weeks before it. The 52 weeks
+  of year 2 are predicted. `features_customer_week` (16 features, all whole numbers) and
+  `labels_customer_week` are views in `marts` with 50,967,878 rows each, and two small result
+  tables `target_*` are in `reporting`. 18 new checks, 126 in all. They pass on the full
+  tables and on the sample. `docs/target_and_features.md` is the page of the step, with five
+  charts, and `docs/decisions.md` has every rule under "During stage 2".
+- The rules of step 2.1 were pushed before the two tables were built from the full data for
+  the first time. Do not change the target, who gets a score or a feature after a result is
+  known, unless the owner decides it and the page says so. Four choices are marked as the
+  owner's to change: who gets a score, the 52 weeks a feature looks back, the list of
+  features, and what is left out (the customer file, the time of the year, the products).
+- The live weeks, 1 Jul to 22 Sep 2020, stay unseen until the replay of step 2.3. Look at
+  nothing about what happened in them: not how many scored customers bought, and not how a
+  feature goes together with buying. Train and compare models on the 40 weeks before them,
+  25 Sep 2019 to 30 Jun 2020. For a live week `target_weekly` says only how many customers get a
+  score, and a test makes sure that the page and its charts do not use the sales of those
+  weeks. They read the weekly sales through one function,
+  `sales_of_the_weeks_to_learn_from` in `target_charts.py`.
+- Three guards keep a feature from looking ahead: the dbt check
+  `features_use_only_purchases_from_before_the_cut_off`, which counts every row a second time
+  at every build, the test that removes later purchases, and the second calculation in
+  Python. A fourth test makes a feature look ahead on purpose to see the guards fail.
+- Found in step 2.1, and to keep in mind later: between 961,466 and 1,002,318 customers get a
+  score in a week. Over the 40 weeks to learn from, 6.7% of the scored customers bought in
+  their week, from 4.4% in the lowest week to 11.8% in the week with Black Friday. So "share
+  of right answers" is no way to judge a model. 11.4% of a week's buyers had no score, and up
+  to 17.7% in the weeks without sales through channel 1: no model built on purchases can find
+  them. Single features already order the customers: 17.8% bought in the following week when
+  the last purchase was 1 to 7 days ago and 1.8% when it was 183 to 364 days ago, and 51.4% of
+  the customers with a purchase in 27 or more of the last 52 weeks. The model of step 2.2 has
+  to beat a simple rule of that kind.
+- Open for step 2.3, and a choice that changes a result, so ask the owner: whether the
+  read-out "share of next week's buyers found in the top 10%" counts all buyers of the week or
+  only the buyers with a score.
 
 Update this section with every step.
 
@@ -202,7 +235,7 @@ result tables `target_*` are worked out a second time in plain Python, day by da
 file removes every purchase from a cut-off date on and makes sure that no feature up to that
 week changes. It also makes a copy of the features look ahead on purpose, and both guards have
 to catch that. A new feature needs its line in the second calculation there, in the check
-`dbt/tests/feature_figures_fit_together.sql` and on `docs/erd.md`.
+`dbt/tests/feature_figures_fit_together.sql`, on `docs/erd.md` and on the page of step 2.1.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -212,9 +245,16 @@ and commit the page and the charts with the code.
 The page of the markdown check is tested in the same way (`tests/test_markdown_page.py`). After
 a change to `src/retail/reports/markdown_page.py` or `markdown_charts.py`, run
 `uv run python -m retail.reports.markdown_page` and commit the page and the charts with the
-code. A change to `charts.py` or to the helpers of `findings.py` can change both pages, so run
-both. Every percentage and every large count in a walkthrough has to stand on another page as
+code. Every percentage and every large count in a walkthrough has to stand on another page as
 well (`tests/test_pages.py`).
+
+The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). After a change to
+`src/retail/reports/target_page.py` or `target_charts.py`, run
+`uv run python -m retail.reports.target_page` and commit the page and the charts with the
+code. The same file changes the saved sales of the live weeks and takes them away, and the
+page and its charts have to come out the same. A new feature needs its line in
+`feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
+to the helpers of `findings.py` can change all three pages, so run all three.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -226,7 +266,7 @@ target `bigquery_sample`, which reads `raw_sample` and writes `sample_staging`, 
 and `sample_reporting`. Then it reads the result tables of the sample and applies the rules on
 what may be printed in a public log, without printing a number. Both need the Google key, so
 they run only on GitHub. Each dbt run in BigQuery ends with a line that says how much data it
-read. A run on the sample reads about 4.2 GiB and a full build about 31.7 GiB, of the 1,024 GiB
+read. A run on the sample reads about 4.7 GiB and a full build about 36.3 GiB, of the 1,024 GiB
 that are free each month.
 
 ## Skills

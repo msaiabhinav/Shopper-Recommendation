@@ -15,7 +15,9 @@ Kaggle. H&M has no part in it.
 ## Status
 
 The setup and the first of seven stages are finished, and the design is frozen. Stage 1 made
-the data clean, answered ten business questions and ran one check. There are no models yet.
+the data clean, answered ten business questions and ran one check. Stage 2 has begun: its
+first step says what a model will predict and from which facts about a customer, and makes
+sure that none of those facts looks ahead. There are no models yet.
 
 One point waits for the owner. The coupon test cannot be used, because its authors withdrew
 public access to it, and its agreed replacement waits for the owner's confirmation. A second
@@ -24,7 +26,7 @@ as it was designed, and the owner decides there what takes its place.
 
 The H&M data is in BigQuery, counted and cleaned: 31,788,324 purchases, 1,371,980 customers and
 105,542 products. Every count equals the file from Kaggle and the published figure. Four clean
-tables are built from the raw data, and 21 small result tables from those. 108 automatic checks
+tables are built from the raw data, and 23 small result tables from those. 126 automatic checks
 pass. One of them proves that the clean purchases are exactly the raw purchases: every purchase
 as often as in the raw table, and nothing else.
 
@@ -41,11 +43,22 @@ to build on that. What a "yes" needs was written down before the prices were loo
 answer is no. Reduced prices show in the data, but they cannot be told apart from lower prices
 that only some buyers got.
 
+**Stage 2 begins with a page as well:
+[Who buys next week: the target and the features](docs/target_and_features.md).** A model will
+say for each customer how likely they are to buy in the coming week. This page fixes what
+"buys" means, who gets a score, and the 16 facts about a customer that a model may use. A check
+at every build makes sure that no fact uses a purchase from the week it predicts or from later.
+The last 12 weeks of the data are kept for judging the model. Until then nothing is looked at
+about what happened in them. A first look shows that the facts carry a lot before any model:
+
+[![Bar chart of the share of customers who bought in the following week, by the number of weeks with a purchase in the last 52 weeks. The page on the target and the features describes it.](reports/target_and_features/charts/bought_by_weeks_with_purchase.png)](docs/target_and_features.md)
+
 This page becomes the case study once the models have results.
 
 - [What the purchases say: ten business questions](docs/findings.md)
 - [The markdown check: can a reduced price be read from the prices?](docs/markdown_check.md)
-- [The result tables behind both pages, and how they are checked](docs/result_tables.md)
+- [Who buys next week: the target and the features of stage 2](docs/target_and_features.md)
+- [The result tables behind these pages, and how they are checked](docs/result_tables.md)
 - [What the data holds and what it does not](docs/data_card.md)
 - [The clean tables and how they are checked](docs/clean_tables.md)
 - [The tables and how they connect: the ERD](docs/erd.md)
@@ -75,9 +88,9 @@ here either.
 | --- | --- |
 | `docs/` | The design, the decisions, the data card and a walkthrough of each finished stage |
 | `dbt/` | SQL that builds and checks the tables |
-| `src/retail/` | Python jobs: loading, the findings page, the page of the markdown check and their charts, scoring, the discount rule, product picks, the weekly brief, the assistant |
+| `src/retail/` | Python jobs: loading, the three pages of results and their charts, scoring, the discount rule, product picks, the weekly brief, the assistant |
 | `app/` | The Streamlit app |
-| `reports/` | Small result tables and charts. `business_questions` holds the 14 tables and ten charts of the findings page, and `markdown_check` the seven tables and three charts of the markdown check |
+| `reports/` | Small result tables and charts. `business_questions` holds the 14 tables and ten charts of the findings page, `markdown_check` the seven tables and three charts of the markdown check, and `target_and_features` the two tables and five charts of the first page of stage 2 |
 | `briefs/` | Weekly briefs |
 | `tests/` | Automatic tests |
 | `.github/workflows/` | The checks GitHub runs on every change, the job that loads the raw data, the job that prints facts about it, the job that builds the clean tables and the result tables, the job that prints the result tables, a check that the keys and the billing work, and a check of the coupon test's files, which could not fetch them |
@@ -96,18 +109,19 @@ With [uv](https://docs.astral.sh/uv/) installed:
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds every table in a small local database from made-up rows. Then it
-breaks 35 rules on purpose and makes sure that their checks fail. It also works out every result
-table a second time in plain Python and compares the two. Those rows feed no result. Two more
-tests write the findings page and the page of the markdown check once more from the saved
-result tables and make sure that the pages in `docs` are the same, so no number on them can be
-changed by hand.
+breaks 43 rules on purpose and makes sure that their checks fail. It also works out every result
+table a second time in plain Python and compares the two. For the model of stage 2 it removes
+every purchase from a cut-off date on and makes sure that no fact about a customer before that
+date changes. Those rows feed no result. Three more tests write the three pages of results once
+more from the saved result tables and make sure that the pages in `docs` are the same, so no
+number on them can be changed by hand.
 
 On every change to `main`, GitHub runs these and then one more: dbt builds and checks everything
 in BigQuery on a sample of about one customer in ten. That check needs the Google key, so it
 runs only on GitHub. The full tables are built by the job "Build the tables", started by hand.
 The job "Print the answers" then prints the result tables. Before it prints, it makes sure that
 each one is a small table of totals. [docs/result_tables.md](docs/result_tables.md) shows the
-way of a number from BigQuery onto the two pages of results.
+way of a number from BigQuery onto the three pages of results.
 
 The design and the build steps are in [docs/design.md](docs/design.md). The accounts, the keys
 and the billing set-up the project needs are in [docs/setup.md](docs/setup.md). How the raw data

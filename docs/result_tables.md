@@ -9,6 +9,9 @@ Step 1.3 added seven tables of the same kind for the [markdown check](markdown_c
 take the same way onto their page, and they have
 [a part of their own](#the-tables-of-the-markdown-check) further down.
 
+Step 2.1 added two more for the page on [the target and the features](target_and_features.md)
+of stage 2. [Their part](#the-tables-of-the-target-and-the-features) comes after that.
+
 ## What was built
 
 dbt builds one or more small tables for each question, in the dataset `reporting`. A result
@@ -99,6 +102,61 @@ its full price. The made-up rows feed no result.
 The answer of the check is not typed either. `src/retail/reports/markdown_check.py` holds the
 limits of the four pass lines and works out "yes" or "no" from the saved tables.
 
+## The tables of the target and the features
+
+Stage 2 asks who is likely to buy in the next week. Step 2.1 says what exactly is predicted,
+for whom and from which facts about a customer, and takes a first look. The page of
+[the target and the features](target_and_features.md) has the words and the charts. Two more
+tables in `reporting` hold its numbers. Their names start with `target_`.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `target_weekly` | one week that is predicted: how many customers get a score, how many of them bought, and how many of the week's buyers had no score | 52 |
+| `target_by_feature_band` | one group of one of three features: how many of its customers bought in the following week | 19 |
+
+Built from the full data on 25 Dec 2026, for the first time by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875589164).
+What is predicted and from which features was pushed before that run started:
+[decisions.md](decisions.md#during-stage-2) has the rules.
+
+**Two views that are not stored.** Both tables read `features_customer_week` and
+`labels_customer_week` in `marts`. These hold one row for each scored customer in each of the
+52 weeks: 50,967,878 rows. They are views, so BigQuery stores nothing for them and works the
+rows out from `fct_customer_week` whenever they are read.
+[clean_tables.md](clean_tables.md#what-was-built-on-them-next) and [erd.md](erd.md) describe
+them.
+
+**What the tables count.** Customers, and customers in a week. So the rule about small groups
+applies to every count in them. The smallest count in the two tables is 5,640 customers.
+
+**The live weeks stay empty.** The last 12 weeks of the data are kept for judging the model.
+`target_weekly` has a row for each of them and says how many customers get a score, which is
+known on the first day of the week. The five columns about what happened in the week are left
+empty there. `target_by_feature_band` counts the 40 weeks before them only. A check makes sure
+of both.
+
+**18 new checks**, 126 in all. They pass on the full data and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| The two new columns of `fct_customer_week` are filled, every customer of the two views is in `dim_customers`, and the keys of the two result tables are filled and appear once | 10 |
+| Each view has one row for each customer and week, and the two views have the same rows | 3 |
+| No feature uses a purchase from its cut-off date on. The pieces, the shopping days, the spend and the last purchase of every row are counted a second time, day by day and straight from the purchases | 1 |
+| The features of a row fit together: no shorter stretch of time holds more than a longer one, and every figure stays in its range | 1 |
+| The label says "bought" exactly when the customer has a purchase in that week | 1 |
+| `target_weekly` adds up to the labels, to the purchases and to `kpi_weekly`, has exactly the 52 weeks of year 2, and is empty where it would say what happened in a live week | 1 |
+| The groups of each feature hold every scored customer of the 40 weeks to learn from exactly once | 1 |
+
+The eight longer checks are queries in `dbt/tests`. Two older checks on `fct_customer_week`
+were made longer as well, for its two new columns.
+
+**The same tables, worked out twice.** `tests/test_target_and_features.py` works out every
+feature, every label and both result tables once more in plain Python, day by day, on made-up
+rows that sit on each side of every limit. The same file removes every purchase from a cut-off
+date on and makes sure that no feature up to that week changes. It also makes a copy of the
+features look ahead on purpose, and both guards have to notice. The made-up rows feed no
+result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -143,10 +201,10 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 35 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 43 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 32 longer checks of the project: the 12 of step 1.2 and the six of step 1.3 among
-them.
+covers all 40 longer checks of the project: the 12 of step 1.2, the six of step 1.3 and the
+eight of step 2.1 among them.
 
 ## From BigQuery to the pages
 
@@ -155,11 +213,12 @@ data on. So a number takes a guarded way onto the page.
 
 1. **Build.** The job "Build the tables" builds the result tables from the full data and runs
    all checks.
-2. **Print.** The job "Print the answers" reads all 21 result tables and prints them into its
+2. **Print.** The job "Print the answers" reads all 23 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
-   them into `reports/business_questions` and `reports/markdown_check`, one CSV file per table.
+   them into `reports/business_questions`, `reports/markdown_check` and
+   `reports/target_and_features`, one CSV file per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -168,7 +227,8 @@ data on. So a number takes a guarded way onto the page.
    [The part below](#the-same-on-every-build) says why that list has to be read.
 5. **Write.** `findings.py` draws the charts and writes [findings.md](findings.md) from the
    saved files. `markdown_page.py` does the same for
-   [markdown_check.md](markdown_check.md). No result is typed by hand. A claim in words, such
+   [markdown_check.md](markdown_check.md), and `target_page.py` for
+   [target_and_features.md](target_and_features.md). No result is typed by hand. A claim in words, such
    as "fewer" or "in both years", is tested against the tables first, and the page is not
    written if one fails.
 
@@ -209,16 +269,17 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the two pages:
+4. Draw the charts and write the three pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
+       uv run python -m retail.reports.target_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
-and names the sentence. Then the sentence has to be written anew, in `findings.py` or in
-`markdown_page.py`.
+and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
+`markdown_page.py` or in `target_page.py`.
 
 ### The same on every build
 
@@ -250,21 +311,33 @@ The two prints were compared:
 
 The rule that follows is in `CLAUDE.md`: never sort, rank or cut by a sum of decimal numbers.
 
+Step 2.1 built the full tables once more on 25 Dec 2026 (print run
+[51875955009](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875955009)),
+and the 21 tables of stage 1 were compared with their saved copies in the same way. The result
+was the same again: every count the same, the same nine tables the same in every digit, and
+the other twelve different only in the last digits of decimal numbers. The two new tables
+hold counts and shares of counts only.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 21 result tables are too small to show in BigQuery's figures. Everything
-  together still takes 6.36 GiB, which is 64% of the 10 GiB that BigQuery stores for free. The
-  three shared steps of the markdown check are not stored at all.
-- **Reading.** A build of the full tables with all 108 checks read 31.70 GiB in each of two runs
-  on 25 Dec 2026. With the 86 checks of step 1.2 it was about 22.5 GiB, and in step 1.1 it was
-  15.62 GiB. Each of the seven tables of the markdown check reads 1.2 GiB, because each works
-  out the three shared steps anew. The checks on every change read 4.13 GiB and 4.16 GiB on the
-  sample, where it was about 2.9 GiB in step 1.2. These figures move a little with what BigQuery
-  still remembers from the last 24 hours: [clean_tables.md](clean_tables.md#what-this-costs)
-  explains that. BigQuery reads the first 1,024 GiB of a month for free. A month with 100
-  changes and 10 full builds would read about 730 GiB.
+- **Storage.** The 23 result tables are too small to show in BigQuery's figures. Everything
+  together takes 6.49 GiB, which is 65% of the 10 GiB that BigQuery stores for free. It was
+  6.36 GiB before step 2.1, which gave `fct_customer_week` two more columns. The three shared
+  steps of the markdown check and the two views of stage 2 are not stored at all.
+- **Reading.** A build of the full tables with all 126 checks read 36.28 GiB on 25 Dec 2026
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875589164)).
+  With the 108 checks of step 1.3 it was 31.70 GiB, with the 86 checks of step 1.2 about
+  22.5 GiB, and in step 1.1 it was 15.62 GiB. Each of the seven tables of the markdown check
+  reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
+  read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
+  view is worked out from `fct_customer_week`, which is small. The checks on every change read
+  4.72 GiB on the sample, where it was 4.13 GiB and 4.16 GiB in step 1.3 and about 2.9 GiB in
+  step 1.2. These figures move a little with what BigQuery still remembers from the last 24
+  hours: [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the
+  first 1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read
+  about 835 GiB.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the
   ones that cost nothing

@@ -1,0 +1,20 @@
+feature_order,feature_name,band_order,band_name,customer_weeks,customer_weeks_that_bought,share_that_bought
+1,Days since the last purchase,1,1 to 7 days,2916250,518747,0.17788152593227605
+1,Days since the last purchase,2,8 to 14 days,2362067,315838,0.1337125492206614
+1,Days since the last purchase,3,15 to 28 days,3858035,437407,0.11337559146041962
+1,Days since the last purchase,4,29 to 56 days,5623442,484053,0.08607770827902199
+1,Days since the last purchase,5,57 to 91 days,5119525,327880,0.06404500417519203
+1,Days since the last purchase,6,92 to 182 days,8818019,359269,0.040742597628787146
+1,Days since the last purchase,7,183 to 364 days,10438298,186625,0.017878872590148316
+2,Weeks with a purchase in the last 52 weeks,1,1 week,13869819,251038,0.01809958731256695
+2,Weeks with a purchase in the last 52 weeks,2,2 weeks,6181176,225622,0.03650146832900406
+2,Weeks with a purchase in the last 52 weeks,3,3 to 4 weeks,7073923,418268,0.05912815279442538
+2,Weeks with a purchase in the last 52 weeks,4,5 to 8 weeks,6959508,690560,0.0992254050142625
+2,Weeks with a purchase in the last 52 weeks,5,9 to 13 weeks,3301897,536576,0.16250537191196454
+2,Weeks with a purchase in the last 52 weeks,6,14 to 26 weeks,1614414,438458,0.27158956748392915
+2,Weeks with a purchase in the last 52 weeks,7,27 to 52 weeks,134899,69297,0.5136954313968228
+3,Weeks with a purchase a year ago,1,None of the 4 weeks,29124245,1493045,0.051264676560714276
+3,Weeks with a purchase a year ago,2,1 of the 4 weeks,7685142,714231,0.09293660416424315
+3,Weeks with a purchase a year ago,3,2 of the 4 weeks,1855347,298532,0.1609035937751806
+3,Weeks with a purchase a year ago,4,3 of the 4 weeks,400762,98339,0.24538005100283958
+3,Weeks with a purchase a year ago,5,All 4 weeks,70140,25672,0.3660108354719133

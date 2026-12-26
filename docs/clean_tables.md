@@ -17,6 +17,10 @@ Built on 25 Dec 2026 by the job "Build the tables":
 [this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51814073546).
 The page of the run shows the same counts, and all 50 checks passed.
 
+Step 2.1 gave `fct_customer_week` two more columns. With them the table takes 616.2 MiB, and
+its rows are the same
+([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/51875589164)).
+
 Two words from the names. A table that starts with `fct_` holds **facts**: things that
 happened, such as a purchase. A table that starts with `dim_` holds **dimensions**: the things a
 fact is about, such as the customer and the product. Facts are long and narrow. Dimensions are
@@ -282,10 +286,11 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 6.36 GiB together, which is 64% of the 10 GiB that
-  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.08 GiB, and the
-  two sets for the sample 0.65 GiB. The job "Build the tables" prints these figures and fails
-  if the total ever goes above 10 GiB.
+- **Storage.** Everything in BigQuery takes 6.49 GiB together, which is 65% of the 10 GiB that
+  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.20 GiB, and the
+  two sets for the sample 0.66 GiB. Until step 2.1 gave `fct_customer_week` its two new
+  columns, the total was 6.36 GiB. The job "Build the tables" prints these figures and fails if
+  the total ever goes above 10 GiB.
 - **Reading.** One build of the full tables with all checks read 15.62 GiB. The checks on every
   change read 1.86 GiB on the sample. BigQuery reads the first 1,024 GiB of a month for free.
 - **Why a run can read more.** BigQuery keeps an answer for about 24 hours and reads nothing
@@ -306,6 +311,22 @@ what they say.
 Step 1.3 built seven more for the markdown check and added 22 checks, which makes 108.
 [markdown_check.md](markdown_check.md) has what they say: a reduced price can be seen in the
 prices, but it cannot be told apart from a lower price that only some buyers got.
+
+Step 2.1 began stage 2, which asks who is likely to buy in the next week. It built two views in
+`marts` on top of `fct_customer_week`:
+
+| View | One row is | Rows |
+| --- | --- | ---: |
+| `marts.features_customer_week` | one customer and one week that is predicted: 16 numbers about the customer's purchases in the 52 weeks before that week | 50,967,878 |
+| `marts.labels_customer_week` | the same customer and week: did the customer buy in that week, yes or no | 50,967,878 |
+
+A customer has a row for a week if they bought in the 52 weeks before it, and the weeks are the
+52 weeks of year 2. Both are views, so they take no storage. Stored as tables they would not
+fit into what BigQuery keeps for free. Step 2.1 also built two small result tables and added
+18 checks, which makes 126. One of them fails the build if a feature uses a purchase from the
+week it predicts or from later. [target_and_features.md](target_and_features.md) says what is
+predicted and from which features, and [erd.md](erd.md) shows the columns and how the tables
+connect.
 
 ## What these tables cannot tell
 

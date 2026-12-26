@@ -250,12 +250,17 @@ def bars(
     values: Sequence[float],
     labels: Sequence[str],
     colour: str = BLUE,
+    longest: float | None = None,
 ) -> None:
-    """Bars from left to right, one per row, the first row on top, a label at each end."""
+    """Bars from left to right, one per row, the first row on top, a label at each end.
+
+    The longest bar fills the chart. Charts that are read side by side share one scale
+    instead: each of them is given the same "longest", the largest value of them all.
+    """
     axes.grid(False)
     axes.spines["bottom"].set_visible(False)
     axes.set_xticks([])
-    axes.set_xlim(0, max(values) * 1.02)
+    axes.set_xlim(0, (max(values) if longest is None else longest) * 1.02)
     axes.set_ylim(len(values) - 0.5, -0.5)
     axes.set_yticks(range(len(names)), names)
     axes.tick_params(axis="y", colors=INK, pad=8)

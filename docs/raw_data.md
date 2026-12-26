@@ -127,6 +127,9 @@ with "PASS=108": 3 views, 18 tables, 86 checks and the line about the data read.
 Since step 1.3 it builds seven more result tables and runs 22 more checks, so it ends with
 "PASS=137": 3 views, 25 tables, 108 checks and that line.
 
+Since step 2.1 it builds two more views and two more result tables and runs 18 more checks, so
+it ends with "PASS=159": 5 views, 27 tables, 126 checks and that line.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.
@@ -134,7 +137,8 @@ Nothing so far, and the figures below show how far the project is from the free 
 
 - **Loading** data into BigQuery is free.
 - **Storage.** The six raw tables take 4.03 GiB together. With the clean tables of step 1.1,
-  6.36 GiB are stored. BigQuery stores the first 10 GiB of a month for free.
+  6.36 GiB were stored, and since step 2.1 it is 6.49 GiB. BigQuery stores the first 10 GiB of
+  a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
   full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.
