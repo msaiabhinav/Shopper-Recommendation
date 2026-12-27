@@ -307,10 +307,11 @@ learned in this stage.
 
 - **Groups found by a model.** Step 2B.3 of the design. It is built only if the owner asks
   for it, and the owner can still ask.
-- **What is built next.** The owner was asked on 27 Dec 2026. By the design it is stage 3,
-  the discount question. Stage 3 first needs the owner's choice of a real experiment, and
-  the owner put that choice aside on 26 Dec 2026. The owner can also change the order and
-  take stage 4 first: what to show each customer. Nothing is built before the answer.
+- **What is built next.** The owner was asked on 27 Dec 2026 and answered on the same day:
+  the product suggestions come next, and the discount part later. By the design stage 3,
+  the discount question, would have followed this stage. It first needs the owner's choice
+  of a real experiment, which the owner put aside on 26 Dec 2026. So stage 4, what to show
+  each customer, is built first, and stage 3 is on hold until the owner takes it up.
 - **What the owner can change in this stage.** The day of the groups, the four limits, the
   names, whether New and Back are one group, the two days of the moves, what "over a year"
   means, and what the two pages read out. Each change is a new build with new figures,
@@ -342,7 +343,9 @@ learned in this stage.
 
 ## Next
 
-The owner decides what is built next. The design has stage 3 after this one: who really
-needs a discount. It starts with step 3.1, which needs a real random test from another
-company, and the owner's choice of that test comes first. Stage 4, what to show each
-customer, needs no new data. Nothing is built for either before the owner has answered.
+Stage 4: what to show each customer. The owner chose it on 27 Dec 2026 as the next thing
+to build, and said that the discount part comes later. It starts with step 4.1: two simple
+lists of twelve products, the best-sellers and "Buy again", as the yardstick for everything
+that follows. Stage 4 needs no new data. The design had stage 3 after this one: who really
+needs a discount. It is on hold until the owner takes it up, and it then starts with the
+owner's choice of a real random test from another company.

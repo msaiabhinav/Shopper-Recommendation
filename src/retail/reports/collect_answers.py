@@ -7,8 +7,9 @@ ten business questions go into reports/business_questions, the tables of the mar
 into reports/markdown_check, the tables on the target and the features of stage 2 into
 reports/target_and_features, the tables of the model comparison into reports/model_comparison,
 the tables of the replay into reports/replay, the tables of the customer groups into
-reports/customer_groups and the tables of the moves between the groups into
-reports/customer_moves (answers.py lists the seven sets).
+reports/customer_groups, the tables of the moves between the groups into
+reports/customer_moves and the tables of the two simple lists of products into
+reports/simple_lists (answers.py lists the eight sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 

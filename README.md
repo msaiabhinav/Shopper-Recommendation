@@ -17,8 +17,9 @@ The aim is more sales without wasted discounts.
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
 > finished. So is a picture of who the customers are: eight groups by plain rules, and how
-> customers move between those groups over a year. The discount rule, the product picks and
-> the dashboard come next. The [roadmap](#roadmap) shows each stage.
+> customers move between those groups over a year. The product picks are being built now:
+> twelve products for each customer. The discount rule and the dashboard come after them.
+> The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -255,8 +256,8 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned |
-| 4. What to show | Twelve products for each customer | Planned |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned, after stage 4 |
+| 4. What to show | Twelve products for each customer | In progress: two simple lists first, as the yardstick for everything after them |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |

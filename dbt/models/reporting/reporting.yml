@@ -1,8 +1,9 @@
 # The result tables: one small table, or a few, for each of the ten business questions, then
 # seven for the markdown check of step 1.3, two for the target and the features of step 2.1,
 # five for the comparison of the models in step 2.2, two for the replay of the live weeks in
-# step 2.3, four for the customer groups of step 2B.1, and at the end of this file two for
-# the moves between the groups in step 2B.2.
+# step 2.3, four for the customer groups of step 2B.1, two for the moves between the groups
+# in step 2B.2, and at the end of this file four for the two simple lists of products of
+# step 4.1.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -1371,3 +1372,208 @@ models:
           What the group spent in year 2, in the data's own price units. Not a currency.
       - name: share_of_spend_year_2
         description: spend_year_2 as a share of all that was spent in year 2.
+
+  - name: simple_lists_weekly
+    description: >
+      Stage 4. One row per week of the lists and per list, 40 weeks times two: what the
+      best-seller list and "Buy again" found among the customers who bought in the week. A
+      list is made from purchases before the first day of the week. A figure about 1 to 9
+      customers is left empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week. It is the cut-off date of the lists.
+        data_tests:
+          - not_null
+      - name: last_day
+        description: The Tuesday that ends the week.
+        data_tests:
+          - not_null
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: buying_customers
+        description: How many customers bought in the week. A list can only be tried on them.
+      - name: customers_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customers_with_a_hit
+        description: customers_with_a_hit divided by buying_customers. The main measure of the step.
+      - name: bought_products
+        description: >
+          The different products that those buyers bought in their week, added up over the
+          buyers. A product counts once for each customer who bought it in a week.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition that the data was published for, "mean
+          average precision at 12". Between 0 and 1. It is higher when more buyers have a hit
+          and when the hits stand near the top of the list.
+
+  - name: simple_lists
+    description: >
+      Stage 4. One row per list, two in all: what the best-seller list and "Buy again" found
+      over the 40 weeks together, in how many weeks each was ahead of the other, and which
+      of the two is the list that a later list has to beat. A figure about 1 to 9
+      customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: weeks
+        description: How many weeks the lists were tried on.
+        data_tests:
+          - not_null
+      - name: customer_weeks
+        description: >
+          The buyers of all those weeks added up. A customer who bought in three of the weeks
+          counts three times.
+      - name: customer_weeks_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customer_weeks_with_a_hit
+        description: customer_weeks_with_a_hit divided by customer_weeks. The main measure of the step.
+      - name: bought_products
+        description: >
+          The different products that those buyers bought in their week, added up over the
+          buyers. A product counts once for each customer who bought it in a week.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition that the data was published for, "mean
+          average precision at 12". Between 0 and 1. It is higher when more buyers have a hit
+          and when the hits stand near the top of the list.
+      - name: weeks_ahead
+        description: In how many of the weeks more buyers had a hit on this list than on the other one.
+        data_tests:
+          - not_null
+      - name: is_the_list_to_beat
+        description: >
+          True for the simple list that a later list has to beat: the one with more
+          customer-weeks with a hit. If the two are level, it is the best-seller list.
+        data_tests:
+          - not_null
+
+  - name: simple_lists_by_own_products
+    description: >
+      Stage 4. One row per list and number of own products on the list, 2 times 13: the
+      buyers of the 40 weeks sorted by how many places of their "Buy again" list hold
+      products they bought before, and what each of the two lists found for them. A figure
+      about 1 to 9 customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: own_products_on_the_list
+        description: >
+          How many places of the customer's "Buy again" list hold products they bought in the
+          52 weeks before: 0 to 12. 0 is a buyer who did not buy in those weeks. 12 is a buyer
+          with twelve or more own products.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customer_weeks
+        description: The buyers with that number, added up over the weeks.
+      - name: share_of_customer_weeks
+        description: customer_weeks as a share of all buyers of the weeks.
+      - name: customer_weeks_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customer_weeks_with_a_hit
+        description: customer_weeks_with_a_hit divided by customer_weeks.
+      - name: bought_products
+        description: >
+          The different products that those buyers bought in their week, added up over the
+          buyers. A product counts once for each customer who bought it in a week.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition that the data was published for, "mean
+          average precision at 12". Between 0 and 1. It is higher when more buyers have a hit
+          and when the hits stand near the top of the list.
+
+  - name: simple_lists_by_place
+    description: >
+      Stage 4. One row per list and place, 2 times 12: how many of the buyers of the 40 weeks
+      bought the product that stood at that place of their list. For "Buy again" it also
+      says on how many lists the place holds a product the customer had bought before, and
+      how many of those were bought again. A figure about 1 to 9 customer-weeks is left
+      empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: place
+        description: The place on the list, 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customer_weeks
+        description: >
+          The buyers of all weeks added up. Each of them has one list of each kind. The same
+          in every row.
+      - name: customer_weeks_that_bought_it
+        description: How many of them bought the product that stood at this place of their list.
+      - name: share_that_bought_it
+        description: customer_weeks_that_bought_it divided by customer_weeks.
+      - name: customer_weeks_with_an_own_product
+        description: >
+          "Buy again" only. On how many of the lists this place holds a product that the
+          customer had bought in the 52 weeks before. Empty for the best-seller list.
+      - name: customer_weeks_that_bought_an_own_product
+        description: >
+          "Buy again" only. How many of the buyers bought the product at this place, where it
+          was one of their own. Empty for the best-seller list.
+      - name: share_of_own_products_bought
+        description: >
+          "Buy again" only. customer_weeks_that_bought_an_own_product divided by
+          customer_weeks_with_an_own_product: of the own products that stood at this place,
+          the share that was bought again. Empty for the best-seller list.

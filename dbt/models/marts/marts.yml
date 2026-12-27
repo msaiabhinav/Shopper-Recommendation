@@ -485,3 +485,95 @@ models:
           Not a currency.
         data_tests:
           - not_null
+
+  - name: fct_best_sellers
+    description: >
+      Stage 4, what to show. One row per week of the lists and place: the twelve products
+      that sold the most pieces in the week before. It is the best-seller list of the week,
+      the same for every customer. The first day of the week is the cut-off date: the list
+      uses purchases before it and nothing after. The 40 weeks before the live weeks have a
+      list.
+    columns:
+      - name: week_start
+        description: >
+          The Wednesday that starts the week the list is made for. It is the cut-off date of
+          the list.
+        data_tests:
+          - not_null
+      - name: place
+        description: >
+          The place on the list. 1 is the product that sold the most pieces in the week
+          before. Among products with equally many pieces, the lower product number comes
+          first.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: article_id
+        description: The product at that place. The product's id from dim_articles.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: pieces_in_the_week_before
+        description: >
+          How many pieces of the product were sold in the seven days before the first day of
+          the week.
+        data_tests:
+          - not_null
+
+  - name: fct_list_hits
+    description: >
+      Stage 4, what to show. One row per week, customer, list and product that was a hit: a
+      product that the customer bought in the week and that stood on the customer's list for
+      that week. Step 4.1 has two lists, the best-sellers and "Buy again". The lists
+      themselves are not stored, only their hits. A customer is a number here, never a name
+      or an id, and nothing public reads this table.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week. The lists of the week were made from purchases before this day.
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: The customer who bought the product in the week. The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: article_id
+        description: The product that was on the list and was bought. The product's id from dim_articles.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: list_order
+        description: The list the product stood on. 1 Best-sellers, 2 Buy again.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: place
+        description: The place of the product on that list, 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: from_own_purchases
+        description: >
+          True if the product stood on "Buy again" because the customer had bought it in the
+          52 weeks before. False for a best-seller that filled that list, and for every hit of
+          the best-seller list.
+        data_tests:
+          - not_null

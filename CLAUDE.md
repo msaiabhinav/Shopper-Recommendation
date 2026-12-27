@@ -54,12 +54,12 @@ shows the tables and how they connect.
   first comes the identification and understanding of the customers, then anything else. Both
   cards are taken back. Fetch no file for the discount question before the owner has chosen.
   The discount part is on hold until the owner takes it up: on 27 Dec 2026 the owner was
-  asked what is built next, and the discount part is one of the ways (see the last line of
-  this list). When the owner takes it up, ask which experiment, and in plain words: "e-mail
-  test" can be read as sending e-mails. Say that it is a public file from 2008 about a past
-  test of marketing e-mails and that the project never sends anything to anybody. Until then
-  the pages still speak of the coupon test, and the code of the old check stays in
-  `src/retail/discount/`.
+  asked what is built next and answered that the discount part comes later (see the line
+  "Decided by the owner on 27 Dec 2026" of this list). When the owner takes it up, ask which
+  experiment, and in plain words: "e-mail test" can be read as sending e-mails. Say that it
+  is a public file from 2008 about a past test of marketing e-mails and that the project
+  never sends anything to anybody. Until then the pages still speak of the coupon test, and
+  the code of the old check stays in `src/retail/discount/`.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
@@ -342,7 +342,8 @@ shows the tables and how they connect.
   step, with six charts. Step 2B.3 (groups found by a model) is taken up only if the owner
   asks for it, and the owner has not asked. Stage 2B is summed up after this step:
   `docs/walkthroughs/stage_2b.md` is the walkthrough. If step 2B.3 is built later, it is
-  added there. The last two lines of this list say how that came about and what is open.
+  added there. Two lines further down say how that came about and what the owner chose to
+  have built next.
 - Found in step 2B.2, and to keep in mind later: the groups are no fixed boxes. The share of
   the customers of a group who are in the same group a year later: Frequent 47.3%, Regular
   49.8%, Occasional 20.6%, Slipping away 10.3%. Of the Frequent customers 44.0% are Regular a
@@ -412,15 +413,62 @@ shows the tables and how they connect.
   2B.2 without that ask. `docs/decisions.md` records it. Every figure of the walkthrough
   stands on another page of `docs` as well, and tests compare its parts on the two steps
   with the saved tables.
-- Open since 27 Dec 2026, and the owner's to decide: what is built next. The owner was asked
-  on that day, on a card with three ways. Product suggestions first: stage 4, what to show
-  each customer, which needs no new data. The discount part as the design has it: stage 3,
-  which first needs the owner's choice of the real experiment. Or groups found by a model:
-  step 2B.3. The owner had asked about product suggestions on 26 Dec 2026, and had put the
-  question of the discount experiment aside on the same day. Stage 4 before stage 3 changes
-  the order of the frozen design, so only the owner can decide it: when it is decided, mark
-  it in `docs/design.md` and record it in `docs/decisions.md`. Until the owner has answered,
-  start none of the three, and fetch no file for the discount question.
+- Decided by the owner on 27 Dec 2026: **product suggestions come next, and the discount
+  part later.** The owner was asked on that day what is built next, on a card with three
+  ways: product suggestions (stage 4, what to show each customer), the discount part as the
+  design has it (stage 3), or groups found by a model (step 2B.3). The owner wrote "the
+  discount later" and chose the product suggestions. So stage 4 is built before stage 3.
+  That changes the order of the frozen design, which only the owner can do: `docs/design.md`
+  marks it, and `docs/decisions.md` records it under "During stage 4". Stage 3 stays as it
+  is designed and is on hold until the owner takes it up. Step 2B.3 was not chosen, and the
+  owner can still ask for it. Until then build nothing for the discount part and fetch no
+  file for the discount question.
+- Under way: step 4.1 (two simple lists of products, the best-sellers and "Buy again"),
+  started by the owner's choice of 27 Dec 2026. The rules, the SQL and the tests were pushed
+  on that day, before the tables of the step were built from the full data:
+  `docs/decisions.md`, "Step 4.1". What comes next, in this order: read GitHub's checks on
+  that commit, which try the SQL on the sample. Start "Build the tables" once, with no
+  commit between the rules and that build. Push the code that writes the page before any
+  result is printed. Then "Print the answers", `collect_answers`, the page, and the result
+  on the pages typed by hand. No result of this step is known yet.
+- The rules of step 4.1: a list is up to twelve different products for one customer and one
+  week, and the first day of the week is its cut-off date. A product is one row of
+  `dim_articles`. Best-sellers: the twelve products that sold the most pieces in the seven
+  days before the week, the same list for everybody. "Buy again": the customer's own
+  different products of the 52 weeks before the week, the most recently bought first, then
+  the one bought in more pieces, cut at twelve, and filled up with the week's best-sellers
+  that are not on the list yet. A level place goes to the lower product number. Both lists
+  are tried on the customers who bought in a week, in the 40 weeks before the live weeks,
+  25 Sep 2019 to 30 Jun 2020. A product of the list that the customer bought in the week is
+  a hit. Three read-outs: the share of a week's buyers with at least one hit, which is the
+  main one, the share of the bought products that stood on the list, and the measure of the
+  Kaggle competition, mean average precision at 12, counted in whole numbers. Two more
+  tables: the buyers by how many own products stand on their list, and the hits by place of
+  the list. The list to beat in steps 4.2 and 4.3 is the one with more buyers with a hit
+  over the 40 weeks, and the best-seller list if the two are level. The check: "Buy again"
+  finds more buyers than the best-sellers over all 40 weeks together, and in at least 34 of
+  the 40 weeks. No list is tried on a live week in this step: the live weeks are kept for
+  step 4.3. Who bought in them has been looked at since step 2.3, but no list of products
+  has been tried on them. A hit says that the customer bought the product, never that the
+  list made them buy it. No product is named in this step. Do not change a rule, a limit, a
+  read-out or the check after a result is known, unless the owner decides it and the page
+  says so. The owner can change what counts as a product, the week of the best-sellers, how
+  far "Buy again" looks back and how it orders the products, whether best-sellers fill the
+  list, the main read-out and the weeks. That the step builds these two lists in this way
+  is Claude's reading of the design's words.
+- The SQL of step 4.1: two stored tables in `marts`. `fct_best_sellers` holds the twelve
+  best-sellers of each of the 40 weeks, 480 rows. `fct_list_hits` holds every product of a
+  list that its customer bought in the week. It is about single customers, so nothing
+  public reads it. The lists "Buy again" are not stored: twelve rows for every buyer of
+  40 weeks would not fit into what is left of the free 10 GiB. dbt works them out inside
+  the queries, in five steps of `dbt/models/intermediate` whose names start with `int_list`,
+  `int_own` and `int_buy_again`. Four result tables in `reporting`: `simple_lists` (2 rows),
+  `simple_lists_weekly` (80), `simple_lists_by_own_products` (26) and
+  `simple_lists_by_place` (24), which makes 40 result tables. All of them are built in the
+  first part of a build. The settings are in `dbt/dbt_project.yml` and in
+  `src/retail/reports/simple_lists.py`, which also holds the check, and
+  `dbt/macros/names_of_the_lists.sql` has the names. 43 new checks, 351 in all. What step
+  4.2 stores for each customer has to be decided then: about 2.6 GiB are left.
 
 Update this section with every step.
 
@@ -484,7 +532,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 64 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 69 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -544,6 +592,23 @@ check of the step on made-up shares. A change to a rule of the moves needs its l
 `dim_customer_moves.sql`, in the check `dbt/tests/customer_moves_follow_the_rules.sql`, in
 `customer_moves.py` and in the second calculation of that test. Another day or another rule
 is a new decision: ask the owner first.
+
+The two simple lists of step 4.1 are tested in `tests/test_simple_lists.py`. Made-up
+customers buy on days and in numbers that sit on each side of every limit, and each has
+their list, their hits and their measure written next to them. A made-up crowd buys so that
+two products are level at the end of the best-seller list. The best-seller lists, the lists
+"Buy again" of every buyer, the hits and the four result tables are worked out a second time
+in plain Python, day by day and in fractions, with the rule on small groups switched off and
+switched on. The lists "Buy again" are not stored, so the test reads them with the query that
+dbt writes for `int_buy_again_lists`. The same file changes what is bought from the first day
+of a week on and makes sure that no list of that week or of an earlier one changes. It makes
+the SQL look ahead on purpose, in two ways, and the second calculation, the changed purchases
+and the dbt check have to catch each. And it tests the check of the step and the rule that
+names the list to beat. A change to a rule of the lists needs its line in the SQL of the
+list, in the checks `dbt/tests/best_sellers_follow_their_rule.sql` and
+`dbt/tests/list_hits_follow_the_lists.sql`, in `simple_lists.py` and in the second
+calculation of that test. Another limit or another rule is a new decision: ask the owner
+first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to

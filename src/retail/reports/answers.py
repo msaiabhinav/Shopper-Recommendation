@@ -4,9 +4,10 @@ dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/mod
 Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
 check of step 1.3, two describe the target and the features of step 2.1, five hold the
 comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3,
-four describe the customer groups of step 2B.1, and two count how customers moved between
-the groups over a year in step 2B.2. This file names those tables and holds the rules that a
-table must pass before a single number of it is printed.
+four describe the customer groups of step 2B.1, two count how customers moved between the
+groups over a year in step 2B.2, and four say what the two simple lists of products of
+step 4.1 found. This file names those tables and holds the rules that a table must pass
+before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -304,6 +305,38 @@ CUSTOMER_MOVES = TableSet(
     ),
 )
 
+# Step 4.1 makes two simple lists of twelve products for a customer and a week, the
+# best-sellers and "Buy again", and tries them on the customers who bought in each of 40
+# weeks. These four tables hold what the lists found: week by week, over all weeks together,
+# by how much is known of the buyer, and by the place on the list. They count customers in a
+# week and name a list, never a customer and never a product.
+SIMPLE_LISTS = TableSet(
+    "simple_lists",
+    "Two simple lists of products: best-sellers and buy again",
+    (
+        ResultTable(
+            "simple_lists",
+            "The two simple lists over all weeks together, and the list to beat",
+            ("list_order",),
+        ),
+        ResultTable(
+            "simple_lists_weekly",
+            "What the two simple lists found, week by week",
+            ("week_start", "list_order"),
+        ),
+        ResultTable(
+            "simple_lists_by_own_products",
+            "The two simple lists by how many own products stand on a buyer's list",
+            ("list_order", "own_products_on_the_list"),
+        ),
+        ResultTable(
+            "simple_lists_by_place",
+            "The two simple lists by the place on the list",
+            ("list_order", "place"),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -312,6 +345,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     REPLAY,
     CUSTOMER_GROUPS,
     CUSTOMER_MOVES,
+    SIMPLE_LISTS,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

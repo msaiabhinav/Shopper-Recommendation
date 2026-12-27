@@ -133,13 +133,16 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("dim_customer_moves", "customer_moves", "customer_moves_by_earlier_group"):
         assert statuses[table] == "success"
-    # 61 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("fct_best_sellers", "fct_list_hits", "simple_lists", "simple_lists_by_place"):
+        assert statuses[table] == "success"
+    # 66 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
-    # groups of step 2B.1, and 4 on the moves between the groups of step 2B.2.
+    # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, and 5 on the two
+    # simple lists of products of step 4.1.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 61
+    assert len(own_checks) == 66
     assert own_checks <= set(statuses)
 
 
@@ -548,6 +551,35 @@ FAULTS = {
         "update reporting.customer_moves set customers = customers + 1 "
         "where earlier_group_order = 6 and later_group_order = 7"
     ),
+    # The checks on the two simple lists of products of step 4.1. In the weeks of the lists
+    # only customer 1 buys, one blue shirt a day. So the best-seller list of every week is
+    # that shirt with seven pieces, the customer's "Buy again" list is the same shirt, and
+    # each list has one hit a week, at its first place.
+    "best_sellers_follow_their_rule": (
+        # A product on a list sold one piece more than the purchases of the week before say.
+        "update marts.fct_best_sellers set pieces_in_the_week_before = "
+        "pieces_in_the_week_before + 1 where week_start = date '2019-10-02' and place = 1"
+    ),
+    "list_hits_follow_the_lists": (
+        # The customer bought the first product of their "Buy again" list, and the hit is gone.
+        "delete from marts.fct_list_hits "
+        "where customer_key = 1 and week_start = date '2019-10-02' and list_order = 2"
+    ),
+    "simple_lists_weekly_adds_up": (
+        # A week has one buyer more than its customer-weeks.
+        "update reporting.simple_lists_weekly set buying_customers = buying_customers + 1 "
+        "where week_start = date '2019-10-09' and list_order = 1"
+    ),
+    "simple_lists_tables_fit_together": (
+        # The best-seller list is ahead in one week more than the hits say. In these rows
+        # the two lists are level in every week.
+        "update reporting.simple_lists set weeks_ahead = weeks_ahead + 1 where list_order = 1"
+    ),
+    "simple_lists_by_place_fit_the_hits": (
+        # The first place of the best-seller list was bought once more than the hits say.
+        "update reporting.simple_lists_by_place set customer_weeks_that_bought_it = "
+        "customer_weeks_that_bought_it + 1 where list_order = 1 and place = 1"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -603,12 +635,29 @@ KIND_IN_THE_PICTURE = {
     "VARCHAR": "text",
     "BOOLEAN": "true_or_false",
 }
-# In three tables a row is named by two columns together: the customer and the week. dbt's
-# short checks take one column, so each of these keys has a longer check, named here.
-TWO_COLUMN_KEYS = {
-    "fct_customer_week": "customer_weeks_have_one_row_per_customer_and_week",
-    "features_customer_week": "features_have_one_row_per_customer_and_week",
-    "labels_customer_week": "labels_have_one_row_per_customer_and_week",
+# In five tables a row is named by several columns together. dbt's short checks take one
+# column, so each of these keys has a longer check, named here. In three tables the customer
+# and the week name a row. A row of the best-seller lists is named by its week and its
+# place. A hit of a list is named by the week, the customer, the product and the list.
+BY_CUSTOMER_AND_WEEK_KEY = ("customer_key", "week_start")
+KEYS_OF_SEVERAL_COLUMNS = {
+    "fct_customer_week": (
+        BY_CUSTOMER_AND_WEEK_KEY,
+        "customer_weeks_have_one_row_per_customer_and_week",
+    ),
+    "features_customer_week": (
+        BY_CUSTOMER_AND_WEEK_KEY,
+        "features_have_one_row_per_customer_and_week",
+    ),
+    "labels_customer_week": (
+        BY_CUSTOMER_AND_WEEK_KEY,
+        "labels_have_one_row_per_customer_and_week",
+    ),
+    "fct_best_sellers": (("week_start", "place"), "best_sellers_follow_their_rule"),
+    "fct_list_hits": (
+        ("week_start", "customer_key", "article_id", "list_order"),
+        "list_hits_follow_the_lists",
+    ),
 }
 # The same two columns link these tables with each other. Each link is written as the picture
 # draws it: the table on the left, the sign for how many rows stand on each side, and the
@@ -623,6 +672,9 @@ TWO_COLUMN_LINKS = {
     ),
     # A label has a customer-week if the customer bought in the week, and none if not.
     ("labels_customer_week", "|o--o|", "fct_customer_week"): "labels_say_who_bought_in_the_week",
+    # A hit of a list is a product that the customer bought in that week. A customer-week
+    # has many hits, or none.
+    ("fct_customer_week", "||--o{", "fct_list_hits"): "list_hits_follow_the_lists",
 }
 # A link through one column: one row on the left, many rows or none on the right.
 ONE_TO_MANY = "||--o{"
@@ -710,15 +762,16 @@ def test_every_key_in_the_erd_has_a_check_behind_it():
     assert len(primary) + len(foreign) == sum(bool(mark) for mark in marks.values())
 
     # A column marked PK names one row of its table, so a check makes sure that no value of
-    # it appears twice. A table with such a column has exactly one PK. Where the customer and
-    # the week name a row together, both are marked, and the longer check stands behind them.
+    # it appears twice. A table with such a column has exactly one PK. Where several columns
+    # name a row together, each of them is marked, and the longer check stands behind them.
     never_twice = set(short_checks("unique"))
     for table in boxes:
         keys = {key for key in primary if key[0] == table}
         could_be_the_key = {key for key in never_twice if key[0] == table}
-        if table in TWO_COLUMN_KEYS:
-            assert keys == {(table, "customer_key"), (table, "week_start")}
-            assert (DBT_PROJECT / "tests" / f"{TWO_COLUMN_KEYS[table]}.sql").exists()
+        if table in KEYS_OF_SEVERAL_COLUMNS:
+            columns, check = KEYS_OF_SEVERAL_COLUMNS[table]
+            assert keys == {(table, column) for column in columns}
+            assert (DBT_PROJECT / "tests" / f"{check}.sql").exists()
         else:
             assert keys <= could_be_the_key and len(keys) == min(1, len(could_be_the_key))
     # A column marked FK points to another table, and a check follows every pointer. A column

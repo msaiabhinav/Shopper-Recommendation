@@ -6,13 +6,14 @@ step 0.4. Since then the data, the tools and the design do not change. New ideas
 
 One point is still open: the coupon test cannot be used, because its authors withdrew public
 access to it. The agreed replacement, the Hillstrom e-mail test, waits for the owner's
-choice. On 26 Dec 2026 the owner put that question aside until the customers are understood
-(see below). Until it is answered this page still speaks of the coupon test.
+choice. On 26 Dec 2026 the owner put that question aside until the customers are understood,
+and on 27 Dec 2026 the owner said that the discount part comes later (see below). Until the
+question is answered this page still speaks of the coupon test.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
-Three points were changed by the owner after the freeze, all on 26 Dec 2026. The places they
-touch are marked on this page.
+Four points were changed by the owner after the freeze: three on 26 Dec 2026 and one on
+27 Dec 2026. The places they touch are marked on this page.
 
 - **Step 2.2 was widened:** more features first, and then a comparison of many kinds of models
   in place of one LightGBM model. [decisions.md](decisions.md) has the rules under "Step 2.2".
@@ -23,7 +24,13 @@ touch are marked on this page.
   Streamlit app as the thing people open. What that means for the other parts of the app is
   decided with the owner before stage 5.
 
-[decisions.md](decisions.md) records the last two under "During stage 2B".
+- **Product suggestions come before the discount question.** On 27 Dec 2026 the owner chose
+  what is built after stage 2B: stage 4, what to show each customer. The discount part comes
+  later. So stage 4 is built before stage 3. Stage 3 stays as it is designed and waits until
+  the owner takes it up.
+
+[decisions.md](decisions.md) records the second and the third under "During stage 2B", and
+the fourth under "During stage 4".
 
 ## What the project answers
 
@@ -51,7 +58,7 @@ project on data that H&M published for a competition. H&M has no part in it.
 | What is public | Results only: charts, scores, summaries and recommended products by name. Never raw data. |
 | Warehouse | Google BigQuery, with a payment card and a planned bill of $0. |
 | Deliverables | Dashboard, weekly brief, ask-the-data assistant, customer look-up app, written case study. |
-| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. |
+| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. Since 27 Dec 2026, on the owner's word, what to show (stage 4) is built before the discount question (stage 3), which comes later. |
 | Step size | Small steps. Work stops after each numbered step. |
 | AI model | Chosen at step 6.3 by a test. The model is one setting, so this choice does not change the system. |
 | Cost | Free where possible. Any paid part gets a stated cap first. |
@@ -112,7 +119,8 @@ counts.
   use it. No result comes from it.
 - `staging`: cleaned copies with proper types and short keys.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
-  `features_customer_week`, `labels_customer_week`.
+  `features_customer_week`, `labels_customer_week`. Since stage 2B also `dim_customer_groups`
+  and `dim_customer_moves`, and since step 4.1 `fct_best_sellers` and `fct_list_hits`.
 - `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`. Since step 2.2 also
   `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
   `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them. Since
@@ -261,7 +269,8 @@ The owner asked for this stage in a few words: first the identification and unde
 the customers, then anything else. The three steps are how those words were read, and the
 owner can change them.
 
-**Stage 3. Who really needs a discount** (waits behind stage 2B since 26 Dec 2026)
+**Stage 3. Who really needs a discount** (on hold: on 27 Dec 2026 the owner chose to build
+stage 4 first and to take up the discount part later)
 
 - 3.1 Test read-out on the coupon test: conversion by coupon group with confidence intervals.
 - 3.2 Uplift model, then a yes or no targeting rule against "a coupon for everyone" on held-out
@@ -269,9 +278,14 @@ owner can change them.
 - 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page
   design of the test a retailer should run.
 
-**Stage 4. What to show**
+**Stage 4. What to show** (built before stage 3 since 27 Dec 2026, on the owner's word)
 
-- 4.1 Baselines: best-sellers and buy again.
+- 4.1 Baselines: best-sellers and buy again. Read on 27 Dec 2026 as: two lists of twelve
+  products for a customer and a week, made without a model. The best-sellers of the week
+  before, the same for every customer, and the customer's own products of the 52 weeks
+  before, the most recent first, filled up with best-sellers. Both are tried on the buyers
+  of the 40 weeks before the live weeks. [decisions.md](decisions.md) has the rules under
+  "Step 4.1", and the owner can change the reading.
 - 4.2 Bought-together and a ranker, built in the six-stage shape from the
   `recsys-pipeline-architect` skill. Twelve items per customer.
 - 4.3 Judged on later weeks against the baselines, with example customers.

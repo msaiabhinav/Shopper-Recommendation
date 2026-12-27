@@ -23,6 +23,7 @@ from retail.reports.answers import (
     MODEL_COMPARISON,
     REPLAY,
     RESULT_TABLES,
+    SIMPLE_LISTS,
     SMALLEST_GROUP,
     TABLE_SETS,
     TARGET_AND_FEATURES,
@@ -85,6 +86,10 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in CUSTOMER_MOVES.tables} == {None}
     assert all(table.name.startswith("customer_moves") for table in CUSTOMER_MOVES.tables)
     assert len(CUSTOMER_MOVES.tables) == 2
+    # Nor do the four tables of step 4.1, on the two simple lists of products.
+    assert {table.question for table in SIMPLE_LISTS.tables} == {None}
+    assert all(table.name.startswith("simple_lists") for table in SIMPLE_LISTS.tables)
+    assert len(SIMPLE_LISTS.tables) == 4
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -93,6 +98,7 @@ def test_every_question_has_a_result_table():
         REPLAY,
         CUSTOMER_GROUPS,
         CUSTOMER_MOVES,
+        SIMPLE_LISTS,
     )
 
 

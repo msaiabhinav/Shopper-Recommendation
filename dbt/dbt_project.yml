@@ -73,6 +73,26 @@ vars:
   # twice, on two days that lie 52 weeks apart (macros/days_of_the_moves.sql), with the same
   # four limits. It has no setting of its own: models/marts/dim_customer_moves.sql has its
   # rules, and docs/decisions.md the reasons.
+  # Stage 4: what to show each customer. Step 4.1 makes two simple lists of products for a
+  # customer and a week, without a model: the best-sellers, and "buy again". These numbers
+  # were fixed before any list was tried on the real data, and docs/decisions.md gives the
+  # reasons. src/retail/reports/simple_lists.py holds the same numbers, and a test makes sure
+  # that the two agree.
+  #
+  # A list has this many places: twelve products for a customer.
+  list_places: 12
+  # The best-sellers are the products that sold the most pieces in the last so many weeks
+  # before the week of the list.
+  best_seller_weeks: 1
+  # "Buy again" shows a customer the products they bought themselves in the last so many
+  # weeks before the week of the list, the most recent first.
+  buy_again_weeks: 52
+  # One read-out of the lists is the measure of the Kaggle competition that the data was
+  # published for (models/intermediate/int_list_results.sql explains it). It adds up
+  # fractions with 1 to 12 below the line. 27,720 is the smallest number that 1, 2, 3 and so
+  # on up to 12 all divide, so every such fraction times 27,720 is a whole number, and whole
+  # numbers add up to the same total in any order.
+  precision_scale: 27720
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -98,7 +118,7 @@ models:
       # The clean tables that everything else reads. These are stored as real tables. The two
       # tables of stage 2, features_customer_week and labels_customer_week, are views: their
       # own files say so, and why. Stage 2B adds dim_customer_groups and dim_customer_moves,
-      # two stored tables.
+      # two stored tables. Stage 4 adds fct_best_sellers and fct_list_hits, also stored.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

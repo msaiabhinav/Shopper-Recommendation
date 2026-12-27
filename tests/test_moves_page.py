@@ -1739,7 +1739,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         ),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.2", "- The rules of step 2B.2"),
         "docs/decisions.md": part_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### During stage 4"
         ),
         # The part before it tells step 2B.1, and tests/test_groups_page.py reads that one.
         # The part after it draws on both steps, so its figures stand on two pages.
