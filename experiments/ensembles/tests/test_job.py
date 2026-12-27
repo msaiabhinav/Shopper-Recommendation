@@ -291,7 +291,7 @@ def test_each_stack_has_a_starting_point_and_one_weight_for_each_of_its_models(r
 
 @pytest.mark.parametrize("number", [1, 2, 3])
 def test_the_chances_are_given_without_the_answers_of_the_scored_weeks(
-    world, done, tmp_path, number
+    world, done, tmp_path, monkeypatch, number
 ):
     """Take the answers away from the first scored week on. The chances stay the same.
 
@@ -307,14 +307,40 @@ def test_the_chances_are_given_without_the_answers_of_the_scored_weeks(
         (the_round.learn[-1],)
     ]
 
+    # What the job keeps on the disk of the machine while it learns, and afterwards.
+    on_the_disk = tmp_path / "disk_of_the_machine"
+    on_the_disk.mkdir()
+    monkeypatch.setenv("RUNNER_TEMP", str(on_the_disk))
+    seen = []
+    really_on_disk = job.on_disk
+
+    def watched(rows, folder, say):
+        written = really_on_disk(rows, folder, say)
+        seen.append((folder.parent, [file.name for file in folder.iterdir()], written.inputs))
+        return written
+
+    monkeypatch.setattr(job, "on_disk", watched)
+
     before, _ = done[number]
     bench = TestBench(copy)
     try:
         after = job.learn_and_score(bench, the_round, ALL_LINES, quiet)
+        # While the models learned, their rows lay in one file. It is gone now.
+        ((where, files, inputs),) = seen
+        assert where == on_the_disk and files == ["inputs_of_the_weeks_to_learn_from"]
+        assert isinstance(inputs, np.memmap)
+        assert list(on_the_disk.iterdir()) == []
         with pytest.raises(JobError, match="Not every customer with a score has an answer"):
             job.work_out(bench, number, say=quiet)
     finally:
         bench.close()
+    assert_the_same_chances(before, after)
+    # The models are not all the same model: their chances differ.
+    assert len({after.of_models[model].tobytes() for model in single_models()}) == 14
+
+
+def assert_the_same_chances(before, after) -> None:
+    """Every chance, every cascade and every weight of a stack, to the last digit."""
     assert after.rows.bought is None and before.rows.bought is None
     assert after.rows.customer_keys.tolist() == before.rows.customer_keys.tolist()
     assert tuple(after.of_models) == single_models()
@@ -327,8 +353,29 @@ def test_the_chances_are_given_without_the_answers_of_the_scored_weeks(
     for order, stack in before.stacks.items():
         assert after.stacks[order].weights == stack.weights
         assert after.stacks[order].starting_point == stack.starting_point
-    # The models are not all the same model: their chances differ.
-    assert len({after.of_models[model].tobytes() for model in single_models()}) == 14
+
+
+def test_the_file_changes_no_chance(world, done, monkeypatch):
+    """Keep the rows to learn from in memory all the way. Every chance stays the same.
+
+    The file is there to save memory. A model that learns from rows in a file has to be
+    the model that learns from the same rows in memory.
+    """
+    kept_in_memory = []
+
+    def not_on_disk(rows, folder, say):
+        kept_in_memory.append(type(rows.inputs))
+        return rows
+
+    monkeypatch.setattr(job, "on_disk", not_on_disk)
+    before, _ = done[2]
+    bench = TestBench(world)
+    try:
+        after = job.learn_and_score(bench, ROUNDS[2], ALL_LINES, quiet)
+    finally:
+        bench.close()
+    assert kept_in_memory == [np.ndarray]
+    assert_the_same_chances(before, after)
 
 
 def test_no_score_changes_when_the_answers_of_the_scored_weeks_are_turned_round(
@@ -418,6 +465,105 @@ def test_the_first_scored_week_is_scored_the_same_when_later_purchases_are_remov
 # ----------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("number", [1, 3])
+def test_a_cascade_is_what_its_two_models_give_when_worked_out_step_by_step(world, done, number):
+    """A second calculation of both cascades, straight from the rows, outside the job."""
+    from experiments.ensembles.members import learn, learn_cascade
+    from experiments.ensembles.plan import CASCADE
+    from retail.propensity.compare_models import read_customer_weeks
+
+    the_round = ROUNDS[number]
+    chances, _ = done[number]
+    bench = TestBench(world)
+    try:
+        rows = read_customer_weeks(bench, the_round.learn, answers=True, say=quiet)
+    finally:
+        bench.close()
+    cut = int(rows.starts[len(the_round.before_the_practice)])
+    assert rows.weeks[len(the_round.before_the_practice)] == the_round.practice[0]
+    cascades = [line for line in ALL_LINES if line.way == CASCADE]
+    assert [line.members for line in cascades] == [("XG", "N3"), ("N3", "XG")]
+    for line in cascades:
+        first, second = line.members
+        # The first model learns from the weeks before the practice and scores the practice.
+        before_the_practice, _ = learn(first, rows.inputs[:cut], rows.bought[:cut])
+        in_the_practice = before_the_practice.chance(rows.inputs[cut:])
+        # The second model learns from the practice weeks, with that score as an input.
+        cascade = learn_cascade(
+            first, second, rows.inputs[cut:], in_the_practice, rows.bought[cut:]
+        )
+        # In the scored weeks the score comes from the first model after it has learned
+        # from all weeks, as the job hands it over.
+        mine = cascade.chance(chances.rows.inputs, chances.of_models[first])
+        assert mine.tolist() == chances.of_cascades[line.order].tolist(), line.name
+
+
+def test_rows_in_a_file_are_the_rows_that_were_in_memory(tmp_path, monkeypatch):
+    from retail.propensity.compare_models import CustomerWeeks
+
+    dice = np.random.default_rng(7)
+    inputs = dice.integers(0, 900, size=(2_500, 55)).astype(np.float32)
+    rows = CustomerWeeks(
+        (date(2020, 1, 1),),
+        np.array([0, 2_500]),
+        np.arange(2_500, dtype=np.int64),
+        inputs,
+        (dice.random(2_500) < 0.1).astype(np.uint8),
+    )
+    said: list[str] = []
+    # Written in pieces: the file is the same as when it is written at once.
+    monkeypatch.setattr(job, "ROWS_AT_A_TIME_TO_DISK", 700)
+    written = job.on_disk(rows, tmp_path, said.append)
+    assert isinstance(written.inputs, np.memmap) and written.inputs.dtype == np.float32
+    assert written.inputs.shape == inputs.shape and np.array_equal(written.inputs, inputs)
+    (file,) = tmp_path.iterdir()
+    assert file.stat().st_size == inputs.nbytes
+    assert file.read_bytes() == inputs.tobytes()
+    # Everything else is handed over as it was.
+    assert written.customer_keys is rows.customer_keys and written.bought is rows.bought
+    assert written.weeks == rows.weeks and written.starts is rows.starts
+    assert re.fullmatch(LINES_OF_THE_LOG[2], said[0]), said
+    # A library may write into the rows it was given. The file stays as it is.
+    written.inputs[0, 0] += 1
+    assert file.read_bytes() == inputs.tobytes()
+
+    # A disk without room: the rows stay in memory, and the log says so.
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(job.shutil, "disk_usage", lambda folder: SimpleNamespace(free=job.GIB))
+    said.clear()
+    assert job.on_disk(rows, tmp_path, said.append) is rows
+    assert said == [
+        "The disk of this machine has 1.0 GiB free, too little for the inputs of the weeks "
+        "to learn from (0.0 GiB). They stay in memory."
+    ]
+    assert re.fullmatch(ON_A_SMALL_DISK, said[0])
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_the_models_that_need_the_most_memory_learn_last():
+    order = job.in_the_order_they_learn(single_models())
+    assert sorted(order) == sorted(single_models())
+    assert order[-4:] == ["XG", "LG", "XG.2", "XG.3"]
+    assert order[:10] == ["N3", "N2", "GB", "RF", "ET", "LR", "N3.2", "N3.3", "N3.4", "N3.5"]
+    # A network comes first: it begins by reading every row once, in order.
+    in_the_practice = job.in_the_order_they_learn(tuple(member.code for member in POOL))
+    assert in_the_practice == ["N3", "N2", "GB", "RF", "ET", "LR", "XG", "LG"]
+
+
+def test_the_job_knows_how_much_memory_it_holds():
+    now = job.memory_in_use()
+    assert now is not None and 0.05 < now < 64
+    first = job.most_memory_so_far()
+    assert re.fullmatch(r"[\d.]+ GiB", first)
+    held = np.ones(40_000_000, dtype=np.float64)
+    second = job.most_memory_so_far()
+    assert float(second.split()[0]) >= float(first.split()[0]) + 0.2
+    del held
+    # The most so far never goes down again.
+    assert float(job.most_memory_so_far().split()[0]) >= float(second.split()[0])
+
+
 def everything_in(database: Path) -> list[tuple]:
     """Every table and view of the bench, with the number of its rows."""
     found = []
@@ -447,6 +593,8 @@ LINES_OF_THE_LOG = (
     r"Round \d: learn from \d+ weeks, .* and measure 533 lines\.",
     r"Read [\d,]+ customer-weeks of \d+ weeks \(features(, without the answers| and answers)\) "
     r"in \d+ seconds",
+    r"The inputs of the weeks to learn from lie in a temporary file on this machine while "
+    r"the models learn: [\d.]+ GiB, written in \d+ seconds\. The disk had [\d.]+ GiB free\.",
     r"The practice: the 8 models of the pool learn from the \d+ weeks before the practice "
     r"weeks \([\d,]+ customer-weeks\) and score the \d+ practice weeks \([\d,]+\)\.",
     r"  [A-Za-z0-9, -]+: learned from [\d,]+ customer-weeks in \d+ seconds"
@@ -456,6 +604,8 @@ LINES_OF_THE_LOG = (
     r"\d+ seconds",
     r"The round: 14 single models learn from all \d+ weeks to learn from \([\d,]+ "
     r"customer-weeks\)\. Most memory in use so far: [\d.]+ GiB\.",
+    r"The cascades: the second model of each learns from the practice weeks \([\d,]+ "
+    r"customer-weeks\)\. Most memory in use so far: [\d.]+ GiB\.",
     r"Everything has learned\. Most memory in use so far: [\d.]+ GiB\.",
     r"14 single models and 2 cascades scored [\d,]+ customer-weeks in \d+ seconds\. "
     r"Their chances are fixed now\.",
@@ -463,6 +613,13 @@ LINES_OF_THE_LOG = (
     r"Read who bought in \d+ scored weeks, for [\d,]+ customer-weeks, in \d+ seconds",
     r"Measured 533 lines in \d+ weeks in \d+ seconds",
     r"The round took \d+ minutes\. Most memory in use at one time: [\d.]+ GiB\.",
+)
+
+
+# One more line, which a round prints only on a machine whose disk is too small.
+ON_A_SMALL_DISK = (
+    r"The disk of this machine has [\d.]+ GiB free, too little for the inputs of the weeks "
+    r"to learn from \([\d.]+ GiB\)\. They stay in memory\."
 )
 
 
@@ -488,7 +645,8 @@ def test_a_trial_prints_counts_and_times_and_no_table(world, rounds):
     ]
     before_the_tables = lines[:-6]
     for line in before_the_tables:
-        assert any(re.fullmatch(pattern, line) for pattern in LINES_OF_THE_LOG), line
+        allowed = (*LINES_OF_THE_LOG, ON_A_SMALL_DISK)
+        assert any(re.fullmatch(pattern, line) for pattern in allowed), line
     # Every kind of line is there, and each model is named when it learns: 8 in the
     # practice and 14 in the round.
     for pattern in LINES_OF_THE_LOG:

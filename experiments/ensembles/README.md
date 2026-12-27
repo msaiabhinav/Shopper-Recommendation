@@ -144,6 +144,10 @@ that were there).
 - **Public rules.** The repository and the logs of its jobs are public. A round prints five
   small tables of totals and nothing else: no customer, no score of a customer, and no
   count of 1 to 9 customers. A trial on a tenth of the customers prints no table at all.
+- **Nothing is kept.** A round writes nothing into the warehouse and uploads no file. While
+  its models learn, their inputs lie in a temporary file on the disk of GitHub's machine,
+  because the largest round needs more memory than that machine has. The file is deleted
+  before the round ends, and the machine is thrown away after the job.
 
 ## How it is run
 
@@ -156,11 +160,14 @@ folder and then the three rounds next to each other, each on a machine of its ow
 It starts when `run_request.txt` changes on the branch of the experiment, or by hand in the
 Actions tab. The first word of that file is `sample` for a trial or `full` for the
 experiment. Afterwards the tables are read out of the log of each round and saved below
-`results`:
+`results`, and the page of the results is written from them:
 
     uv run python -m experiments.ensembles.collect --log round_1.txt --run 1234 --job 5678
+    uv run python -m experiments.ensembles.report
 
 Nobody types a result into the page of the results: code writes it from the saved tables.
+The code of the page was written and pushed before the experiment printed its first result
+on the full data, so the page says what it would have said for any outcome.
 
 ## The files
 
@@ -172,6 +179,8 @@ Nobody types a result into the page of the results: code writes it from the save
 | `job.py` | One round, from reading the features to printing the tables. |
 | `tables.py` | The five tables of a round, and the rules they pass before they are printed. |
 | `collect.py` | Saves the printed tables of a round below `results`. |
+| `report.py` | Writes the page of the results from the saved tables. |
+| `report_charts.py` | Draws the charts of that page. |
 | `tests/` | Tests on made-up numbers and on the made-up world of the product's tests. |
 
 The tests of this folder are run with `uv run pytest experiments/ensembles/tests`.

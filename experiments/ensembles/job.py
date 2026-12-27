@@ -9,24 +9,34 @@ the job does in a round, in this order:
    to "did the customer buy in the week?".
 2. The practice. The eight models of the pool learn from the weeks before the practice weeks
    and give every customer of the practice weeks a chance. From those chances and the
-   answers of the practice weeks, each stack learns its weights. The second model of each
-   cascade learns from the practice weeks, with the score of the first model as one more
-   input.
+   answers of the practice weeks, each stack learns its weights.
 3. Every single model learns once more, now from all weeks to learn from: the eight models
    of the pool, and the network and XGBoost from further random starts.
-4. It reads the features of the weeks to score, without the answers. Every single model and
+4. The second model of each cascade learns from the practice weeks, with the score that the
+   first model gave in the practice as one more input. This comes after step 3 only to
+   save memory: the practice weeks are set aside, and the other weeks to learn from are
+   let go before the cascades learn.
+5. It reads the features of the weeks to score, without the answers. Every single model and
    every cascade gives each scored customer a chance. From here on nothing learns any more:
    a combination is a sum of these chances, with weights that are fixed.
-5. Only now it reads who bought in the scored weeks.
-6. It builds every line of the plan and counts the buyers in the top tenth of each line,
+6. Only now it reads who bought in the scored weeks.
+7. It builds every line of the plan and counts the buyers in the top tenth of each line,
    week by week, as step 2.2 counts them.
-7. It prints five small tables of totals (tables.py), after each has passed the rules on
+8. It prints five small tables of totals (tables.py), after each has passed the rules on
    what a public log may show.
 
-The job writes nothing into the warehouse and saves nothing as a file. It reads the views
-"features_customer_week" and "labels_customer_week" and the table "fct_customer_week", which
-dbt builds, through the code of the product (src/retail/propensity, src/retail/replay). It
-changes none of that code.
+The job writes nothing into the warehouse. It reads the views "features_customer_week" and
+"labels_customer_week" and the table "fct_customer_week", which dbt builds, through the code
+of the product (src/retail/propensity, src/retail/replay). It changes none of that code.
+
+One file is written, and it is deleted before the round ends. While the models learn, the
+inputs of the weeks to learn from lie in a temporary file on the disk of the machine and not
+in its memory. The largest round learns from 39 million customer-weeks: their inputs take
+8 GiB, and XGBoost needs another 6 GiB while it learns from them. That is more than the
+16 GiB of a machine of GitHub. From a file, the machine can put a part of the inputs out of
+its memory whenever a model needs the room, and read it again later. The numbers are the
+same, so every model comes out the same. The file never leaves the machine, and the
+machine is thrown away after the job.
 
 Before the tables, the log shows how many rows were read, how long each part took and how
 much memory was in use. On a tenth of the customers ("--target bigquery_sample") the job is
@@ -38,13 +48,18 @@ from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import os
 import resource
+import shutil
 import sys
+import tempfile
+import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 
@@ -73,11 +88,96 @@ from retail.propensity.warehouse import Warehouse, the_warehouse
 from retail.replay.live_weeks import Scored, read_what_happened
 from retail.reports.answers import SMALLEST_GROUP, AnswersError, Rows
 
+GIB = 1024**3
+
+
+def memory_in_use() -> float | None:
+    """The memory that the job holds right now, in GiB. Nothing where it cannot be read.
+
+    Only memory of its own counts: the pages of the temporary file that the machine keeps
+    in memory for speed do not, because it can drop them at any time.
+    """
+    try:
+        with open("/proc/self/status", encoding="ascii") as status:
+            for line in status:
+                if line.startswith("RssAnon:"):
+                    return int(line.split()[1]) * 1024 / GIB
+    except OSError:
+        pass
+    return None
+
+
+class MemoryWatch:
+    """Looks a few times a second how much memory the job holds, and keeps the most."""
+
+    def __init__(self) -> None:
+        self.most = 0.0
+        self._watching = threading.Event()
+
+    def start(self) -> None:
+        if memory_in_use() is None or self._watching.is_set():
+            return
+        self._watching.set()
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self) -> None:
+        while self._watching.is_set():
+            self.most = max(self.most, memory_in_use() or 0.0)
+            time.sleep(0.2)
+
+
+WATCH = MemoryWatch()
+
 
 def most_memory_so_far() -> str:
     """The most memory that the job has held at one time, in GiB."""
-    # Linux counts this in blocks of 1024 bytes.
-    return f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**2:.1f} GiB"
+    now = memory_in_use()
+    if now is None:
+        # No such read-out on this machine. Then the figure of the system, which also
+        # counts the pages of the temporary file. Linux counts it in blocks of 1024 bytes.
+        return f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**2:.1f} GiB"
+    WATCH.most = max(WATCH.most, now)
+    return f"{WATCH.most:.1f} GiB"
+
+
+# ----------------------------------------------------------------------------------------
+# The inputs of the weeks to learn from, in a file and not in memory
+# ----------------------------------------------------------------------------------------
+
+ROWS_AT_A_TIME_TO_DISK = 1_000_000
+# How much room the disk has to keep free after the file is written, in GiB.
+ROOM_TO_SPARE = 2.0
+
+
+def on_disk(rows: CustomerWeeks, folder: Path, say: Callable[[str], None]) -> CustomerWeeks:
+    """The same rows, with their inputs in a file in the folder and not in memory.
+
+    The file is opened so that it reads like the table of inputs it was written from, with
+    the very same numbers. The machine keeps as much of it in memory as it has room for.
+    If the disk is too small for the file, the rows are handed back as they are.
+    """
+    started = time.monotonic()
+    size = rows.inputs.nbytes / GIB
+    free = shutil.disk_usage(folder).free / GIB
+    if free < size + ROOM_TO_SPARE:
+        say(
+            f"The disk of this machine has {free:.1f} GiB free, too little for the inputs "
+            f"of the weeks to learn from ({size:.1f} GiB). They stay in memory."
+        )
+        return rows
+    path = folder / "inputs_of_the_weeks_to_learn_from"
+    with path.open("wb") as file:
+        for start in range(0, len(rows), ROWS_AT_A_TIME_TO_DISK):
+            rows.inputs[start : start + ROWS_AT_A_TIME_TO_DISK].tofile(file)
+    # "c": the file is only read. A library that wants to write into its rows gets a
+    # copy of its own in memory, and the file stays as it is.
+    inputs = np.memmap(path, dtype=rows.inputs.dtype, mode="c", shape=rows.inputs.shape)
+    say(
+        f"The inputs of the weeks to learn from lie in a temporary file on this machine "
+        f"while the models learn: {size:.1f} GiB, written in "
+        f"{time.monotonic() - started:.0f} seconds. The disk had {free:.1f} GiB free."
+    )
+    return replace(rows, inputs=inputs)
 
 
 def name_of(model: str) -> str:
@@ -104,13 +204,44 @@ class Learned:
     facts: dict[str, int]
 
 
-def learn_everything(
-    rows: CustomerWeeks, the_round: Round, lines: tuple[Line, ...], say: Callable[[str], None]
-) -> Learned:
-    """The practice, the stacks, the cascades, and then every single model on all weeks.
+# The models that need the most memory while they learn: several GiB next to the rows.
+NEED_THE_MOST_MEMORY = ("LG", "XG")
 
-    rows holds the weeks to learn from and nothing later. This function is the only place
-    of the job in which anything learns.
+
+def in_the_order_they_learn(models: tuple[str, ...]) -> list[str]:
+    """The models, with the ones that need the most memory last.
+
+    Which model learns first changes no model: each one learns on its own, from its own
+    random start. But while LightGBM or XGBoost learns, the machine may put a part of the
+    inputs out of its memory. The models that pick their rows by chance, all over the
+    weeks, are done by then. And a network begins by reading every row once, in order,
+    which brings the inputs back into memory for the models after it.
+    """
+    return sorted(models, key=lambda model: code_and_seed(model)[0] in NEED_THE_MOST_MEMORY)
+
+
+@dataclass
+class SetAside:
+    """What the second model of a cascade learns from: the practice weeks, on their own.
+
+    These are copies. They do not hold on to the other weeks to learn from, so those can be
+    let go before the cascades learn.
+    """
+
+    inputs: np.ndarray
+    bought: np.ndarray
+    # The chance that the first model of each cascade gave in the practice, by its code.
+    chance_of_first: dict[str, np.ndarray]
+
+
+def learn_from_the_weeks(
+    rows: CustomerWeeks, the_round: Round, lines: tuple[Line, ...], say: Callable[[str], None]
+) -> tuple[Learned, SetAside]:
+    """The practice, the stacks, and then every single model on all weeks.
+
+    rows holds the weeks to learn from and nothing later. Together with learn_the_cascades
+    this function is the only place of the job in which anything learns. It returns what
+    was learned, still without the cascades, and what the cascades will learn from.
     """
     inputs, bought = rows.inputs, rows.bought
     # The row at which the practice weeks begin.
@@ -123,13 +254,13 @@ def learn_everything(
         f"({in_practice:,})."
     )
     practice: dict[str, np.ndarray] = {}
-    for member in POOL:
+    for code in in_the_order_they_learn(tuple(member.code for member in POOL)):
         started = time.monotonic()
-        model, learned_from = learn(member.code, inputs[:cut], bought[:cut])
+        model, learned_from = learn(code, inputs[:cut], bought[:cut])
         learned = time.monotonic()
-        practice[member.code] = model.chance(inputs[cut:])
+        practice[code] = model.chance(inputs[cut:])
         say(
-            f"  {member.name}: learned from {learned_from:,} customer-weeks in "
+            f"  {name_of(code)}: learned from {learned_from:,} customer-weeks in "
             f"{learned - started:.0f} seconds, scored {in_practice:,} in "
             f"{time.monotonic() - learned:.0f} seconds"
         )
@@ -145,6 +276,50 @@ def learn_everything(
         f"  {len(stacks)} stacks learned their weights from the practice weeks in "
         f"{time.monotonic() - started:.0f} seconds"
     )
+    # From here on only the cascades need a chance of the practice: the one of their first
+    # model. The others are let go.
+    firsts = {line.members[0] for line in lines if line.way == CASCADE}
+    practice = {code: practice[code] for code in sorted(firsts)}
+
+    say(
+        f"The round: {len(single_models())} single models learn from all "
+        f"{len(the_round.learn)} weeks to learn from ({len(rows):,} customer-weeks). "
+        f"Most memory in use so far: {most_memory_so_far()}."
+    )
+    learned: dict[str, Model] = {}
+    for model in in_the_order_they_learn(single_models()):
+        started = time.monotonic()
+        learned[model], learned_from = learn(model, inputs, bought)
+        say(
+            f"  {name_of(model)}: learned from {learned_from:,} customer-weeks in "
+            f"{time.monotonic() - started:.0f} seconds"
+        )
+    # Back in the order of the plan.
+    models = {model: learned[model] for model in single_models()}
+    facts = {
+        "customer_weeks_learned_from": len(rows),
+        "customer_weeks_learned_from_that_bought": int(bought.sum()),
+        "practice_customer_weeks": in_practice,
+        "practice_customer_weeks_that_bought": int(bought[cut:].sum()),
+    }
+    # np.array makes plain copies in memory, also of rows that lie in the file.
+    aside = SetAside(np.array(inputs[cut:]), np.array(bought[cut:]), practice)
+    return Learned(models, stacks, {}, facts), aside
+
+
+def learn_the_cascades(
+    aside: SetAside, lines: tuple[Line, ...], say: Callable[[str], None]
+) -> dict[int, Cascade]:
+    """The second model of each cascade learns from the practice weeks.
+
+    Each row carries, as one more input, the chance that the first model gave it in the
+    practice. That model had not learned from the practice weeks.
+    """
+    say(
+        f"The cascades: the second model of each learns from the practice weeks "
+        f"({len(aside.bought):,} customer-weeks). Most memory in use so far: "
+        f"{most_memory_so_far()}."
+    )
     cascades = {}
     for line in lines:
         if line.way != CASCADE:
@@ -152,34 +327,13 @@ def learn_everything(
         started = time.monotonic()
         first, second = line.members
         cascades[line.order] = learn_cascade(
-            first, second, inputs[cut:], practice[first], bought[cut:]
+            first, second, aside.inputs, aside.chance_of_first[first], aside.bought
         )
         say(
-            f"  {line.name}: learned from {in_practice:,} customer-weeks in "
+            f"  {line.name}: learned from {len(aside.bought):,} customer-weeks in "
             f"{time.monotonic() - started:.0f} seconds"
         )
-    del practice
-
-    say(
-        f"The round: {len(single_models())} single models learn from all "
-        f"{len(the_round.learn)} weeks to learn from ({len(rows):,} customer-weeks). "
-        f"Most memory in use so far: {most_memory_so_far()}."
-    )
-    models: dict[str, Model] = {}
-    for model in single_models():
-        started = time.monotonic()
-        models[model], learned_from = learn(model, inputs, bought)
-        say(
-            f"  {name_of(model)}: learned from {learned_from:,} customer-weeks in "
-            f"{time.monotonic() - started:.0f} seconds"
-        )
-    facts = {
-        "customer_weeks_learned_from": len(rows),
-        "customer_weeks_learned_from_that_bought": int(bought.sum()),
-        "practice_customer_weeks": in_practice,
-        "practice_customer_weeks_that_bought": int(bought[cut:].sum()),
-    }
-    return Learned(models, stacks, cascades, facts)
+    return cascades
 
 
 # ----------------------------------------------------------------------------------------
@@ -213,10 +367,18 @@ def learn_and_score(
     This function reads the answers of the weeks to learn from and never an answer of a
     scored week: the query for the scored weeks does not touch the table of the answers.
     """
+    WATCH.start()
     rows = read_customer_weeks(warehouse, the_round.learn, answers=True, say=say)
-    learned = learn_everything(rows, the_round, lines, say)
-    # The rows to learn from are not needed any more. The weeks to score take their place.
-    del rows
+    # On a machine of GitHub this is a folder on its disk.
+    with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP")) as folder:
+        rows = on_disk(rows, Path(folder), say)
+        learned, aside = learn_from_the_weeks(rows, the_round, lines, say)
+        # The rows to learn from are not needed any more, and their file is deleted here.
+        # Only the practice weeks, which were set aside, stay for the cascades. Then the
+        # weeks to score take their place.
+        del rows
+    learned.cascades = learn_the_cascades(aside, lines, say)
+    del aside
     say(f"Everything has learned. Most memory in use so far: {most_memory_so_far()}.")
 
     to_score = read_customer_weeks(warehouse, the_round.scored, answers=False, say=say)

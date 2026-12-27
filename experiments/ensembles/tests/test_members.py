@@ -50,7 +50,7 @@ def test_another_start_changes_the_seed_of_step_2_2_and_puts_it_back():
     assert candidates.SEED == SEED
 
 
-@pytest.mark.parametrize("code", ["N3", "XG", "RF", "LR"])
+@pytest.mark.parametrize("code", ["N3", "XG", "LG", "RF", "LR"])
 def test_a_model_of_the_pool_is_the_candidate_of_step_2_2(made_up, code):
     inputs, bought = made_up
     name = {member.code: member.candidate for member in POOL}[code]
