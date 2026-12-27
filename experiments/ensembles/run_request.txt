@@ -1,9 +1,8 @@
-sample
+full
 The first word of this file says what the GitHub job "Ensemble experiment" runs when this
 file changes on the branch of the experiment: "sample" is a trial on a tenth of the
 customers, which prints no number, and "full" is the experiment itself, on the full data.
-Asked on 27 Dec 2026: a second trial of all three rounds on the sample. The first trial
-passed. It also showed that the largest round would need more memory on the full data than
-a machine of GitHub has, so the job now keeps the rows to learn from in a temporary file.
-Asked again on the same day: the second trial stopped before its rounds, because one test
-was stricter than it should be about the last digit of a sum. The test is mended.
+Asked on 27 Dec 2026: the experiment itself, all three rounds on the full data. Two trials
+on a tenth of the customers passed before, the second one with the rows to learn from in a
+temporary file. The plan, the job and the code of the page of the results were pushed
+before this run, and no number of the experiment has been printed or seen yet.

@@ -98,7 +98,9 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     # GitHub stops any job after six hours. This job stops itself a little earlier.
-    timeout-minutes: 330
+    # The largest round takes about two and a half hours on a fast machine of GitHub and
+    # about five on a slow one: the product's own jobs have met both kinds.
+    timeout-minutes: 350
     strategy:
       # A round that fails does not stop the other two.
       fail-fast: false

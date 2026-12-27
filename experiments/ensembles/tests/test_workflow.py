@@ -73,7 +73,8 @@ def test_the_key_is_handed_only_to_the_rounds_and_only_after_the_tests():
     assert rounds["needs"] == "tests"
     assert rounds["strategy"]["matrix"]["round"] == sorted(the_rounds())
     assert rounds["strategy"]["fail-fast"] is False
-    assert rounds["timeout-minutes"] <= 330
+    # GitHub stops a job after 360 minutes whatever the workflow says.
+    assert rounds["timeout-minutes"] <= 350
     last = steps_of(rounds)[-1]
     assert last["env"] == {
         "TARGET": "${{ needs.tests.outputs.target }}",
