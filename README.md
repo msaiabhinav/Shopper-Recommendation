@@ -16,8 +16,9 @@ The aim is more sales without wasted discounts.
 
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
-> finished. A closer look at who the customers are comes next, then the discount rule, the
-> product picks and the dashboard. The [roadmap](#roadmap) shows each stage.
+> finished. So is a first picture of who the customers are: eight groups by plain rules. How
+> customers move between those groups comes next, then the discount rule, the product picks
+> and the dashboard. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -37,6 +38,7 @@ no part in it.*
 | On average, **6.7%** of the scored customers buy in a given week. | A model has to be judged by the buyers it finds, not by its share of right answers. |
 | The best of 13 models finds **34.2%** of the buyers among the tenth of the customers it puts first. A simple rule finds 33.0%. | The model earns its place, but a rule that needs no model gets most of the way. |
 | Replayed on 12 later weeks that had no part in building the model, its top tenth of the customers holds **31.9%** of all buyers. The simple rule's holds 31.1%. | The result holds on new weeks, and the lead over the rule stays small. |
+| Sorted into eight groups by plain rules, **92.9%** of the Frequent customers bought again in the next 12 weeks, and 6.5% of the Gone customers. | Rules that anyone can read already separate the customers who come back anyway from those who would have to be won back. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -70,6 +72,19 @@ purchases can hold them.
 
 [![Two lines over the 12 weeks from July to September 2020: the share of all buyers of each week that the model found in its top tenth of the customers, and the share that the simple rule found. The model's line lies above the rule's line in every week.](reports/replay/charts/live_buyers_found_by_week.png)](docs/replay.md#the-read-out-next-weeks-buyers-found-in-the-top-tenth)
 
+**The groups tell the customers apart.** After the model, the project asked a plainer question: who
+are the customers? Every customer of the customer file was sorted into one of eight groups by rules
+that anyone can read, as the retailer would have seen them on 1 Jul 2020: Frequent, Regular,
+Occasional, New, Back, Slipping away, Gone and No purchase yet. The rules and a check on them were
+written down before any group was counted. The check asks whether the share of customers who buy in
+the following 12 weeks falls from group to group, and it does: Frequent 92.9%, Regular 66.7%,
+Occasional 31.0%, Slipping away 18.7%, Gone 6.5%. The Frequent customers are 4.2% of all customers
+and stand for 27.2% of all that was spent in the year before. And 28.0% of the customers of the file
+did not buy in that year. The groups and the purchase model agree on who buys most: 93.5% of the
+Frequent customers stand in the model's top tenth for the week from 1 Jul 2020.
+
+[![Bars for the eight customer groups: the share of each group that bought in the 12 weeks from 1 Jul 2020. Among the five groups of the check it falls from 92.9% for the Frequent customers to 6.5% for the Gone customers.](reports/customer_groups/charts/bought_afterwards_by_group.png)](docs/customer_groups.md#what-each-group-did-next-and-the-check)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -79,7 +94,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
 [the model comparison](docs/model_comparison.md) ·
-[the replay](docs/replay.md)
+[the replay](docs/replay.md) ·
+[the customer groups](docs/customer_groups.md)
 
 ## How it works
 
@@ -118,6 +134,10 @@ purchases before the week it predicts. Thirteen models learned from them, from l
 to boosted trees and a neural network. The one that found the most buyers on later weeks was then
 tried against a simple rule, on weeks later still. Last, it scored the final 12 weeks of the data
 one by one, and only then was it counted who bought.
+
+The customer groups need no model. SQL sorts every customer into one of eight groups from their
+purchases before one day, by four limits that were set in advance, and counts what each group
+bought before that day and did after it.
 
 ## Data
 
@@ -215,7 +235,7 @@ pages and charts.
 | 0. Setup | Accounts, raw data in BigQuery, frozen design | Done |
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
-| 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Next |
+| 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | In progress: the groups and their profiles are done |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned |
 | 4. What to show | Twelve products for each customer | Planned |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
@@ -226,7 +246,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) |

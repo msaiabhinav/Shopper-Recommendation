@@ -75,10 +75,10 @@ from retail.reports.findings import (
     index,
     one,
     share,
-    table,
     whole,
     wrap,
 )
+from retail.reports.findings import table as table_of_figures
 from retail.reports.groups_charts import (
     DAY,
     GROUPS_WITH_A_SCORE,
@@ -110,6 +110,13 @@ FIRST_TRIAL = "52031254641"
 FIRST_BUILD = "52032611694"
 # The commits between the rules and that run, each with what it changed. None changed a rule.
 COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
+# The commit that holds the code of this page, with a sentence for either outcome of the
+# check. It was pushed after the tables had been built from the full data and before the job
+# that prints them was started, so before any result was known.
+PAGE_CODE_COMMIT = "2794315ef7fbce25bb8b3c1fc77851eb660a6485"
+# The heading on the decisions page under which everything is listed that was changed on
+# this page after the result was known. A test makes sure that the heading is there.
+WHAT_HAPPENED = "What happened when the groups were counted"
 
 # The first day with a purchase in the data. dbt/dbt_project.yml holds the same day, and a
 # test makes sure that the two agree.
@@ -127,6 +134,12 @@ CLOSE = 1e-9
 # What a sentence about the highest or the lowest group adds when the figure of some group
 # is not shown.
 AMONG_THE_SHOWN = ", among the groups whose figure is shown"
+# What the page says under a table in which a figure is "not shown".
+WHY_NOT_SHOWN = (
+    f'A figure that is "{NOT_SHOWN}" rests on a count of 1 to {SMALLEST_GROUP - 1} customers. '
+    "No page of this project shows a count that small, and a figure that is worked out from "
+    "it is left out with it."
+)
 
 Row = dict[str, object]
 Rows = list[Row]
@@ -158,6 +171,24 @@ def sources(*names: str) -> str:
 def by_name(rows: Rows) -> dict[str, Row]:
     """Rows with one row per customer group, by the name of the group."""
     return {str(row["customer_group"]): row for row in rows}
+
+
+def table(header: Sequence[str], rows: Sequence[Sequence[str]], words: int = 1) -> str:
+    """A table of the page. If a cell says "not shown", a line under it says what that means."""
+    text = table_of_figures(header, rows, words)
+    return f"{text}\n\n{wrap(WHY_NOT_SHOWN)}" if f"| {NOT_SHOWN} |" in text else text
+
+
+def is_more(count: int | None, other: int | None) -> bool:
+    """Whether one count of customers is larger than another, as far as the tables say.
+
+    A count that is not shown stands for fewer than ten customers. So a count of ten or
+    more is larger than it. Of a count that is not shown, nobody can say that it is larger
+    than another one.
+    """
+    if count is None:
+        return False
+    return count > (SMALLEST_GROUP - 1 if other is None else other)
 
 
 def cell(value: object, as_text: Callable, nothing_to_count: bool = False) -> str:
@@ -398,14 +429,54 @@ def new_and_back(tables: Tables) -> str:
 
 
 def more_in_the_model(tables: Tables) -> list[str]:
-    """The groups with more customers in the model's top tenth than in the rule's."""
+    """The groups with more customers in the model's top tenth than in the rule's.
+
+    A group counts as well if its count in the rule's top tenth is not shown and the model's
+    top tenth holds ten or more of its customers: a count that is not shown is smaller.
+    """
     return [
         str(row["customer_group"])
         for row in groups_and_the_model(tables)
-        if row["customers_in_top_tenth_by_model"] is not None
-        and row["customers_in_top_tenth_by_rule"] is not None
-        and row["customers_in_top_tenth_by_model"] > row["customers_in_top_tenth_by_rule"]
+        if is_more(row["customers_in_top_tenth_by_model"], row["customers_in_top_tenth_by_rule"])
     ]
+
+
+def no_purchase_yet_in_words(tables: Tables) -> str:
+    """How to read what the group "No purchase yet" did in the weeks afterwards.
+
+    The customer file is one list for the whole time of the data. Whoever is in it without a
+    purchase before the day of the groups either bought after that day or has no purchase in
+    the data at all. So the share of that group who bought afterwards is no finding about
+    customers who have not bought yet: it says how the file is made up. The page says so
+    wherever the tables show that somebody of the group bought afterwards.
+    """
+    row = by_name(groups(tables))[NO_PURCHASE_YET]
+    customers, bought = row["customers"], row["customers_who_bought_afterwards"]
+    if not customers or not bought:
+        return ""
+    never = customers - bought
+    # A count of 1 to 9 customers is not written out here either.
+    counts = never == 0 or never >= SMALLEST_GROUP
+    everybody = all_customers(tables)
+    did = f", as {whole(bought)} of the {whole(customers)} customers of that group did"
+    did_not = f", like the other {whole(never)}" if never else ""
+    in_the_file = (
+        ""
+        if everybody is None
+        else f" Of all {whole(everybody)} customers of the file, "
+        f"{share((everybody - never) / everybody)} have a purchase somewhere in the data."
+    )
+    return (
+        f'**The share of "{NO_PURCHASE_YET}" is no finding about customers who have not '
+        f"bought yet.** The customer file is one list for the whole time of the data: it also "
+        f"holds the customers who first bought after the day of the groups. So a customer "
+        f"of the file who had not bought before that day either bought in the "
+        f"{WEEKS_AFTERWARDS} weeks afterwards{did if counts else ''}, or has no purchase in "
+        f"the data at all{did_not if counts else ''}.{in_the_file if counts else ''} The "
+        f"share of that group says how the customer file is made up. It does not say what "
+        f"somebody who has not bought yet will do, and the data does not say whether the "
+        f"retailer already knew these customers on the day of the groups."
+    )
 
 
 def top_tenths_in_words(tables: Tables, bold: str = "") -> str:
@@ -498,9 +569,14 @@ def rules_first() -> str:
         )
     lines.append(
         wrap(
-            "The code that writes this page was pushed before any result was printed. It "
-            "has a sentence for either outcome of the check, and tests write the page from "
-            "made-up tables for each of them."
+            "The code that writes this page was pushed before any result was printed, in "
+            f"[this commit]({REPOSITORY}/commit/{PAGE_CODE_COMMIT}). By then the tables had "
+            "been built from the full data, and the job that prints them had not been "
+            "started. The code has a sentence for either outcome of the check, and tests "
+            "write the page from made-up tables for each of them. This paragraph was added "
+            "afterwards, because a commit cannot name itself. Whatever else was changed on "
+            "this page after the result was known is listed on "
+            f'[the decisions page](decisions.md), under "{WHAT_HAPPENED}".'
         )
     )
     return "\n\n".join(lines)
@@ -560,7 +636,9 @@ def the_groups(tables: Tables) -> str:
             f"customer bought between {day_text(FIRST_DAY_OF_DATA)} and "
             f"{day_text(first_day_before() - timedelta(days=1))} and not since. A customer in "
             f'"{NO_PURCHASE_YET}" is in the customer file without a purchase before the day '
-            f"of the groups."
+            f"of the groups. The file is one list for the whole time of the data, so that "
+            f"group also holds whoever first bought after that day: the part on what each "
+            f"group did next says what follows from that."
         )
     )
     lines.append(sources("customer_groups"))
@@ -772,6 +850,9 @@ def did_next(tables: Tables) -> str:
     more = [sentence for sentence in more if sentence]
     if more:
         lines.append(wrap(" ".join(more)))
+    not_yet = no_purchase_yet_in_words(tables)
+    if not_yet:
+        lines.append(wrap(not_yet))
     lines.append(
         picture(
             "bought_afterwards_by_group",
@@ -1039,8 +1120,9 @@ def the_model(tables: Tables) -> str:
             f"Two panels of bars with one bar for each of the "
             f"{in_a_word(len(GROUPS_WITH_A_SCORE))} customer groups that have a score, on one "
             f"scale. The left panel shows which share of the model's top tenth belongs to "
-            f'each group, the right panel the same for the top tenth of the rule "{rule}", '
-            f"for the week from {day_text(DAY)}. The table above holds every number.",
+            f"each group, the right panel the same for the top tenth of the rule "
+            f'"{NAME_OF_RULE[MOST_OFTEN]}", for the week from {day_text(DAY)}. The table '
+            f"above holds every number.",
         )
     )
     lines.append(
@@ -1113,6 +1195,10 @@ def cannot_say(tables: Tables) -> str:
             f"**Whether a {NEW} customer is new.** The purchases start on "
             f"{day_text(FIRST_DAY_OF_DATA)}. A {NEW} customer did not buy for at least "
             f"{months} months, and may have bought before that.",
+            f'**What somebody who has not bought yet will do.** The group "{NO_PURCHASE_YET}" '
+            f"holds the customers of the file without a purchase before the day of the "
+            f"groups. The file is one list for the whole time of the data, so what that "
+            f"group did next says how the file is made up, not how such a customer behaves.",
             another_day,
             "**What to do about a group.** That the customers of a group buy again, or do "
             "not, says nothing about what a message or an offer would change. Who buys "
@@ -1222,6 +1308,13 @@ def check_the_tables(tables: Tables) -> None:
     holds(
         first_week["week_start"] <= FIRST_DAY_OF_DATA <= first_week["last_day"],
         "The purchases of the data start in the first week of the weekly sales.",
+    )
+    # Whoever did not buy before the day of the groups and not in the weeks afterwards has
+    # no purchase in the data at all: the page says so, and it is true only if the data
+    # ends with those weeks.
+    holds(
+        tables["kpi_weekly"][-1]["last_day"] == last_day_afterwards(),
+        "The purchases of the data end with the last of the weeks after the day of the groups.",
     )
     week = the_week(tables)
     holds(

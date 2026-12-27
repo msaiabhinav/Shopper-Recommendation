@@ -18,7 +18,11 @@ learn stands in between. [Their part](#the-tables-of-the-model-comparison) expla
 
 Step 2.3 added two for the page on [the replay of the live weeks](replay.md). A second job
 stands behind them: it lets the best model score the last 12 weeks of the data and only then
-reads who bought. [Their part](#the-tables-of-the-replay) comes last.
+reads who bought. [Their part](#the-tables-of-the-replay) comes after that.
+
+Step 2B.1 added four for the page on [the customer groups](customer_groups.md). They need no
+job of their own: dbt sorts the customers into eight groups and counts each group.
+[Their part](#the-tables-of-the-customer-groups) comes last.
 
 ## What was built
 
@@ -327,6 +331,86 @@ comparison, and the replay has to follow. It removes every purchase from the fir
 on, and the scores of that week may not change. And it makes sure that the job's log names no
 result and no model. The made-up rows feed no result.
 
+## The tables of the customer groups
+
+Step 2B.1 sorted every customer of the customer file into one of eight groups by plain rules,
+as the retailer would have seen them on the morning of 1 Jul 2020, and described each group.
+The page of [the customer groups](customer_groups.md) has the words and the charts. Four more
+tables in `reporting` hold its numbers.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `customer_groups` | one customer group: its customers, what they bought and spent in the 52 weeks before the day of the groups, and how many of them bought in the 12 weeks afterwards | 8 |
+| `customer_groups_by_age_group` | one customer group and one age group: the customers | 72 |
+| `customer_groups_by_index_group` | one customer group that bought in the 52 weeks, and one index group: the customers who bought from it, and their pieces | 30 |
+| `customer_groups_and_the_model` | one customer group in the week from 1 Jul 2020: the customers with a score, those in the top tenth of the model and of the rule "Bought most often", the buyers that the model expected, and the buyers | 8 |
+
+Built from the full data on 26 Dec 2026 by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52032611694).
+Which groups there are, the four limits, what the profile shows and the check on the groups
+were pushed before that run started: [decisions.md](decisions.md#during-stage-2b) has the
+rules under "Step 2B.1".
+
+**One table of customers stands behind them.** dbt builds it, and no job stands in between.
+
+| Table in `marts` | One row is | Rows |
+| --- | --- | ---: |
+| `dim_customer_groups` | one customer of the customer file: the group, and the counts that gave it | 1,371,980 |
+
+It is the only table of this step that is about single customers. So it is never printed, and
+nothing public reads it. The four result tables count its rows.
+`customer_groups_and_the_model` also reads the scores of the replay, so it is built in the
+fourth part of a build, after the two model jobs.
+
+**A group comes from purchases before the day of the groups, and from nothing after.** The
+counts that decide a group are the features of stage 2 for the week that starts on that day,
+and those hold only purchases from before it. What a group did in the 12 weeks afterwards is
+counted in the result tables and decides no group. A check works every customer's group out
+a second time, straight from the customer-weeks and not from the features. A test removes
+every purchase from the day of the groups on, and no group may change.
+
+**What the tables count.** Customers. So the rule about small groups applies to every count
+in them: a count of 1 to 9 customers is left empty, together with the figures that rest on
+it, and a group without any customer keeps its row with a count of nobody. The smallest
+count in the four tables is 96 customers. Two counts are left empty: how many customers of
+the groups New and Back stand in the top tenth of the simple rule.
+
+**What the rule about small groups does not do here.** It looks at each count by itself. It
+does not look at what follows from the counts that are shown. Where a table shows the size of
+a group, and next to it nearly all of its customers, anyone who subtracts knows how many are
+missing. And where two counts of one column are left empty, their sum follows from the total
+of the column, though neither count alone. Each happens once in these tables. Neither number
+is on any page, and [decisions.md](decisions.md#during-stage-2b) says what was decided about
+them.
+
+**The group "No purchase yet" is not a group of people who have not bought yet.** The
+customer file is one list for the whole time of the data. So it also holds everybody who
+first bought after the day of the groups, and they are in that group. What the group did in
+the 12 weeks afterwards says how the file is made up. The page of the step says so next to
+the figure.
+
+**40 new checks**, 274 in all. They pass on the full data and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| The columns of `dim_customer_groups` are filled, every customer is in it once and is a customer of `dim_customers`, and every group is one of the eight | 14 |
+| The keys of the four result tables are filled, a group stands once in each table that has one row per group, and every group and every age group is one that exists | 20 |
+| Every customer's group, worked out a second time straight from the customer-weeks, from purchases before the day of the groups only | 1 |
+| Every customer of the customer file is in exactly one group | 1 |
+| Every figure of the table of the groups, counted a second time, and its pieces set against the weekly sales of step 1.2 | 1 |
+| The age groups add up to the groups, and to the table of question 7 | 1 |
+| The index groups add up to the pieces of each group | 1 |
+| The customers are put in line by their scores once more, and the groups are set against the replay of step 2.3 | 1 |
+
+The six longer checks are queries in `dbt/tests`.
+
+**The same tables, worked out twice.** `tests/test_customer_groups.py` builds the tables on
+the test bench from made-up customers who buy on days that sit on each side of every limit.
+Each of them has their group written next to them in the test. The table of the groups and
+the four result tables are worked out once more in plain Python, with the rule on small
+groups switched off and switched on. A copy of the table is made to look ahead on purpose,
+and the tests have to notice. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -371,10 +455,10 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 54 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 60 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 51 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
-of step 2.1, the seven of step 2.2 and the four of step 2.3 among them.
+covers all 57 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+of step 2.1, the seven of step 2.2, the four of step 2.3 and the six of step 2B.1 among them.
 
 ## From BigQuery to the pages
 
@@ -384,13 +468,13 @@ data on. So a number takes a guarded way onto the page.
 1. **Build.** The job "Build the tables" builds the result tables from the full data and runs
    all checks. Since step 2.2 the likely-buyer job runs in the middle of it, between two runs
    of dbt, and since step 2.3 the replay runs right after that job.
-2. **Print.** The job "Print the answers" reads all 30 result tables and prints them into its
+2. **Print.** The job "Print the answers" reads all 34 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
    them into `reports/business_questions`, `reports/markdown_check`,
-   `reports/target_and_features`, `reports/model_comparison` and `reports/replay`, one CSV
-   file per table.
+   `reports/target_and_features`, `reports/model_comparison`, `reports/replay` and
+   `reports/customer_groups`, one CSV file per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -401,8 +485,9 @@ data on. So a number takes a guarded way onto the page.
    saved files. `markdown_page.py` does the same for
    [markdown_check.md](markdown_check.md), `target_page.py` for
    [target_and_features.md](target_and_features.md), `model_page.py` for
-   [model_comparison.md](model_comparison.md), and `replay_page.py` for
-   [replay.md](replay.md). No result is typed by hand. A claim in words,
+   [model_comparison.md](model_comparison.md), `replay_page.py` for
+   [replay.md](replay.md), and `groups_page.py` for
+   [customer_groups.md](customer_groups.md). No result is typed by hand. A claim in words,
    such as "fewer" or "in both years", is tested against the tables first, and the page is not
    written if one fails.
 
@@ -445,19 +530,21 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the five pages:
+4. Draw the charts and write the six pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
        uv run python -m retail.reports.target_page
        uv run python -m retail.reports.model_page
        uv run python -m retail.reports.replay_page
+       uv run python -m retail.reports.groups_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
-`markdown_page.py`, in `target_page.py`, in `model_page.py` or in `replay_page.py`.
+`markdown_page.py`, in `target_page.py`, in `model_page.py`, in `replay_page.py` or in
+`groups_page.py`.
 
 ### The same on every build
 
@@ -516,18 +603,37 @@ of the replay were saved for the first time, so there was nothing to compare the
 the full data the replay ran once, and its job does not run again while nothing changes. That
 a second run writes the same tables is tested on made-up rows.
 
+Step 2B.1 built the full tables once more on 26 Dec 2026 (print run
+[52036393826](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52036393826)),
+and the 30 older tables were compared with their saved copies in the same way. Every count was
+the same again. Eighteen tables were the same in every digit: the sixteen named above and the
+two of the replay. Both model jobs found nothing changed in that build and kept their tables,
+so dbt built the result tables of the comparison and of the replay from the same scores as
+before. The other twelve differed only in the last digits of decimal numbers. The four tables
+of the customer groups were saved for the first time, so there was nothing to compare them
+with. They hold counts and shares of counts. What a group spent is added up as a whole
+number of billionths of a price unit and divided only at the end, so it comes out the same
+on every build.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 30 result tables are too small to show in BigQuery's figures. Everything
-  together takes 7.07 GiB, which is 71% of the 10 GiB that BigQuery stores for free. It was
+- **Storage.** The 34 result tables are too small to show in BigQuery's figures. Everything
+  together takes 7.19 GiB, which is 72% of the 10 GiB that BigQuery stores for free. It was
+  7.07 GiB before step 2B.1: the table of the customer groups takes 113.3 MiB, and the one of
+  the sample 11.5 MiB. It was
   6.78 GiB before step 2.3: the scores of the 12 live weeks take 270.8 MiB, and the scores of
   the sample 27.5 MiB. It was 6.49 GiB before step 2.2: the scores of the 12 judging weeks
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** A build of the full tables with all 234 checks read 43.16 GiB on 26 Dec 2026
+- **Reading.** A build of the full tables with all 274 checks read 45.30 GiB on 26 Dec 2026
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52032611694)):
+  39.62 GiB for dbt up to the features and the table of the customer groups, 0.67 GiB for the
+  job that compares the models and 0.69 GiB for the replay, which both found nothing changed,
+  and 4.32 GiB for the tables and checks that need the scores. With the 234 checks of
+  step 2.3 it was 43.16 GiB
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52002484830)):
   36.40 GiB for dbt up to the features, 0.67 GiB for the job that compares the models, which
   found nothing changed, 2.19 GiB for the replay, and 3.90 GiB for the tables and checks that
@@ -542,14 +648,15 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  5.69 GiB on the sample when neither model job has to run again, and 6.12 GiB in the run in
+  6.53 GiB on the sample since step 2B.1, when neither model job has to run again. In
+  step 2.3 it was 5.69 GiB, and 6.12 GiB in the run in
   which the replay ran on the sample for the first time. In step 2.2 it was 5.30 GiB, and
   5.92 GiB in the run in which the models learned on the sample for the first time. It was
   4.72 GiB in step 2.1, 4.13 GiB and 4.16 GiB in step 1.3 and about 2.9 GiB in step 1.2. These
   figures move a little with what BigQuery still remembers from the last 24 hours:
   [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
   1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  1,001 GiB, which is close to that limit. So changes are pushed together, and a full build
+  1,106 GiB, which is more than that. So changes are pushed together, and a full build
   is started only when a result needs it.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the

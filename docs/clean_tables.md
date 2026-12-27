@@ -47,6 +47,8 @@ dbt builds the tables in two steps, and each step has its own dataset in BigQuer
 
 A **view** is a saved query. It stores nothing and reads the raw table whenever it is used. So
 the cleaned copies cost no storage. Only the four tables that everything else reads are stored.
+Since step 2B.1 `marts` stores a fifth table, `dim_customer_groups`, with the group of every
+customer: [the last part of this page](#what-was-built-on-them-next) says more.
 
 The SQL is in `dbt/models/staging` and `dbt/models/marts`. Every file starts with a note in
 plain words on what it does.
@@ -286,9 +288,11 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 7.07 GiB together, which is 71% of the 10 GiB that
-  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables 2.20 GiB, the
-  scores of steps 2.2 and 2.3 0.53 GiB, and the sets for the sample 0.71 GiB. Until step 2.3
+- **Storage.** Everything in BigQuery takes 7.19 GiB together, which is 72% of the 10 GiB that
+  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the table of
+  the customer groups 2.31 GiB, the scores of steps 2.2 and 2.3 0.53 GiB, and the sets for
+  the sample 0.73 GiB. The parts are rounded, so they add up to a hundredth more. Until
+  step 2B.1 stored the table of the customer groups, the total was 7.07 GiB. Until step 2.3
   stored the scores of the live weeks, the total was 6.78 GiB. Until step 2.2 stored the
   scores of the judging weeks, it was 6.49 GiB, and until step 2.1 gave `fct_customer_week`
   its two new columns, it was 6.36 GiB. The job "Build the tables" prints these figures and
@@ -344,6 +348,22 @@ a score for each of the 12 weeks, and only then read who bought. It wrote three 
 the dataset `ml`. dbt built two more result tables from them and added 37 checks, which makes
 234. [replay.md](replay.md) has what came out, and
 [result_tables.md](result_tables.md#the-tables-of-the-replay) describes the tables.
+
+Step 2B.1 began stage 2B, which asks who the customers are. It sorted every customer of the
+customer file into one of eight groups by plain rules, from their purchases before
+1 Jul 2020, and stored the groups as a fifth table in `marts`:
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `marts.dim_customer_groups` | one customer of the customer file: the group, and the counts that gave it | 1,371,980 |
+
+The counts are the features of stage 2 for the week that starts on that day. So the table is
+built from `dim_customers`, from `features_customer_week`, and from `fct_customer_week`, which
+says whether a customer bought before those 52 weeks. It is about single customers, so
+nothing public reads it. dbt built four small result tables from it and added 40 checks,
+which makes 274. [customer_groups.md](customer_groups.md) has what came out,
+[result_tables.md](result_tables.md#the-tables-of-the-customer-groups) describes the tables,
+and [erd.md](erd.md) shows the columns of the new table.
 
 ## What these tables cannot tell
 

@@ -1,0 +1,22 @@
+{
+  "what": "The customer groups and a profile of each, as BigQuery held them.",
+  "github_run": "52036393826",
+  "tables": {
+    "customer_groups": {
+      "rows": 8,
+      "fingerprint": "191de06237e93edc3df4a20db2bb3cf9"
+    },
+    "customer_groups_by_age_group": {
+      "rows": 72,
+      "fingerprint": "d8e1688d9be0ad7acab1fa4a04125a7c"
+    },
+    "customer_groups_by_index_group": {
+      "rows": 30,
+      "fingerprint": "b7468689cb56773f9299cd684c5c98bf"
+    },
+    "customer_groups_and_the_model": {
+      "rows": 8,
+      "fingerprint": "fd560914266d2d6003fcad2f728db40b"
+    }
+  }
+}

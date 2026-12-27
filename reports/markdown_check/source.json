@@ -1,6 +1,6 @@
 {
   "what": "The tables of the markdown check, as BigQuery held them.",
-  "github_run": "52006284099",
+  "github_run": "52036393826",
   "tables": {
     "markdown_price_levels": {
       "rows": 8,

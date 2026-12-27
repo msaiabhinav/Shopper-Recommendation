@@ -16,7 +16,8 @@ bar. Two things are new here:
 
 No count of 1 to 9 customers is shown on any page of the project. The tables leave such a
 count empty, together with the figures that rest on it. A chart then draws a bar of no
-length, or a grey cell, and says "not shown".
+length, or a grey cell, and says "not shown". A line of words under the chart says what that
+means.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from retail.propensity.plan import LIVE_WEEKS, the_plan
+from retail.reports.answers import SMALLEST_GROUP
 from retail.reports.charts import (
     BAND,
     BLUE,
@@ -51,7 +53,7 @@ from retail.reports.charts import (
     percent,
     save,
 )
-from retail.reports.customer_groups import GROUPS, ORDER_OF_THE_CHECK
+from retail.reports.customer_groups import GROUPS, NO_PURCHASE_YET, ORDER_OF_THE_CHECK
 from retail.reports.model_charts import MOST_OFTEN, NAME_OF_RULE
 
 Row = dict[str, object]
@@ -76,6 +78,17 @@ NOT_SHOWN = "not shown"
 NOTHING_TO_COUNT = "nothing to count"
 # What a chart writes for a share of the customers of a group that has no customer.
 NO_CUSTOMERS = "no customers"
+# The line under a chart of bars in which a share is "not shown".
+WHY_NOT_SHOWN = f'"{NOT_SHOWN}": the share rests on a count of 1 to {SMALLEST_GROUP - 1} customers.'
+# The line under the chart of what each group did next. The customer file covers the whole
+# time of the data, so everybody whose first purchase came after the day of the groups is in
+# the group "No purchase yet". Its bar is no finding about customers who have not bought.
+ABOUT_NO_PURCHASE_YET = (
+    f"{NO_PURCHASE_YET} holds every customer whose first purchase came in these weeks. "
+    f"Its bar says how the customer file is made up."
+)
+# How much higher a chart is for each line of words under it, in inches.
+ROOM_FOR_A_LINE = 0.3
 # The colours of a grid of cells, from a share of nothing to the largest share of the grid:
 # one blue from very light to dark. The darkest one is still light enough for black text.
 CELLS = LinearSegmentedColormap.from_list(
@@ -169,6 +182,26 @@ def share_as_text(value: object) -> str:
     return NOT_SHOWN if value is None else percent(float(value), 1)
 
 
+def about_shares_not_shown(shares: Sequence[object]) -> list[str]:
+    """The line of words that a chart of bars needs when one of its shares is not shown."""
+    return [WHY_NOT_SHOWN] if any(share is None for share in shares) else []
+
+
+def below_what_each_group_did(tables: Tables) -> list[str]:
+    """The lines of words under the chart of what each group did next.
+
+    One line about the group "No purchase yet", if the chart shows that somebody of it
+    bought in the weeks afterwards. And one line about shares that are not shown, if any.
+    """
+    lines = []
+    for row in groups(tables):
+        share = row["share_who_bought_afterwards"]
+        if row["customer_group"] == NO_PURCHASE_YET and share is not None and share > 0:
+            lines.append(ABOUT_NO_PURCHASE_YET)
+    shown = [row["share_who_bought_afterwards"] for row in groups(tables) if row["customers"] != 0]
+    return lines + about_shares_not_shown(shown)
+
+
 def two_panels(
     height: float,
     title: str,
@@ -180,9 +213,15 @@ def two_panels(
     """Two panels of bars side by side, with one row for each name and one scale for both.
 
     Each panel is given as its heading, its shares and its colour. A share that the table
-    does not show is drawn as a bar of no length and named "not shown".
+    does not show is drawn as a bar of no length and named "not shown", and a line under
+    the panels says what that means. The chart is higher by the room for that line.
     """
-    left, gap, right, top, bottom = 1.35, 1.1, 0.95, 1.12, 0.12
+    below = about_shares_not_shown(
+        [value for _, values, _ in (left_panel, right_panel) for value in values]
+    )
+    left, gap, right, top = 1.35, 1.1, 0.95, 1.12
+    bottom = 0.12 + ROOM_FOR_A_LINE * len(below)
+    height += ROOM_FOR_A_LINE * len(below)
     panel = (WIDTH - left - gap - right) / 2
     figure, first = new_chart(
         height, title, subtitle, left=left, right=right + gap + panel, top=top, bottom=bottom
@@ -218,6 +257,8 @@ def two_panels(
             ha="left", va="bottom", fontsize=TEXT_SIZE, color=INK, fontweight="bold",
             annotation_clip=False,
         )  # fmt: skip
+    if below:
+        footnote(figure, height, "\n".join(below))
     return figure
 
 
@@ -341,7 +382,8 @@ def bought_afterwards_by_group(tables: Tables, folder: Path) -> Path:
     """One bar per group: the share of its customers who bought in the weeks afterwards.
 
     The five groups of the check are dark, in the order that was set in advance. The groups
-    without a set place are light. A key says which is which.
+    without a set place are light. A key says which is which. Lines of words under the bars
+    say how to read the bar of "No purchase yet" and what "not shown" means.
     """
     rows = groups(tables)
     names = [str(row["customer_group"]) for row in rows]
@@ -352,7 +394,8 @@ def bought_afterwards_by_group(tables: Tables, folder: Path) -> Path:
         for row, share in zip(rows, shares, strict=True)
     ]
     in_the_check, without_a_place = BLUE, BLUES[0]
-    height = bar_chart_height(len(rows)) + 0.3
+    below = below_what_each_group_did(tables)
+    height = bar_chart_height(len(rows)) + 0.3 + ROOM_FOR_A_LINE * len(below)
     figure, axes = new_chart(
         height,
         f"Share of each group that bought in the {WEEKS_AFTERWARDS} weeks afterwards",
@@ -361,7 +404,7 @@ def bought_afterwards_by_group(tables: Tables, folder: Path) -> Path:
         left=1.35,
         right=0.9,
         top=1.1,
-        bottom=0.12,
+        bottom=0.12 + ROOM_FOR_A_LINE * len(below),
     )
     key(
         figure,
@@ -382,6 +425,8 @@ def bought_afterwards_by_group(tables: Tables, folder: Path) -> Path:
         # Room for the words "not shown" even if no share is known.
         longest=max([share_or_nothing(share) for share in shares] + [0.01]) * 1.05,
     )
+    if below:
+        footnote(figure, height, "\n".join(below))
     return save(figure, folder, "bought_afterwards_by_group")
 
 

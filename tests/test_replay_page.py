@@ -1272,7 +1272,9 @@ def part_of(text: str, start: str, end: str) -> str:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of five pages that repeat results of this step, by the name of the page."""
     return {
-        "README.md": part_of(text_of("README.md"), "**The model ", "**One idea did not hold up"),
+        # The piece ends where the front page turns to the customer groups of step 2B.1,
+        # which tests/test_groups_page.py reads.
+        "README.md": part_of(text_of("README.md"), "**The model ", "**The groups "),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2.3", "- The rules of step 2.3"),
         # The piece ends where the decisions of the next stage begin. Those are not results
         # of this step.
@@ -1335,7 +1337,9 @@ def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(page)
 def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     tables, _ = saved
     result_tables = text_of("docs/result_tables.md")
-    part = part_of(result_tables, "## The tables of the replay", "## How the tables are checked")
+    part = part_of(
+        result_tables, "## The tables of the replay", "## The tables of the customer groups"
+    )
     for table in REPLAY.tables:
         assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)
     model = replay_page.model_row(tables)

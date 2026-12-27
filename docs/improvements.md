@@ -44,3 +44,22 @@ Noted in step 2.3, the replay of the live weeks:
   changing the order of the customers.
 - A margin of error for the read-out, worked out by drawing the customers of a week again and
   again by chance. The page of step 2.3 gives none.
+
+Noted in step 2B.1, the customer groups:
+
+- A stricter rule on small counts. The rule of step 1.2 leaves a count of 1 to 9 customers
+  empty. It does not look at what can be worked out from the counts that are shown. Where a
+  table shows the size of a group and nearly all of its customers, the few that are missing
+  follow by subtraction. And where two counts of one column are left empty, their sum follows
+  from the total of the column. Both happen once in the tables of step 2B.1, and
+  [decisions.md](decisions.md) says where, without the numbers. A stricter rule would leave
+  a second figure empty on purpose in such a case. It needs new SQL, a new check and a new
+  build, and it is the owner's to decide.
+- A margin of error for the shares of the groups, worked out by drawing the customers of a
+  group again and again by chance. The page of step 2B.1 gives none, and the share of a small
+  group moves more by chance than the share of a large one.
+- A day of the groups for which the customer file is known as it stood on that day. The file
+  of the data is one list for its whole time, so the group "No purchase yet" also holds
+  everybody who first bought after the day of the groups. The data does not say when a
+  customer came into the file. With another source that did, the group could hold only the
+  customers the retailer knew on that day.

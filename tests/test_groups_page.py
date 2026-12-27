@@ -6,6 +6,10 @@ group was counted. Nobody knew the answer before the tables had been built from 
 data. So the code that writes the page has a sentence for either outcome, and these tests
 try each of them. They were written before any result was printed.
 
+Two parts of this file came afterwards, with the result. "What the first reading of the
+real page showed" holds four mends of the page in place. And the last part compares the page
+in the repository, and the pages that are typed by hand, with the saved result tables.
+
 Two kinds of made-up tables are used here.
 
 The first are the result tables of the made-up world (tests/conftest.py): a few hundred
@@ -18,14 +22,15 @@ nobody or at least ten customers, as it is likely to be in the real data, so eve
 of the page can be written. Some tests change a number in a copy of it, to bring about an
 outcome or to see that the page then refuses to be written.
 
-Every number in this file is made up or changed on purpose. None is a result, and none is
-kept.
+Every number that is written out in this file is made up or changed on purpose. None is a
+result, and none is kept. The last part reads the real figures from the saved tables.
 """
 
 from __future__ import annotations
 
 import copy
 import re
+import shutil
 import struct
 from datetime import date, timedelta
 from pathlib import Path
@@ -53,9 +58,11 @@ from retail.reports.answers import (
     SMALLEST_GROUP,
     AnswersError,
     as_csv,
+    check_table,
     from_csv,
     in_order,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.customer_groups import (
     BACK,
     FREQUENT,
@@ -72,7 +79,13 @@ from retail.reports.customer_groups import (
     the_check,
 )
 from retail.reports.findings import FindingsError
-from retail.reports.groups_charts import DAY, NOT_SHOWN, NOTHING_TO_COUNT
+from retail.reports.groups_charts import (
+    ABOUT_NO_PURCHASE_YET,
+    DAY,
+    NOT_SHOWN,
+    NOTHING_TO_COUNT,
+    ROOM_FOR_A_LINE,
+)
 from retail.reports.model_charts import MOST_OFTEN, MOST_RECENT
 from retail.reports.replay_charts import rule_to_beat
 
@@ -390,6 +403,18 @@ def hide(row: dict, *columns: str) -> None:
         row[column] = None
 
 
+def hide_a_group_without_a_score(tables: dict, name: str) -> None:
+    """A group of 1 to 9 customers that did not buy in the 52 weeks before the day.
+
+    Its size and its ages are left empty. In the table of the model it keeps its counts of
+    nobody: no customer of such a group has a score, however many the group holds.
+    """
+    assert name not in groups_charts.GROUPS_WITH_A_SCORE
+    kept = copy.deepcopy(the_row(tables, "customer_groups_and_the_model", name))
+    hide_the_group(tables, name)
+    the_row(tables, "customer_groups_and_the_model", name).update(kept)
+
+
 def test_the_small_world_is_a_world_that_dbt_could_have_built(small):
     """The world written out above agrees with itself, and with the rule on small counts."""
     groups_page.check_the_tables(small)
@@ -465,9 +490,13 @@ def test_the_page_says_whose_project_it_is_and_what_the_data_holds(small):
     assert not re.search(r"\b(clicks?|visits?|browsing|app activity|sessions?)\b", text)
     assert not re.search(r"\b(online|offline|in store|in-store|web ?shop|e-commerce)\b", text)
     assert "The data numbers the two sales channels and does not name them." in text
-    # No currency, and no id of a customer: the only long code is the commit of the rules.
+    # No currency, and no id of a customer: the only long codes are the two commits that
+    # came before the result, the one with the rules and the one with the code of the page.
     assert not re.search(r"[$€£¥]|\b(USD|EUR|SEK|dollars?|euros?|kronor)\b", page)
-    assert re.findall(r"[0-9a-f]{40,}", page) == [groups_page.RULES_COMMIT]
+    assert re.findall(r"[0-9a-f]{40,}", page) == [
+        groups_page.RULES_COMMIT,
+        groups_page.PAGE_CODE_COMMIT,
+    ]
     assert "customer_id" not in page and "customer_key" not in page
     # Sales are given as shares. The page says why.
     assert "the prices in the data are scaled numbers and no currency" in text
@@ -1158,6 +1187,12 @@ def the_data_starts_in_another_week(tables: dict) -> None:
     first["last_day"] = first["week_start"] + timedelta(days=6)
 
 
+def the_data_goes_on_after_the_weeks_afterwards(tables: dict) -> None:
+    last = tables["kpi_weekly"][-1]
+    last["week_start"] += timedelta(days=7)
+    last["last_day"] += timedelta(days=7)
+
+
 def a_pair_of_a_group_and_an_age_group_is_missing(tables: dict) -> None:
     tables["customer_groups_by_age_group"] = tables["customer_groups_by_age_group"][:-1]
 
@@ -1215,6 +1250,7 @@ CHANGES = [
     the_week_is_not_in_the_replay,
     the_week_of_the_replay_has_eight_days,
     the_data_starts_in_another_week,
+    the_data_goes_on_after_the_weeks_afterwards,
     a_pair_of_a_group_and_an_age_group_is_missing,
     age_groups_that_do_not_add_up,
     an_age_group_with_other_limits,
@@ -1240,6 +1276,312 @@ def test_two_figures_that_differ_in_the_last_digits_are_the_same_figure(small):
     groups_page.render(small, NO_RUN)
     assert groups_page.close(0.18, 0.18 * (1 + 1e-12))
     assert not groups_page.close(0.18, 0.18001)
+
+
+# ----------------------------------------------------------------------------------------
+# What the first reading of the real page showed
+# ----------------------------------------------------------------------------------------
+#
+# The code of the page was pushed before any result was printed. The first page from the
+# real tables then showed four things to mend, and none of them touches a rule, a limit, a
+# read-out, the check or the verdict. The decisions page lists them under "What happened
+# when the groups were counted". These tests hold each mend in place.
+
+NOT_A_FINDING = (
+    '**The share of "No purchase yet" is no finding about customers who have not bought '
+    "yet.** The customer file is one list for the whole time of the data: it also holds the "
+    "customers who first bought after the day of the groups. So a customer of the file who "
+    "had not bought before that day either bought in the 12 weeks afterwards"
+)
+HOW_THE_FILE_IS_MADE_UP = (
+    "The share of that group says how the customer file is made up. It does not say what "
+    "somebody who has not bought yet will do, and the data does not say whether the retailer "
+    "already knew these customers on the day of the groups."
+)
+
+
+def test_the_words_for_the_last_picture_name_the_rule_once(small):
+    """The words once read: the rule ""Bought most often", the customers with ... first"."""
+    words = (
+        "the right panel the same for the top tenth of the rule "
+        '"Bought most often", for the week from 1 Jul 2020.'
+    )
+    assert words in page_of(small)
+    assert '""' not in groups_page.render(small, NO_RUN)
+    # Whichever rule the model had to beat in the replay.
+    for week in small["replay_weekly"]:
+        week["top_tenth_customers_who_bought_most_recent"] = (
+            week["top_tenth_customers_who_bought_most_often"] + 10
+        )
+    assert rule_to_beat(small) == MOST_RECENT
+    assert words in page_of(small)
+    assert '""' not in groups_page.render(small, NO_RUN)
+
+
+def test_a_count_that_is_not_shown_is_smaller_than_a_count_of_ten_or_more():
+    is_more = groups_page.is_more
+    assert is_more(5, 4) and is_more(1, 0) and is_more(20, 19)
+    assert not is_more(4, 4) and not is_more(4, 5) and not is_more(0, 0)
+    # A count that is not shown stands for 1 to 9 customers.
+    assert is_more(SMALLEST_GROUP, None) and is_more(1_839, None)
+    assert not is_more(0, None)
+    # Nobody can say of a count that is not shown that it is larger than another one.
+    assert not is_more(None, 0) and not is_more(None, None) and not is_more(None, 50)
+
+
+def test_the_model_has_more_of_a_group_whose_count_under_the_rule_is_not_shown(small):
+    """In the real tables the rule's top tenth holds 1 to 9 New and 1 to 9 Back customers."""
+    for name in (NEW, BACK):
+        row = the_row(small, "customer_groups_and_the_model", name)
+        assert row["customers_in_top_tenth_by_model"] == SMALLEST_GROUP
+        hide(row, "customers_in_top_tenth_by_rule", "share_of_top_tenth_by_rule")
+    page = page_of(small)
+    assert f"| New | 200 | 10 | 5.0% | 2.7% | {NOT_SHOWN} | {NOT_SHOWN} |" in page
+    assert (
+        'The model puts more customers of the groups "Regular", "New" and "Back" in its top '
+        "tenth than the rule does."
+    ) in page
+
+
+def test_a_group_with_nobody_in_the_models_top_tenth_is_not_one_with_more(made_up):
+    world = world_with(NEW, top_model=0)
+    world[REGULAR]["top_model"] += 10
+    tables = tables_with(made_up, world)
+    hide(
+        the_row(tables, "customer_groups_and_the_model", NEW),
+        "customers_in_top_tenth_by_rule",
+        "share_of_top_tenth_by_rule",
+    )
+    assert groups_page.more_in_the_model(tables) == [REGULAR, BACK]
+    assert (
+        'The model puts more customers of the groups "Regular" and "Back" in its top tenth '
+        "than the rule does."
+    ) in page_of(tables)
+
+
+def test_the_page_says_how_to_read_the_group_without_a_purchase(small):
+    page = page_of(small)
+    said = (
+        f"{NOT_A_FINDING}, as 45 of the 300 customers of that group did, or has no purchase "
+        f"in the data at all, like the other 255. Of all 5,000 customers of the file, 94.9% "
+        f"have a purchase somewhere in the data. {HOW_THE_FILE_IS_MADE_UP}"
+    )
+    assert page.count(said) == 1
+    # It stands right after the share of that group, and before the picture of the shares.
+    part_of_the_page = page[page.index("## What each group did next") :]
+    assert (
+        'Of the customers in "No purchase yet", 15.0% bought in those weeks: their first '
+        "purchase in the data."
+    ) in part_of_the_page[: part_of_the_page.index(said)]
+    assert part_of_the_page.index(said) < part_of_the_page.index("bought_afterwards_by_group.png")
+    # The part on the rules points to it, and the list of what the page cannot say names it.
+    assert (
+        'A customer in "No purchase yet" is in the customer file without a purchase before '
+        "the day of the groups. The file is one list for the whole time of the data, so that "
+        "group also holds whoever first bought after that day: the part on what each group "
+        "did next says what follows from that."
+    ) in page[page.index("## The eight groups") : page.index("## How big each group is")]
+    assert (
+        '**What somebody who has not bought yet will do.** The group "No purchase yet" holds '
+        "the customers of the file without a purchase before the day of the groups. The file "
+        "is one list for the whole time of the data, so what that group did next says how "
+        "the file is made up, not how such a customer behaves."
+    ) in page[page.index("## What this page cannot say") : page.index("## What the owner")]
+
+
+def test_the_customers_with_a_purchase_are_the_file_without_those_who_never_bought(small):
+    """The share of the file with a purchase is worked out here a second time."""
+    rows = {row["customer_group"]: row for row in small["customer_groups"]}
+    never = sum(
+        rows[name]["customers"] - rows[name]["customers_who_bought_afterwards"]
+        for name in (NO_PURCHASE_YET,)
+    )
+    everybody = sum(row["customers"] for row in rows.values())
+    assert (never, everybody) == (255, 5_000)
+    assert f"{(everybody - never) / everybody:.1%}" == "94.9%"
+    assert "5,000 customers of the file, 94.9% have a purchase" in page_of(small)
+
+
+@pytest.mark.parametrize(
+    ("afterwards", "said"),
+    [
+        # Everybody of the group bought afterwards: nobody is left without a purchase.
+        (
+            300,
+            ", as 300 of the 300 customers of that group did, or has no purchase in the data "
+            "at all. Of all 5,000 customers of the file, 100.0% have a purchase somewhere in "
+            "the data. ",
+        ),
+        # 1 to 9 customers never bought: the page writes no count that small, and none that
+        # would give it away.
+        (295, ", or has no purchase in the data at all. "),
+        (291, ", or has no purchase in the data at all. "),
+        # Ten is a count that can be shown.
+        (
+            290,
+            ", as 290 of the 300 customers of that group did, or has no purchase in the data "
+            "at all, like the other 10. Of all 5,000 customers of the file, 99.8% have a "
+            "purchase somewhere in the data. ",
+        ),
+    ],
+)
+def test_how_to_read_that_group_never_writes_a_count_of_1_to_9(made_up, afterwards, said):
+    tables = tables_with(made_up, world_with(NO_PURCHASE_YET, afterwards=afterwards))
+    assert f"{NOT_A_FINDING}{said}{HOW_THE_FILE_IS_MADE_UP}" in page_of(tables)
+
+
+def test_there_is_nothing_to_explain_when_nobody_of_that_group_bought(made_up):
+    """Without a buyer in the group, or without the group, the page has no such paragraph."""
+    start = "is no finding about customers who have not bought yet"
+    nobody_bought = tables_with(made_up, world_with(NO_PURCHASE_YET, afterwards=0))
+    assert start not in page_of(nobody_bought)
+    assert groups_page.no_purchase_yet_in_words(nobody_bought) == ""
+    # A group of 1 to 9 customers: nothing about it is shown.
+    hidden = tables_with(made_up, WORLD)
+    hide_a_group_without_a_score(hidden, NO_PURCHASE_YET)
+    assert start not in page_of(hidden)
+    # The buyers of the group are 1 to 9 customers: their count and their share are not shown.
+    few = tables_with(made_up, WORLD)
+    hide(
+        the_row(few, "customer_groups", NO_PURCHASE_YET),
+        "customers_who_bought_afterwards",
+        "share_who_bought_afterwards",
+        "pieces_afterwards",
+        "share_of_pieces_afterwards",
+    )
+    assert start not in page_of(few)
+
+
+def test_the_size_of_another_group_that_is_not_shown_keeps_the_explanation(made_up):
+    """Then the page cannot say how many customers the file holds, and leaves that out."""
+    tables = tables_with(made_up, WORLD)
+    hide_the_group(tables, BACK)
+    page = page_of(tables)
+    assert (
+        f"{NOT_A_FINDING}, as 45 of the 300 customers of that group did, or has no purchase "
+        f"in the data at all, like the other 255. {HOW_THE_FILE_IS_MADE_UP}"
+    ) in page
+    assert "have a purchase somewhere in the data" not in page
+
+
+def test_a_table_with_a_figure_that_is_not_shown_says_what_that_means(small):
+    why = in_one_line(groups_page.WHY_NOT_SHOWN)
+    assert why == (
+        'A figure that is "not shown" rests on a count of 1 to 9 customers. No page of this '
+        "project shows a count that small, and a figure that is worked out from it is left "
+        "out with it."
+    )
+    # In the small world every figure is shown.
+    assert NOT_SHOWN not in "".join(table_rows(small))
+    assert why not in page_of(small)
+    # One figure of one table is taken away: one table says what that means, right below it.
+    row = the_row(small, "customer_groups_and_the_model", NEW)
+    hide(row, "customers_in_top_tenth_by_rule", "share_of_top_tenth_by_rule")
+    page = groups_page.render(small, NO_RUN)
+    assert in_one_line(page).count(why) == 1
+    blocks = page.split("\n\n")
+    below = [
+        block for before, block in zip(blocks, blocks[1:], strict=False) if "not shown |" in before
+    ]
+    assert [in_one_line(block) for block in below] == [why]
+
+
+def test_every_table_with_a_figure_that_is_not_shown_says_so(made_up):
+    """The made-up world is small: each table of its page leaves a count of 1 to 9 out."""
+    page = groups_page.render(made_up, NO_RUN)
+    blocks = page.split("\n\n")
+    tables = [block for block in blocks if block.startswith("|")]
+    assert len(tables) == 9
+    assert all(f"| {NOT_SHOWN} |" in block for block in tables)
+    why = in_one_line(groups_page.WHY_NOT_SHOWN)
+    for before, block in zip(blocks, blocks[1:], strict=False):
+        assert (in_one_line(block) == why) == before.startswith("|")
+    assert in_one_line(page).count(why) == len(tables)
+
+
+def test_a_table_of_the_page_is_a_table_of_the_other_pages_with_that_line():
+    header, rows = ["Group", "Customers"], [["Frequent", "400"], ["New", NOT_SHOWN]]
+    plain = findings.table(header, rows)
+    assert groups_page.table(header, rows).startswith(f"{plain}\n\n")
+    assert groups_page.table(header, rows[:1]) == findings.table(header, rows[:1])
+    # A table with two columns of words keeps them.
+    wide = [["Frequent", "bought often", "400"]]
+    names = ["Group", "Rule", "Customers"]
+    assert groups_page.table(names, wide, words=2) == findings.table(names, wide, words=2)
+    # The words "not shown" in a cell of words are no figure that is left out.
+    assert groups_page.table(header, [["Is not shown here", "400"]]) == findings.table(
+        header, [["Is not shown here", "400"]]
+    )
+
+
+def test_a_chart_says_below_its_bars_what_not_shown_means():
+    below = groups_charts.about_shares_not_shown
+    assert below([0.5, 0.25, 0.0]) == []
+    assert below([0.5, None, 0.0]) == [groups_charts.WHY_NOT_SHOWN]
+    assert groups_charts.WHY_NOT_SHOWN == (
+        '"not shown": the share rests on a count of 1 to 9 customers.'
+    )
+    assert f"1 to {SMALLEST_GROUP - 1} customers" in groups_charts.WHY_NOT_SHOWN
+
+
+def test_the_lines_below_the_chart_of_what_each_group_did_next(made_up):
+    below = groups_charts.below_what_each_group_did
+    assert below(tables_with(made_up, WORLD)) == [ABOUT_NO_PURCHASE_YET]
+    assert ABOUT_NO_PURCHASE_YET == (
+        "No purchase yet holds every customer whose first purchase came in these weeks. "
+        "Its bar says how the customer file is made up."
+    )
+    # Nobody of that group bought afterwards: its bar has no length and needs no words.
+    assert below(tables_with(made_up, world_with(NO_PURCHASE_YET, afterwards=0))) == []
+    # A share that is not shown: the buyers of a group are 1 to 9 customers.
+    few = tables_with(made_up, WORLD)
+    hide(
+        the_row(few, "customer_groups", BACK),
+        "customers_who_bought_afterwards",
+        "share_who_bought_afterwards",
+    )
+    assert below(few) == [ABOUT_NO_PURCHASE_YET, groups_charts.WHY_NOT_SHOWN]
+    # A group of 1 to 9 customers: nothing about it is shown.
+    hidden = tables_with(made_up, WORLD)
+    hide_a_group_without_a_score(hidden, NO_PURCHASE_YET)
+    assert below(hidden) == [groups_charts.WHY_NOT_SHOWN]
+    # A group without any customer has no share, and that is not a share that is left out.
+    empty = tables_with(made_up, WORLD)
+    row = the_row(empty, "customer_groups", BACK)
+    row.update(customers=0, customers_who_bought_afterwards=0, share_who_bought_afterwards=None)
+    assert below(empty) == [ABOUT_NO_PURCHASE_YET]
+
+
+def test_a_chart_with_a_line_of_words_below_is_higher_by_the_room_for_it(made_up, tmp_path):
+    """Each line of words under the bars gets its own room, so it never lies on a bar."""
+    room = round(ROOM_FOR_A_LINE * charts.DPI)
+
+    def height(tables: dict, chart, folder: str) -> int:
+        (tmp_path / folder).mkdir()
+        return width_and_height(chart(tables, tmp_path / folder))[1]
+
+    did_next = groups_charts.bought_afterwards_by_group
+    one_line = tables_with(made_up, WORLD)
+    no_line = tables_with(made_up, world_with(NO_PURCHASE_YET, afterwards=0))
+    two_lines = tables_with(made_up, WORLD)
+    hide(
+        the_row(two_lines, "customer_groups", BACK),
+        "customers_who_bought_afterwards",
+        "share_who_bought_afterwards",
+    )
+    plain = height(no_line, did_next, "a")
+    assert height(one_line, did_next, "b") - plain in (room - 1, room, room + 1)
+    assert height(two_lines, did_next, "c") - plain in (2 * room - 1, 2 * room, 2 * room + 1)
+
+    top_tenths = groups_charts.groups_in_the_top_tenth
+    with_gap = tables_with(made_up, WORLD)
+    hide(
+        the_row(with_gap, "customer_groups_and_the_model", NEW),
+        "customers_in_top_tenth_by_rule",
+        "share_of_top_tenth_by_rule",
+    )
+    plain = height(tables_with(made_up, WORLD), top_tenths, "d")
+    assert height(with_gap, top_tenths, "e") - plain in (room - 1, room, room + 1)
 
 
 # ----------------------------------------------------------------------------------------
@@ -1324,3 +1666,362 @@ def test_the_groups_with_a_score_are_those_that_bought_in_the_52_weeks():
         SLIPPING_AWAY,
     )
     assert set(GROUPS) - set(groups_charts.GROUPS_WITH_A_SCORE) == {GONE, NO_PURCHASE_YET}
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+
+PAGE = ROOT / groups_page.PAGE
+SAVED = ROOT / CUSTOMER_GROUPS.folder
+CHARTS = ROOT / groups_charts.FOLDER
+# The heading on the decisions page under which everything is listed that was changed on
+# the page of the step after its result was known.
+WHAT_HAPPENED = groups_page.WHAT_HAPPENED
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[dict, str]:
+    """All three sets of saved tables together, as the page reads them, and their run."""
+    customer_groups, run = saved_answers(CUSTOMER_GROUPS, SAVED)
+    replay, replay_run = saved_answers(REPLAY, ROOT / REPLAY.folder)
+    business, business_run = saved_answers(BUSINESS_QUESTIONS, ROOT / BUSINESS_QUESTIONS.folder)
+    assert run == replay_run == business_run, "the saved tables come from different runs"
+    return {**business, **replay, **customer_groups}, run
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in CUSTOMER_GROUPS.tables]
+    assert names == [
+        "customer_groups",
+        "customer_groups_by_age_group",
+        "customer_groups_by_index_group",
+        "customer_groups_and_the_model",
+    ]
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(CUSTOMER_GROUPS, folder)[1].isdigit()
+
+    file = folder / "customer_groups.csv"
+    text = file.read_text(encoding="utf-8")
+    first_group = "\n1,Frequent,"
+    assert text.count(first_group) == 1
+    file.write_text(text.replace(first_group, first_group + "1"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"customer_groups\.csv was changed"):
+        saved_answers(CUSTOMER_GROUPS, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, page):
+    """If this fails, run: uv run python -m retail.reports.groups_page"""
+    tables, run = saved
+    assert groups_page.render(tables, run) == page
+
+
+def shares_of_the_check(tables: dict) -> list[float | None]:
+    """The share who bought afterwards, worked out here from the two counts of each group."""
+    rows = {row["customer_group"]: row for row in tables["customer_groups"]}
+    shares = []
+    for name in ("Frequent", "Regular", "Occasional", "Slipping away", "Gone"):
+        bought, customers = rows[name]["customers_who_bought_afterwards"], rows[name]["customers"]
+        shares.append(None if bought is None or not customers else bought / customers)
+    return shares
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, page):
+    """Worked out here a second time, straight from the counts of the table."""
+    tables, _ = saved
+    shares = shares_of_the_check(tables)
+    falls = all(
+        before is not None and after is not None and after < before
+        for before, after in zip(shares, shares[1:], strict=False)
+    )
+    assert the_check(tables).holds is falls
+    text = in_one_line(page)
+    assert (f"**{THE_GROUPS_TELL_APART}.**" in text) is falls
+    assert (f"**{THE_GROUPS_DO_NOT_TELL_APART}**" in text) is not falls
+    for value in shares:
+        if value is not None:
+            assert findings.share(value) in text
+
+
+def sizes_of(tables: dict) -> dict[str, dict]:
+    return {row["customer_group"]: row for row in tables["customer_groups"]}
+
+
+def test_the_saved_tables_agree_with_each_other(saved):
+    """The checks in dbt make sure of this in BigQuery. Here it is seen on the saved copies."""
+    tables, _ = saved
+    the_groups = groups_charts.groups(tables)
+    with_model = groups_charts.groups_and_the_model(tables)
+    assert [row["customer_group"] for row in the_groups] == list(GROUPS)
+    assert [row["customer_group"] for row in with_model] == list(GROUPS)
+    # Every customer of the customer file is in one group: question 7 counted the same file.
+    file_by_age = {row["age_group"]: row["customers"] for row in tables["customers_by_age_group"]}
+    assert groups_page.all_customers(tables) == sum(file_by_age.values())
+    # Each age group of the file is spread over the eight customer groups, with nobody left.
+    by_age = groups_charts.by_age_group(tables)
+    for age, in_the_file in file_by_age.items():
+        assert sum(by_age[name, age]["customers"] for name in GROUPS) == in_the_file
+    for row in the_groups:
+        name = row["customer_group"]
+        assert sum(by_age[name, age]["customers"] for age in file_by_age) == row["customers"]
+        assert row["customers_who_bought_afterwards"] <= row["customers"]
+        assert row["customers_with_fashion_news"] <= row["customers"]
+        assert row["pieces_channel_2_last_52"] <= row["pieces_last_52"]
+    # Whoever is in the file without a purchase before the day of the groups and did not buy
+    # afterwards has no purchase in the data at all. Question 7 counted the customers with
+    # a purchase, and the two fit: the page says so in its part on "No purchase yet".
+    with_a_purchase = sum(row["buying_customers"] for row in tables["customers_by_age_group"])
+    not_yet = sizes_of(tables)[NO_PURCHASE_YET]
+    assert not_yet["customers"] - not_yet["customers_who_bought_afterwards"] == (
+        groups_page.all_customers(tables) - with_a_purchase
+    )
+    # The shares of a column add up to the whole.
+    for column in (
+        "share_of_customers",
+        "share_of_pieces_last_52",
+        "share_of_spend_last_52",
+        "share_of_pieces_afterwards",
+    ):
+        assert sum(row[column] for row in the_groups) == pytest.approx(1.0, abs=1e-9)
+    # The pieces of a group are spread over the index groups, with none left.
+    by_kind = groups_charts.by_index_group(tables)
+    kinds = groups_charts.index_groups(tables)
+    sizes = {row["customer_group"]: row for row in the_groups}
+    for name in groups_charts.GROUPS_WITH_A_SCORE:
+        assert (
+            sum(by_kind[name, kind]["pieces_last_52"] for kind in kinds)
+            == (sizes[name]["pieces_last_52"])
+        )
+    # The week of the replay that starts on the day of the groups counted the same customers.
+    week = groups_page.the_week(tables)
+    for row in with_model:
+        name = row["customer_group"]
+        scored = sizes[name]["customers"] if name in groups_charts.GROUPS_WITH_A_SCORE else 0
+        assert row["scored_customers"] == scored
+    assert sum(row["scored_customers"] for row in with_model) == week["scored_customers"]
+    assert customers_in_top_tenth(week["scored_customers"]) == week["customers_in_top_tenth"]
+    for column in ("customers_in_top_tenth_by_model", "customers_in_top_tenth_by_rule"):
+        counts = [row[column] for row in with_model]
+        shown = sum(count for count in counts if count is not None)
+        left_out = counts.count(None)
+        # A count that is not shown stands for 1 to 9 customers. With every count shown, the
+        # groups add up to the top tenth exactly.
+        rest = week["customers_in_top_tenth"] - shown
+        assert left_out <= rest <= left_out * (SMALLEST_GROUP - 1), column
+    assert (
+        sum(row["customers_who_bought"] for row in with_model)
+        == (week["scored_customers_who_bought"])
+    )
+    # Each group's forecast is rounded to a whole customer, so the sum can be off by a few.
+    expected = sum(row["customers_expected_to_buy"] for row in with_model)
+    assert abs(expected - week["scored_customers_expected_to_buy"]) <= len(GROUPS)
+
+
+def test_no_saved_count_is_a_count_of_1_to_9_customers(saved):
+    tables, _ = saved
+    for table in CUSTOMER_GROUPS.tables:
+        rows = tables[table.name]
+        names = list(rows[0])
+        as_rows = [tuple(row[name] for name in names) for row in rows]
+        check_table(table, names, as_rows, SMALLEST_GROUP)
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, page):
+    drawn = groups_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    assert names == sorted(Path(target).name for target in re.findall(r"\(([^)]+\.png)\)", page))
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in CUSTOMER_GROUPS.tables:
+        assert f"/{table.name}.csv)" in page and f"/{table.name}.sql)" in page
+
+
+def test_the_page_says_that_the_rules_came_first(page):
+    assert f"/commit/{groups_page.RULES_COMMIT})" in page
+    assert f"/commit/{groups_page.PAGE_CODE_COMMIT})" in page
+    assert groups_page.RULES_COMMIT != groups_page.PAGE_CODE_COMMIT
+    for run in (groups_page.FIRST_TRIAL, groups_page.FIRST_BUILD):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in page
+    for commit, _ in groups_page.COMMITS_BETWEEN:
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        assert f"/commit/{commit})" in page
+    text = in_one_line(page)
+    assert "No rule, limit, read-out or check was changed because of a result." in text
+    assert "nobody looked at the tables of that trial" in text
+    # The page sends its reader to the list of what was changed after the result was known,
+    # so that list has to exist.
+    assert f'under "{WHAT_HAPPENED}"' in text
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count(f"**{WHAT_HAPPENED}.**") == 1
+
+
+def test_the_page_from_the_real_tables_holds_what_was_mended(saved, page):
+    """The four mends, seen on the page that is in the repository."""
+    tables, _ = saved
+    text = in_one_line(page)
+    assert '""' not in page
+    not_yet = sizes_of(tables)[NO_PURCHASE_YET]
+    if not_yet["customers_who_bought_afterwards"]:
+        assert NOT_A_FINDING in text and HOW_THE_FILE_IS_MADE_UP in text
+    why = in_one_line(groups_page.WHY_NOT_SHOWN)
+    with_gaps = [
+        block
+        for block in page.split("\n\n")
+        if block.startswith("|") and f"| {NOT_SHOWN} |" in block
+    ]
+    assert text.count(why) == len(with_gaps)
+    # A group whose count under the rule is not shown, and of which the model's top tenth
+    # holds ten or more, is one of which the model has more.
+    for row in tables["customer_groups_and_the_model"]:
+        by_model, by_rule = (
+            row["customers_in_top_tenth_by_model"],
+            row["customers_in_top_tenth_by_rule"],
+        )
+        if by_rule is None and by_model is not None and by_model >= SMALLEST_GROUP:
+            assert row["customer_group"] in groups_page.more_in_the_model(tables)
+
+
+# ----------------------------------------------------------------------------------------
+# The pages that are typed by hand
+# ----------------------------------------------------------------------------------------
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+THE_VERDICT = {True: THE_GROUPS_TELL_APART, False: THE_GROUPS_DO_NOT_TELL_APART}
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def part_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    return {
+        "README.md": part_of(text_of("README.md"), "**The groups ", "**One idea did not hold up"),
+        "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.1", "- The rules of step 2B.1"),
+        "docs/decisions.md": part_of(
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+        ),
+    }
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status and of the decisions page are compared with the tables."""
+    tables, _ = saved
+    check = the_check(tables)
+    shares = [findings.share(value) for _, value in check.shares if value is not None]
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        assert THE_VERDICT[check.holds] in part, f"{name} does not give the verdict"
+        assert THE_VERDICT[not check.holds] not in part, f"{name} gives the wrong verdict"
+        # The shares of the check, in the order of the check.
+        places = [part.find(value) for value in shares]
+        assert -1 not in places, f"{name} does not give the shares of the check"
+        assert places == sorted(places), f"{name} does not give the shares in their order"
+    # The front page has the first and the last share of the check in its table of findings.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| Sorted into eight groups")]
+    assert len(rows) == 1, "the table of findings has no row about the groups, or several"
+    assert f"**{shares[0]}**" in rows[0] and shares[-1] in rows[0]
+
+
+def test_the_decisions_page_lists_what_was_changed_after_the_result_was_known(saved):
+    """The page of the step sends its readers to that list, so each mend has its line."""
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    # The runs behind the result, and the two commits that came before it.
+    for run in (groups_page.FIRST_TRIAL, groups_page.FIRST_BUILD, saved[1]):
+        assert f"/actions/runs/{run})" in part
+    for commit in (groups_page.RULES_COMMIT, groups_page.PAGE_CODE_COMMIT):
+        assert f"/commit/{commit})" in part
+    for words in (
+        'The page says how to read the group "No purchase yet".',
+        "A count that is not shown counts as smaller than a count of ten or more.",
+        "The words for readers who cannot see the last chart name the rule once.",
+        '"Not shown" is explained where it stands.',
+        "The page makes sure that the data ends with the 12 weeks afterwards.",
+        "One paragraph was added to the page after the commit with its code: the one that "
+        "names that commit.",
+        "Nothing else on the page was changed after the result was known:",
+    ):
+        assert f"**{words}**" in part, words
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(page):
+    """The page of the step is written by code from the saved tables. A figure that only a
+    page typed by hand has is a typing mistake, or a result that nobody can trace."""
+    on_the_page = set(FIGURE.findall(page))
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        figures = set(FIGURE.findall(part))
+        assert len(figures) >= 3, f"{name} names hardly any figure"
+        assert sorted(figures - on_the_page) == [], f"{name} has figures that the page lacks"
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, _ = saved
+    result_tables = text_of("docs/result_tables.md")
+    part = part_of(
+        result_tables, "## The tables of the customer groups", "## How the tables are checked"
+    )
+    for table in CUSTOMER_GROUPS.tables:
+        assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)
+    everybody = findings.whole(groups_page.all_customers(tables))
+    assert re.search(rf"\| `dim_customer_groups` \| [^|]+ \| {everybody} \|", part)
+    assert f"/actions/runs/{groups_page.FIRST_BUILD})" in part
+    # The smallest count of customers in the four tables that is not a count of nobody.
+    people = [
+        value
+        for table in CUSTOMER_GROUPS.tables
+        for row in tables[table.name]
+        for column, value in row.items()
+        if "customers" in column and isinstance(value, int) and not isinstance(value, bool)
+    ]
+    smallest = findings.whole(min(value for value in people if value))
+    assert f"The smallest count in the four tables is {smallest} customers." in part
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{saved[1]})" in result_tables
+
+
+def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together():
+    status = text_of("CLAUDE.md")
+    done = part_of(status, "- Done: step 2B.1", "- Found in step 2B.1")
+    assert "`docs/customer_groups.md` is the page of the step" in done
+    # The tests of steps 2.2 and 2.3 read the status up to the rules of their step, so the
+    # parts of the steps must stay apart and in order.
+    assert status.index("Done: step 2.3") < status.index("Done: step 2B.1")
+    assert status.index("Found in step 2B.1") < status.index("The rules of step 2B.1")
