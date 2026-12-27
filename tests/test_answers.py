@@ -16,6 +16,7 @@ from local_bench import DBT_PROJECT
 from retail.reports import collect_answers, export_answers
 from retail.reports.answers import (
     BUSINESS_QUESTIONS,
+    CUSTOMER_GROUPS,
     MARKDOWN_CHECK,
     MAX_ROWS,
     MODEL_COMPARISON,
@@ -75,12 +76,17 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in REPLAY.tables} == {None}
     assert all(table.name.startswith("replay_") for table in REPLAY.tables)
     assert len(REPLAY.tables) == 2
+    # Nor do the four tables of step 2B.1, on the customer groups.
+    assert {table.question for table in CUSTOMER_GROUPS.tables} == {None}
+    assert all(table.name.startswith("customer_groups") for table in CUSTOMER_GROUPS.tables)
+    assert len(CUSTOMER_GROUPS.tables) == 4
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
         TARGET_AND_FEATURES,
         MODEL_COMPARISON,
         REPLAY,
+        CUSTOMER_GROUPS,
     )
 
 

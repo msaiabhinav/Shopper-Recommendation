@@ -51,6 +51,24 @@ vars:
   # buyer more for every so many buyers than the best single model does. 1000 means: 0.1
   # percentage points more of the buyers. plan.py holds the same number.
   a_blend_needs_one_more_buyer_in: 1000
+  # Stage 2B: who the customers are. Step 2B.1 sorts every customer of the customer file into
+  # one group, as the retailer would have seen them on the first day of the first live week
+  # (macros/day_of_the_groups.sql), and describes each group. These four limits decide the
+  # group. They are round numbers of the calendar and were fixed before any group was
+  # counted: docs/decisions.md gives the reasons, and models/marts/dim_customer_groups.sql
+  # has the rules. src/retail/reports/customer_groups.py holds the same numbers, and a test
+  # makes sure that the two agree.
+  #
+  # "Frequent" from this many weeks with a purchase among the last 52: about once a month.
+  frequent_from_weeks: 12
+  # "Regular" from this many weeks with a purchase: about once a quarter. Fewer is
+  # "Occasional".
+  regular_from_weeks: 4
+  # "Slipping away": no purchase in the last so many weeks, which is half a year.
+  recent_weeks: 26
+  # "New" or "Back": every purchase of the last 52 weeks was in the last so many weeks, which
+  # is a quarter.
+  new_within_weeks: 13
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -75,7 +93,7 @@ models:
     marts:
       # The clean tables that everything else reads. These are stored as real tables. The two
       # tables of stage 2, features_customer_week and labels_customer_week, are views: their
-      # own files say so, and why.
+      # own files say so, and why. Stage 2B adds dim_customer_groups, a stored table.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that
@@ -85,8 +103,8 @@ models:
         columns: true
     reporting:
       # Small tables of results, built from the clean tables. Each one answers a question.
-      # The largest has one row per week of the data. The findings page, and later the app
-      # and the weekly brief, read these and nothing else.
+      # The largest has one row per week of the data. The findings page, and later the
+      # dashboard and the weekly brief, read these and nothing else.
       +schema: reporting
       +materialized: table
       +persist_docs:

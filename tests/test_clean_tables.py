@@ -129,12 +129,15 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("replay_weekly", "replay_model"):
         assert statuses[table] == "success"
-    # 51 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("dim_customer_groups", "customer_groups", "customer_groups_and_the_model"):
+        assert statuses[table] == "success"
+    # 57 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
-    # comparison of the models of step 2.2, and 4 on the replay of step 2.3.
+    # comparison of the models of step 2.2, 4 on the replay of step 2.3, and 6 on the
+    # customer groups of step 2B.1.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 51
+    assert len(own_checks) == 57
     assert own_checks <= set(statuses)
 
 
@@ -486,6 +489,38 @@ FAULTS = {
         "update reporting.replay_weekly set pieces = pieces + 1 "
         "where week_start = date '2020-07-15'"
     ),
+    # The checks on the customer groups of step 2B.1. On the day of the groups, 1 Jul 2020,
+    # customer 1 is "Frequent", customer 3 is "Gone", and customers 2, 4 and 5 have not
+    # bought yet.
+    "customer_groups_follow_their_rules": (
+        # Customer 1 buys every day and is put with the customers who buy now and then.
+        "update marts.dim_customer_groups set group_order = 2, customer_group = 'Regular' "
+        "where customer_key = 1"
+    ),
+    "customer_groups_cover_every_customer": (
+        # One customer of the customer file is in no group.
+        "delete from marts.dim_customer_groups where customer_key = 5"
+    ),
+    "customer_group_figures_fit_together": (
+        # A group bought one piece more than its customers did.
+        "update reporting.customer_groups set pieces_last_52 = pieces_last_52 + 1 "
+        "where group_order = 1"
+    ),
+    "customer_groups_by_age_group_add_up": (
+        # One customer more in an age group than the group has. Customer 3 is 99 years old.
+        "update reporting.customer_groups_by_age_group set customers = customers + 1 "
+        "where group_order = 7 and age_group_order = 8"
+    ),
+    "customer_groups_by_index_group_add_up": (
+        # The index groups of a customer group hold a piece more than the group bought.
+        "update reporting.customer_groups_by_index_group set pieces_last_52 = "
+        "pieces_last_52 + 1 where group_order = 1"
+    ),
+    "customer_groups_and_the_model_fit_the_replay": (
+        # One customer more in the top tenth of the model than the replay counted.
+        "update reporting.customer_groups_and_the_model set customers_in_top_tenth_by_model "
+        "= customers_in_top_tenth_by_model + 1 where group_order = 1"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -564,6 +599,13 @@ TWO_COLUMN_LINKS = {
 }
 # A link through one column: one row on the left, many rows or none on the right.
 ONE_TO_MANY = "||--o{"
+# One link through one column has exactly one row on each side: every customer has one row
+# in the table of the customer groups. The short check makes sure that a row there belongs to
+# a customer that exists, and the longer check named here that no customer is missing.
+ONE_TO_ONE = "||--||"
+ONE_TO_ONE_LINKS = {
+    ("dim_customers", "dim_customer_groups"): "customer_groups_cover_every_customer",
+}
 # In the second picture all result tables are one box.
 RESULT_TABLES_BOX = "result_tables"
 # The job of step 2.2 is not a table and dbt does not run it. The second picture draws it as
@@ -666,7 +708,10 @@ def test_the_erd_draws_a_line_for_every_link_that_is_checked():
     for (table, column), settings in short_checks("relationships").items():
         assert settings["field"] == column, "the picture names a link by one shared column"
         points_to = re.fullmatch(r"ref\('(\w+)'\)", settings["to"])[1]
-        checked.add((points_to, ONE_TO_MANY, table, column))
+        how_many = ONE_TO_ONE if (points_to, table) in ONE_TO_ONE_LINKS else ONE_TO_MANY
+        checked.add((points_to, how_many, table, column))
+    for check in ONE_TO_ONE_LINKS.values():
+        assert (DBT_PROJECT / "tests" / f"{check}.sql").exists()
     assert drawn == checked
     # Every line in the picture is one of these, so the picture has no line of another kind.
     assert len(re.findall(r"^    \w+ \S+ \w+ : ", tables, flags=re.M)) == len(checked)

@@ -271,6 +271,31 @@ shows the tables and how they connect.
   customer look-up, the ask-the-data assistant and the weekly briefs live, how the dashboard
   is shown in public, how it signs in to BigQuery, and how the numbers on screen are checked.
   Read Microsoft's own pages for the facts at that time.
+- In progress: step 2B.1 (customer groups by plain rules, and a profile of each group). The
+  rules and the code were pushed on 26 Dec 2026, before the tables of the step were built
+  from the full data for the first time: `docs/decisions.md`, "Step 2B.1". Still to do when
+  this line was written: the trial on the sample in GitHub's checks, the one build on the
+  full data ("Build the tables"), the page of the step.
+- The rules of step 2B.1: the day of the groups is 1 Jul 2020, the first day of the first
+  live week, and it is a cut-off date. Every customer of the customer file gets one of eight
+  groups from their purchases before that day. Frequent: bought in 12 or more of the last
+  52 weeks. Regular: in 4 to 11. Occasional: in 1 to 3. New and Back: every purchase of the
+  last 52 weeks was in the last 13 weeks, without or with a purchase before the 52 weeks.
+  Slipping away: none in the last 26 weeks. Gone: none in the last 52 weeks. No purchase
+  yet: none before the day. The four limits are settings in `dbt/dbt_project.yml` and in
+  `src/retail/reports/customer_groups.py`. The profile has five read-outs. The check: the
+  share of customers who buy in the 12 weeks afterwards falls in the order Frequent,
+  Regular, Occasional, Slipping away, Gone. Do not change a rule, a limit, a read-out or the
+  check after a result is known, unless the owner decides it and the page says so. The owner
+  can change the day, the limits, the names, whether New and Back are one group, and what
+  the profile shows.
+- The SQL of step 2B.1: `dim_customer_groups` in `marts`, a stored table with one row per
+  customer, and four result tables in `reporting` whose names start with `customer_groups`,
+  which makes 34 result tables. `customer_groups_and_the_model` reads the scores of the
+  replay, so it is built in the fourth part of a build. 40 new checks, 274 in all. Nothing
+  public reads `dim_customer_groups`: it is about single customers. In SQL, never use
+  `groups` as the short name of a table: it is a reserved word in BigQuery, and the test
+  bench does not notice.
 
 Update this section with every step.
 
@@ -334,7 +359,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 54 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 60 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -371,6 +396,16 @@ scores have to come out the same to the last digit. It marks another model as th
 the tables of the comparison, and the replay has to follow. It removes every purchase from
 the first live week on, and the scores of that week may not change. And it makes sure that
 the log names no result and no model.
+
+The customer groups of step 2B.1 are tested in `tests/test_customer_groups.py`. Made-up
+customers buy on days that sit on each side of every limit, and each has their group written
+next to them. The table of the groups and the four result tables are worked out a second time
+in plain Python, with the rule on small groups switched off and switched on. The same file
+removes every purchase from the day of the groups on and makes sure that no group changes.
+It also makes a copy of the table look ahead on purpose, and both guards have to catch that.
+A change to a rule of the groups needs its line in `dim_customer_groups.sql`, in the check
+`dbt/tests/customer_groups_follow_their_rules.sql`, in `customer_groups.py` and in the second
+calculation of that test. A new limit or another rule is a new decision: ask the owner first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to

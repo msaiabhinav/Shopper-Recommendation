@@ -1054,3 +1054,190 @@ models:
         description: The version of the library LightGBM.
       - name: version_of_xgboost_cpu
         description: The version of the library XGBoost.
+
+  - name: customer_groups
+    description: >
+      Stage 2B. One row per customer group, eight in all: how many customers it has, what
+      they bought and spent in the 52 weeks before the day of the groups, 1 Jul 2020, and
+      what they did in the 12 weeks from that day on. The groups are those of
+      dim_customer_groups. A figure about 1 to 9 customers is left empty.
+    columns:
+      - name: group_order
+        description: >
+          The place of the group on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New,
+          5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the group. dim_customer_groups has the rule of each group.
+        data_tests:
+          - not_null
+          - unique
+      - name: customers
+        description: How many customers of the customer file are in the group.
+      - name: share_of_customers
+        description: customers as a share of all customers of the customer file.
+      - name: customers_with_fashion_news
+        description: >
+          How many customers of the group get the fashion news, regularly or monthly, by the
+          customer file.
+      - name: customer_weeks_with_purchase
+        description: >
+          The weeks with a purchase among the 52 weeks before the day of the groups, added up
+          over the customers of the group. Divided by customers it says in how many of the
+          52 weeks a customer of the group bought.
+      - name: pieces_last_52
+        description: How many pieces the group bought in the 52 weeks before the day of the groups.
+      - name: share_of_pieces_last_52
+        description: pieces_last_52 as a share of all pieces sold in those 52 weeks.
+      - name: spend_last_52
+        description: >
+          What the group spent in those 52 weeks, in the data's own price units. Not a
+          currency.
+      - name: share_of_spend_last_52
+        description: spend_last_52 as a share of all that was spent in those 52 weeks.
+      - name: pieces_channel_2_last_52
+        description: How many of the pieces of those 52 weeks came through sales channel 2.
+      - name: price_index_last_52
+        description: >
+          The average price of a piece that the group bought in those 52 weeks, compared with
+          the average price of all pieces of those weeks, which is 100.
+      - name: customers_who_bought_afterwards
+        description: >
+          How many customers of the group bought at least once in the weeks from the day of
+          the groups to the end of the data, 1 Jul to 22 Sep 2020.
+      - name: share_who_bought_afterwards
+        description: customers_who_bought_afterwards as a share of the customers of the group.
+      - name: pieces_afterwards
+        description: How many pieces the group bought in the weeks from the day of the groups on.
+      - name: share_of_pieces_afterwards
+        description: pieces_afterwards as a share of all pieces sold in those weeks.
+
+  - name: customer_groups_by_age_group
+    description: >
+      Stage 2B. One row per customer group and age group, 8 times 9 rows: how many customers
+      of the customer group are in the age group. The age groups are those of
+      customers_by_age_group. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: group_order
+        description: The place of the customer group on a page, 1 to 8.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the customer group.
+        data_tests:
+          - not_null
+      - name: age_group_order
+        description: The place of the age group, youngest first. 9 is "Age not known".
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+                quote: false
+      - name: age_group
+        description: The age group in words, such as "20 to 24".
+        data_tests:
+          - not_null
+      - name: customers
+        description: How many customers of the customer group are in the age group.
+      - name: share_of_group
+        description: customers as a share of all customers of the customer group.
+
+  - name: customer_groups_by_index_group
+    description: >
+      Stage 2B. One row per customer group and index group, such as "Ladieswear": how many
+      customers of the group bought from it in the 52 weeks before the day of the groups, and
+      how many pieces. "Gone" and "No purchase yet" bought nothing in those weeks and have no
+      row. A row about 1 to 9 customers keeps its names and loses its figures.
+    columns:
+      - name: group_order
+        description: The place of the customer group on a page, 1 to 6.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+                quote: false
+      - name: customer_group
+        description: The name of the customer group.
+        data_tests:
+          - not_null
+      - name: index_group_name
+        description: H&M's broadest sorting of its products, from dim_articles.
+        data_tests:
+          - not_null
+      - name: customers
+        description: >
+          How many customers of the customer group bought at least one piece of the index
+          group in the 52 weeks.
+      - name: share_of_group_customers
+        description: >
+          customers as a share of all customers of the customer group. A customer can buy from
+          several index groups, so these shares add up to more than the whole.
+      - name: pieces_last_52
+        description: How many pieces of the index group the customer group bought in the 52 weeks.
+      - name: share_of_group_pieces
+        description: >
+          pieces_last_52 as a share of all pieces that the customer group bought in the
+          52 weeks.
+
+  - name: customer_groups_and_the_model
+    description: >
+      Stage 2B. One row per customer group, eight in all: what the model of stage 2 thinks of
+      the group in the week that starts on the day of the groups, 1 Jul 2020, and what
+      happened in that week. How many customers of the group have a score, how many stand in
+      the top tenth of the model and of the simple rule, how many buyers the model expected
+      and how many bought. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: group_order
+        description: The place of the customer group on a page, 1 to 8.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the customer group.
+        data_tests:
+          - not_null
+          - unique
+      - name: scored_customers
+        description: >
+          How many customers of the group have a score for the week. A customer has one if
+          they bought in the 52 weeks before it.
+      - name: customers_in_top_tenth_by_model
+        description: >
+          How many customers of the group stand in the top tenth of the scored customers of
+          the week, by the score of the model.
+      - name: share_in_top_tenth_by_model
+        description: customers_in_top_tenth_by_model as a share of the scored customers of the group.
+      - name: share_of_top_tenth_by_model
+        description: >
+          customers_in_top_tenth_by_model as a share of the whole top tenth: which part of the
+          model's top tenth the group makes up.
+      - name: customers_in_top_tenth_by_rule
+        description: >
+          How many customers of the group stand in the top tenth by the simple rule "Bought
+          most often".
+      - name: share_of_top_tenth_by_rule
+        description: Which part of the rule's top tenth the group makes up.
+      - name: customers_expected_to_buy
+        description: >
+          How many buyers the model expected in the group in the week: the scores of its
+          customers added up, rounded to a whole customer.
+      - name: customers_who_bought
+        description: How many customers of the group bought in the week.
+      - name: share_who_bought
+        description: customers_who_bought as a share of the scored customers of the group.

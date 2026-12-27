@@ -3,9 +3,9 @@
 dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
 Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
 check of step 1.3, two describe the target and the features of step 2.1, five hold the
-comparison of the models of step 2.2, and two hold the replay of the live weeks of step 2.3.
-This file names those tables and holds the rules that a table must pass before a single number
-of it is printed.
+comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3, and
+four describe the customer groups of step 2B.1. This file names those tables and holds the
+rules that a table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -251,12 +251,44 @@ REPLAY = TableSet(
     ),
 )
 
+# Step 2B.1 sorts every customer into one of eight groups by plain rules, such as "Frequent"
+# or "Slipping away", and describes each group: how large it is and what it is worth, who is
+# in it, what it buys, what it did afterwards and what the model of stage 2 thinks of it.
+# These four tables count customers in a group, and they name groups, never a customer.
+CUSTOMER_GROUPS = TableSet(
+    "customer_groups",
+    "The customer groups and a profile of each",
+    (
+        ResultTable(
+            "customer_groups",
+            "The customer groups: how large, what they bought, what they did next",
+            ("group_order",),
+        ),
+        ResultTable(
+            "customer_groups_by_age_group",
+            "The customer groups by age group",
+            ("group_order", "age_group_order"),
+        ),
+        ResultTable(
+            "customer_groups_by_index_group",
+            "What each customer group buys, by index group",
+            ("group_order", "index_group_name"),
+        ),
+        ResultTable(
+            "customer_groups_and_the_model",
+            "The customer groups and the scores of the model, in the first live week",
+            ("group_order",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
     TARGET_AND_FEATURES,
     MODEL_COMPARISON,
     REPLAY,
+    CUSTOMER_GROUPS,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

@@ -277,3 +277,91 @@ models:
         description: The Wednesday that starts the week that is predicted, and its cut-off date.
       - name: bought
         description: True if the customer bought at least one piece in the seven days of the week.
+
+  - name: dim_customer_groups
+    description: >
+      Stage 2B, who the customers are. One row per customer of dim_customers: the group the
+      customer is in on the day of the groups, 1 Jul 2020, and the counts of the 52 weeks
+      before that day that decide it. Nothing from that day on is used. A customer is a
+      number here, never a name or an id, and nothing public reads this table.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: cut_off_date
+        description: >
+          The day of the groups, the same in every row. A group is worked out from purchases
+          before this day.
+        data_tests:
+          - not_null
+      - name: group_order
+        description: >
+          The place of the group on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New,
+          5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: >
+          The name of the group. Frequent: bought in 12 or more of the last 52 weeks. Regular:
+          in 4 to 11. Occasional: in 1 to 3. New: every purchase of the last 52 weeks was in
+          the last 13 weeks, and there is none before the 52 weeks. Back: the same, but the
+          customer had bought before the 52 weeks. Slipping away: bought in the last 52 weeks,
+          but not in the last 26. Gone: bought before, but not in the last 52 weeks.
+          No purchase yet: no purchase before the day of the groups.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Frequent
+                  - Regular
+                  - Occasional
+                  - New
+                  - Back
+                  - Slipping away
+                  - Gone
+                  - No purchase yet
+      - name: bought_before_the_last_52_weeks
+        description: True if the customer bought more than 52 weeks before the day of the groups.
+        data_tests:
+          - not_null
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the day of the groups the customer bought.
+        data_tests:
+          - not_null
+      - name: shopping_days_last_52
+        description: On how many different days of those 52 weeks the customer bought.
+        data_tests:
+          - not_null
+      - name: pieces_last_52
+        description: How many pieces the customer bought in those 52 weeks.
+        data_tests:
+          - not_null
+      - name: spend_in_billionths_last_52
+        description: >
+          What the customer spent in those 52 weeks, as a whole number of billionths of a
+          price unit. Not a currency.
+        data_tests:
+          - not_null
+      - name: pieces_channel_2_last_52
+        description: How many of the pieces of those 52 weeks came through sales channel 2.
+        data_tests:
+          - not_null
+      - name: days_since_last_purchase
+        description: >
+          From the last day with a purchase to the day of the groups. 1 means: bought on the
+          day before. Empty for a customer without a purchase in the 52 weeks.
+      - name: weeks_since_first_purchase
+        description: >
+          How many weeks before the day of the groups the first purchase of the 52 weeks was.
+          1 to 52. Empty for a customer without a purchase in the 52 weeks.

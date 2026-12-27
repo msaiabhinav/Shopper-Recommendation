@@ -4,10 +4,11 @@ An ERD is a picture of a database. The letters stand for "entity relationship di
 one box for each table, with the columns of the table in it, and a line wherever two tables
 share a column.
 
-This page has that picture for the six tables in the dataset `marts`. Four of them are the
-clean tables, and every answer of the project is worked out from these four. The other two
-belong to stage 2, which predicts who buys in the next week: `features_customer_week` and
-`labels_customer_week`. A second picture shows where all of them sit between the files from
+This page has that picture for the seven tables in the dataset `marts`. Four of them are the
+clean tables, and every answer of the project is worked out from these four. Two belong to
+stage 2, which predicts who buys in the next week: `features_customer_week` and
+`labels_customer_week`. The seventh belongs to stage 2B, which asks who the customers are:
+`dim_customer_groups`. A second picture shows where all of them sit between the files from
 Kaggle and the results.
 
 Both pictures are written as text on this page, and GitHub draws them. So they are kept in the
@@ -27,6 +28,7 @@ erDiagram
     dim_customers ||--o{ labels_customer_week : "customer_key"
     features_customer_week ||--|| labels_customer_week : "customer_key and week_start"
     labels_customer_week |o--o| fct_customer_week : "customer_key and week_start"
+    dim_customers ||--|| dim_customer_groups : "customer_key"
 
     dim_customers {
         number customer_key PK
@@ -124,6 +126,20 @@ erDiagram
         date week_start PK
         true_or_false bought
     }
+    dim_customer_groups {
+        number customer_key PK
+        date cut_off_date
+        number group_order
+        text customer_group
+        true_or_false bought_before_the_last_52_weeks
+        number weeks_with_purchase_last_52
+        number shopping_days_last_52
+        number pieces_last_52
+        number spend_in_billionths_last_52
+        number pieces_channel_2_last_52
+        number days_since_last_purchase
+        number weeks_since_first_purchase
+    }
 ```
 
 ### How to read it
@@ -140,7 +156,8 @@ erDiagram
 - **A line joins two tables that share a column.** The words on the line name the column.
 - **The ends of a line say how many.** The end with two short strokes is the "one" side. The
   end that splits into three is the "many" side: one customer has many purchases, and one
-  purchase has one customer. A small ring at an end means "or none at all".
+  purchase has one customer. A small ring at an end means "or none at all". A line with two
+  short strokes at both ends joins exactly one row with exactly one row.
 
 `fct_purchases` has no PK. One row is one piece bought, and the files give a piece no number
 of its own. Two rows that are equal in every column are two pieces, and both are kept.
@@ -193,6 +210,29 @@ No line leads from the features to `fct_customer_week`, although they are counte
 row of features does not point to one customer-week: it adds up all the customer-weeks of the
 52 weeks before its cut-off date.
 
+### The customer groups of stage 2B
+
+Stage 2B asks who the customers are. `dim_customer_groups` sorts every customer of the
+customer file into exactly one of eight groups by plain rules, such as "Frequent", "New" or
+"Slipping away". It does so for one day, the **day of the groups**, 1 Jul 2020, which is the
+column `cut_off_date`: a group is worked out from purchases before that day and from nothing
+after. The other columns are the counts of the 52 weeks before that day which decide the
+group. They are the features of stage 2 for the week that starts on that day.
+
+The table is stored, and it has one row per customer, like `dim_customers`. A customer is a
+number in it, never a name or an id. It is still a table about single customers, so nothing
+public reads it: the result tables that are built from it hold totals only.
+[decisions.md](decisions.md#during-stage-2b) has the rule of each group and the reason for
+each choice.
+
+| Link | In words | What a check makes sure of |
+| --- | --- | --- |
+| `dim_customers` to `dim_customer_groups`, through `customer_key` | Every customer has exactly one row with their group, and every row belongs to one customer. | No customer is missing or there twice, and every row belongs to a customer that exists |
+
+No line leads from the customer groups to the features or to `fct_customer_week`, although
+the groups are counted from them, for the same reason as above: a group adds up the purchases
+of many weeks.
+
 ## Where the four tables sit
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
@@ -214,13 +254,14 @@ flowchart LR
         stg_customers
         stg_articles
     end
-    subgraph marts["marts: the four clean tables, and the features and labels"]
+    subgraph marts["marts: the four clean tables, the features and labels, the customer groups"]
         fct_purchases
         fct_customer_week
         dim_customers
         dim_articles
         features_customer_week
         labels_customer_week
+        dim_customer_groups
     end
     subgraph ml["ml: what the two model jobs write"]
         propensity_scores
@@ -249,6 +290,10 @@ flowchart LR
     fct_customer_week --> features_customer_week
     fct_customer_week --> labels_customer_week
     features_customer_week --> labels_customer_week
+    fct_customer_week --> dim_customer_groups
+    features_customer_week --> dim_customer_groups
+    dim_customers --> dim_customer_groups
+    dim_customer_groups --> result_tables
     fct_purchases --> result_tables
     fct_customer_week --> result_tables
     dim_customers --> result_tables
@@ -283,13 +328,16 @@ flowchart LR
 | --- | --- | --- |
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
-| `marts` | The six tables of the first picture: the four clean tables, which are stored, and the features and labels of stage 2, which are views | dbt |
+| `marts` | The seven tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, and the customer groups of stage 2B, which are stored | dbt |
 | `ml` | What the two model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them | The jobs `retail.propensity.compare_models` and `retail.replay.live_weeks`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
 each customer's short number in `stg_customers`. The view of the labels reads the features to
-know which customers and weeks have a row, and `fct_customer_week` to see who bought.
+know which customers and weeks have a row, and `fct_customer_week` to see who bought. The
+table of the customer groups reads the features for the counts of the last 52 weeks,
+`fct_customer_week` to see who bought before those weeks, and `dim_customers` so that every
+customer of the file gets a row.
 
 ### The dataset `ml`
 
