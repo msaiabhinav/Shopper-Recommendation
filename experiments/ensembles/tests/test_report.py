@@ -468,9 +468,16 @@ def test_every_chart_is_drawn(tmp_path, more):
 
 
 def test_the_saved_page_is_the_page_of_the_saved_tables(tmp_path):
-    if not any(report.RESULTS.glob(f"*/{tables.SOURCE_FILE}")):
-        assert not report.PAGE.exists(), "There is a page of results without saved tables."
-        pytest.skip("The experiment has not printed its tables on the full data yet.")
+    # The page is written from all three rounds, so it waits for the last of them. A round
+    # is saved as soon as it has ended, and the three do not end at the same time.
+    not_saved_yet = [
+        the_round.name
+        for the_round in the_rounds().values()
+        if not (report.RESULTS / the_round.folder / tables.SOURCE_FILE).exists()
+    ]
+    if not_saved_yet:
+        assert not report.PAGE.exists(), "There is a page of results, and a round is not saved."
+        pytest.skip(f"No tables of the full data yet of: {', '.join(not_saved_yet)}.")
     rounds = report.read()
     text = render(rounds, report.the_tables_of_the_product())
     assert report.PAGE.read_text(encoding="utf-8") == text, (

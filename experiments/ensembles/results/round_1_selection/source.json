@@ -1,0 +1,13 @@
+{
+  "what": "Round 1 of the ensemble experiment: selection weeks.",
+  "round": 1,
+  "github_run": "52171598838",
+  "github_job": "161328626437",
+  "tables": {
+    "ensemble_lines": "4eec7a2e549366e1b9dfa0c3dcb1a7e4",
+    "ensemble_weeks": "cf0c6f3b9e33165fdaeb944d4f173be9",
+    "ensemble_weekly": "9345973f600c5e9f025a039ed483fbee",
+    "ensemble_stack_weights": "7d654d493c4c80c1ec94bb3e448871a1",
+    "ensemble_run": "3e2a06e0ab59782d81b75bb5b0b9dacd"
+  }
+}
