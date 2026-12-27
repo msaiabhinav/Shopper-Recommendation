@@ -426,11 +426,18 @@ shows the tables and how they connect.
 - Under way: step 4.1 (two simple lists of products, the best-sellers and "Buy again"),
   started by the owner's choice of 27 Dec 2026. The rules, the SQL and the tests were pushed
   on that day, before the tables of the step were built from the full data:
-  `docs/decisions.md`, "Step 4.1". What comes next, in this order: read GitHub's checks on
-  that commit, which try the SQL on the sample. Start "Build the tables" once, with no
-  commit between the rules and that build. Push the code that writes the page before any
-  result is printed. Then "Print the answers", `collect_answers`, the page, and the result
-  on the pages typed by hand. No result of this step is known yet.
+  `docs/decisions.md`, "Step 4.1". GitHub's checks on that commit tried the SQL on the
+  sample and passed. "Build the tables" then ran once on the full data, with no commit
+  between the rules and that build, and all 351 checks passed. The code that writes the page
+  (`src/retail/reports/lists_page.py`, `lists_charts.py`) was pushed after that build and
+  before any result was printed: the job "Print the answers" had not been started. The log
+  of the build shows how many rows each table has. For `fct_list_hits` that is the hits of
+  both lists together, which says nothing about the check. What comes next, in this order:
+  "Print the answers", `collect_answers`, the eight pages, the name of the commit with the
+  code of the page in `PAGE_CODE_COMMIT` of `lists_page.py`, and the result on the pages
+  typed by hand. Change a sentence of the page only to mend a mistake, never to suit the
+  result, and list every such change on `docs/decisions.md` under "What happened when the
+  lists were tried". No result of this step is known yet.
 - The rules of step 4.1: a list is up to twelve different products for one customer and one
   week, and the first day of the week is its cut-off date. A product is one row of
   `dim_articles`. Best-sellers: the twelve products that sold the most pieces in the seven
@@ -682,6 +689,19 @@ this file, `docs/decisions.md`, `docs/result_tables.md` and the part on step 2B.
 anew. One more test makes sure that the walkthrough of stage 2B leads to the pages of both
 steps and says that step 2B.3 was not built: change that test together with the walkthrough
 if the owner asks for step 2B.3.
+
+The page of step 4.1 is tested in the same way (`tests/test_lists_page.py`). After a change
+to `src/retail/reports/lists_page.py` or `lists_charts.py`, run `uv run python -m
+retail.reports.lists_page` and commit the page and the charts with the code. The same file
+writes the page from made-up tables for every outcome: "Buy again" finds more buyers than the
+best-sellers, fewer or equally many, it is ahead in enough weeks or in too few, a count of
+the check is not shown. It changes 42 figures on purpose, one at a time, and the page has to
+refuse to be written each time, with the sentence that the tables no longer support. The
+page also compares the lists with the weekly sales of step 1.2 and with the buyers with a
+score of step 2.1 before it is written. It never works a count of 1 to 9 customers out from
+the figures around it: a sum with a part that is not shown is not written, and neither is a
+difference of two counts that is 1 to 9. The tests on the saved tables, on the real page and
+on the pages typed by hand are added with the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
