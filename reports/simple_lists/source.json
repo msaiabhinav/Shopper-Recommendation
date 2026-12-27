@@ -1,0 +1,22 @@
+{
+  "what": "Two simple lists of products: best-sellers and buy again, as BigQuery held them.",
+  "github_run": "52177193909",
+  "tables": {
+    "simple_lists": {
+      "rows": 2,
+      "fingerprint": "0e6dd234f91ccfe824634824bf858875"
+    },
+    "simple_lists_weekly": {
+      "rows": 80,
+      "fingerprint": "ef4ec7911da15bd0f7b18ac51f88e79b"
+    },
+    "simple_lists_by_own_products": {
+      "rows": 26,
+      "fingerprint": "6dbdfe755bad8439def7154d565b9121"
+    },
+    "simple_lists_by_place": {
+      "rows": 24,
+      "fingerprint": "348c9d066b6b4e5a16dbe307984ae74e"
+    }
+  }
+}

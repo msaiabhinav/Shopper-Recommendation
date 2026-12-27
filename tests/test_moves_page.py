@@ -1734,8 +1734,9 @@ def place_of(figure: str, text: str) -> int:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of four pages that repeat results of this step, by the name of the page."""
     return {
+        # The paragraph after it tells step 4.1, and tests/test_lists_page.py reads that one.
         "README.md": part_of(
-            text_of("README.md"), "**The order of the groups ", "**One idea did not hold up"
+            text_of("README.md"), "**The order of the groups ", "**Buy again finds more buyers"
         ),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.2", "- The rules of step 2B.2"),
         "docs/decisions.md": part_of(
@@ -1828,7 +1829,7 @@ def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     part = part_of(
         result_tables,
         "## The tables of the moves between the groups",
-        "## How the tables are checked",
+        "## The tables of the two simple lists",
     )
     for table in CUSTOMER_MOVES.tables:
         assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)

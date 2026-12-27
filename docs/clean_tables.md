@@ -290,11 +290,12 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 7.35 GiB together, which is 74% of the 10 GiB that
+- **Storage.** Everything in BigQuery takes 7.37 GiB together, which is 74% of the 10 GiB that
   BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the tables of
-  the customer groups and of their moves 2.45 GiB, the scores of steps 2.2 and 2.3 0.53 GiB,
-  and the sets for the sample 0.74 GiB. Until step 2B.2 stored the table of the moves between
-  the groups, the total was 7.19 GiB. Until
+  the customer groups, of their moves and of the two simple lists 2.47 GiB, the scores of
+  steps 2.2 and 2.3 0.53 GiB, and the sets for the sample 0.74 GiB. Until step 4.1 stored the
+  hits of the two simple lists, the total was 7.35 GiB. Until step 2B.2 stored the table of
+  the moves between the groups, the total was 7.19 GiB. Until
   step 2B.1 stored the table of the customer groups, the total was 7.07 GiB. Until step 2.3
   stored the scores of the live weeks, the total was 6.78 GiB. Until step 2.2 stored the
   scores of the judging weeks, it was 6.49 GiB, and until step 2.1 gave `fct_customer_week`
@@ -382,6 +383,25 @@ reads it. dbt built two small result tables from it and added 34 checks, which m
 [customer_moves.md](customer_moves.md) has what came out,
 [result_tables.md](result_tables.md#the-tables-of-the-moves-between-the-groups) describes the
 tables, and [erd.md](erd.md) shows the columns of the new table.
+
+Step 4.1 began stage 4, which asks what to show each customer. It made two simple lists of
+twelve products for every customer who bought in one of the 40 weeks from 25 Sep 2019 to
+30 Jun 2020: the best-sellers of the week before, and "Buy again", the products that the
+customer bought in the 52 weeks before. It stored a seventh and an eighth table in `marts`:
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `marts.fct_best_sellers` | one week and one place: the product at that place of the week's best-seller list, and the pieces it sold in the seven days before the week | 480 |
+| `marts.fct_list_hits` | one product that a customer bought in a week and that stood on one of their two lists: the list, the place, and whether it stood there as a product of the customer's own | 483,270 |
+
+The best-sellers are counted from `fct_purchases`. The hits are built from `fct_purchases`,
+from `fct_customer_week`, which says who bought in a week, and from the best-sellers. The
+lists "Buy again" themselves are not stored: twelve rows for every buyer of every week would
+not fit into what BigQuery keeps for free. `fct_list_hits` is about single customers, so
+nothing public reads it. dbt built four small result tables from the two and added 43 checks,
+which makes 351. [simple_lists.md](simple_lists.md) has what came out,
+[result_tables.md](result_tables.md#the-tables-of-the-two-simple-lists) describes the tables,
+and [erd.md](erd.md) shows the columns of the two new tables.
 
 ## What these tables cannot tell
 

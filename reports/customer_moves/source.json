@@ -1,6 +1,6 @@
 {
   "what": "How customers move between the groups over a year, as BigQuery held them.",
-  "github_run": "52134878250",
+  "github_run": "52177193909",
   "tables": {
     "customer_moves": {
       "rows": 48,

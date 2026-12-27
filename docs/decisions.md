@@ -644,6 +644,43 @@ bought before, or how many buyers buy a product of any list.
 | 27 Dec 2026 | **What the owner can change:** what counts as a product, the design in one colour or the design in any colour; the week of the best-sellers, which could be two weeks or four; how far "Buy again" looks back and how it puts a customer's products in order; whether best-sellers fill the list; which read-out is the main one; and the weeks. Each change is a new build with new figures, written down here before it is looked at. | These are choices of meaning, not of method. | Owner |
 | 27 Dec 2026 | **One build, after a trial on a tenth of the customers.** GitHub's checks first build the tables on the sample, to see that the SQL works. Their log shows counts, the check of the result tables prints no number, and nobody looks at the tables of the sample. Then the tables are built once from the full data. No rule is changed because of a result. If a mistake is found afterwards, the fix and what it changed are written down below. | The way of steps 1.3 to 2B.2. | Claude |
 
+**What happened when the lists were tried.** The rules above were pushed in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/3731d410e206df349d533ad0356f533610e43a10),
+together with the SQL of the lists and its tests. The tables were first built on a tenth of
+the customers, in
+[these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52172263138).
+Their log shows counts only, and nobody looked at the tables of the sample. Then the tables
+were built once from the full data, on 27 Dec 2026, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52173689840).
+It ran on the commit with the rules itself: no commit lies between the rules and the run.
+Every one of the 351 checks passed, among them the five that count the lists a second time.
+The likely-buyer job and the replay found that nothing had changed and kept their stored
+tables: no model learned again, and no live week was replayed again. After that build the
+code that writes the page was pushed, with a sentence for either outcome of the check, in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/5d056cd4d5fd12ad50ff8e94438af5d33429db17).
+The tables were printed right after that push, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52177193909).
+GitHub's checks on that commit were still running then. They passed nine minutes later:
+[these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52177186227).
+No rule, limit, read-out or check was changed after the first numbers were seen.
+
+**Buy again finds more buyers than the best-sellers.** Both parts of the check hold. Over
+the 40 weeks together, 9.0% of the buyers bought at least one product of their "Buy again"
+list, and 4.8% bought one of the best-seller list: 267,457 buyers against 143,477. And "Buy
+again" had more buyers with a hit in 40 of the 40 weeks, where the check asks for at least
+34. So the rule that was set in advance names "Buy again" as the list to beat in steps 4.2
+and 4.3. The page on [the two simple lists](simple_lists.md) has the numbers. What follows
+was decided or noticed after the tables of the lists had been printed.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 27 Dec 2026 | **One number about the lists stood in a public log before the code of the page was pushed.** The job "Build the tables" ends with a list of everything that is stored in BigQuery, with the number of rows of each table. For `fct_list_hits` that number is the hits of both lists added up: the 157,406 of the best-seller list and the 325,864 of "Buy again" together. dbt prints the same number, rounded, next to the table when it builds it. It was seen before the code of the page was pushed, and nothing in that code was changed because of it. | The page says that its code was pushed before any result was printed, and the job that prints the result tables had indeed not been started. A reader should still know of this one number. It says how many hits there were in all. It does not say how they are split between the two lists, how many buyers had a hit, or in how many weeks one list was ahead. So it says nothing about the check or about the list to beat. The status of the project (`CLAUDE.md`) pointed to it in the same commit as the code of the page. A table that holds one row for every hit shows its number of rows in the log of every build: step 4.2 has to keep that in mind when it decides what it stores. | Claude |
+| 27 Dec 2026 | **The paragraph that names the commit with the code of the page appeared after the result was known.** It was written in that commit, with an empty place for the name of the commit. The name was filled in after the tables had been printed, and only then did the paragraph show on the page. | A commit cannot name itself. The paragraph holds no figure and no word about the result, and it says of itself that it could appear only afterwards. | Claude |
+| 27 Dec 2026 | **Nothing else on the page was changed after the result was known:** no rule, limit, read-out or check, no sentence and no figure. All five charts were looked at with the real numbers, and all five were left as they were drawn. | The code of the page was pushed before any result was printed, so that no sentence could be bent to suit the result. The first reading of the real page showed nothing to mend: the sentences had been read beforehand on pages written from made-up tables, for either outcome of the check. | Claude |
+| 27 Dec 2026 | **No count is left empty, and no small count can be worked out from the others.** Every count of buyers in the four tables is at least 1,647. The three columns about own products are empty in the rows of the best-seller list, because that list has no own products: nothing is hidden there. A reader can take one count from another, for example the buyers with a hit from all buyers of a week, which gives the buyers without a hit. No such difference is a count of 1 to 9 buyers. The smallest one that stands for a group of buyers is above two thousand: the buyers who bought the best-seller that stood at the first place of their "Buy again" list. | The rule on small groups is the one of step 1.2, and it did not change. Step 2B.1 showed that a small number can sometimes be worked out from the numbers around it, so this step looked for that in its own tables, and a test now does the same (`tests/test_lists_page.py`). The stricter rule in [the list of improvements](improvements.md) still waits for the owner's decision. It would change nothing in these four tables. | Claude |
+| 27 Dec 2026 | **The older pages were written again, and only the run they name changed.** A page names the run that printed its tables, so all seven were written again from the new print. Of the 36 older tables, 24 came out the same in every digit, and 12 the same but for the last digits of sums of decimal numbers. No count changed. | The way of the earlier steps: one print saves all tables, so that every page reads tables of the same build. BigQuery adds decimal numbers in another order on every build, which is why nothing is ever sorted or cut by such a sum. | Claude |
+| 27 Dec 2026 | **What "the list to beat" means for the next two steps.** The figures of "Buy again" on the page are those of the 40 weeks before the live weeks. Step 4.3 judges the lists of the stage on the live weeks, and no list has been tried on them. So "Buy again" is tried on the live weeks in step 4.3 for the first time, next to the lists of step 4.2 and by the same read-outs, and a new list has to find more buyers than it there. | The rule of this step names the list, and it was set before any list was tried. A yardstick from other weeks would not be a fair one: the page shows that the share of buyers with a hit moves from week to week, between 7.4% and 14.9% for "Buy again". | Claude |
+
 ### Looked at and not chosen
 
 | Option | Why not |

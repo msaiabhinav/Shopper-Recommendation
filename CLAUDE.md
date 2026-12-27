@@ -74,12 +74,13 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 7.35 GiB of its free 10 GiB: raw 3.63, clean 2.45, the scores of steps 2.2
+- BigQuery stores 7.37 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of steps 2.2
   and 2.3 0.53, sample 0.74. About 2.6 GiB are left for the tables of the later stages. It
-  was 7.19 GiB until step 2B.2 stored the table of the moves between the groups, 7.07 GiB
+  was 7.35 GiB until step 4.1 stored the hits of the two simple lists, 7.19 GiB until
+  step 2B.2 stored the table of the moves between the groups, 7.07 GiB
   until step 2B.1 stored the table of the customer groups, 6.78 GiB until step 2.3 stored the
   scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the scores of the 12 judging
-  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 36 result
+  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 40 result
   tables are too small to show in that figure, and views store nothing. "Build the tables"
   prints the total and fails above 10 GiB. Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
@@ -91,17 +92,18 @@ shows the tables and how they connect.
 - How an answer gets onto a page: "Build the tables", then "Print the answers", then `python
   -m retail.reports.collect_answers` saves the printed tables in
   `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
-  `reports/model_comparison`, `reports/replay`, `reports/customer_groups` and
-  `reports/customer_moves`, then `python -m retail.reports.findings`, `python -m
-  retail.reports.markdown_page`, `python -m retail.reports.target_page`, `python -m
-  retail.reports.model_page`, `python -m retail.reports.replay_page`, `python -m
-  retail.reports.groups_page` and `python -m retail.reports.moves_page` draw the charts and
-  write the seven pages. `docs/result_tables.md` has the steps. Never type a result into
+  `reports/model_comparison`, `reports/replay`, `reports/customer_groups`,
+  `reports/customer_moves` and `reports/simple_lists`, then `python -m
+  retail.reports.findings`, `python -m retail.reports.markdown_page`, `python -m
+  retail.reports.target_page`, `python -m retail.reports.model_page`, `python -m
+  retail.reports.replay_page`, `python -m retail.reports.groups_page`, `python -m
+  retail.reports.moves_page` and `python -m retail.reports.lists_page` draw the charts and
+  write the eight pages. `docs/result_tables.md` has the steps. Never type a result into
   `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
-  `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md` or
-  `docs/customer_moves.md`: code writes those pages, and tests compare them with the saved
-  tables. All seven name the run that printed their tables, so after a new print all seven
-  are written again.
+  `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
+  `docs/customer_moves.md` or `docs/simple_lists.md`: code writes those pages, and tests
+  compare them with the saved tables. All eight name the run that printed their tables, so
+  after a new print all eight are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -423,21 +425,56 @@ shows the tables and how they connect.
   is designed and is on hold until the owner takes it up. Step 2B.3 was not chosen, and the
   owner can still ask for it. Until then build nothing for the discount part and fetch no
   file for the discount question.
-- Under way: step 4.1 (two simple lists of products, the best-sellers and "Buy again"),
-  started by the owner's choice of 27 Dec 2026. The rules, the SQL and the tests were pushed
-  on that day, before the tables of the step were built from the full data:
-  `docs/decisions.md`, "Step 4.1". GitHub's checks on that commit tried the SQL on the
-  sample and passed. "Build the tables" then ran once on the full data, with no commit
-  between the rules and that build, and all 351 checks passed. The code that writes the page
+- Done: step 4.1 (two simple lists of products, the best-sellers and "Buy again") on
+  27 Dec 2026, started by the owner's choice of that day. **Buy again finds more buyers than
+  the best-sellers**, by the check that was set in advance. Over the 40 weeks together, 9.0%
+  of the buyers bought at least one product of their "Buy again" list, and 4.8% bought one
+  of the best-seller list. "Buy again" had more buyers with a hit in 40 of the 40 weeks. So
+  the list to beat in steps 4.2 and 4.3 is "Buy again". `docs/simple_lists.md` is the page
+  of the step, with five charts. Stage 4 goes on with step 4.2 when the owner starts it.
+- Found in step 4.1, and to keep in mind later: the bar is low. The 40 weeks had 2,966,969
+  buyers, where a customer who bought in three weeks counts three times. "Buy again" found
+  267,457 of them and the best-seller list 143,477: that is 123,980 more, or 86.4% more. But
+  91.0% of the buyers bought nothing that their "Buy again" list named. Of the 10,156,562
+  products that the buyers bought, 3.2% stood on their "Buy again" list and 1.5% on the
+  best-seller list. For 11.4% of the buyers the two lists are the same list: they had not
+  bought in the 52 weeks before, and they are the buyers without a score of stage 2. 61.1%
+  of the buyers had 12 or more own products, so their list held no best-seller. Of them
+  10.0% had a hit on "Buy again" and 5.0% on the best-seller list. Among the buyers with at
+  least one own product it was 9.5% and 4.8%. The order of a list is worth something: the
+  first place of "Buy again" was bought by 2.6% of the buyers and the last by 0.4%, and for
+  the best-seller list it was 0.6% and 0.3%. Of the own products at the first place, 2.9%
+  were bought again in the week. From place 9 on, a place of "Buy again" was bought about
+  as often as the same place of the best-seller list: at place 11 it was 0.38% against
+  0.39%. Claude's reading of that, which the page does not state: the last places of "Buy
+  again" are where a list of step 4.2 has the most room. The share of buyers with a hit
+  moves with the weeks. For "Buy again" it runs from 7.4% in the week from 18 Dec 2019 to
+  14.9% in the week from 29 Apr 2020, the first week after the five weeks without sales
+  through channel 1, and for the best-seller list from 2.7% to 8.1%. A buyer with 12 or
+  more own products bought 3.7 different products in the week on average, and a buyer with
+  one own product 2.5. So the rows of the table by own products differ in more than what a
+  list knows of the buyer. The measure of the competition, mean average precision at 12, is
+  0.0242 for "Buy again" and 0.0051 for the best-seller list. It cannot be set next to the
+  leaderboard: the competition judged one week that the data does not hold. A hit is not an
+  effect: nobody was shown a list. The figures of "Buy again" are those of the 40 weeks.
+  Step 4.3 judges on the live weeks, so "Buy again" is tried on them there for the first
+  time, next to the new lists and by the same read-outs. No count of the four tables is
+  left empty, and no difference of two counts is a count of 1 to 9 buyers.
+- The rules and the code of step 4.1 were pushed on 27 Dec 2026, before the tables of the
+  step were built from the full data for the first time: `docs/decisions.md`, "Step 4.1".
+  GitHub's checks on that commit tried the SQL on the sample and passed. No commit lies
+  between the rules and the one build on the full data ("Build the tables" of 27 Dec 2026),
+  and all 351 checks passed. The code that writes the page
   (`src/retail/reports/lists_page.py`, `lists_charts.py`) was pushed after that build and
-  before any result was printed: the job "Print the answers" had not been started. The log
-  of the build shows how many rows each table has. For `fct_list_hits` that is the hits of
-  both lists together, which says nothing about the check. What comes next, in this order:
-  "Print the answers", `collect_answers`, the eight pages, the name of the commit with the
-  code of the page in `PAGE_CODE_COMMIT` of `lists_page.py`, and the result on the pages
-  typed by hand. Change a sentence of the page only to mend a mistake, never to suit the
-  result, and list every such change on `docs/decisions.md` under "What happened when the
-  lists were tried". No result of this step is known yet.
+  before any result was printed. The tables were printed right after that push, while
+  GitHub's checks on that commit were still running. Those checks passed. One number about
+  the lists stood in the log of the build before the code of the page was pushed: the
+  number of rows of `fct_list_hits`, which is the hits of both lists added up. It says
+  nothing about the check, and nothing was changed because of it. The first reading of the
+  real page showed nothing to mend, and all five charts were left as they were drawn.
+  `docs/decisions.md` tells all of this under "What happened when the lists were tried",
+  and the page sends its readers there. Change a sentence of the page only to mend a
+  mistake, never to suit the result, and add every such change to that list.
 - The rules of step 4.1: a list is up to twelve different products for one customer and one
   week, and the first day of the week is its cut-off date. A product is one row of
   `dim_articles`. Best-sellers: the twelve products that sold the most pieces in the seven
@@ -474,8 +511,12 @@ shows the tables and how they connect.
   `simple_lists_by_place` (24), which makes 40 result tables. All of them are built in the
   first part of a build. The settings are in `dbt/dbt_project.yml` and in
   `src/retail/reports/simple_lists.py`, which also holds the check, and
-  `dbt/macros/names_of_the_lists.sql` has the names. 43 new checks, 351 in all. What step
-  4.2 stores for each customer has to be decided then: about 2.6 GiB are left.
+  `dbt/macros/names_of_the_lists.sql` has the names. 43 new checks, 351 in all: the first
+  part of a build ends with 283 lines that passed and the fourth with 123. `fct_list_hits`
+  has 483,270 rows and takes 18.9 MiB. What step 4.2 stores for each customer has to be
+  decided then: about 2.6 GiB are left. The log of a build is public and shows the number
+  of rows of every stored table. So before a table is stored whose number of rows is a
+  result, as the hits are, say on the decisions page what that number gives away.
 
 Update this section with every step.
 
@@ -634,7 +675,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all seven pages, so run all seven.
+to the helpers of `findings.py` can change all eight pages, so run all eight.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -700,8 +741,13 @@ refuse to be written each time, with the sentence that the tables no longer supp
 page also compares the lists with the weekly sales of step 1.2 and with the buyers with a
 score of step 2.1 before it is written. It never works a count of 1 to 9 customers out from
 the figures around it: a sum with a part that is not shown is not written, and neither is a
-difference of two counts that is 1 to 9. The tests on the saved tables, on the real page and
-on the pages typed by hand are added with the result.
+difference of two counts that is 1 to 9. It works out the verdict of the saved tables a second
+time. It takes one saved count from another wherever the difference stands for a group of
+buyers, and none may be a count of 1 to 9. And it makes sure that the pages typed by hand
+repeat the verdict and the figures of the saved tables: `README.md`, this file,
+`docs/decisions.md` and `docs/result_tables.md`. After a new build of the lists those four
+have to be typed anew. The code of the page was pushed before any result was printed, and
+the first reading of the real page showed nothing to mend.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -714,11 +760,11 @@ build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 7.1 GiB and a full build about 47.5 GiB, of the
-1,024 GiB that are free each month. Before step 2B.2 it was about 6.5 GiB and 45.3 GiB,
-before step 2B.1 about 5.7 GiB and 43.2 GiB, before step 2.3 about 5.3 GiB and 41.1 GiB, and
-before step 2.2 about 4.7 GiB and 36.3 GiB. So push changes together, and start a full build
-only when a result needs it.
+does the job. A run on the sample reads about 8.3 GiB and a full build about 55.2 GiB, of the
+1,024 GiB that are free each month. Before step 4.1 it was about 7.1 GiB and 47.5 GiB, before
+step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
+step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. So push
+changes together, and start a full build only when a result needs it.
 
 ## Skills
 

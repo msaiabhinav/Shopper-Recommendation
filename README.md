@@ -18,8 +18,9 @@ The aim is more sales without wasted discounts.
 > features, the comparison of purchase models and a week-by-week replay of the best model are
 > finished. So is a picture of who the customers are: eight groups by plain rules, and how
 > customers move between those groups over a year. The product picks are being built now:
-> twelve products for each customer. The discount rule and the dashboard come after them.
-> The [roadmap](#roadmap) shows each stage.
+> twelve products for each customer. Their first step is finished: two simple lists, which
+> every later list has to beat. The discount rule and the dashboard come after the product
+> picks. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -41,6 +42,7 @@ no part in it.*
 | Replayed on 12 later weeks that had no part in building the model, its top tenth of the customers holds **31.9%** of all buyers. The simple rule's holds 31.1%. | The result holds on new weeks, and the lead over the rule stays small. |
 | Sorted into eight groups by plain rules, **92.9%** of the Frequent customers bought again in the next 12 weeks, and 6.5% of the Gone customers. | Rules that anyone can read already separate the customers who come back anyway from those who would have to be won back. |
 | A year later, **67.8%** of the Slipping away customers had not bought again, against 1.1% of the Frequent customers. | A group says something about the year ahead, not only about the day it was drawn. But it is no fixed box: of the Frequent customers, 47.3% are Frequent again a year later and 44.0% are Regular. |
+| A list of the products a customer bought before named something that they bought in the week for **9.0%** of the buyers. A list of the week's best-sellers did so for 4.8%. | Knowing what a customer bought before helps to pick products for them, so this simple list is the one that every later list has to beat. The bar is low: most buyers bought nothing that their list named. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -103,6 +105,23 @@ can come from that year and need not be a habit of the customers.
 
 [![A grid with a row for each of the six groups of 25 Sep 2019 and a column for each of the eight groups of 23 Sep 2020. Each cell holds the share of the row's customers who are in the column's group a year later. Of the Frequent customers 47.3% are Frequent again and 44.0% are Regular. Of the Slipping away customers 67.8% are Gone.](reports/customer_moves/charts/where_the_customers_went.png)](docs/customer_moves.md#where-the-customers-of-each-group-went)
 
+**Buy again finds more buyers than the best-sellers.** The second question of the project is what
+to show each customer: twelve products for a customer and a week. Before anything clever is built,
+the project made the two simplest lists and counted how often a customer bought a product that
+stood on their list. One list holds the twelve best-sellers of the week before, the same for
+everybody. The other, "Buy again", holds the products that the customer bought in the year before,
+the most recent first, and best-sellers fill the places that are left. Both were tried on the
+customers who bought in each of 40 weeks, and the check was written down first. Over the 40 weeks
+together, 9.0% of the buyers bought at least one product of their "Buy again" list and 4.8% bought
+one of the best-seller list, and "Buy again" was ahead in 40 of the 40 weeks. So "Buy again" is the
+list that every later list has to beat. The bar is not high: 91.0% of the buyers bought nothing
+that their "Buy again" list named, and of all the products that the buyers bought, 3.2% stood on
+it. For 11.4% of the buyers the two lists are one and the same, because they had not bought in the
+year before and nothing is known of them. A hit says that a list named a product that the customer
+bought. It does not say that showing the list would have made them buy it: nobody was shown a list.
+
+[![Two lines over 40 weeks from September 2019 to June 2020: the share of each week's buyers who bought at least one product of their list. The line of the list "Buy again" lies above the line of the best-seller list in every week.](reports/simple_lists/charts/hits_by_week.png)](docs/simple_lists.md#the-check-does-buy-again-find-more-buyers-than-the-best-sellers)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -114,7 +133,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the model comparison](docs/model_comparison.md) ·
 [the replay](docs/replay.md) ·
 [the customer groups](docs/customer_groups.md) ·
-[the moves between the groups](docs/customer_moves.md)
+[the moves between the groups](docs/customer_moves.md) ·
+[two simple lists of products](docs/simple_lists.md)
 
 ## How it works
 
@@ -158,6 +178,10 @@ The customer groups need no model. SQL sorts every customer into one of eight gr
 purchases before one day, by four limits that were set in advance, and counts what each group
 bought before that day and did after it. For the moves between the groups it sorts every customer
 on two days that lie a year apart and counts the customers of every pair of groups.
+
+The two simple lists of products need no model either. SQL makes the twelve best-sellers of each
+week and every buyer's list "Buy again" from purchases before the week, and counts the products of
+a list that the customer bought in the week.
 
 ## Data
 
@@ -257,7 +281,7 @@ pages and charts.
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned, after stage 4 |
-| 4. What to show | Twelve products for each customer | In progress: two simple lists first, as the yardstick for everything after them |
+| 4. What to show | Twelve products for each customer | In progress: the two simple lists are done and set the bar. Lists built with more effort come next, and then all of them are judged on later weeks |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
@@ -266,7 +290,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) |

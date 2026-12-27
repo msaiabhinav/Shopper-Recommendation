@@ -7,6 +7,11 @@ any list was tried. Nobody knew the answer before the tables had been built from
 data. So the code that writes the page has a sentence for either outcome, and these tests
 try each of them. They were written before any result was printed.
 
+The last two parts of this file were added with the result. They compare the page in the
+repository with the saved tables, work the verdict out a second time, look for small counts
+that follow from two counts of the tables, and compare the pages that are typed by hand with
+the saved tables.
+
 Two kinds of made-up tables are used here.
 
 The first are the result tables of the made-up world (tests/conftest.py): a few hundred
@@ -20,8 +25,9 @@ likely to be in the real data, so every sentence of the page can be written. Som
 change the buyers of a week, to bring about an outcome, or change a number in a copy of the
 tables, to see that the page then refuses to be written.
 
-Every number that is written out in this file is made up or changed on purpose. None is a
-result, and none is kept.
+Every number that is written out in the parts on made-up tables is made up or changed on
+purpose. None is a result, and none is kept. The last two parts write no result out: they
+read each figure from the saved tables.
 """
 
 from __future__ import annotations
@@ -29,6 +35,7 @@ from __future__ import annotations
 import copy
 import math
 import re
+import shutil
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -64,6 +71,7 @@ from retail.reports.answers import (
     from_csv,
     in_order,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.findings import FindingsError
 from retail.reports.groups_charts import NOT_SHOWN
 from retail.reports.groups_page import WHY_NOT_SHOWN as WHY_A_FIGURE_IS_NOT_SHOWN
@@ -1806,3 +1814,573 @@ def test_the_charts_of_the_pages_do_not_share_a_folder_or_a_name():
     assert len(names) == len(lists_charts.CHARTS) == 5
     for other in others:
         assert not names & {chart.__name__ for chart in other.CHARTS}
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+#
+# Everything from here on was added after the result was known. Nothing above was changed
+# for it: the tests above are those that were pushed with the code of the page.
+
+PAGE = ROOT / lists_page.PAGE
+SAVED = ROOT / SIMPLE_LISTS.folder
+CHARTS = ROOT / lists_charts.FOLDER
+# The heading on the decisions page under which everything is listed that was changed on
+# the page of the step, or noticed about it, after its result was known.
+WHAT_HAPPENED = lists_page.WHAT_HAPPENED
+# The run that printed the tables of this step for the first time. Every later step prints
+# all tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the lists were tried, so it keeps naming this one.
+FIRST_PRINT = "52177193909"
+# The columns of the four tables that count buyers. A customer who bought in a week is a
+# buyer of that week, so each of them counts customers or customer-weeks.
+COUNTS_OF_BUYERS = (
+    "customer_weeks",
+    "customer_weeks_with_a_hit",
+    "buying_customers",
+    "customers_with_a_hit",
+    "customer_weeks_that_bought_it",
+    "customer_weeks_with_an_own_product",
+    "customer_weeks_that_bought_an_own_product",
+)
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[dict, str]:
+    """The three sets of saved tables together, as the page reads them, and their run."""
+    tables, runs = {}, set()
+    for table_set in (BUSINESS_QUESTIONS, TARGET_AND_FEATURES, SIMPLE_LISTS):
+        answers, run = saved_answers(table_set, ROOT / table_set.folder)
+        tables.update(answers)
+        runs.add(run)
+    assert len(runs) == 1, "the saved tables come from different runs"
+    return tables, runs.pop()
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in SIMPLE_LISTS.tables]
+    assert names == [
+        "simple_lists",
+        "simple_lists_weekly",
+        "simple_lists_by_own_products",
+        "simple_lists_by_place",
+    ]
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+    assert len(tables["simple_lists"]) == len(LISTS) == 2
+    assert len(tables["simple_lists_weekly"]) == len(LISTS) * LIST_WEEKS == 80
+    assert len(tables["simple_lists_by_own_products"]) == len(LISTS) * (LIST_PLACES + 1) == 26
+    assert len(tables["simple_lists_by_place"]) == len(LISTS) * LIST_PLACES == 24
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(SIMPLE_LISTS, folder)[1].isdigit()
+
+    file = folder / "simple_lists.csv"
+    text = file.read_text(encoding="utf-8")
+    second_list = f"\n2,{BUY_AGAIN},"
+    assert text.count(second_list) == 1
+    file.write_text(text.replace(second_list, second_list + "1"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"simple_lists\.csv was changed"):
+        saved_answers(SIMPLE_LISTS, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, page):
+    """If this fails, run: uv run python -m retail.reports.lists_page"""
+    tables, run = saved
+    assert lists_page.render(tables, run) == page
+
+
+def found_in_the_weeks(tables: dict) -> tuple[dict[str, int], int, dict[str, int]]:
+    """Counted here from the weekly table alone: the buyers with a hit of each list over all
+    weeks together, the buyers of all weeks, and in how many weeks each list had more buyers
+    with a hit than the other one."""
+    found = dict.fromkeys(LISTS, 0)
+    ahead = dict.fromkeys(LISTS, 0)
+    buyers = 0
+    weeks = lists_charts.weeks(tables)
+    assert len(weeks) == LIST_WEEKS
+    for week in weeks:
+        hits = {name: week[name]["customers_with_a_hit"] for name in LISTS}
+        assert None not in hits.values(), "a count of the check is not shown"
+        assert week[BEST_SELLERS]["buying_customers"] == week[BUY_AGAIN]["buying_customers"]
+        buyers += week[BUY_AGAIN]["buying_customers"]
+        for name in LISTS:
+            found[name] += hits[name]
+        if hits[BUY_AGAIN] > hits[BEST_SELLERS]:
+            ahead[BUY_AGAIN] += 1
+        elif hits[BEST_SELLERS] > hits[BUY_AGAIN]:
+            ahead[BEST_SELLERS] += 1
+    return found, buyers, ahead
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, page):
+    """Worked out here a second time, straight from the counts of the single weeks. The
+    check of the step reads the table of all weeks together, which this test does not."""
+    tables, _ = saved
+    found, buyers, ahead = found_in_the_weeks(tables)
+    more = found[BUY_AGAIN] > found[BEST_SELLERS]
+    # The check asks for at least 34 of the 40 weeks.
+    assert (LIST_WEEKS, WEEKS_TO_BE_AHEAD) == (40, 34)
+    in_enough_weeks = ahead[BUY_AGAIN] >= 34
+    holds = more and in_enough_weeks
+    check = the_check(tables)
+    assert check.more_over_all_weeks is more
+    assert check.ahead_in_enough_weeks is in_enough_weeks
+    assert check.holds is holds
+    assert check.weeks_buy_again_ahead == ahead[BUY_AGAIN]
+    assert (check.buy_again_found, check.best_sellers_found) == (
+        found[BUY_AGAIN],
+        found[BEST_SELLERS],
+    )
+    # The list to beat is the one with more buyers with a hit, and the best-seller list if
+    # the two are level.
+    to_beat = BUY_AGAIN if more else BEST_SELLERS
+    assert check.list_to_beat == to_beat
+    text = in_one_line(page)
+    assert (f"**{BUY_AGAIN_FINDS_MORE}.**" in text) is holds
+    assert (f"**{BUY_AGAIN_FINDS_MORE}**, by the check" in text) is holds
+    assert (BUY_AGAIN_DOES_NOT_FIND_MORE in text) is not holds
+    assert f'The list to beat is "{to_beat}"' in text
+    for name in LISTS:
+        assert findings.whole(found[name]) in text
+        assert findings.share(found[name] / buyers) in text
+    assert f'"Buy again" found {findings.whole(found[BUY_AGAIN])} buyers' in text
+    assert f"in {ahead[BUY_AGAIN]} of the {LIST_WEEKS} weeks" in text
+    assert f"asks for at least {WEEKS_TO_BE_AHEAD}" in text
+
+
+def test_the_saved_tables_agree_with_each_other(saved):
+    """The checks in dbt make sure of this in BigQuery. Here it is seen on the saved copies."""
+    tables, _ = saved
+    lists_page.check_the_tables(tables)
+    lists = lists_charts.lists(tables)
+    found, buyers, ahead = found_in_the_weeks(tables)
+    weeks = lists_charts.weeks(tables)
+    numbers = lists_charts.by_own_products(tables)
+    places = lists_charts.by_place(tables)
+    assert len(numbers) == LIST_PLACES + 1 and len(places) == LIST_PLACES
+    for name in LISTS:
+        row = lists[name]
+        # The single weeks add up to the row of all weeks together.
+        assert row["weeks"] == LIST_WEEKS
+        assert row["customer_weeks"] == buyers
+        assert row["customer_weeks_with_a_hit"] == found[name]
+        assert row["weeks_ahead"] == ahead[name]
+        for column in ("bought_products", "bought_products_on_the_list"):
+            assert row[column] == sum(week[name][column] for week in weeks)
+        # So do the buyers sorted by their number of own products.
+        for column in (
+            "customer_weeks",
+            "customer_weeks_with_a_hit",
+            "bought_products",
+            "bought_products_on_the_list",
+        ):
+            assert row[column] == sum(number[name][column] for number in numbers), column
+        # Every hit stands at one place of the list.
+        assert row["bought_products_on_the_list"] == sum(
+            place[name]["customer_weeks_that_bought_it"] for place in places
+        )
+        for place in places:
+            assert place[name]["customer_weeks"] == buyers
+        # A buyer with a hit adds between 1 part in 144 and 1 to the measure.
+        with_a_hit = row["share_of_customer_weeks_with_a_hit"]
+        assert with_a_hit / 144 <= row["map_at_12"] <= with_a_hit
+    # A week is ahead for at most one of the two lists.
+    assert sum(ahead.values()) <= LIST_WEEKS
+    assert [name for name in LISTS if lists[name]["is_the_list_to_beat"]] == [
+        BUY_AGAIN if found[BUY_AGAIN] > found[BEST_SELLERS] else BEST_SELLERS
+    ]
+    # For a buyer without an own product the two lists are one list, so they find the same.
+    nothing_known = numbers[0]
+    for column in nothing_known[BUY_AGAIN]:
+        if column not in ("list_order", "list_name"):
+            assert nothing_known[BUY_AGAIN][column] == nothing_known[BEST_SELLERS][column]
+    # A place of "Buy again" holds an own product on every list with at least that many.
+    for place, row in enumerate(places, start=1):
+        at_least = sum(number[BUY_AGAIN]["customer_weeks"] for number in numbers[place:])
+        assert row[BUY_AGAIN]["customer_weeks_with_an_own_product"] == at_least
+        for column in ABOUT_OWN_PRODUCTS:
+            assert row[BEST_SELLERS][column] is None
+    # The buyers of a week are the buyers that step 1.2 counted, and the buyers without an
+    # own product are the buyers without a score that step 2.1 counted.
+    sales = {week["week_start"]: week for week in tables["kpi_weekly"]}
+    scores = {week["week_start"]: week for week in tables["target_weekly"]}
+    not_scored = 0
+    for week in weeks:
+        first_day = week[BUY_AGAIN]["week_start"]
+        assert week[BUY_AGAIN]["buying_customers"] == sales[first_day]["buying_customers"]
+        assert week[BUY_AGAIN]["buying_customers"] == scores[first_day]["buying_customers"]
+        assert scores[first_day]["is_live_week"] is False
+        not_scored += scores[first_day]["buying_customers_not_scored"]
+    assert nothing_known[BUY_AGAIN]["customer_weeks"] == not_scored
+
+
+def test_no_saved_count_is_a_count_of_1_to_9_customers(saved):
+    tables, _ = saved
+    for table in SIMPLE_LISTS.tables:
+        rows = tables[table.name]
+        names = list(rows[0])
+        as_rows = [tuple(row[name] for name in names) for row in rows]
+        check_table(table, names, as_rows, SMALLEST_GROUP)
+
+
+def counts_of_buyers(tables: dict) -> list[int | None]:
+    """Every count of buyers in the four tables. The three columns about own products are
+    left out for the best-seller list: that list has no own products, so they hold nothing."""
+    counts = []
+    for table in SIMPLE_LISTS.tables:
+        for row in tables[table.name]:
+            for column in COUNTS_OF_BUYERS:
+                if column not in row:
+                    continue
+                if column in ABOUT_OWN_PRODUCTS and row["list_name"] == BEST_SELLERS:
+                    assert row[column] is None
+                    continue
+                counts.append(row[column])
+    return counts
+
+
+def groups_that_follow_from_two_counts(tables: dict) -> dict[str, int]:
+    """Every group of buyers whose size is not in a table but follows from two counts that
+    are: the size is one count less the other. The name says which group it is."""
+    groups = {}
+
+    def less(name: str, larger: int | None, smaller: int | None) -> None:
+        assert larger is not None and smaller is not None, name
+        assert name not in groups
+        groups[name] = larger - smaller
+
+    for name, row in lists_charts.lists(tables).items():
+        less(f"{name}: no hit", row["customer_weeks"], row["customer_weeks_with_a_hit"])
+    for week in lists_charts.weeks(tables):
+        for name, row in week.items():
+            less(
+                f"{name}, week from {row['week_start']}: no hit",
+                row["buying_customers"],
+                row["customers_with_a_hit"],
+            )
+    for number, both in enumerate(lists_charts.by_own_products(tables)):
+        for name, row in both.items():
+            less(
+                f"{name}, {number} own products: no hit",
+                row["customer_weeks"],
+                row["customer_weeks_with_a_hit"],
+            )
+    for place, both in enumerate(lists_charts.by_place(tables), start=1):
+        for name, row in both.items():
+            less(
+                f"{name}, place {place}: did not buy it",
+                row["customer_weeks"],
+                row["customer_weeks_that_bought_it"],
+            )
+        row = both[BUY_AGAIN]
+        own = row["customer_weeks_with_an_own_product"]
+        own_bought = row["customer_weeks_that_bought_an_own_product"]
+        less(f"place {place}: a best-seller stood there", row["customer_weeks"], own)
+        less(f"place {place}: an own product stood there and was not bought", own, own_bought)
+        less(
+            f"place {place}: a best-seller stood there and was bought",
+            row["customer_weeks_that_bought_it"],
+            own_bought,
+        )
+    return groups
+
+
+def test_no_count_of_1_to_9_buyers_follows_from_two_saved_counts(saved):
+    """The rule on small groups hides a count of 1 to 9. It cannot stop a reader from taking
+    one count from another, and step 2B.1 found two places where that gives a small number.
+    So this step looks for such places in its own tables."""
+    tables, _ = saved
+    counts = counts_of_buyers(tables)
+    assert None not in counts, "a count of buyers is left empty"
+    assert min(counts) >= SMALLEST_GROUP
+    groups = groups_that_follow_from_two_counts(tables)
+    assert len(groups) == 2 + 2 * LIST_WEEKS + 2 * (LIST_PLACES + 1) + 5 * LIST_PLACES == 168
+    for name, size in groups.items():
+        assert size >= 0, f"{name}: more than there are"
+        assert not 0 < size < SMALLEST_GROUP, f"{name}: a count of {size} can be worked out"
+    # For a buyer without an own product the two lists are the same list, so the two rows
+    # differ by nobody. That is all a reader can learn from setting them side by side.
+    nothing_known = lists_charts.by_own_products(tables)[0]
+    for column in ("customer_weeks", "customer_weeks_with_a_hit"):
+        assert nothing_known[BUY_AGAIN][column] == nothing_known[BEST_SELLERS][column]
+    # Two more differences give a count that a table shows anyway. The lists with an own
+    # product at one place, less those at the next place, are the buyers with exactly that
+    # many own products.
+    places = lists_charts.by_place(tables)
+    numbers = lists_charts.by_own_products(tables)
+    for place in range(1, LIST_PLACES):
+        exactly = (
+            places[place - 1][BUY_AGAIN]["customer_weeks_with_an_own_product"]
+            - places[place][BUY_AGAIN]["customer_weeks_with_an_own_product"]
+        )
+        assert exactly == numbers[place][BUY_AGAIN]["customer_weeks"]
+    # What the decisions page says about the smallest of these groups.
+    smallest = min(groups, key=groups.get)
+    assert smallest == "place 1: a best-seller stood there and was bought"
+    assert groups[smallest] > 2000
+    decisions = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    assert (
+        "The smallest one that stands for a group of buyers is above two thousand: the "
+        "buyers who bought the best-seller that stood at the first place of their "
+        '"Buy again" list.' in decisions
+    )
+    assert f"Every count of buyers in the four tables is at least {smallest_count(tables)}." in (
+        decisions
+    )
+
+
+def smallest_count(tables: dict) -> str:
+    """The smallest count of buyers in the four tables, as a page writes it."""
+    return findings.whole(min(counts_of_buyers(tables)))
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, page):
+    drawn = lists_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    assert names == sorted(Path(target).name for target in re.findall(r"\(([^)]+\.png)\)", page))
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in SIMPLE_LISTS.tables:
+        assert f"/{table.name}.csv)" in page and f"/{table.name}.sql)" in page
+
+
+def test_the_page_says_that_the_rules_came_first(page):
+    assert f"/commit/{lists_page.RULES_COMMIT})" in page
+    assert f"/commit/{lists_page.PAGE_CODE_COMMIT})" in page
+    assert re.fullmatch(r"[0-9a-f]{40}", lists_page.PAGE_CODE_COMMIT)
+    assert lists_page.RULES_COMMIT != lists_page.PAGE_CODE_COMMIT
+    for run in (lists_page.FIRST_TRIAL, lists_page.FIRST_BUILD):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in page
+    # No commit lies between the rules and the build, so the page names none.
+    assert lists_page.COMMITS_BETWEEN == ()
+    text = in_one_line(page)
+    assert "No rule, limit, read-out or check was changed because of a result." in text
+    assert "nobody looked at the tables of that trial" in text
+    assert "The code that writes this page was pushed before any result was printed" in text
+    assert "The job that prints the tables had not been started by then." in text
+    # The page sends its reader to the list of what happened after the result was known,
+    # so that list has to exist.
+    assert f'under "{WHAT_HAPPENED}"' in text
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count(f"**{WHAT_HAPPENED}.**") == 1
+
+
+def test_the_real_page_shows_every_figure_and_names_no_product(saved, page):
+    """In the real tables no count is left empty. So the page has no figure that is "not
+    shown", no chart explains a gap, and every sentence that needs a count is written."""
+    tables, _ = saved
+    text = in_one_line(page)
+    assert NOT_SHOWN not in text
+    assert WHY_A_FIGURE_IS_NOT_SHOWN not in text
+    assert [line for line in page.splitlines() if line.startswith("## ")] == HEADINGS
+    # The tables of the page have a row for each list, each number of own products and
+    # each place, and the lines of the head.
+    rows = [line for line in page.splitlines() if line.startswith("|")]
+    assert len(rows) == (2 + len(LISTS)) + (2 + LIST_PLACES + 1) + (2 + LIST_PLACES)
+    # No product is named, and no number of a product is written.
+    for row in tables["simple_lists"]:
+        assert set(row) & {"article_id", "prod_name", "article"} == set()
+    assert "No product is named on this page." in text
+    assert not re.search(r"\b0[0-9]{9}\b", page), "a product number stands on the page"
+
+
+# ----------------------------------------------------------------------------------------
+# The pages that are typed by hand
+# ----------------------------------------------------------------------------------------
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+THE_VERDICT = {True: BUY_AGAIN_FINDS_MORE, False: BUY_AGAIN_DOES_NOT_FIND_MORE}
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def part_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def place_of(figure: str, text: str) -> int:
+    """Where a figure stands in a text for the first time, or -1 if it does not.
+
+    It is looked for as a whole figure: 9.0% is not found in 19.0%.
+    """
+    found = re.search(rf"(?<![0-9.,]){re.escape(figure)}", text)
+    return -1 if found is None else found.start()
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    return {
+        "README.md": part_of(
+            text_of("README.md"), "**Buy again finds more buyers", "**One idea did not hold up"
+        ),
+        "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 4.1", "- The rules of step 4.1"),
+        "docs/decisions.md": part_of(
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+        ),
+    }
+
+
+def test_a_figure_is_looked_for_as_a_whole_figure():
+    assert place_of("9.0%", "of them 19.0%, of all 9.0%") == len("of them 19.0%, of all ")
+    assert place_of("9.0%", "of them 19.0%") == -1
+    assert place_of("4.8%", "14.8% and 24.8%") == -1
+    assert FIGURE.findall("9.0% of 2,966,969 buyers in 40 of the 40 weeks, at 0.0242") == [
+        "9.0%",
+        "2,966,969",
+    ]
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status and of the decisions page are compared with the tables."""
+    tables, _ = saved
+    check = the_check(tables)
+    lists = lists_charts.lists(tables)
+    shares = [
+        findings.share(lists[name]["share_of_customer_weeks_with_a_hit"])
+        for name in (BUY_AGAIN, BEST_SELLERS)
+    ]
+    in_weeks = f"in {check.weeks_buy_again_ahead} of the {check.weeks} weeks"
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        assert THE_VERDICT[check.holds] in part, f"{name} does not give the verdict"
+        assert THE_VERDICT[not check.holds] not in part, f"{name} gives the wrong verdict"
+        # The two shares of the check, the one of "Buy again" first.
+        places = [place_of(value, part) for value in shares]
+        assert -1 not in places, f"{name} does not give the shares of the check"
+        assert places == sorted(places), f"{name} does not give the shares in their order"
+        assert in_weeks in part, f"{name} does not say in how many weeks"
+        # The list that the rule names is the one that a later list has to beat. Its name
+        # and the words "to beat" stand close together, in either order.
+        named = f'"{check.list_to_beat}"'
+        assert re.search(rf"{named}.{{0,60}}to beat|to beat.{{0,60}}{named}", part), (
+            f"{name} does not name the list to beat"
+        )
+    # The front page has both shares in its table of findings.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| A list of the products")]
+    assert len(rows) == 1, "the table of findings has no row about the lists, or several"
+    assert f"**{shares[0]}**" in rows[0] and place_of(shares[1], rows[0]) != -1
+
+
+def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
+    """The page of the step sends its readers to that list, so each point has its line."""
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    # The runs behind the result, and the two commits that came before it.
+    for run in (lists_page.FIRST_TRIAL, lists_page.FIRST_BUILD, FIRST_PRINT):
+        assert f"/actions/runs/{run})" in part
+    for commit in (lists_page.RULES_COMMIT, lists_page.PAGE_CODE_COMMIT):
+        assert f"/commit/{commit})" in part
+    for words in (
+        "One number about the lists stood in a public log before the code of the page was pushed.",
+        "The paragraph that names the commit with the code of the page appeared after the "
+        "result was known.",
+        "Nothing else on the page was changed after the result was known:",
+        "No count is left empty, and no small count can be worked out from the others.",
+        "The older pages were written again, and only the run they name changed.",
+        'What "the list to beat" means for the next two steps.',
+    ):
+        assert f"**{words}**" in part, words
+
+
+def test_the_number_that_stood_in_the_log_is_the_hits_of_both_lists(saved):
+    """The table of the hits has one row for every hit, and the log of a build shows how
+    many rows a table has. The decisions page says which two figures that number adds up."""
+    tables, _ = saved
+    lists = lists_charts.lists(tables)
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    hits = [findings.whole(lists[name]["bought_products_on_the_list"]) for name in LISTS]
+    assert (
+        f'the {hits[0]} of the best-seller list and the {hits[1]} of "Buy again" together' in part
+    )
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(saved, page):
+    """The page of the step is written by code from the saved tables. A figure that only a
+    page typed by hand has is a typing mistake, or a result that nobody can trace.
+
+    One figure is in the saved tables and not on the page: the smallest count of buyers,
+    which the decisions page names. It is worked out here from the tables."""
+    on_the_page = set(FIGURE.findall(page))
+    smallest = smallest_count(saved[0])
+    assert smallest not in on_the_page
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        figures = set(FIGURE.findall(part))
+        assert len(figures) >= 3, f"{name} names hardly any figure"
+        allowed = on_the_page | ({smallest} if name == "docs/decisions.md" else set())
+        assert sorted(figures - allowed) == [], f"{name} has figures that the page lacks"
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, _ = saved
+    result_tables = text_of("docs/result_tables.md")
+    part = part_of(
+        result_tables,
+        "## The tables of the two simple lists",
+        "## How the tables are checked",
+    )
+    for table in SIMPLE_LISTS.tables:
+        assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)
+    # The two tables behind them: a best-seller list of twelve for each week, and one row
+    # for every hit of either list.
+    lists = lists_charts.lists(tables)
+    assert re.search(rf"\| `fct_best_sellers` \| [^|]+ \| {LIST_PLACES * LIST_WEEKS} \|", part)
+    hits = findings.whole(sum(lists[name]["bought_products_on_the_list"] for name in LISTS))
+    assert re.search(rf"\| `fct_list_hits` \| [^|]+ \| {hits} \|", part)
+    assert f"/actions/runs/{lists_page.FIRST_BUILD})" in part
+    # The counts of buyers in the four tables: none is left empty, and the smallest one.
+    assert None not in counts_of_buyers(tables)
+    assert "No count is left empty." in part
+    assert f"Every count of buyers in the four tables is at least {smallest_count(tables)}." in part
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{saved[1]})" in result_tables
+
+
+def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together():
+    status = text_of("CLAUDE.md")
+    done = part_of(status, "- Done: step 4.1", "- Found in step 4.1")
+    assert "`docs/simple_lists.md` is the page of the step" in done
+    # The tests of the earlier steps read the status up to the rules of their step, so the
+    # parts of the steps must stay apart and in order.
+    assert status.index("The rules of step 2B.2") < status.index("Done: step 4.1")
+    assert status.index("Found in step 4.1") < status.index("The rules of step 4.1")
+    assert "Under way: step 4.1" not in status
+
+
+def test_the_front_page_leads_to_the_page_of_the_step():
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert front_page.count("(docs/simple_lists.md)") == 2
+    assert "(reports/simple_lists/charts/hits_by_week.png)" in front_page

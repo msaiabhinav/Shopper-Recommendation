@@ -100,7 +100,7 @@ COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The commit that holds the code of this page, with a sentence for either outcome of the
 # check. A commit cannot name itself, so the name is filled in afterwards, and the paragraph
 # that needs it is written only once it is there.
-PAGE_CODE_COMMIT = ""
+PAGE_CODE_COMMIT = "5d056cd4d5fd12ad50ff8e94438af5d33429db17"
 # The heading on the decisions page under which everything is listed that was changed on
 # this page after the result was known. A test makes sure that the heading is there.
 WHAT_HAPPENED = "What happened when the lists were tried"
