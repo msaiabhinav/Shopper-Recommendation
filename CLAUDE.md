@@ -278,7 +278,7 @@ shows the tables and how they connect.
   advance. The share of customers who bought in the 12 weeks from 1 Jul 2020 falls from
   group to group: Frequent 92.9%, Regular 66.7%, Occasional 31.0%, Slipping away 18.7%,
   Gone 6.5%. `docs/customer_groups.md` is the page of the step, with five charts. Stage 2B
-  goes on with step 2B.2, when the owner starts it.
+  goes on with step 2B.2, which the owner started on 27 Dec 2026.
 - Found in step 2B.1, and to keep in mind later: of the 1,371,980 customers of the file,
   4.2% are Frequent, 20.8% Regular, 17.7% Occasional, 7.5% New, 2.9% Back, 18.8% Slipping
   away, 22.6% Gone and 5.4% in "No purchase yet". The Frequent customers stand for 27.2% of
@@ -329,6 +329,43 @@ shows the tables and how they connect.
   public reads `dim_customer_groups`: it is about single customers. In SQL, never use
   `groups` as the short name of a table: it is a reserved word in BigQuery, and the test
   bench does not notice.
+- Under way: step 2B.2 (how customers move between the groups over a year), started by the
+  owner on 27 Dec 2026. The rules, the SQL and the tests were pushed on that day, before the
+  tables of the step were built from the full data: `docs/decisions.md`, "Step 2B.2". What
+  comes next, in this order: read GitHub's checks on that commit, which try the SQL on the
+  sample. Start "Build the tables" once, with no commit between the rules and that build.
+  Push the code that writes the page before any result is printed. Then "Print the answers",
+  `collect_answers`, the page, and the result on the pages typed by hand. No result of this
+  step is known yet.
+- The rules of step 2B.2: every customer of the customer file gets a group on two days that
+  lie 52 weeks apart. The earlier day is 25 Sep 2019, the first day of year 2 of the data.
+  The later day is 23 Sep 2020, the morning after the last day of the data. Each is a
+  cut-off date. No other pair of days a year apart has a full 52 weeks of purchases before
+  each day. The rules and the four limits are those of step 2B.1 on both days. On the
+  earlier day two pairs are one group each, because the data starts six days before its
+  52 weeks: "New or Back" and "Gone or No purchase yet". So the earlier day has six groups
+  and the later day eight, which makes 48 pairs, and ten of them cannot happen. Four
+  read-outs: the size of each group on the two days, where the customers of each earlier
+  group stand a year later, where the customers of each later group stood a year before,
+  and what each earlier group did in the year between. The check: the share of customers
+  who are Gone a year later rises in the order Frequent, Regular, Occasional, Slipping away,
+  and the share who are Frequent a year later falls in the order Frequent, Regular,
+  Occasional. The shares of "Gone or No purchase yet" are never read as what people do who
+  have not bought yet: that group says how the customer file is made up. Do not change a
+  day, a rule, a read-out or the check after a result is known, unless the owner decides it
+  and the page says so. The owner can change the two days, what "over a year" means, whether
+  the two pairs are one group each, and what the read-outs show. That the step compares two
+  days a year apart is Claude's reading of the design's words.
+- The SQL of step 2B.2: `dim_customer_moves` in `marts`, a stored table with one row per
+  customer, and two result tables in `reporting`, `customer_moves` (48 rows) and
+  `customer_moves_by_earlier_group` (6 rows), which makes 36 result tables. All three are
+  built in the first part of a build. The two days come from `dbt/macros/days_of_the_moves.sql`
+  and the names and the check from `src/retail/reports/customer_moves.py`. 34 new checks,
+  308 in all: the first part of a build ends with 234 lines that passed and the fourth with
+  123. Nothing public reads `dim_customer_moves`: it is about single customers. A count that
+  is left empty in the table of moves can sometimes be worked out from the size of its
+  group, as in step 2B.1: never write such a number on a page. In SQL, never use `new` as a
+  name either: it is a reserved word in BigQuery, like `groups`.
 
 Update this section with every step.
 
@@ -392,7 +429,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 60 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 64 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -439,6 +476,19 @@ It also makes a copy of the table look ahead on purpose, and both guards have to
 A change to a rule of the groups needs its line in `dim_customer_groups.sql`, in the check
 `dbt/tests/customer_groups_follow_their_rules.sql`, in `customer_groups.py` and in the second
 calculation of that test. A new limit or another rule is a new decision: ask the owner first.
+
+The moves between the groups of step 2B.2 are tested in `tests/test_customer_moves.py`.
+Made-up customers buy on days that sit on each side of every limit of each of the two days,
+and each has their two groups written next to them. The second calculation of that file, set
+to the day of step 2B.1, has to give the groups of step 2B.1. The table of the moves and the
+two result tables are worked out a second time in plain Python, with the rule on small groups
+switched off and switched on. The same file removes every purchase from the earlier day on
+and makes sure that no group of the earlier day changes. It also makes a copy of the table
+look ahead on purpose, in two ways, and both guards have to catch that. And it tests the
+check of the step on made-up shares. A change to a rule of the moves needs its line in
+`dim_customer_moves.sql`, in the check `dbt/tests/customer_moves_follow_the_rules.sql`, in
+`customer_moves.py` and in the second calculation of that test. Another day or another rule
+is a new decision: ask the owner first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to

@@ -251,7 +251,10 @@ Pre-agreed switches, possible only at line F:
   occasional, regular, best, slipping away and gone. A profile of each group: how many
   customers, their share of the sales, how often they buy, what they buy, their age band, and
   how many of them are likely to buy next week.
-- 2B.2 How customers move between the groups over a year.
+- 2B.2 How customers move between the groups over a year. Read on 27 Dec 2026 as: the group
+  of every customer on two days that lie a year apart, 25 Sep 2019 and 23 Sep 2020, and how
+  many customers went from each group to each group. [decisions.md](decisions.md) has the
+  rules under "Step 2B.2", and the owner can change the reading.
 - 2B.3 Only if the owner asks for it: groups found by a model, compared with the rule groups.
 
 The owner asked for this stage in a few words: first the identification and understanding of

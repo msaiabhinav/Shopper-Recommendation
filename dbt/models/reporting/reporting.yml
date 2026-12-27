@@ -1,7 +1,8 @@
 # The result tables: one small table, or a few, for each of the ten business questions, then
 # seven for the markdown check of step 1.3, two for the target and the features of step 2.1,
-# five for the comparison of the models in step 2.2, and at the end of this file two for the
-# replay of the live weeks in step 2.3.
+# five for the comparison of the models in step 2.2, two for the replay of the live weeks in
+# step 2.3, four for the customer groups of step 2B.1, and at the end of this file two for
+# the moves between the groups in step 2B.2.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -58,6 +59,23 @@
 #
 # They are built from the tables that the replay job writes (dbt/models/ml), from the
 # features, the labels and the weekly purchases of the customers.
+#
+# Stage 2B asks who the customers are. Step 2B.1 sorts every customer into one of eight
+# groups by plain rules. Its four tables start with "customer_groups":
+#
+#   How large is each group, and what did it do next?             customer_groups
+#   Who is in each group?                                         customer_groups_by_age_group
+#   What does each group buy?                                     customer_groups_by_index_group
+#   What does the model of stage 2 think of each group?           customer_groups_and_the_model
+#
+# Step 2B.2 sorts every customer on two days a year apart. Its two tables start with
+# "customer_moves":
+#
+#   How many customers moved from each group to each group?       customer_moves
+#   What did each group of the earlier day do in the year after?  customer_moves_by_earlier_group
+#
+# They are built from dim_customer_groups and dim_customer_moves in dbt/models/marts, which
+# hold one row per customer. docs/decisions.md has the rules of the groups.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -1241,3 +1259,115 @@ models:
         description: How many customers of the group bought in the week.
       - name: share_who_bought
         description: customers_who_bought as a share of the scored customers of the group.
+
+  - name: customer_moves
+    description: >
+      Stage 2B. One row per pair of a group of the earlier day, 25 Sep 2019, and a group of
+      the later day, 23 Sep 2020: how many customers were in the first and are in the second
+      a year later. 6 times 8 rows. The groups are those of dim_customer_moves. A count of
+      1 to 9 customers is left empty.
+    columns:
+      - name: earlier_group_order
+        description: >
+          The place of the group of the earlier day on a page. 1 Frequent, 2 Regular,
+          3 Occasional, 4 New or Back, 6 Slipping away, 7 Gone or No purchase yet.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 6, 7]
+                quote: false
+      - name: earlier_group
+        description: The name of the group of the earlier day.
+        data_tests:
+          - not_null
+      - name: later_group_order
+        description: >
+          The place of the group of the later day on a page. 1 Frequent, 2 Regular,
+          3 Occasional, 4 New, 5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: later_group
+        description: The name of the group of the later day.
+        data_tests:
+          - not_null
+      - name: customers
+        description: >
+          How many customers were in the earlier group on the earlier day and are in the
+          later group on the later day.
+      - name: customers_of_the_earlier_group
+        description: How many customers the earlier group had in all. The same in its eight rows.
+      - name: share_of_the_earlier_group
+        description: >
+          customers as a share of customers_of_the_earlier_group: of the customers of the
+          earlier group, the share who are in the later group a year later.
+      - name: customers_of_the_later_group
+        description: How many customers the later group has in all. The same in its six rows.
+      - name: share_of_the_later_group
+        description: >
+          customers as a share of customers_of_the_later_group: of the customers of the later
+          group, the share who came from the earlier group.
+
+  - name: customer_moves_by_earlier_group
+    description: >
+      Stage 2B. One row per group of the earlier day, 25 Sep 2019, six in all: how many
+      customers it had, how many of them bought in the year that followed, in how many weeks
+      they bought before and after, and its share of the pieces and of the spend of each
+      year. Year 1 is the 52 weeks before the earlier day and year 2 the 52 weeks after it.
+      A figure about 1 to 9 customers is left empty.
+    columns:
+      - name: earlier_group_order
+        description: >
+          The place of the group of the earlier day on a page. 1 Frequent, 2 Regular,
+          3 Occasional, 4 New or Back, 6 Slipping away, 7 Gone or No purchase yet.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 6, 7]
+                quote: false
+      - name: earlier_group
+        description: The name of the group of the earlier day.
+        data_tests:
+          - not_null
+          - unique
+      - name: customers
+        description: How many customers of the customer file were in the group on the earlier day.
+      - name: share_of_customers
+        description: customers as a share of all customers of the customer file.
+      - name: customers_who_bought_in_year_2
+        description: >
+          How many customers of the group bought at least once in year 2, the 52 weeks from
+          the earlier day to the end of the data.
+      - name: share_who_bought_in_year_2
+        description: customers_who_bought_in_year_2 as a share of the customers of the group.
+      - name: customer_weeks_with_purchase_year_1
+        description: >
+          The weeks with a purchase in year 1, added up over the customers of the group.
+          Divided by customers it says in how many of the 52 weeks a customer of the group
+          bought.
+      - name: customer_weeks_with_purchase_year_2
+        description: The same for year 2.
+      - name: pieces_year_1
+        description: How many pieces the group bought in year 1.
+      - name: share_of_pieces_year_1
+        description: pieces_year_1 as a share of all pieces sold in year 1.
+      - name: pieces_year_2
+        description: How many pieces the group bought in year 2.
+      - name: share_of_pieces_year_2
+        description: pieces_year_2 as a share of all pieces sold in year 2.
+      - name: spend_year_1
+        description: >
+          What the group spent in year 1, in the data's own price units. Not a currency.
+      - name: share_of_spend_year_1
+        description: spend_year_1 as a share of all that was spent in year 1.
+      - name: spend_year_2
+        description: >
+          What the group spent in year 2, in the data's own price units. Not a currency.
+      - name: share_of_spend_year_2
+        description: spend_year_2 as a share of all that was spent in year 2.

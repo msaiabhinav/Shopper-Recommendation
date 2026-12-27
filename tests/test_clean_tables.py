@@ -131,13 +131,15 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("dim_customer_groups", "customer_groups", "customer_groups_and_the_model"):
         assert statuses[table] == "success"
-    # 57 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("dim_customer_moves", "customer_moves", "customer_moves_by_earlier_group"):
+        assert statuses[table] == "success"
+    # 61 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
-    # comparison of the models of step 2.2, 4 on the replay of step 2.3, and 6 on the
-    # customer groups of step 2B.1.
+    # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
+    # groups of step 2B.1, and 4 on the moves between the groups of step 2B.2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 57
+    assert len(own_checks) == 61
     assert own_checks <= set(statuses)
 
 
@@ -521,6 +523,31 @@ FAULTS = {
         "update reporting.customer_groups_and_the_model set customers_in_top_tenth_by_model "
         "= customers_in_top_tenth_by_model + 1 where group_order = 1"
     ),
+    # The checks on the moves between the groups of step 2B.2. On the earlier day,
+    # 25 Sep 2019, customer 1 is "Frequent", customer 3 is "Slipping away", and customers 2,
+    # 4 and 5 are with "Gone or No purchase yet". On the later day, 23 Sep 2020, customer 1
+    # is "Frequent", customer 2 is "New", customer 3 is "Back", and customers 4 and 5 are in
+    # "No purchase yet".
+    "customer_moves_follow_the_rules": (
+        # Customer 1 buys every day and is put with the customers who buy now and then.
+        "update marts.dim_customer_moves set later_group_order = 2, later_group = 'Regular' "
+        "where customer_key = 1"
+    ),
+    "customer_moves_cover_every_customer": (
+        # One customer of the customer file is in no pair of groups.
+        "delete from marts.dim_customer_moves where customer_key = 5"
+    ),
+    "customer_moves_by_earlier_group_fit_together": (
+        # A group bought one piece more in year 2 than its customers did.
+        "update reporting.customer_moves_by_earlier_group set pieces_year_2 = "
+        "pieces_year_2 + 1 where earlier_group_order = 1"
+    ),
+    "customer_moves_fit_the_two_years": (
+        # One customer more went from "Slipping away" to "Gone" than question 6 counts as
+        # lost. In these rows nobody bought in year 1 only.
+        "update reporting.customer_moves set customers = customers + 1 "
+        "where earlier_group_order = 6 and later_group_order = 7"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -599,12 +626,14 @@ TWO_COLUMN_LINKS = {
 }
 # A link through one column: one row on the left, many rows or none on the right.
 ONE_TO_MANY = "||--o{"
-# One link through one column has exactly one row on each side: every customer has one row
-# in the table of the customer groups. The short check makes sure that a row there belongs to
-# a customer that exists, and the longer check named here that no customer is missing.
+# Two links through one column have exactly one row on each side: every customer has one row
+# in the table of the customer groups, and one in the table of the moves between them. The
+# short check makes sure that a row there belongs to a customer that exists, and the longer
+# check named here that no customer is missing.
 ONE_TO_ONE = "||--||"
 ONE_TO_ONE_LINKS = {
     ("dim_customers", "dim_customer_groups"): "customer_groups_cover_every_customer",
+    ("dim_customers", "dim_customer_moves"): "customer_moves_cover_every_customer",
 }
 # In the second picture all result tables are one box.
 RESULT_TABLES_BOX = "result_tables"

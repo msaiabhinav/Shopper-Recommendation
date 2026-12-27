@@ -69,6 +69,10 @@ vars:
   # "New" or "Back": every purchase of the last 52 weeks was in the last so many weeks, which
   # is a quarter.
   new_within_weeks: 13
+  # Step 2B.2 asks how customers move between the groups over a year. It sorts every customer
+  # twice, on two days that lie 52 weeks apart (macros/days_of_the_moves.sql), with the same
+  # four limits. It has no setting of its own: models/marts/dim_customer_moves.sql has its
+  # rules, and docs/decisions.md the reasons.
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -93,7 +97,8 @@ models:
     marts:
       # The clean tables that everything else reads. These are stored as real tables. The two
       # tables of stage 2, features_customer_week and labels_customer_week, are views: their
-      # own files say so, and why. Stage 2B adds dim_customer_groups, a stored table.
+      # own files say so, and why. Stage 2B adds dim_customer_groups and dim_customer_moves,
+      # two stored tables.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

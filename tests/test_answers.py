@@ -17,6 +17,7 @@ from retail.reports import collect_answers, export_answers
 from retail.reports.answers import (
     BUSINESS_QUESTIONS,
     CUSTOMER_GROUPS,
+    CUSTOMER_MOVES,
     MARKDOWN_CHECK,
     MAX_ROWS,
     MODEL_COMPARISON,
@@ -80,6 +81,10 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in CUSTOMER_GROUPS.tables} == {None}
     assert all(table.name.startswith("customer_groups") for table in CUSTOMER_GROUPS.tables)
     assert len(CUSTOMER_GROUPS.tables) == 4
+    # Nor do the two tables of step 2B.2, on the moves between the customer groups.
+    assert {table.question for table in CUSTOMER_MOVES.tables} == {None}
+    assert all(table.name.startswith("customer_moves") for table in CUSTOMER_MOVES.tables)
+    assert len(CUSTOMER_MOVES.tables) == 2
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -87,6 +92,7 @@ def test_every_question_has_a_result_table():
         MODEL_COMPARISON,
         REPLAY,
         CUSTOMER_GROUPS,
+        CUSTOMER_MOVES,
     )
 
 

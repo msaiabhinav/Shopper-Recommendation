@@ -365,3 +365,123 @@ models:
         description: >
           How many weeks before the day of the groups the first purchase of the 52 weeks was.
           1 to 52. Empty for a customer without a purchase in the 52 weeks.
+
+  - name: dim_customer_moves
+    description: >
+      Stage 2B, how customers move between the groups over a year. One row per customer of
+      dim_customers: the group the customer was in on the earlier day, 25 Sep 2019, and the
+      group they are in on the later day, 23 Sep 2020, the morning after the last day of the
+      data. Each group is worked out from purchases before its day and from nothing after,
+      by the rules of dim_customer_groups. A customer is a number here, never a name or an
+      id, and nothing public reads this table.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: earlier_day
+        description: >
+          The earlier of the two days, the same in every row. The group of the earlier day is
+          worked out from purchases before this day. The 52 weeks before it are year 1 of the
+          data.
+        data_tests:
+          - not_null
+      - name: later_day
+        description: >
+          The later of the two days, 52 weeks after the earlier one and the same in every row.
+          It is the day after the last day of the data. The 52 weeks before it are year 2.
+        data_tests:
+          - not_null
+      - name: earlier_group_order
+        description: >
+          The place of the group of the earlier day on a page. 1 Frequent, 2 Regular,
+          3 Occasional, 4 New or Back, 6 Slipping away, 7 Gone or No purchase yet. The numbers
+          are those of the later day, and two pairs of its groups are one group each here.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 6, 7]
+                quote: false
+      - name: earlier_group
+        description: >
+          The name of the group on the earlier day. The rules are those of dim_customer_groups.
+          The data starts six days before the 52 weeks of this day, so two pairs of groups
+          cannot be told apart and are one group each. New or Back: every purchase of the
+          52 weeks before the day was in the last 13 weeks. Gone or No purchase yet: no
+          purchase in the 52 weeks before the day.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Frequent
+                  - Regular
+                  - Occasional
+                  - New or Back
+                  - Slipping away
+                  - Gone or No purchase yet
+      - name: later_group_order
+        description: >
+          The place of the group of the later day on a page. 1 Frequent, 2 Regular,
+          3 Occasional, 4 New, 5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: later_group
+        description: >
+          The name of the group on the later day, by the rules of dim_customer_groups, counted
+          from the purchases before the later day.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Frequent
+                  - Regular
+                  - Occasional
+                  - New
+                  - Back
+                  - Slipping away
+                  - Gone
+                  - No purchase yet
+      - name: weeks_with_purchase_year_1
+        description: >
+          In how many of the 52 weeks before the earlier day the customer bought. Those weeks
+          are year 1 of the data.
+        data_tests:
+          - not_null
+      - name: weeks_with_purchase_year_2
+        description: >
+          In how many of the 52 weeks between the two days the customer bought. Those weeks
+          are year 2 of the data.
+        data_tests:
+          - not_null
+      - name: pieces_year_1
+        description: How many pieces the customer bought in year 1.
+        data_tests:
+          - not_null
+      - name: pieces_year_2
+        description: How many pieces the customer bought in year 2.
+        data_tests:
+          - not_null
+      - name: spend_in_billionths_year_1
+        description: >
+          What the customer spent in year 1, as a whole number of billionths of a price unit.
+          Not a currency.
+        data_tests:
+          - not_null
+      - name: spend_in_billionths_year_2
+        description: >
+          What the customer spent in year 2, as a whole number of billionths of a price unit.
+          Not a currency.
+        data_tests:
+          - not_null

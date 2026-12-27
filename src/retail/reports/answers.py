@@ -3,9 +3,10 @@
 dbt builds small result tables in the dataset "reporting" (the SQL is in dbt/models/reporting).
 Fourteen of them answer the ten business questions of step 1.2, seven belong to the markdown
 check of step 1.3, two describe the target and the features of step 2.1, five hold the
-comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3, and
-four describe the customer groups of step 2B.1. This file names those tables and holds the
-rules that a table must pass before a single number of it is printed.
+comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3,
+four describe the customer groups of step 2B.1, and two count how customers moved between
+the groups over a year in step 2B.2. This file names those tables and holds the rules that a
+table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -282,6 +283,27 @@ CUSTOMER_GROUPS = TableSet(
     ),
 )
 
+# Step 2B.2 sorts every customer into a group on two days that lie a year apart, and counts
+# how many went from each group to each group. These two tables hold the moves and what each
+# group of the earlier day did in the year that followed. They count customers in a group or
+# in a pair of groups, and they name groups, never a customer.
+CUSTOMER_MOVES = TableSet(
+    "customer_moves",
+    "How customers move between the groups over a year",
+    (
+        ResultTable(
+            "customer_moves",
+            "Customers by their group on the earlier day and on the later day",
+            ("earlier_group_order", "later_group_order"),
+        ),
+        ResultTable(
+            "customer_moves_by_earlier_group",
+            "The groups of the earlier day: what they did in the year that followed",
+            ("earlier_group_order",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -289,6 +311,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     MODEL_COMPARISON,
     REPLAY,
     CUSTOMER_GROUPS,
+    CUSTOMER_MOVES,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

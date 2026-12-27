@@ -1935,8 +1935,9 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     return {
         "README.md": part_of(text_of("README.md"), "**The groups ", "**One idea did not hold up"),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.1", "- The rules of step 2B.1"),
+        # The rules of step 2B.2 follow on that page, and they are not part of this step.
         "docs/decisions.md": part_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "**Step 2B.2: how customers"
         ),
     }
 
