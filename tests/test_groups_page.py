@@ -1678,6 +1678,10 @@ CHARTS = ROOT / groups_charts.FOLDER
 # The heading on the decisions page under which everything is listed that was changed on
 # the page of the step after its result was known.
 WHAT_HAPPENED = groups_page.WHAT_HAPPENED
+# The run that printed the tables of this step for the first time. Every later step prints
+# all tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the groups were counted, so it keeps naming this one.
+FIRST_PRINT = "52036393826"
 
 
 @pytest.fixture(scope="module")
@@ -1933,7 +1937,9 @@ def part_of(text: str, start: str, end: str) -> str:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of three pages that repeat results of this step, by the name of the page."""
     return {
-        "README.md": part_of(text_of("README.md"), "**The groups ", "**One idea did not hold up"),
+        # The paragraph on the moves of step 2B.2 follows on the front page, and it is not
+        # part of this step.
+        "README.md": part_of(text_of("README.md"), "**The groups ", "**The order of the groups "),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.1", "- The rules of step 2B.1"),
         # The rules of step 2B.2 follow on that page, and they are not part of this step.
         "docs/decisions.md": part_of(
@@ -1962,11 +1968,11 @@ def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
     assert f"**{shares[0]}**" in rows[0] and shares[-1] in rows[0]
 
 
-def test_the_decisions_page_lists_what_was_changed_after_the_result_was_known(saved):
+def test_the_decisions_page_lists_what_was_changed_after_the_result_was_known():
     """The page of the step sends its readers to that list, so each mend has its line."""
     part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
     # The runs behind the result, and the two commits that came before it.
-    for run in (groups_page.FIRST_TRIAL, groups_page.FIRST_BUILD, saved[1]):
+    for run in (groups_page.FIRST_TRIAL, groups_page.FIRST_BUILD, FIRST_PRINT):
         assert f"/actions/runs/{run})" in part
     for commit in (groups_page.RULES_COMMIT, groups_page.PAGE_CODE_COMMIT):
         assert f"/commit/{commit})" in part
@@ -1996,8 +2002,11 @@ def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(page)
 def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     tables, _ = saved
     result_tables = text_of("docs/result_tables.md")
+    # The tables of step 2B.2 follow on that page, and they are not part of this step.
     part = part_of(
-        result_tables, "## The tables of the customer groups", "## How the tables are checked"
+        result_tables,
+        "## The tables of the customer groups",
+        "## The tables of the moves between the groups",
     )
     for table in CUSTOMER_GROUPS.tables:
         assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)

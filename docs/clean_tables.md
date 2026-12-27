@@ -48,7 +48,9 @@ dbt builds the tables in two steps, and each step has its own dataset in BigQuer
 A **view** is a saved query. It stores nothing and reads the raw table whenever it is used. So
 the cleaned copies cost no storage. Only the four tables that everything else reads are stored.
 Since step 2B.1 `marts` stores a fifth table, `dim_customer_groups`, with the group of every
-customer: [the last part of this page](#what-was-built-on-them-next) says more.
+customer. Since step 2B.2 it stores a sixth, `dim_customer_moves`, with the group of every
+customer on two days that lie a year apart.
+[The last part of this page](#what-was-built-on-them-next) says more.
 
 The SQL is in `dbt/models/staging` and `dbt/models/marts`. Every file starts with a note in
 plain words on what it does.
@@ -288,10 +290,11 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 7.19 GiB together, which is 72% of the 10 GiB that
-  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the table of
-  the customer groups 2.31 GiB, the scores of steps 2.2 and 2.3 0.53 GiB, and the sets for
-  the sample 0.73 GiB. The parts are rounded, so they add up to a hundredth more. Until
+- **Storage.** Everything in BigQuery takes 7.35 GiB together, which is 74% of the 10 GiB that
+  BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the tables of
+  the customer groups and of their moves 2.45 GiB, the scores of steps 2.2 and 2.3 0.53 GiB,
+  and the sets for the sample 0.74 GiB. Until step 2B.2 stored the table of the moves between
+  the groups, the total was 7.19 GiB. Until
   step 2B.1 stored the table of the customer groups, the total was 7.07 GiB. Until step 2.3
   stored the scores of the live weeks, the total was 6.78 GiB. Until step 2.2 stored the
   scores of the judging weeks, it was 6.49 GiB, and until step 2.1 gave `fct_customer_week`
@@ -364,6 +367,21 @@ nothing public reads it. dbt built four small result tables from it and added 40
 which makes 274. [customer_groups.md](customer_groups.md) has what came out,
 [result_tables.md](result_tables.md#the-tables-of-the-customer-groups) describes the tables,
 and [erd.md](erd.md) shows the columns of the new table.
+
+Step 2B.2 asked how long those groups last. It sorted every customer of the customer file
+twice, by the same rules, on 25 Sep 2019 and on 23 Sep 2020, and stored both groups as a
+sixth table in `marts`:
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `marts.dim_customer_moves` | one customer of the customer file: the group on the earlier day, the group on the later day, and the weeks with a purchase, the pieces and the spend of each of the two years | 1,371,980 |
+
+Each group is counted from the customer-weeks before its day, so the table is built from
+`dim_customers` and from `fct_customer_week`. It is about single customers, so nothing public
+reads it. dbt built two small result tables from it and added 34 checks, which makes 308.
+[customer_moves.md](customer_moves.md) has what came out,
+[result_tables.md](result_tables.md#the-tables-of-the-moves-between-the-groups) describes the
+tables, and [erd.md](erd.md) shows the columns of the new table.
 
 ## What these tables cannot tell
 

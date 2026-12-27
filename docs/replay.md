@@ -331,7 +331,7 @@ test in which offers were given at random, and which test the project can use is
   add up to the weekly sales of step 1.2.
 - The job "Build the tables" runs all of this on the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52036393826). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52134878250). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/replay](../reports/replay), each with a fingerprint, so a
   number changed by hand is noticed.

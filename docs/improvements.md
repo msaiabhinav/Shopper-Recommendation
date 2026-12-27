@@ -63,3 +63,21 @@ Noted in step 2B.1, the customer groups:
   everybody who first bought after the day of the groups. The data does not say when a
   customer came into the file. With another source that did, the group could hold only the
   customers the retailer knew on that day.
+
+Noted in step 2B.2, the moves between the groups:
+
+- The way a customer takes between the two days. Step 2B.2 sets the group of one day against
+  the group of the day a year later. A customer who is Regular on both days may have stayed
+  away for months in between. The groups of a day in every quarter would show the way, at
+  the price of days with fewer weeks of purchases behind them.
+- How much of a fall is to be expected. A group that is picked because its customers bought
+  often will on average buy less often in the year after, even if no customer changes. The
+  page of step 2B.2 says so and does not measure it. It could be measured inside one year:
+  draw the groups from every second week of a year and count the purchases of the weeks in
+  between. The customers and the year are then the same, and what is left of the difference
+  comes from the picking.
+- A second pair of years. The data holds one pair, and its second year has five weeks
+  without sales through one of the two sales channels. With more years of data the same
+  table could be counted for a pair of ordinary years.
+- A margin of error for the shares of the moves, worked out by drawing the customers of a
+  group again and again by chance. The page of step 2B.2 gives none.

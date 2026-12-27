@@ -1,18 +1,18 @@
 {
   "what": "The answers to the ten business questions, as BigQuery held them.",
-  "github_run": "52036393826",
+  "github_run": "52134878250",
   "tables": {
     "kpi_weekly": {
       "rows": 105,
-      "fingerprint": "4c319ffbdb89d653255da9c10a0f6f39"
+      "fingerprint": "18a615d2cc9847025cda3d1146630235"
     },
     "sales_year_on_year": {
       "rows": 5,
-      "fingerprint": "e4d3a94f59a4104df1d48e5f958403af"
+      "fingerprint": "d4f6a89ca77536cfa4c79cb52b0124ad"
     },
     "customers_by_channel_use": {
       "rows": 3,
-      "fingerprint": "f790aae51d67bb0360236f770c205b1b"
+      "fingerprint": "c81098b4e2e5c336ed8c6c8525c2c212"
     },
     "return_rates": {
       "rows": 7,
@@ -20,39 +20,39 @@
     },
     "spend_by_customer_percentile": {
       "rows": 100,
-      "fingerprint": "91cccc69f53ea0ad7b7846d92a48ceae"
+      "fingerprint": "0e3038696e2eb207c9efc4db616a4bd3"
     },
     "customers_across_years": {
       "rows": 3,
-      "fingerprint": "cf8ded7e9a2d3138a3f741ea9649953f"
+      "fingerprint": "0f1012ce2f33ffd671bd2c9538a69ed3"
     },
     "customers_by_age_group": {
       "rows": 9,
-      "fingerprint": "26498e4e6bf3e7b7e151298b5f4cd40c"
+      "fingerprint": "fc86a3fd48662632ee43875486a527eb"
     },
     "baskets_by_size": {
       "rows": 7,
-      "fingerprint": "0e3d79796df59ec4aa7fc9910d2f0dfa"
+      "fingerprint": "5f5d14722bffa6744d14d3a71a7a1fdc"
     },
     "baskets_by_channel": {
       "rows": 4,
-      "fingerprint": "efdc8c83998f4d475c05d17bac1fd7b0"
+      "fingerprint": "ab0842054ddc3ac4a59eaaa98b63eabc"
     },
     "baskets_by_channel_and_size": {
       "rows": 20,
-      "fingerprint": "4a553a895cb3d4097678069db36a9061"
+      "fingerprint": "4944d4bd4705622fe4cb99439400a2dc"
     },
     "sales_by_index_group": {
       "rows": 5,
-      "fingerprint": "2d927a5cde342998a51f8521ae1f2625"
+      "fingerprint": "cec916f22588b92ce6e8f5f599f05828"
     },
     "sales_by_product_group": {
       "rows": 19,
-      "fingerprint": "7e4ad5783725cf7562c93b71c2f17424"
+      "fingerprint": "7075b8564beb5e12a7eb5d214bd07c64"
     },
     "sales_by_index_and_product_group": {
       "rows": 61,
-      "fingerprint": "c6689bf27c96c74d759b12d7b8a41768"
+      "fingerprint": "b80f3fef99a6e279c815cbfbb62d0980"
     },
     "range_newness_weekly": {
       "rows": 52,

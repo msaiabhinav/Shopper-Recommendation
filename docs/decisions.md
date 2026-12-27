@@ -553,6 +553,40 @@ other.
 | 27 Dec 2026 | **What the owner can change:** the two days, what "over a year" means, whether the two pairs are one group each on the earlier day, and what the read-outs show. The day of step 2B.1 could be the later day, for example, at the price of an earlier day with fewer weeks behind it. The four limits and the names are those of step 2B.1 and change with them. Each change is a new build with new figures, written down here before it is looked at. | These are choices of meaning, not of method. | Owner |
 | 27 Dec 2026 | **One build, after a trial on a tenth of the customers.** GitHub's checks first build the tables on the sample, to see that the SQL works. Their log shows counts, the check of the result tables prints no number, and nobody looks at the tables of the sample. Then the tables are built once from the full data. No rule is changed because of a result. If a mistake is found afterwards, the fix and what it changed are written down below. | The way of steps 1.3 to 2B.1. | Claude |
 
+**What happened when the moves were counted.** The rules above were pushed in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/ac1228cbac0fb03d2d61752d7f71b605afa16f34),
+together with the SQL of the moves and its tests. The tables were first built on a tenth of
+the customers, in
+[these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52129348327).
+Their log shows counts only, and nobody looked at the tables of the sample. Then the tables
+were built once from the full data, on 27 Dec 2026, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52130591000).
+It ran on the commit with the rules itself: no commit lies between the rules and the run.
+Every one of the 308 checks passed, among them the four that count the moves a second time.
+The likely-buyer job and the replay found that nothing had changed and kept their stored
+tables: no model learned again, and no live week was replayed again. After that build the
+code that writes the page was pushed, with a sentence for either outcome of the check, in
+[this commit](https://github.com/msaiabhinav/Shopper-Recommendation/commit/c5c1314b4a05d518e9365294aac8f3cd9b35a7ca).
+GitHub's checks on that commit passed, and only then were the tables printed, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52134878250).
+No day, rule, read-out or check was changed after the first numbers were seen.
+
+**The order of the groups lasts a year.** Both parts of the check hold. The share of
+customers who are Gone a year later rises from group to group in the order that was set in
+advance: Frequent 1.1%, Regular 8.4%, Occasional 39.8%, Slipping away 67.8%. And the share
+who are Frequent a year later falls: Frequent 47.3%, Regular 6.7%, Occasional 0.6%. The page
+on [the moves between the groups](customer_moves.md) has the numbers. What follows was
+decided or changed after the tables of the moves had been printed.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 27 Dec 2026 | **A share that a rule decides is no longer set against the shares of other groups.** The page says which part of each group of the later day had not bought in year 1, and it names the group with the highest part and the one with the lowest. As the code was pushed, it left New out of that comparison, because every New customer had no purchase before year 2, and it kept Back in. On the first real page Back stood there as the group with the lowest part, 0.6%. But the rule of Back decides that part as well. Every Back customer bought before year 2, so a Back customer who did not buy in year 1 bought in the six days before it. The comparison now leaves out New and Back and says why, and it names Slipping away (46.6%) and Frequent (3.0%). One more sentence says what the 0.6% of Back are. | A reader would have taken the lowest part for something that the Back customers did, and it is only how the group is drawn. The mistake was in the code of the page, not in a table: no figure changed, and neither the check nor the verdict reads that sentence. The tests had tried the comparison only on made-up numbers in which Back was not the lowest. A new test makes it the lowest (`tests/test_moves_page.py`). | Claude |
+| 27 Dec 2026 | **The paragraph that names the commit with the code of the page appeared after the result was known.** It was written in that commit, with an empty place for the name of the commit. The name was filled in after the tables had been printed, and only then did the paragraph show on the page. | A commit cannot name itself. The paragraph holds no figure and no word about the result, and it says of itself that it could appear only afterwards. | Claude |
+| 27 Dec 2026 | **Nothing else on the page was changed after the result was known:** no day, rule, read-out or check, no other sentence and no figure. All six charts were looked at with the real numbers, and all six were left as they were drawn. | The code of the page was pushed before any result was printed, so that no sentence could be bent to suit the result. The mend above makes the page say what the tables hold, and it makes no result look better or worse. A test holds it in place. | Claude |
+| 27 Dec 2026 | **No count is left empty, and no count can be worked out that is not shown.** Every count of customers in the two tables is nobody or at least 251 customers. The ten pairs that hold nobody are the ten that cannot happen by the rules. So the question of step 2B.1, whether a small number follows from the numbers around it, does not come up in these tables. | The rule on small groups is the one of step 1.2, and it did not change. The stricter rule in [the list of improvements](improvements.md) still waits for the owner's decision. It would change nothing in these two tables. | Claude |
+| 27 Dec 2026 | **The older pages were written again, and only the run they name changed.** A page names the run that printed its tables, so all six were written again from the new print. Of the 34 older tables, 22 came out the same in every digit, and 12 the same but for the last digits of sums of decimal numbers. No count changed. | The way of the earlier steps: one print saves all tables, so that every page reads tables of the same build. BigQuery adds decimal numbers in another order on every build, which is why nothing is ever sorted or cut by such a sum. | Claude |
+| 27 Dec 2026 | **Step 2B.3 waits for the owner.** The design takes it up only if the owner asks for it: groups found by a model, set against the groups by plain rules. The owner was asked on 27 Dec 2026 whether to take it up or to close stage 2B. Nothing of it is built before the answer, and the walkthrough of stage 2B is written when the stage ends. | The design of stage 2B names step 2B.3 as a step for which the owner has to ask, and the owner starts every step. | Claude, the owner decides |
+
 ### Looked at and not chosen
 
 | Option | Why not |

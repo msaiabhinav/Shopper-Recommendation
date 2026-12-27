@@ -71,32 +71,34 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 7.19 GiB of its free 10 GiB: raw 3.63, clean 2.31, the scores of steps 2.2
-  and 2.3 0.53, sample 0.73. The parts are rounded, so they add up to 7.20. About 2.8 GiB are
-  left for the tables of the later stages. It was 7.07 GiB until step 2B.1 stored the table
-  of the customer groups, 6.78 GiB until step 2.3 stored the scores of the 12 live weeks,
-  6.49 GiB until step 2.2 stored the scores of the 12 judging weeks, and 6.36 GiB until
-  step 2.1 gave `fct_customer_week` two more columns. The 34 result tables are too small to
-  show in that figure, and views store nothing. "Build the tables" prints the total and fails
-  above 10 GiB. Ask the owner before anything would go above it.
+- BigQuery stores 7.35 GiB of its free 10 GiB: raw 3.63, clean 2.45, the scores of steps 2.2
+  and 2.3 0.53, sample 0.74. About 2.6 GiB are left for the tables of the later stages. It
+  was 7.19 GiB until step 2B.2 stored the table of the moves between the groups, 7.07 GiB
+  until step 2B.1 stored the table of the customer groups, 6.78 GiB until step 2.3 stored the
+  scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the scores of the 12 judging
+  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 36 result
+  tables are too small to show in that figure, and views store nothing. "Build the tables"
+  prints the total and fails above 10 GiB. Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
   dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
   checks: 86 in all, and they pass on the full tables and on the sample. `docs/findings.md` has
   the ten answers with ten charts. `docs/result_tables.md` has the tables, the checks and the
   costs. `docs/decisions.md` says how each answer is counted. The owner saw the list of the ten
   questions and can swap any of them.
-- How an answer gets onto a page: "Build the tables", then "Print the answers", then
-  `python -m retail.reports.collect_answers` saves the printed tables in
+- How an answer gets onto a page: "Build the tables", then "Print the answers", then `python
+  -m retail.reports.collect_answers` saves the printed tables in
   `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
-  `reports/model_comparison`, `reports/replay` and `reports/customer_groups`, then
-  `python -m retail.reports.findings`, `python -m retail.reports.markdown_page`,
-  `python -m retail.reports.target_page`, `python -m retail.reports.model_page`,
-  `python -m retail.reports.replay_page` and `python -m retail.reports.groups_page` draw the
-  charts and write the six pages. `docs/result_tables.md` has the steps. Never type a result
-  into `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
-  `docs/model_comparison.md`, `docs/replay.md` or `docs/customer_groups.md`: code writes
-  those pages, and tests compare them with the saved tables. All six name the run that
-  printed their tables, so after a new print all six are written again.
+  `reports/model_comparison`, `reports/replay`, `reports/customer_groups` and
+  `reports/customer_moves`, then `python -m retail.reports.findings`, `python -m
+  retail.reports.markdown_page`, `python -m retail.reports.target_page`, `python -m
+  retail.reports.model_page`, `python -m retail.reports.replay_page`, `python -m
+  retail.reports.groups_page` and `python -m retail.reports.moves_page` draw the charts and
+  write the seven pages. `docs/result_tables.md` has the steps. Never type a result into
+  `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
+  `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md` or
+  `docs/customer_moves.md`: code writes those pages, and tests compare them with the saved
+  tables. All seven name the run that printed their tables, so after a new print all seven
+  are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -278,7 +280,7 @@ shows the tables and how they connect.
   advance. The share of customers who bought in the 12 weeks from 1 Jul 2020 falls from
   group to group: Frequent 92.9%, Regular 66.7%, Occasional 31.0%, Slipping away 18.7%,
   Gone 6.5%. `docs/customer_groups.md` is the page of the step, with five charts. Stage 2B
-  goes on with step 2B.2, which the owner started on 27 Dec 2026.
+  went on with step 2B.2, which the owner started on 27 Dec 2026.
 - Found in step 2B.1, and to keep in mind later: of the 1,371,980 customers of the file,
   4.2% are Frequent, 20.8% Regular, 17.7% Occasional, 7.5% New, 2.9% Back, 18.8% Slipping
   away, 22.6% Gone and 5.4% in "No purchase yet". The Frequent customers stand for 27.2% of
@@ -329,19 +331,47 @@ shows the tables and how they connect.
   public reads `dim_customer_groups`: it is about single customers. In SQL, never use
   `groups` as the short name of a table: it is a reserved word in BigQuery, and the test
   bench does not notice.
-- Under way: step 2B.2 (how customers move between the groups over a year), started by the
-  owner on 27 Dec 2026. The rules, the SQL and the tests were pushed on that day, before the
-  tables of the step were built from the full data: `docs/decisions.md`, "Step 2B.2".
-  GitHub's checks on that commit tried the SQL on the sample and passed. "Build the tables"
-  then ran once on the full data, with no commit between the rules and that build, and all
-  308 checks passed. The code that writes the page (`src/retail/reports/moves_page.py`,
-  `moves_charts.py`) was pushed after that build and before any result was printed: the job
-  "Print the answers" had not been started. What comes next, in this order: "Print the
-  answers", `collect_answers`, the seven pages, the name of the commit with the code of the
-  page in `PAGE_CODE_COMMIT` of `moves_page.py`, and the result on the pages typed by hand.
-  Change a sentence of the page only to mend a mistake, never to suit the result, and list
-  every such change on `docs/decisions.md` under "What happened when the moves were
-  counted". No result of this step is known yet.
+- Done: step 2B.2 (how customers move between the groups over a year) on 27 Dec 2026. **The
+  order of the groups lasts a year**, by the check that was set in advance. The share of
+  customers who are Gone a year later rises from group to group: Frequent 1.1%, Regular 8.4%,
+  Occasional 39.8%, Slipping away 67.8%. And the share who are Frequent a year later falls:
+  Frequent 47.3%, Regular 6.7%, Occasional 0.6%. `docs/customer_moves.md` is the page of the
+  step, with six charts. Step 2B.3 (groups found by a model) is taken up only if the owner
+  asks for it. The owner was asked on 27 Dec 2026 whether to take it up or to close stage 2B.
+  Until the owner has answered, start neither step 2B.3 nor stage 3. The walkthrough of stage
+  2B is written when the stage ends.
+- Found in step 2B.2, and to keep in mind later: the groups are no fixed boxes. The share of
+  the customers of a group who are in the same group a year later: Frequent 47.3%, Regular
+  49.8%, Occasional 20.6%, Slipping away 10.3%. Of the Frequent customers 44.0% are Regular a
+  year later. 36.3% of the customers who bought in year 1 are Gone a year later: 364,151 of
+  1,002,318 did not buy once in year 2. Of the customers in "New or Back" 46.9% are Gone a
+  year later and 1.2% are Frequent. Of the Frequent customers of 23 Sep 2020, 57.0% were
+  Frequent a year before and 34.0% Regular. Customers who did not buy in year 1 brought 16.1%
+  of the pieces and 15.7% of the spend of year 2. The Frequent customers of the earlier day
+  bought in 12.2 weeks per customer in year 2, after 16.5 in year 1. A part of such a fall is
+  to be expected of any group that is picked because its customers bought often, so it is not
+  by itself a finding about them. The data holds one pair of years, and year 2 was no
+  ordinary one: nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and it sold
+  11.2% fewer pieces than year 1. So a move to a group that buys less can come from that year
+  and need not be a habit of the customers. The limit of Slipping away on the later day falls
+  on 25 Mar 2020, the first day of those weeks. The shares of "Gone or No purchase yet" say
+  how the customer file is made up: of its 369,662 customers, 354,365 first bought in year 2,
+  5,598 bought only in the six days before year 1, and 9,699 have no purchase in the data. No
+  count of the two tables is left empty, so no hidden number can be worked out from them: ten
+  pairs hold nobody, and the smallest count of the others is 251 customers.
+- The rules and the code of step 2B.2 were pushed on 27 Dec 2026, before the tables of the
+  step were built from the full data for the first time: `docs/decisions.md`, "Step 2B.2".
+  GitHub's checks on that commit tried the SQL on the sample and passed. No commit lies
+  between the rules and the one build on the full data ("Build the tables" of 27 Dec 2026),
+  and all 308 checks passed. The code that writes the page
+  (`src/retail/reports/moves_page.py`, `moves_charts.py`) was pushed after that build and
+  before any result was printed. The first reading of the real page showed one thing to mend,
+  and it touches no day, rule, read-out, check or verdict: the page had set the share of the
+  Back customers who had not bought in year 1 against the shares of the other groups, though
+  the rule of Back decides that share. `docs/decisions.md` lists the mend under "What
+  happened when the moves were counted", and the page sends its readers there. Change a
+  sentence of the page only to mend a mistake, never to suit the result, and add every such
+  change to that list.
 - The rules of step 2B.2: every customer of the customer file gets a group on two days that
   lie 52 weeks apart. The earlier day is 25 Sep 2019, the first day of year 2 of the data.
   The later day is 23 Sep 2020, the morning after the last day of the data. Each is a
@@ -512,7 +542,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all six pages, so run all six.
+to the helpers of `findings.py` can change all seven pages, so run all seven.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -550,16 +580,19 @@ saved tables: `README.md`, this file, `docs/decisions.md` and `docs/result_table
 a new build of the groups those four have to be typed anew.
 
 The page of step 2B.2 is tested in the same way (`tests/test_moves_page.py`). After a change
-to `src/retail/reports/moves_page.py` or `moves_charts.py`, run
-`uv run python -m retail.reports.moves_page` and commit the page and the charts with the
-code. The same file writes the page from made-up tables for every outcome: the order of the
-groups lasts a year or one of the two orders of the check breaks at any pair of neighbours,
-a share of the check is not shown, a group has no customer at all. It changes 28 figures on
-purpose, one at a time, and the page has to refuse to be written each time. The page also
-compares the moves with question 6 of step 1.2 and with the yearly sales before it is
-written. It never works a count of 1 to 9 customers out from the figures around it: a sum
-with a part that is not shown is not written. The tests on the saved tables, on the real
-page and on the pages typed by hand are added with the result.
+to `src/retail/reports/moves_page.py` or `moves_charts.py`, run `uv run python -m
+retail.reports.moves_page` and commit the page and the charts with the code. The same file
+writes the page from made-up tables for every outcome: the order of the groups lasts a year
+or one of the two orders of the check breaks at any pair of neighbours, a share of the check
+is not shown, a group has no customer at all. It changes 28 figures on purpose, one at a
+time, and the page has to refuse to be written each time. The page also compares the moves
+with question 6 of step 1.2 and with the yearly sales before it is written. It never works a
+count of 1 to 9 customers out from the figures around it: a sum with a part that is not shown
+is not written. The same file holds in place what was mended after the first reading of the
+real page. It works out the verdict of the saved tables a second time. And it makes sure that
+the pages typed by hand repeat the verdict and the figures of the saved tables: `README.md`,
+this file, `docs/decisions.md` and `docs/result_tables.md`. After a new build of the moves
+those four have to be typed anew.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -569,13 +602,14 @@ key, link, table or dataset has to be drawn on that page as well, or those tests
 After these, GitHub runs more checks on every change to `main`. First the four parts of a
 build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
 `sample_marts` and `sample_reporting`, and the two model jobs write `sample_ml`. Then it
-reads the result tables of the sample and applies the rules on what may be printed in a public
-log, without printing a number. All of them need the Google key, so they run only on GitHub.
-Each dbt run in BigQuery ends with a line that says how much data it read, and so does the
-job. A run on the sample reads about 6.5 GiB and a full build about 45.3 GiB, of the
-1,024 GiB that are free each month. Before step 2B.1 it was about 5.7 GiB and 43.2 GiB,
-before step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB.
-So push changes together, and start a full build only when a result needs it.
+reads the result tables of the sample and applies the rules on what may be printed in a
+public log, without printing a number. All of them need the Google key, so they run only on
+GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
+does the job. A run on the sample reads about 7.1 GiB and a full build about 47.5 GiB, of the
+1,024 GiB that are free each month. Before step 2B.2 it was about 6.5 GiB and 45.3 GiB,
+before step 2B.1 about 5.7 GiB and 43.2 GiB, before step 2.3 about 5.3 GiB and 41.1 GiB, and
+before step 2.2 about 4.7 GiB and 36.3 GiB. So push changes together, and start a full build
+only when a result needs it.
 
 ## Skills
 

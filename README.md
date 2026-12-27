@@ -16,9 +16,9 @@ The aim is more sales without wasted discounts.
 
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
-> finished. So is a first picture of who the customers are: eight groups by plain rules. How
-> customers move between those groups comes next, then the discount rule, the product picks
-> and the dashboard. The [roadmap](#roadmap) shows each stage.
+> finished. So is a picture of who the customers are: eight groups by plain rules, and how
+> customers move between those groups over a year. The discount rule, the product picks and
+> the dashboard come next. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -39,6 +39,7 @@ no part in it.*
 | The best of 13 models finds **34.2%** of the buyers among the tenth of the customers it puts first. A simple rule finds 33.0%. | The model earns its place, but a rule that needs no model gets most of the way. |
 | Replayed on 12 later weeks that had no part in building the model, its top tenth of the customers holds **31.9%** of all buyers. The simple rule's holds 31.1%. | The result holds on new weeks, and the lead over the rule stays small. |
 | Sorted into eight groups by plain rules, **92.9%** of the Frequent customers bought again in the next 12 weeks, and 6.5% of the Gone customers. | Rules that anyone can read already separate the customers who come back anyway from those who would have to be won back. |
+| A year later, **67.8%** of the Slipping away customers had not bought again, against 1.1% of the Frequent customers. | A group says something about the year ahead, not only about the day it was drawn. But it is no fixed box: of the Frequent customers, 47.3% are Frequent again a year later and 44.0% are Regular. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -85,6 +86,22 @@ Frequent customers stand in the model's top tenth for the week from 1 Jul 2020.
 
 [![Bars for the eight customer groups: the share of each group that bought in the 12 weeks from 1 Jul 2020. Among the five groups of the check it falls from 92.9% for the Frequent customers to 6.5% for the Gone customers.](reports/customer_groups/charts/bought_afterwards_by_group.png)](docs/customer_groups.md#what-each-group-did-next-and-the-check)
 
+**The order of the groups lasts a year.** A group is a picture of one morning, so the next step
+asked how long the picture lasts. Every customer was sorted twice by the same rules, on 25 Sep 2019
+and on 23 Sep 2020, and it was counted how many went from each group to each group. Again the check
+was written down first, and both of its parts hold. The share of customers who are Gone a year
+later, which means that they did not buy once in the year between, rises from group to group:
+Frequent 1.1%, Regular 8.4%, Occasional 39.8%, Slipping away 67.8%. And the share who are Frequent a
+year later falls: Frequent 47.3%, Regular 6.7%, Occasional 0.6%. The groups are no fixed boxes,
+though. Of the Frequent customers, 44.0% are Regular a year later. Of all customers who bought in
+the first of the two years, 36.3% did not buy in the second, and customers who had not bought in the
+first year brought 16.1% of the pieces of the second. The data holds one pair of years, and the
+second was no ordinary one: nothing was sold through one of the two sales channels from 25 Mar 2020
+to 28 Apr 2020, and it sold 11.2% fewer pieces than the first. So a move to a group that buys less
+can come from that year and need not be a habit of the customers.
+
+[![A grid with a row for each of the six groups of 25 Sep 2019 and a column for each of the eight groups of 23 Sep 2020. Each cell holds the share of the row's customers who are in the column's group a year later. Of the Frequent customers 47.3% are Frequent again and 44.0% are Regular. Of the Slipping away customers 67.8% are Gone.](reports/customer_moves/charts/where_the_customers_went.png)](docs/customer_moves.md#where-the-customers-of-each-group-went)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -95,7 +112,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [who buys next week](docs/target_and_features.md) ·
 [the model comparison](docs/model_comparison.md) ·
 [the replay](docs/replay.md) ·
-[the customer groups](docs/customer_groups.md)
+[the customer groups](docs/customer_groups.md) ·
+[the moves between the groups](docs/customer_moves.md)
 
 ## How it works
 
@@ -137,7 +155,8 @@ one by one, and only then was it counted who bought.
 
 The customer groups need no model. SQL sorts every customer into one of eight groups from their
 purchases before one day, by four limits that were set in advance, and counts what each group
-bought before that day and did after it.
+bought before that day and did after it. For the moves between the groups it sorts every customer
+on two days that lie a year apart and counts the customers of every pair of groups.
 
 ## Data
 
@@ -235,7 +254,7 @@ pages and charts.
 | 0. Setup | Accounts, raw data in BigQuery, frozen design | Done |
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
-| 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | In progress: the groups and their profiles are done |
+| 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | The groups, their profiles and the moves are done. Groups found by a model are an optional extra that is still open |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned |
 | 4. What to show | Twelve products for each customer | Planned |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
@@ -246,7 +265,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) |

@@ -126,7 +126,7 @@ COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The commit that holds the code of this page, with a sentence for either outcome of the
 # check. A commit cannot name itself, so the name is filled in afterwards, and the paragraph
 # that needs it is written only once it is there.
-PAGE_CODE_COMMIT = ""
+PAGE_CODE_COMMIT = "c5c1314b4a05d518e9365294aac8f3cd9b35a7ca"
 # The heading on the decisions page under which everything is listed that was changed on
 # this page after the result was known. A test makes sure that the heading is there.
 WHAT_HAPPENED = "What happened when the moves were counted"
@@ -833,30 +833,57 @@ def the_check_in_words(tables: Tables) -> str:
     return "\n\n".join(lines)
 
 
+# The groups of the later day whose rule asks whether a customer had bought before year 2.
+# The rule decides which part of such a group had not bought in year 1, and not what the
+# customers did. So these groups are left out where the page compares that part.
+DECIDED_BY_THEIR_RULE = (NEW, BACK)
+
+
 def not_in_the_year_before(tables: Tables) -> str:
-    """Which part of each buying group of the later day had not bought in year 1."""
+    """Which part of each buying group of the later day had not bought in year 1.
+
+    New and Back are left out, and one more sentence says so: every New customer had no
+    purchase before year 2, and every Back customer had one.
+    """
     rows = pairs(tables)
     figures = [
         (name, rows[GONE_OR_NO_PURCHASE_YET, name]["share_of_the_later_group"])
         for name in BOUGHT_IN_YEAR_2
-        # Every New customer comes from that group, by the rule of New.
-        if name != NEW and size_of_the_later_group(tables, name) != 0
+        if name not in DECIDED_BY_THEIR_RULE and size_of_the_later_group(tables, name) != 0
     ]
-    return from_highest_to_lowest(
+    compared = from_highest_to_lowest(
         "The share of a group's customers who had not bought in year 1", figures, share
+    )
+    if not compared:
+        return ""
+    return (
+        f"{compared} {in_words(list(DECIDED_BY_THEIR_RULE))} are left out of that "
+        f"comparison, because their rules decide it."
     )
 
 
 def by_their_rules(tables: Tables) -> str:
-    """What the rules alone say about where two groups of the later day came from."""
+    """What the rules alone say about where three groups of the later day came from."""
+    sentences = []
     names = [name for name in (NEW, NO_PURCHASE_YET) if size_of_the_later_group(tables, name)]
-    if not names:
-        return ""
-    quoted = in_words([f'"{name}"' for name in names])
-    return (
-        f"By the rules, every customer who is in {quoted} on the later day was in "
-        f'"{GONE_OR_NO_PURCHASE_YET}" a year before: they had no purchase before year 2.'
-    )
+    if names:
+        quoted = in_words([f'"{name}"' for name in names])
+        sentences.append(
+            f"By the rules, every customer who is in {quoted} on the later day was in "
+            f'"{GONE_OR_NO_PURCHASE_YET}" a year before: they had no purchase before year 2.'
+        )
+    if size_of_the_later_group(tables, BACK):
+        # Back asks for a purchase before the 52 weeks of the later day, which are year 2.
+        # Before year 2 the data holds year 1 and the few days before it.
+        days = in_a_word((FIRST_DAY_OF_YEAR_1 - FIRST_DAY_OF_DATA).days)
+        part = pairs(tables)[GONE_OR_NO_PURCHASE_YET, BACK]["share_of_the_later_group"]
+        how_many = "" if part is None else f" ({share(part)} of the group)"
+        sentences.append(
+            f"Every {BACK} customer had bought before year 2, so the {BACK} customers who "
+            f"had not bought in year 1 are those who bought in the {days} days before "
+            f"it{how_many}."
+        )
+    return " ".join(sentences)
 
 
 def where_they_came_from(tables: Tables) -> str:
