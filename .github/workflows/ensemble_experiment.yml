@@ -1,0 +1,137 @@
+# The ensemble experiment: do several models together find more buyers than the best single
+# model? It is a side experiment that the owner asked for on 27 Dec 2026, not a step of the
+# design. experiments/ensembles/README.md says what it does and what its rules are.
+#
+# The job reads the features and the answers that "Build the tables" built, through the code
+# of the product. It writes nothing into BigQuery and saves nothing as an artifact: what a
+# round finds is printed into its log as five small tables of totals, after each has passed
+# the rules on what a public log may show. It trains no model of the product again and
+# changes no table that the dashboard or a page of the product reads.
+#
+# Three rounds run next to each other, each on a machine of its own: round 1 scores the
+# selection weeks, round 2 the judging weeks and round 3 the live weeks. On the full data a
+# round takes between one and a half and three hours.
+#
+# It is started in one of two ways. By hand: Actions tab, "Ensemble experiment", "Run
+# workflow", with the choice "sample" or "full". Or by a change to the file
+# experiments/ensembles/run_request.txt on the branch of the experiment: the first word of
+# that file is "sample" or "full". "sample" is a trial on a tenth of the customers. It does
+# everything and prints no table, because a number from the sample is not a result.
+name: Ensemble experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "sample: a trial on a tenth of the customers. full: the experiment."
+        type: choice
+        options:
+          - sample
+          - full
+        default: sample
+  push:
+    branches:
+      - "claude/project-thread-52sqko"
+    paths:
+      - "experiments/ensembles/run_request.txt"
+
+permissions:
+  contents: read
+
+# Two runs at the same time would only repeat each other. The second one waits.
+concurrency:
+  group: ensemble-experiment
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  tests:
+    name: The tests of the experiment, on made-up rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      target: ${{ steps.asked.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Which data was asked for
+        id: asked
+        env:
+          BY_HAND: ${{ inputs.data }}
+        # Started by hand, the choice in the form says which data. Started by a change to
+        # run_request.txt, the first word of that file does.
+        run: |
+          asked="${BY_HAND:-$(head -n 1 experiments/ensembles/run_request.txt | cut -d ' ' -f 1)}"
+          case "$asked" in
+            sample) echo "target=bigquery_sample" >> "$GITHUB_OUTPUT" ;;
+            full) echo "target=bigquery" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::run_request.txt has to begin with the word sample or the word full."
+              exit 1
+              ;;
+          esac
+          echo "Asked for: $asked"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Code style
+        run: |
+          uv run ruff check experiments
+          uv run ruff format --check experiments
+      - name: Tests
+        # They build the made-up world of the product's tests on the DuckDB test bench and
+        # run all three rounds on it. They make sure that a round gives the counts of the
+        # product's own jobs, that it cannot see the weeks it scores, and that it writes
+        # nothing.
+        run: uv run pytest experiments/ensembles/tests
+
+  round:
+    name: Round ${{ matrix.round }}
+    needs: tests
+    runs-on: ubuntu-latest
+    # GitHub stops any job after six hours. This job stops itself a little earlier.
+    timeout-minutes: 330
+    strategy:
+      # A round that fails does not stop the other two.
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Learn, score and count
+        # experiments/ensembles/job.py. The single models learn from the weeks before the
+        # scored weeks, give every scored customer a chance, and only then is it read who
+        # bought. The log shows counts, times and memory. On the full data it ends with
+        # the five tables of the round. On the sample it prints no table.
+        env:
+          TARGET: ${{ needs.tests.outputs.target }}
+          ROUND: ${{ matrix.round }}
+        run: uv run python -m experiments.ensembles.job --target "$TARGET" --round "$ROUND"
