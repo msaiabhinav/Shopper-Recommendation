@@ -1,0 +1,534 @@
+line_order,kind,way,line_name,models,how_many_models,gives_a_chance
+1,A simple rule,Simple rule,Bought most often,,0,false
+2,A simple rule,Simple rule,Bought most recently,,0,false
+3,A single model,Single model,"Neural network, 3 layers",N3,1,true
+4,A single model,Single model,"Neural network, 2 layers",N2,1,true
+5,A single model,Single model,"XGBoost, 500 trees",XG,1,true
+6,A single model,Single model,"LightGBM, 500 trees",LG,1,true
+7,A single model,Single model,"Gradient boosting, scikit-learn",GB,1,true
+8,A single model,Single model,Random forest,RF,1,true
+9,A single model,Single model,Extra trees,ET,1,true
+10,A single model,Single model,Logistic regression,LR,1,true
+11,A single model,Single model,"Neural network, 3 layers, start 2",N3.2,1,true
+12,A single model,Single model,"Neural network, 3 layers, start 3",N3.3,1,true
+13,A single model,Single model,"Neural network, 3 layers, start 4",N3.4,1,true
+14,A single model,Single model,"Neural network, 3 layers, start 5",N3.5,1,true
+15,A single model,Single model,"XGBoost, 500 trees, start 2",XG.2,1,true
+16,A single model,Single model,"XGBoost, 500 trees, start 3",XG.3,1,true
+17,A combination,Average of chances,Chances: N3 N2,N3 N2,2,true
+18,A combination,Average of chances,Chances: N3 XG,N3 XG,2,true
+19,A combination,Average of chances,Chances: N3 LG,N3 LG,2,true
+20,A combination,Average of chances,Chances: N3 GB,N3 GB,2,true
+21,A combination,Average of chances,Chances: N3 RF,N3 RF,2,true
+22,A combination,Average of chances,Chances: N3 ET,N3 ET,2,true
+23,A combination,Average of chances,Chances: N3 LR,N3 LR,2,true
+24,A combination,Average of chances,Chances: N2 XG,N2 XG,2,true
+25,A combination,Average of chances,Chances: N2 LG,N2 LG,2,true
+26,A combination,Average of chances,Chances: N2 GB,N2 GB,2,true
+27,A combination,Average of chances,Chances: N2 RF,N2 RF,2,true
+28,A combination,Average of chances,Chances: N2 ET,N2 ET,2,true
+29,A combination,Average of chances,Chances: N2 LR,N2 LR,2,true
+30,A combination,Average of chances,Chances: XG LG,XG LG,2,true
+31,A combination,Average of chances,Chances: XG GB,XG GB,2,true
+32,A combination,Average of chances,Chances: XG RF,XG RF,2,true
+33,A combination,Average of chances,Chances: XG ET,XG ET,2,true
+34,A combination,Average of chances,Chances: XG LR,XG LR,2,true
+35,A combination,Average of chances,Chances: LG GB,LG GB,2,true
+36,A combination,Average of chances,Chances: LG RF,LG RF,2,true
+37,A combination,Average of chances,Chances: LG ET,LG ET,2,true
+38,A combination,Average of chances,Chances: LG LR,LG LR,2,true
+39,A combination,Average of chances,Chances: GB RF,GB RF,2,true
+40,A combination,Average of chances,Chances: GB ET,GB ET,2,true
+41,A combination,Average of chances,Chances: GB LR,GB LR,2,true
+42,A combination,Average of chances,Chances: RF ET,RF ET,2,true
+43,A combination,Average of chances,Chances: RF LR,RF LR,2,true
+44,A combination,Average of chances,Chances: ET LR,ET LR,2,true
+45,A combination,Average of chances,Chances: N3 N2 XG,N3 N2 XG,3,true
+46,A combination,Average of chances,Chances: N3 N2 LG,N3 N2 LG,3,true
+47,A combination,Average of chances,Chances: N3 N2 GB,N3 N2 GB,3,true
+48,A combination,Average of chances,Chances: N3 N2 RF,N3 N2 RF,3,true
+49,A combination,Average of chances,Chances: N3 N2 ET,N3 N2 ET,3,true
+50,A combination,Average of chances,Chances: N3 N2 LR,N3 N2 LR,3,true
+51,A combination,Average of chances,Chances: N3 XG LG,N3 XG LG,3,true
+52,A combination,Average of chances,Chances: N3 XG GB,N3 XG GB,3,true
+53,A combination,Average of chances,Chances: N3 XG RF,N3 XG RF,3,true
+54,A combination,Average of chances,Chances: N3 XG ET,N3 XG ET,3,true
+55,A combination,Average of chances,Chances: N3 XG LR,N3 XG LR,3,true
+56,A combination,Average of chances,Chances: N3 LG GB,N3 LG GB,3,true
+57,A combination,Average of chances,Chances: N3 LG RF,N3 LG RF,3,true
+58,A combination,Average of chances,Chances: N3 LG ET,N3 LG ET,3,true
+59,A combination,Average of chances,Chances: N3 LG LR,N3 LG LR,3,true
+60,A combination,Average of chances,Chances: N3 GB RF,N3 GB RF,3,true
+61,A combination,Average of chances,Chances: N3 GB ET,N3 GB ET,3,true
+62,A combination,Average of chances,Chances: N3 GB LR,N3 GB LR,3,true
+63,A combination,Average of chances,Chances: N3 RF ET,N3 RF ET,3,true
+64,A combination,Average of chances,Chances: N3 RF LR,N3 RF LR,3,true
+65,A combination,Average of chances,Chances: N3 ET LR,N3 ET LR,3,true
+66,A combination,Average of chances,Chances: N2 XG LG,N2 XG LG,3,true
+67,A combination,Average of chances,Chances: N2 XG GB,N2 XG GB,3,true
+68,A combination,Average of chances,Chances: N2 XG RF,N2 XG RF,3,true
+69,A combination,Average of chances,Chances: N2 XG ET,N2 XG ET,3,true
+70,A combination,Average of chances,Chances: N2 XG LR,N2 XG LR,3,true
+71,A combination,Average of chances,Chances: N2 LG GB,N2 LG GB,3,true
+72,A combination,Average of chances,Chances: N2 LG RF,N2 LG RF,3,true
+73,A combination,Average of chances,Chances: N2 LG ET,N2 LG ET,3,true
+74,A combination,Average of chances,Chances: N2 LG LR,N2 LG LR,3,true
+75,A combination,Average of chances,Chances: N2 GB RF,N2 GB RF,3,true
+76,A combination,Average of chances,Chances: N2 GB ET,N2 GB ET,3,true
+77,A combination,Average of chances,Chances: N2 GB LR,N2 GB LR,3,true
+78,A combination,Average of chances,Chances: N2 RF ET,N2 RF ET,3,true
+79,A combination,Average of chances,Chances: N2 RF LR,N2 RF LR,3,true
+80,A combination,Average of chances,Chances: N2 ET LR,N2 ET LR,3,true
+81,A combination,Average of chances,Chances: XG LG GB,XG LG GB,3,true
+82,A combination,Average of chances,Chances: XG LG RF,XG LG RF,3,true
+83,A combination,Average of chances,Chances: XG LG ET,XG LG ET,3,true
+84,A combination,Average of chances,Chances: XG LG LR,XG LG LR,3,true
+85,A combination,Average of chances,Chances: XG GB RF,XG GB RF,3,true
+86,A combination,Average of chances,Chances: XG GB ET,XG GB ET,3,true
+87,A combination,Average of chances,Chances: XG GB LR,XG GB LR,3,true
+88,A combination,Average of chances,Chances: XG RF ET,XG RF ET,3,true
+89,A combination,Average of chances,Chances: XG RF LR,XG RF LR,3,true
+90,A combination,Average of chances,Chances: XG ET LR,XG ET LR,3,true
+91,A combination,Average of chances,Chances: LG GB RF,LG GB RF,3,true
+92,A combination,Average of chances,Chances: LG GB ET,LG GB ET,3,true
+93,A combination,Average of chances,Chances: LG GB LR,LG GB LR,3,true
+94,A combination,Average of chances,Chances: LG RF ET,LG RF ET,3,true
+95,A combination,Average of chances,Chances: LG RF LR,LG RF LR,3,true
+96,A combination,Average of chances,Chances: LG ET LR,LG ET LR,3,true
+97,A combination,Average of chances,Chances: GB RF ET,GB RF ET,3,true
+98,A combination,Average of chances,Chances: GB RF LR,GB RF LR,3,true
+99,A combination,Average of chances,Chances: GB ET LR,GB ET LR,3,true
+100,A combination,Average of chances,Chances: RF ET LR,RF ET LR,3,true
+101,A combination,Average of chances,Chances: N3 N2 XG LG,N3 N2 XG LG,4,true
+102,A combination,Average of chances,Chances: N3 N2 XG GB,N3 N2 XG GB,4,true
+103,A combination,Average of chances,Chances: N3 N2 XG RF,N3 N2 XG RF,4,true
+104,A combination,Average of chances,Chances: N3 N2 XG ET,N3 N2 XG ET,4,true
+105,A combination,Average of chances,Chances: N3 N2 XG LR,N3 N2 XG LR,4,true
+106,A combination,Average of chances,Chances: N3 N2 LG GB,N3 N2 LG GB,4,true
+107,A combination,Average of chances,Chances: N3 N2 LG RF,N3 N2 LG RF,4,true
+108,A combination,Average of chances,Chances: N3 N2 LG ET,N3 N2 LG ET,4,true
+109,A combination,Average of chances,Chances: N3 N2 LG LR,N3 N2 LG LR,4,true
+110,A combination,Average of chances,Chances: N3 N2 GB RF,N3 N2 GB RF,4,true
+111,A combination,Average of chances,Chances: N3 N2 GB ET,N3 N2 GB ET,4,true
+112,A combination,Average of chances,Chances: N3 N2 GB LR,N3 N2 GB LR,4,true
+113,A combination,Average of chances,Chances: N3 N2 RF ET,N3 N2 RF ET,4,true
+114,A combination,Average of chances,Chances: N3 N2 RF LR,N3 N2 RF LR,4,true
+115,A combination,Average of chances,Chances: N3 N2 ET LR,N3 N2 ET LR,4,true
+116,A combination,Average of chances,Chances: N3 XG LG GB,N3 XG LG GB,4,true
+117,A combination,Average of chances,Chances: N3 XG LG RF,N3 XG LG RF,4,true
+118,A combination,Average of chances,Chances: N3 XG LG ET,N3 XG LG ET,4,true
+119,A combination,Average of chances,Chances: N3 XG LG LR,N3 XG LG LR,4,true
+120,A combination,Average of chances,Chances: N3 XG GB RF,N3 XG GB RF,4,true
+121,A combination,Average of chances,Chances: N3 XG GB ET,N3 XG GB ET,4,true
+122,A combination,Average of chances,Chances: N3 XG GB LR,N3 XG GB LR,4,true
+123,A combination,Average of chances,Chances: N3 XG RF ET,N3 XG RF ET,4,true
+124,A combination,Average of chances,Chances: N3 XG RF LR,N3 XG RF LR,4,true
+125,A combination,Average of chances,Chances: N3 XG ET LR,N3 XG ET LR,4,true
+126,A combination,Average of chances,Chances: N3 LG GB RF,N3 LG GB RF,4,true
+127,A combination,Average of chances,Chances: N3 LG GB ET,N3 LG GB ET,4,true
+128,A combination,Average of chances,Chances: N3 LG GB LR,N3 LG GB LR,4,true
+129,A combination,Average of chances,Chances: N3 LG RF ET,N3 LG RF ET,4,true
+130,A combination,Average of chances,Chances: N3 LG RF LR,N3 LG RF LR,4,true
+131,A combination,Average of chances,Chances: N3 LG ET LR,N3 LG ET LR,4,true
+132,A combination,Average of chances,Chances: N3 GB RF ET,N3 GB RF ET,4,true
+133,A combination,Average of chances,Chances: N3 GB RF LR,N3 GB RF LR,4,true
+134,A combination,Average of chances,Chances: N3 GB ET LR,N3 GB ET LR,4,true
+135,A combination,Average of chances,Chances: N3 RF ET LR,N3 RF ET LR,4,true
+136,A combination,Average of chances,Chances: N2 XG LG GB,N2 XG LG GB,4,true
+137,A combination,Average of chances,Chances: N2 XG LG RF,N2 XG LG RF,4,true
+138,A combination,Average of chances,Chances: N2 XG LG ET,N2 XG LG ET,4,true
+139,A combination,Average of chances,Chances: N2 XG LG LR,N2 XG LG LR,4,true
+140,A combination,Average of chances,Chances: N2 XG GB RF,N2 XG GB RF,4,true
+141,A combination,Average of chances,Chances: N2 XG GB ET,N2 XG GB ET,4,true
+142,A combination,Average of chances,Chances: N2 XG GB LR,N2 XG GB LR,4,true
+143,A combination,Average of chances,Chances: N2 XG RF ET,N2 XG RF ET,4,true
+144,A combination,Average of chances,Chances: N2 XG RF LR,N2 XG RF LR,4,true
+145,A combination,Average of chances,Chances: N2 XG ET LR,N2 XG ET LR,4,true
+146,A combination,Average of chances,Chances: N2 LG GB RF,N2 LG GB RF,4,true
+147,A combination,Average of chances,Chances: N2 LG GB ET,N2 LG GB ET,4,true
+148,A combination,Average of chances,Chances: N2 LG GB LR,N2 LG GB LR,4,true
+149,A combination,Average of chances,Chances: N2 LG RF ET,N2 LG RF ET,4,true
+150,A combination,Average of chances,Chances: N2 LG RF LR,N2 LG RF LR,4,true
+151,A combination,Average of chances,Chances: N2 LG ET LR,N2 LG ET LR,4,true
+152,A combination,Average of chances,Chances: N2 GB RF ET,N2 GB RF ET,4,true
+153,A combination,Average of chances,Chances: N2 GB RF LR,N2 GB RF LR,4,true
+154,A combination,Average of chances,Chances: N2 GB ET LR,N2 GB ET LR,4,true
+155,A combination,Average of chances,Chances: N2 RF ET LR,N2 RF ET LR,4,true
+156,A combination,Average of chances,Chances: XG LG GB RF,XG LG GB RF,4,true
+157,A combination,Average of chances,Chances: XG LG GB ET,XG LG GB ET,4,true
+158,A combination,Average of chances,Chances: XG LG GB LR,XG LG GB LR,4,true
+159,A combination,Average of chances,Chances: XG LG RF ET,XG LG RF ET,4,true
+160,A combination,Average of chances,Chances: XG LG RF LR,XG LG RF LR,4,true
+161,A combination,Average of chances,Chances: XG LG ET LR,XG LG ET LR,4,true
+162,A combination,Average of chances,Chances: XG GB RF ET,XG GB RF ET,4,true
+163,A combination,Average of chances,Chances: XG GB RF LR,XG GB RF LR,4,true
+164,A combination,Average of chances,Chances: XG GB ET LR,XG GB ET LR,4,true
+165,A combination,Average of chances,Chances: XG RF ET LR,XG RF ET LR,4,true
+166,A combination,Average of chances,Chances: LG GB RF ET,LG GB RF ET,4,true
+167,A combination,Average of chances,Chances: LG GB RF LR,LG GB RF LR,4,true
+168,A combination,Average of chances,Chances: LG GB ET LR,LG GB ET LR,4,true
+169,A combination,Average of chances,Chances: LG RF ET LR,LG RF ET LR,4,true
+170,A combination,Average of chances,Chances: GB RF ET LR,GB RF ET LR,4,true
+171,A combination,Average of chances,Chances: N3 N2 XG LG GB,N3 N2 XG LG GB,5,true
+172,A combination,Average of chances,Chances: N3 N2 XG LG RF,N3 N2 XG LG RF,5,true
+173,A combination,Average of chances,Chances: N3 N2 XG LG ET,N3 N2 XG LG ET,5,true
+174,A combination,Average of chances,Chances: N3 N2 XG LG LR,N3 N2 XG LG LR,5,true
+175,A combination,Average of chances,Chances: N3 N2 XG GB RF,N3 N2 XG GB RF,5,true
+176,A combination,Average of chances,Chances: N3 N2 XG GB ET,N3 N2 XG GB ET,5,true
+177,A combination,Average of chances,Chances: N3 N2 XG GB LR,N3 N2 XG GB LR,5,true
+178,A combination,Average of chances,Chances: N3 N2 XG RF ET,N3 N2 XG RF ET,5,true
+179,A combination,Average of chances,Chances: N3 N2 XG RF LR,N3 N2 XG RF LR,5,true
+180,A combination,Average of chances,Chances: N3 N2 XG ET LR,N3 N2 XG ET LR,5,true
+181,A combination,Average of chances,Chances: N3 N2 LG GB RF,N3 N2 LG GB RF,5,true
+182,A combination,Average of chances,Chances: N3 N2 LG GB ET,N3 N2 LG GB ET,5,true
+183,A combination,Average of chances,Chances: N3 N2 LG GB LR,N3 N2 LG GB LR,5,true
+184,A combination,Average of chances,Chances: N3 N2 LG RF ET,N3 N2 LG RF ET,5,true
+185,A combination,Average of chances,Chances: N3 N2 LG RF LR,N3 N2 LG RF LR,5,true
+186,A combination,Average of chances,Chances: N3 N2 LG ET LR,N3 N2 LG ET LR,5,true
+187,A combination,Average of chances,Chances: N3 N2 GB RF ET,N3 N2 GB RF ET,5,true
+188,A combination,Average of chances,Chances: N3 N2 GB RF LR,N3 N2 GB RF LR,5,true
+189,A combination,Average of chances,Chances: N3 N2 GB ET LR,N3 N2 GB ET LR,5,true
+190,A combination,Average of chances,Chances: N3 N2 RF ET LR,N3 N2 RF ET LR,5,true
+191,A combination,Average of chances,Chances: N3 XG LG GB RF,N3 XG LG GB RF,5,true
+192,A combination,Average of chances,Chances: N3 XG LG GB ET,N3 XG LG GB ET,5,true
+193,A combination,Average of chances,Chances: N3 XG LG GB LR,N3 XG LG GB LR,5,true
+194,A combination,Average of chances,Chances: N3 XG LG RF ET,N3 XG LG RF ET,5,true
+195,A combination,Average of chances,Chances: N3 XG LG RF LR,N3 XG LG RF LR,5,true
+196,A combination,Average of chances,Chances: N3 XG LG ET LR,N3 XG LG ET LR,5,true
+197,A combination,Average of chances,Chances: N3 XG GB RF ET,N3 XG GB RF ET,5,true
+198,A combination,Average of chances,Chances: N3 XG GB RF LR,N3 XG GB RF LR,5,true
+199,A combination,Average of chances,Chances: N3 XG GB ET LR,N3 XG GB ET LR,5,true
+200,A combination,Average of chances,Chances: N3 XG RF ET LR,N3 XG RF ET LR,5,true
+201,A combination,Average of chances,Chances: N3 LG GB RF ET,N3 LG GB RF ET,5,true
+202,A combination,Average of chances,Chances: N3 LG GB RF LR,N3 LG GB RF LR,5,true
+203,A combination,Average of chances,Chances: N3 LG GB ET LR,N3 LG GB ET LR,5,true
+204,A combination,Average of chances,Chances: N3 LG RF ET LR,N3 LG RF ET LR,5,true
+205,A combination,Average of chances,Chances: N3 GB RF ET LR,N3 GB RF ET LR,5,true
+206,A combination,Average of chances,Chances: N2 XG LG GB RF,N2 XG LG GB RF,5,true
+207,A combination,Average of chances,Chances: N2 XG LG GB ET,N2 XG LG GB ET,5,true
+208,A combination,Average of chances,Chances: N2 XG LG GB LR,N2 XG LG GB LR,5,true
+209,A combination,Average of chances,Chances: N2 XG LG RF ET,N2 XG LG RF ET,5,true
+210,A combination,Average of chances,Chances: N2 XG LG RF LR,N2 XG LG RF LR,5,true
+211,A combination,Average of chances,Chances: N2 XG LG ET LR,N2 XG LG ET LR,5,true
+212,A combination,Average of chances,Chances: N2 XG GB RF ET,N2 XG GB RF ET,5,true
+213,A combination,Average of chances,Chances: N2 XG GB RF LR,N2 XG GB RF LR,5,true
+214,A combination,Average of chances,Chances: N2 XG GB ET LR,N2 XG GB ET LR,5,true
+215,A combination,Average of chances,Chances: N2 XG RF ET LR,N2 XG RF ET LR,5,true
+216,A combination,Average of chances,Chances: N2 LG GB RF ET,N2 LG GB RF ET,5,true
+217,A combination,Average of chances,Chances: N2 LG GB RF LR,N2 LG GB RF LR,5,true
+218,A combination,Average of chances,Chances: N2 LG GB ET LR,N2 LG GB ET LR,5,true
+219,A combination,Average of chances,Chances: N2 LG RF ET LR,N2 LG RF ET LR,5,true
+220,A combination,Average of chances,Chances: N2 GB RF ET LR,N2 GB RF ET LR,5,true
+221,A combination,Average of chances,Chances: XG LG GB RF ET,XG LG GB RF ET,5,true
+222,A combination,Average of chances,Chances: XG LG GB RF LR,XG LG GB RF LR,5,true
+223,A combination,Average of chances,Chances: XG LG GB ET LR,XG LG GB ET LR,5,true
+224,A combination,Average of chances,Chances: XG LG RF ET LR,XG LG RF ET LR,5,true
+225,A combination,Average of chances,Chances: XG GB RF ET LR,XG GB RF ET LR,5,true
+226,A combination,Average of chances,Chances: LG GB RF ET LR,LG GB RF ET LR,5,true
+227,A combination,Average of chances,Chances: N3 N2 XG LG GB RF,N3 N2 XG LG GB RF,6,true
+228,A combination,Average of chances,Chances: N3 N2 XG LG GB ET,N3 N2 XG LG GB ET,6,true
+229,A combination,Average of chances,Chances: N3 N2 XG LG GB LR,N3 N2 XG LG GB LR,6,true
+230,A combination,Average of chances,Chances: N3 N2 XG LG RF ET,N3 N2 XG LG RF ET,6,true
+231,A combination,Average of chances,Chances: N3 N2 XG LG RF LR,N3 N2 XG LG RF LR,6,true
+232,A combination,Average of chances,Chances: N3 N2 XG LG ET LR,N3 N2 XG LG ET LR,6,true
+233,A combination,Average of chances,Chances: N3 N2 XG GB RF ET,N3 N2 XG GB RF ET,6,true
+234,A combination,Average of chances,Chances: N3 N2 XG GB RF LR,N3 N2 XG GB RF LR,6,true
+235,A combination,Average of chances,Chances: N3 N2 XG GB ET LR,N3 N2 XG GB ET LR,6,true
+236,A combination,Average of chances,Chances: N3 N2 XG RF ET LR,N3 N2 XG RF ET LR,6,true
+237,A combination,Average of chances,Chances: N3 N2 LG GB RF ET,N3 N2 LG GB RF ET,6,true
+238,A combination,Average of chances,Chances: N3 N2 LG GB RF LR,N3 N2 LG GB RF LR,6,true
+239,A combination,Average of chances,Chances: N3 N2 LG GB ET LR,N3 N2 LG GB ET LR,6,true
+240,A combination,Average of chances,Chances: N3 N2 LG RF ET LR,N3 N2 LG RF ET LR,6,true
+241,A combination,Average of chances,Chances: N3 N2 GB RF ET LR,N3 N2 GB RF ET LR,6,true
+242,A combination,Average of chances,Chances: N3 XG LG GB RF ET,N3 XG LG GB RF ET,6,true
+243,A combination,Average of chances,Chances: N3 XG LG GB RF LR,N3 XG LG GB RF LR,6,true
+244,A combination,Average of chances,Chances: N3 XG LG GB ET LR,N3 XG LG GB ET LR,6,true
+245,A combination,Average of chances,Chances: N3 XG LG RF ET LR,N3 XG LG RF ET LR,6,true
+246,A combination,Average of chances,Chances: N3 XG GB RF ET LR,N3 XG GB RF ET LR,6,true
+247,A combination,Average of chances,Chances: N3 LG GB RF ET LR,N3 LG GB RF ET LR,6,true
+248,A combination,Average of chances,Chances: N2 XG LG GB RF ET,N2 XG LG GB RF ET,6,true
+249,A combination,Average of chances,Chances: N2 XG LG GB RF LR,N2 XG LG GB RF LR,6,true
+250,A combination,Average of chances,Chances: N2 XG LG GB ET LR,N2 XG LG GB ET LR,6,true
+251,A combination,Average of chances,Chances: N2 XG LG RF ET LR,N2 XG LG RF ET LR,6,true
+252,A combination,Average of chances,Chances: N2 XG GB RF ET LR,N2 XG GB RF ET LR,6,true
+253,A combination,Average of chances,Chances: N2 LG GB RF ET LR,N2 LG GB RF ET LR,6,true
+254,A combination,Average of chances,Chances: XG LG GB RF ET LR,XG LG GB RF ET LR,6,true
+255,A combination,Average of chances,Chances: N3 N2 XG LG GB RF ET,N3 N2 XG LG GB RF ET,7,true
+256,A combination,Average of chances,Chances: N3 N2 XG LG GB RF LR,N3 N2 XG LG GB RF LR,7,true
+257,A combination,Average of chances,Chances: N3 N2 XG LG GB ET LR,N3 N2 XG LG GB ET LR,7,true
+258,A combination,Average of chances,Chances: N3 N2 XG LG RF ET LR,N3 N2 XG LG RF ET LR,7,true
+259,A combination,Average of chances,Chances: N3 N2 XG GB RF ET LR,N3 N2 XG GB RF ET LR,7,true
+260,A combination,Average of chances,Chances: N3 N2 LG GB RF ET LR,N3 N2 LG GB RF ET LR,7,true
+261,A combination,Average of chances,Chances: N3 XG LG GB RF ET LR,N3 XG LG GB RF ET LR,7,true
+262,A combination,Average of chances,Chances: N2 XG LG GB RF ET LR,N2 XG LG GB RF ET LR,7,true
+263,A combination,Average of chances,Chances: N3 N2 XG LG GB RF ET LR,N3 N2 XG LG GB RF ET LR,8,true
+264,A combination,Average of places,Places: N3 N2,N3 N2,2,false
+265,A combination,Average of places,Places: N3 XG,N3 XG,2,false
+266,A combination,Average of places,Places: N3 LG,N3 LG,2,false
+267,A combination,Average of places,Places: N3 GB,N3 GB,2,false
+268,A combination,Average of places,Places: N3 RF,N3 RF,2,false
+269,A combination,Average of places,Places: N3 ET,N3 ET,2,false
+270,A combination,Average of places,Places: N3 LR,N3 LR,2,false
+271,A combination,Average of places,Places: N2 XG,N2 XG,2,false
+272,A combination,Average of places,Places: N2 LG,N2 LG,2,false
+273,A combination,Average of places,Places: N2 GB,N2 GB,2,false
+274,A combination,Average of places,Places: N2 RF,N2 RF,2,false
+275,A combination,Average of places,Places: N2 ET,N2 ET,2,false
+276,A combination,Average of places,Places: N2 LR,N2 LR,2,false
+277,A combination,Average of places,Places: XG LG,XG LG,2,false
+278,A combination,Average of places,Places: XG GB,XG GB,2,false
+279,A combination,Average of places,Places: XG RF,XG RF,2,false
+280,A combination,Average of places,Places: XG ET,XG ET,2,false
+281,A combination,Average of places,Places: XG LR,XG LR,2,false
+282,A combination,Average of places,Places: LG GB,LG GB,2,false
+283,A combination,Average of places,Places: LG RF,LG RF,2,false
+284,A combination,Average of places,Places: LG ET,LG ET,2,false
+285,A combination,Average of places,Places: LG LR,LG LR,2,false
+286,A combination,Average of places,Places: GB RF,GB RF,2,false
+287,A combination,Average of places,Places: GB ET,GB ET,2,false
+288,A combination,Average of places,Places: GB LR,GB LR,2,false
+289,A combination,Average of places,Places: RF ET,RF ET,2,false
+290,A combination,Average of places,Places: RF LR,RF LR,2,false
+291,A combination,Average of places,Places: ET LR,ET LR,2,false
+292,A combination,Average of places,Places: N3 N2 XG,N3 N2 XG,3,false
+293,A combination,Average of places,Places: N3 N2 LG,N3 N2 LG,3,false
+294,A combination,Average of places,Places: N3 N2 GB,N3 N2 GB,3,false
+295,A combination,Average of places,Places: N3 N2 RF,N3 N2 RF,3,false
+296,A combination,Average of places,Places: N3 N2 ET,N3 N2 ET,3,false
+297,A combination,Average of places,Places: N3 N2 LR,N3 N2 LR,3,false
+298,A combination,Average of places,Places: N3 XG LG,N3 XG LG,3,false
+299,A combination,Average of places,Places: N3 XG GB,N3 XG GB,3,false
+300,A combination,Average of places,Places: N3 XG RF,N3 XG RF,3,false
+301,A combination,Average of places,Places: N3 XG ET,N3 XG ET,3,false
+302,A combination,Average of places,Places: N3 XG LR,N3 XG LR,3,false
+303,A combination,Average of places,Places: N3 LG GB,N3 LG GB,3,false
+304,A combination,Average of places,Places: N3 LG RF,N3 LG RF,3,false
+305,A combination,Average of places,Places: N3 LG ET,N3 LG ET,3,false
+306,A combination,Average of places,Places: N3 LG LR,N3 LG LR,3,false
+307,A combination,Average of places,Places: N3 GB RF,N3 GB RF,3,false
+308,A combination,Average of places,Places: N3 GB ET,N3 GB ET,3,false
+309,A combination,Average of places,Places: N3 GB LR,N3 GB LR,3,false
+310,A combination,Average of places,Places: N3 RF ET,N3 RF ET,3,false
+311,A combination,Average of places,Places: N3 RF LR,N3 RF LR,3,false
+312,A combination,Average of places,Places: N3 ET LR,N3 ET LR,3,false
+313,A combination,Average of places,Places: N2 XG LG,N2 XG LG,3,false
+314,A combination,Average of places,Places: N2 XG GB,N2 XG GB,3,false
+315,A combination,Average of places,Places: N2 XG RF,N2 XG RF,3,false
+316,A combination,Average of places,Places: N2 XG ET,N2 XG ET,3,false
+317,A combination,Average of places,Places: N2 XG LR,N2 XG LR,3,false
+318,A combination,Average of places,Places: N2 LG GB,N2 LG GB,3,false
+319,A combination,Average of places,Places: N2 LG RF,N2 LG RF,3,false
+320,A combination,Average of places,Places: N2 LG ET,N2 LG ET,3,false
+321,A combination,Average of places,Places: N2 LG LR,N2 LG LR,3,false
+322,A combination,Average of places,Places: N2 GB RF,N2 GB RF,3,false
+323,A combination,Average of places,Places: N2 GB ET,N2 GB ET,3,false
+324,A combination,Average of places,Places: N2 GB LR,N2 GB LR,3,false
+325,A combination,Average of places,Places: N2 RF ET,N2 RF ET,3,false
+326,A combination,Average of places,Places: N2 RF LR,N2 RF LR,3,false
+327,A combination,Average of places,Places: N2 ET LR,N2 ET LR,3,false
+328,A combination,Average of places,Places: XG LG GB,XG LG GB,3,false
+329,A combination,Average of places,Places: XG LG RF,XG LG RF,3,false
+330,A combination,Average of places,Places: XG LG ET,XG LG ET,3,false
+331,A combination,Average of places,Places: XG LG LR,XG LG LR,3,false
+332,A combination,Average of places,Places: XG GB RF,XG GB RF,3,false
+333,A combination,Average of places,Places: XG GB ET,XG GB ET,3,false
+334,A combination,Average of places,Places: XG GB LR,XG GB LR,3,false
+335,A combination,Average of places,Places: XG RF ET,XG RF ET,3,false
+336,A combination,Average of places,Places: XG RF LR,XG RF LR,3,false
+337,A combination,Average of places,Places: XG ET LR,XG ET LR,3,false
+338,A combination,Average of places,Places: LG GB RF,LG GB RF,3,false
+339,A combination,Average of places,Places: LG GB ET,LG GB ET,3,false
+340,A combination,Average of places,Places: LG GB LR,LG GB LR,3,false
+341,A combination,Average of places,Places: LG RF ET,LG RF ET,3,false
+342,A combination,Average of places,Places: LG RF LR,LG RF LR,3,false
+343,A combination,Average of places,Places: LG ET LR,LG ET LR,3,false
+344,A combination,Average of places,Places: GB RF ET,GB RF ET,3,false
+345,A combination,Average of places,Places: GB RF LR,GB RF LR,3,false
+346,A combination,Average of places,Places: GB ET LR,GB ET LR,3,false
+347,A combination,Average of places,Places: RF ET LR,RF ET LR,3,false
+348,A combination,Average of places,Places: N3 N2 XG LG,N3 N2 XG LG,4,false
+349,A combination,Average of places,Places: N3 N2 XG GB,N3 N2 XG GB,4,false
+350,A combination,Average of places,Places: N3 N2 XG RF,N3 N2 XG RF,4,false
+351,A combination,Average of places,Places: N3 N2 XG ET,N3 N2 XG ET,4,false
+352,A combination,Average of places,Places: N3 N2 XG LR,N3 N2 XG LR,4,false
+353,A combination,Average of places,Places: N3 N2 LG GB,N3 N2 LG GB,4,false
+354,A combination,Average of places,Places: N3 N2 LG RF,N3 N2 LG RF,4,false
+355,A combination,Average of places,Places: N3 N2 LG ET,N3 N2 LG ET,4,false
+356,A combination,Average of places,Places: N3 N2 LG LR,N3 N2 LG LR,4,false
+357,A combination,Average of places,Places: N3 N2 GB RF,N3 N2 GB RF,4,false
+358,A combination,Average of places,Places: N3 N2 GB ET,N3 N2 GB ET,4,false
+359,A combination,Average of places,Places: N3 N2 GB LR,N3 N2 GB LR,4,false
+360,A combination,Average of places,Places: N3 N2 RF ET,N3 N2 RF ET,4,false
+361,A combination,Average of places,Places: N3 N2 RF LR,N3 N2 RF LR,4,false
+362,A combination,Average of places,Places: N3 N2 ET LR,N3 N2 ET LR,4,false
+363,A combination,Average of places,Places: N3 XG LG GB,N3 XG LG GB,4,false
+364,A combination,Average of places,Places: N3 XG LG RF,N3 XG LG RF,4,false
+365,A combination,Average of places,Places: N3 XG LG ET,N3 XG LG ET,4,false
+366,A combination,Average of places,Places: N3 XG LG LR,N3 XG LG LR,4,false
+367,A combination,Average of places,Places: N3 XG GB RF,N3 XG GB RF,4,false
+368,A combination,Average of places,Places: N3 XG GB ET,N3 XG GB ET,4,false
+369,A combination,Average of places,Places: N3 XG GB LR,N3 XG GB LR,4,false
+370,A combination,Average of places,Places: N3 XG RF ET,N3 XG RF ET,4,false
+371,A combination,Average of places,Places: N3 XG RF LR,N3 XG RF LR,4,false
+372,A combination,Average of places,Places: N3 XG ET LR,N3 XG ET LR,4,false
+373,A combination,Average of places,Places: N3 LG GB RF,N3 LG GB RF,4,false
+374,A combination,Average of places,Places: N3 LG GB ET,N3 LG GB ET,4,false
+375,A combination,Average of places,Places: N3 LG GB LR,N3 LG GB LR,4,false
+376,A combination,Average of places,Places: N3 LG RF ET,N3 LG RF ET,4,false
+377,A combination,Average of places,Places: N3 LG RF LR,N3 LG RF LR,4,false
+378,A combination,Average of places,Places: N3 LG ET LR,N3 LG ET LR,4,false
+379,A combination,Average of places,Places: N3 GB RF ET,N3 GB RF ET,4,false
+380,A combination,Average of places,Places: N3 GB RF LR,N3 GB RF LR,4,false
+381,A combination,Average of places,Places: N3 GB ET LR,N3 GB ET LR,4,false
+382,A combination,Average of places,Places: N3 RF ET LR,N3 RF ET LR,4,false
+383,A combination,Average of places,Places: N2 XG LG GB,N2 XG LG GB,4,false
+384,A combination,Average of places,Places: N2 XG LG RF,N2 XG LG RF,4,false
+385,A combination,Average of places,Places: N2 XG LG ET,N2 XG LG ET,4,false
+386,A combination,Average of places,Places: N2 XG LG LR,N2 XG LG LR,4,false
+387,A combination,Average of places,Places: N2 XG GB RF,N2 XG GB RF,4,false
+388,A combination,Average of places,Places: N2 XG GB ET,N2 XG GB ET,4,false
+389,A combination,Average of places,Places: N2 XG GB LR,N2 XG GB LR,4,false
+390,A combination,Average of places,Places: N2 XG RF ET,N2 XG RF ET,4,false
+391,A combination,Average of places,Places: N2 XG RF LR,N2 XG RF LR,4,false
+392,A combination,Average of places,Places: N2 XG ET LR,N2 XG ET LR,4,false
+393,A combination,Average of places,Places: N2 LG GB RF,N2 LG GB RF,4,false
+394,A combination,Average of places,Places: N2 LG GB ET,N2 LG GB ET,4,false
+395,A combination,Average of places,Places: N2 LG GB LR,N2 LG GB LR,4,false
+396,A combination,Average of places,Places: N2 LG RF ET,N2 LG RF ET,4,false
+397,A combination,Average of places,Places: N2 LG RF LR,N2 LG RF LR,4,false
+398,A combination,Average of places,Places: N2 LG ET LR,N2 LG ET LR,4,false
+399,A combination,Average of places,Places: N2 GB RF ET,N2 GB RF ET,4,false
+400,A combination,Average of places,Places: N2 GB RF LR,N2 GB RF LR,4,false
+401,A combination,Average of places,Places: N2 GB ET LR,N2 GB ET LR,4,false
+402,A combination,Average of places,Places: N2 RF ET LR,N2 RF ET LR,4,false
+403,A combination,Average of places,Places: XG LG GB RF,XG LG GB RF,4,false
+404,A combination,Average of places,Places: XG LG GB ET,XG LG GB ET,4,false
+405,A combination,Average of places,Places: XG LG GB LR,XG LG GB LR,4,false
+406,A combination,Average of places,Places: XG LG RF ET,XG LG RF ET,4,false
+407,A combination,Average of places,Places: XG LG RF LR,XG LG RF LR,4,false
+408,A combination,Average of places,Places: XG LG ET LR,XG LG ET LR,4,false
+409,A combination,Average of places,Places: XG GB RF ET,XG GB RF ET,4,false
+410,A combination,Average of places,Places: XG GB RF LR,XG GB RF LR,4,false
+411,A combination,Average of places,Places: XG GB ET LR,XG GB ET LR,4,false
+412,A combination,Average of places,Places: XG RF ET LR,XG RF ET LR,4,false
+413,A combination,Average of places,Places: LG GB RF ET,LG GB RF ET,4,false
+414,A combination,Average of places,Places: LG GB RF LR,LG GB RF LR,4,false
+415,A combination,Average of places,Places: LG GB ET LR,LG GB ET LR,4,false
+416,A combination,Average of places,Places: LG RF ET LR,LG RF ET LR,4,false
+417,A combination,Average of places,Places: GB RF ET LR,GB RF ET LR,4,false
+418,A combination,Average of places,Places: N3 N2 XG LG GB,N3 N2 XG LG GB,5,false
+419,A combination,Average of places,Places: N3 N2 XG LG RF,N3 N2 XG LG RF,5,false
+420,A combination,Average of places,Places: N3 N2 XG LG ET,N3 N2 XG LG ET,5,false
+421,A combination,Average of places,Places: N3 N2 XG LG LR,N3 N2 XG LG LR,5,false
+422,A combination,Average of places,Places: N3 N2 XG GB RF,N3 N2 XG GB RF,5,false
+423,A combination,Average of places,Places: N3 N2 XG GB ET,N3 N2 XG GB ET,5,false
+424,A combination,Average of places,Places: N3 N2 XG GB LR,N3 N2 XG GB LR,5,false
+425,A combination,Average of places,Places: N3 N2 XG RF ET,N3 N2 XG RF ET,5,false
+426,A combination,Average of places,Places: N3 N2 XG RF LR,N3 N2 XG RF LR,5,false
+427,A combination,Average of places,Places: N3 N2 XG ET LR,N3 N2 XG ET LR,5,false
+428,A combination,Average of places,Places: N3 N2 LG GB RF,N3 N2 LG GB RF,5,false
+429,A combination,Average of places,Places: N3 N2 LG GB ET,N3 N2 LG GB ET,5,false
+430,A combination,Average of places,Places: N3 N2 LG GB LR,N3 N2 LG GB LR,5,false
+431,A combination,Average of places,Places: N3 N2 LG RF ET,N3 N2 LG RF ET,5,false
+432,A combination,Average of places,Places: N3 N2 LG RF LR,N3 N2 LG RF LR,5,false
+433,A combination,Average of places,Places: N3 N2 LG ET LR,N3 N2 LG ET LR,5,false
+434,A combination,Average of places,Places: N3 N2 GB RF ET,N3 N2 GB RF ET,5,false
+435,A combination,Average of places,Places: N3 N2 GB RF LR,N3 N2 GB RF LR,5,false
+436,A combination,Average of places,Places: N3 N2 GB ET LR,N3 N2 GB ET LR,5,false
+437,A combination,Average of places,Places: N3 N2 RF ET LR,N3 N2 RF ET LR,5,false
+438,A combination,Average of places,Places: N3 XG LG GB RF,N3 XG LG GB RF,5,false
+439,A combination,Average of places,Places: N3 XG LG GB ET,N3 XG LG GB ET,5,false
+440,A combination,Average of places,Places: N3 XG LG GB LR,N3 XG LG GB LR,5,false
+441,A combination,Average of places,Places: N3 XG LG RF ET,N3 XG LG RF ET,5,false
+442,A combination,Average of places,Places: N3 XG LG RF LR,N3 XG LG RF LR,5,false
+443,A combination,Average of places,Places: N3 XG LG ET LR,N3 XG LG ET LR,5,false
+444,A combination,Average of places,Places: N3 XG GB RF ET,N3 XG GB RF ET,5,false
+445,A combination,Average of places,Places: N3 XG GB RF LR,N3 XG GB RF LR,5,false
+446,A combination,Average of places,Places: N3 XG GB ET LR,N3 XG GB ET LR,5,false
+447,A combination,Average of places,Places: N3 XG RF ET LR,N3 XG RF ET LR,5,false
+448,A combination,Average of places,Places: N3 LG GB RF ET,N3 LG GB RF ET,5,false
+449,A combination,Average of places,Places: N3 LG GB RF LR,N3 LG GB RF LR,5,false
+450,A combination,Average of places,Places: N3 LG GB ET LR,N3 LG GB ET LR,5,false
+451,A combination,Average of places,Places: N3 LG RF ET LR,N3 LG RF ET LR,5,false
+452,A combination,Average of places,Places: N3 GB RF ET LR,N3 GB RF ET LR,5,false
+453,A combination,Average of places,Places: N2 XG LG GB RF,N2 XG LG GB RF,5,false
+454,A combination,Average of places,Places: N2 XG LG GB ET,N2 XG LG GB ET,5,false
+455,A combination,Average of places,Places: N2 XG LG GB LR,N2 XG LG GB LR,5,false
+456,A combination,Average of places,Places: N2 XG LG RF ET,N2 XG LG RF ET,5,false
+457,A combination,Average of places,Places: N2 XG LG RF LR,N2 XG LG RF LR,5,false
+458,A combination,Average of places,Places: N2 XG LG ET LR,N2 XG LG ET LR,5,false
+459,A combination,Average of places,Places: N2 XG GB RF ET,N2 XG GB RF ET,5,false
+460,A combination,Average of places,Places: N2 XG GB RF LR,N2 XG GB RF LR,5,false
+461,A combination,Average of places,Places: N2 XG GB ET LR,N2 XG GB ET LR,5,false
+462,A combination,Average of places,Places: N2 XG RF ET LR,N2 XG RF ET LR,5,false
+463,A combination,Average of places,Places: N2 LG GB RF ET,N2 LG GB RF ET,5,false
+464,A combination,Average of places,Places: N2 LG GB RF LR,N2 LG GB RF LR,5,false
+465,A combination,Average of places,Places: N2 LG GB ET LR,N2 LG GB ET LR,5,false
+466,A combination,Average of places,Places: N2 LG RF ET LR,N2 LG RF ET LR,5,false
+467,A combination,Average of places,Places: N2 GB RF ET LR,N2 GB RF ET LR,5,false
+468,A combination,Average of places,Places: XG LG GB RF ET,XG LG GB RF ET,5,false
+469,A combination,Average of places,Places: XG LG GB RF LR,XG LG GB RF LR,5,false
+470,A combination,Average of places,Places: XG LG GB ET LR,XG LG GB ET LR,5,false
+471,A combination,Average of places,Places: XG LG RF ET LR,XG LG RF ET LR,5,false
+472,A combination,Average of places,Places: XG GB RF ET LR,XG GB RF ET LR,5,false
+473,A combination,Average of places,Places: LG GB RF ET LR,LG GB RF ET LR,5,false
+474,A combination,Average of places,Places: N3 N2 XG LG GB RF,N3 N2 XG LG GB RF,6,false
+475,A combination,Average of places,Places: N3 N2 XG LG GB ET,N3 N2 XG LG GB ET,6,false
+476,A combination,Average of places,Places: N3 N2 XG LG GB LR,N3 N2 XG LG GB LR,6,false
+477,A combination,Average of places,Places: N3 N2 XG LG RF ET,N3 N2 XG LG RF ET,6,false
+478,A combination,Average of places,Places: N3 N2 XG LG RF LR,N3 N2 XG LG RF LR,6,false
+479,A combination,Average of places,Places: N3 N2 XG LG ET LR,N3 N2 XG LG ET LR,6,false
+480,A combination,Average of places,Places: N3 N2 XG GB RF ET,N3 N2 XG GB RF ET,6,false
+481,A combination,Average of places,Places: N3 N2 XG GB RF LR,N3 N2 XG GB RF LR,6,false
+482,A combination,Average of places,Places: N3 N2 XG GB ET LR,N3 N2 XG GB ET LR,6,false
+483,A combination,Average of places,Places: N3 N2 XG RF ET LR,N3 N2 XG RF ET LR,6,false
+484,A combination,Average of places,Places: N3 N2 LG GB RF ET,N3 N2 LG GB RF ET,6,false
+485,A combination,Average of places,Places: N3 N2 LG GB RF LR,N3 N2 LG GB RF LR,6,false
+486,A combination,Average of places,Places: N3 N2 LG GB ET LR,N3 N2 LG GB ET LR,6,false
+487,A combination,Average of places,Places: N3 N2 LG RF ET LR,N3 N2 LG RF ET LR,6,false
+488,A combination,Average of places,Places: N3 N2 GB RF ET LR,N3 N2 GB RF ET LR,6,false
+489,A combination,Average of places,Places: N3 XG LG GB RF ET,N3 XG LG GB RF ET,6,false
+490,A combination,Average of places,Places: N3 XG LG GB RF LR,N3 XG LG GB RF LR,6,false
+491,A combination,Average of places,Places: N3 XG LG GB ET LR,N3 XG LG GB ET LR,6,false
+492,A combination,Average of places,Places: N3 XG LG RF ET LR,N3 XG LG RF ET LR,6,false
+493,A combination,Average of places,Places: N3 XG GB RF ET LR,N3 XG GB RF ET LR,6,false
+494,A combination,Average of places,Places: N3 LG GB RF ET LR,N3 LG GB RF ET LR,6,false
+495,A combination,Average of places,Places: N2 XG LG GB RF ET,N2 XG LG GB RF ET,6,false
+496,A combination,Average of places,Places: N2 XG LG GB RF LR,N2 XG LG GB RF LR,6,false
+497,A combination,Average of places,Places: N2 XG LG GB ET LR,N2 XG LG GB ET LR,6,false
+498,A combination,Average of places,Places: N2 XG LG RF ET LR,N2 XG LG RF ET LR,6,false
+499,A combination,Average of places,Places: N2 XG GB RF ET LR,N2 XG GB RF ET LR,6,false
+500,A combination,Average of places,Places: N2 LG GB RF ET LR,N2 LG GB RF ET LR,6,false
+501,A combination,Average of places,Places: XG LG GB RF ET LR,XG LG GB RF ET LR,6,false
+502,A combination,Average of places,Places: N3 N2 XG LG GB RF ET,N3 N2 XG LG GB RF ET,7,false
+503,A combination,Average of places,Places: N3 N2 XG LG GB RF LR,N3 N2 XG LG GB RF LR,7,false
+504,A combination,Average of places,Places: N3 N2 XG LG GB ET LR,N3 N2 XG LG GB ET LR,7,false
+505,A combination,Average of places,Places: N3 N2 XG LG RF ET LR,N3 N2 XG LG RF ET LR,7,false
+506,A combination,Average of places,Places: N3 N2 XG GB RF ET LR,N3 N2 XG GB RF ET LR,7,false
+507,A combination,Average of places,Places: N3 N2 LG GB RF ET LR,N3 N2 LG GB RF ET LR,7,false
+508,A combination,Average of places,Places: N3 XG LG GB RF ET LR,N3 XG LG GB RF ET LR,7,false
+509,A combination,Average of places,Places: N2 XG LG GB RF ET LR,N2 XG LG GB RF ET LR,7,false
+510,A combination,Average of places,Places: N3 N2 XG LG GB RF ET LR,N3 N2 XG LG GB RF ET LR,8,false
+511,A combination,Weighted average,"Weighted: 10 percent XG, 90 percent N3",XG N3,2,true
+512,A combination,Weighted average,"Weighted: 20 percent XG, 80 percent N3",XG N3,2,true
+513,A combination,Weighted average,"Weighted: 30 percent XG, 70 percent N3",XG N3,2,true
+514,A combination,Weighted average,"Weighted: 40 percent XG, 60 percent N3",XG N3,2,true
+515,A combination,Weighted average,"Weighted: 60 percent XG, 40 percent N3",XG N3,2,true
+516,A combination,Weighted average,"Weighted: 70 percent XG, 30 percent N3",XG N3,2,true
+517,A combination,Weighted average,"Weighted: 80 percent XG, 20 percent N3",XG N3,2,true
+518,A combination,Weighted average,"Weighted: 90 percent XG, 10 percent N3",XG N3,2,true
+519,A combination,Seed bag,Bag: N3 from 2 starts,N3 N3.2,2,true
+520,A combination,Seed bag,Bag: N3 from 3 starts,N3 N3.2 N3.3,3,true
+521,A combination,Seed bag,Bag: N3 from 4 starts,N3 N3.2 N3.3 N3.4,4,true
+522,A combination,Seed bag,Bag: N3 from 5 starts,N3 N3.2 N3.3 N3.4 N3.5,5,true
+523,A combination,Seed bag,Bag: XG from 2 starts,XG XG.2,2,true
+524,A combination,Seed bag,Bag: XG from 3 starts,XG XG.2 XG.3,3,true
+525,A combination,Seed bag,"Bags: N3 from 5 starts, XG from 3 starts",N3 N3.2 N3.3 N3.4 N3.5 XG XG.2 XG.3,8,true
+526,A combination,Seed bag,"Bags: N3 from 5 starts, XG from 3 starts, and LG",N3 N3.2 N3.3 N3.4 N3.5 XG XG.2 XG.3 LG,9,true
+527,A combination,Stack,Stack: N3 XG,N3 XG,2,true
+528,A combination,Stack,Stack: N3 XG LG,N3 XG LG,3,true
+529,A combination,Stack,Stack: XG LG GB,XG LG GB,3,true
+530,A combination,Stack,Stack: XG LG GB RF ET,XG LG GB RF ET,5,true
+531,A combination,Stack,Stack: N3 N2 XG LG GB RF ET LR,N3 N2 XG LG GB RF ET LR,8,true
+532,A combination,Cascade,Cascade: N3 with the score of XG,XG N3,2,true
+533,A combination,Cascade,Cascade: XG with the score of N3,N3 XG,2,true

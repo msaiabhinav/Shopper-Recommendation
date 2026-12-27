@@ -1,0 +1,13 @@
+{
+  "what": "Round 2 of the ensemble experiment: judging weeks.",
+  "round": 2,
+  "github_run": "52171598838",
+  "github_job": "161328626472",
+  "tables": {
+    "ensemble_lines": "4eec7a2e549366e1b9dfa0c3dcb1a7e4",
+    "ensemble_weeks": "56f0646a35422b7d5b587ed4ba61323a",
+    "ensemble_weekly": "f7ee1261d6ed24dcfbd17ed57cadd852",
+    "ensemble_stack_weights": "b69de9c501e0bcef6a7f0425eb0f00c9",
+    "ensemble_run": "fc16da7f73000331cecf146da516112e"
+  }
+}
