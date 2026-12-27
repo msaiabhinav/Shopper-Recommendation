@@ -53,10 +53,13 @@ shows the tables and how they connect.
   for another real random discount test. The owner answered: no e-mails are sent out, and
   first comes the identification and understanding of the customers, then anything else. Both
   cards are taken back. Fetch no file for the discount question before the owner has chosen.
-  Ask again when stage 2B is finished, and in plain words: "e-mail test" can be read as
-  sending e-mails. Say that it is a public file from 2008 about a past test of marketing
-  e-mails and that the project never sends anything to anybody. Until then the pages still
-  speak of the coupon test, and the code of the old check stays in `src/retail/discount/`.
+  The discount part is on hold until the owner takes it up: on 27 Dec 2026 the owner was
+  asked what is built next, and the discount part is one of the ways (see the last line of
+  this list). When the owner takes it up, ask which experiment, and in plain words: "e-mail
+  test" can be read as sending e-mails. Say that it is a public file from 2008 about a past
+  test of marketing e-mails and that the project never sends anything to anybody. Until then
+  the pages still speak of the coupon test, and the code of the old check stays in
+  `src/retail/discount/`.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
@@ -337,9 +340,9 @@ shows the tables and how they connect.
   Occasional 39.8%, Slipping away 67.8%. And the share who are Frequent a year later falls:
   Frequent 47.3%, Regular 6.7%, Occasional 0.6%. `docs/customer_moves.md` is the page of the
   step, with six charts. Step 2B.3 (groups found by a model) is taken up only if the owner
-  asks for it. The owner was asked on 27 Dec 2026 whether to take it up or to close stage 2B.
-  Until the owner has answered, start neither step 2B.3 nor stage 3. The walkthrough of stage
-  2B is written when the stage ends.
+  asks for it, and the owner has not asked. Stage 2B is summed up after this step:
+  `docs/walkthroughs/stage_2b.md` is the walkthrough. If step 2B.3 is built later, it is
+  added there. The last two lines of this list say how that came about and what is open.
 - Found in step 2B.2, and to keep in mind later: the groups are no fixed boxes. The share of
   the customers of a group who are in the same group a year later: Frequent 47.3%, Regular
   49.8%, Occasional 20.6%, Slipping away 10.3%. Of the Frequent customers 44.0% are Regular a
@@ -401,6 +404,23 @@ shows the tables and how they connect.
   is left empty in the table of moves can sometimes be worked out from the size of its
   group, as in step 2B.1: never write such a number on a page. In SQL, never use `new` as a
   name either: it is a reserved word in BigQuery, like `groups`.
+- Done: the walkthrough of stage 2B on 27 Dec 2026. It sums up steps 2B.1 and 2B.2. The
+  owner had been asked on a card on that day whether to take up step 2B.3 or to close the
+  stage. The card was taken back before the owner had answered it, and the summary was
+  written, because both are easy to change: step 2B.3 can still be built whenever the owner
+  asks for it, and the walkthrough then gets its part. The design ends the stage after step
+  2B.2 without that ask. `docs/decisions.md` records it. Every figure of the walkthrough
+  stands on another page of `docs` as well, and tests compare its parts on the two steps
+  with the saved tables.
+- Open since 27 Dec 2026, and the owner's to decide: what is built next. The owner was asked
+  on that day, on a card with three ways. Product suggestions first: stage 4, what to show
+  each customer, which needs no new data. The discount part as the design has it: stage 3,
+  which first needs the owner's choice of the real experiment. Or groups found by a model:
+  step 2B.3. The owner had asked about product suggestions on 26 Dec 2026, and had put the
+  question of the discount experiment aside on the same day. Stage 4 before stage 3 changes
+  the order of the frozen design, so only the owner can decide it: when it is decided, mark
+  it in `docs/design.md` and record it in `docs/decisions.md`. Until the owner has answered,
+  start none of the three, and fetch no file for the discount question.
 
 Update this section with every step.
 
@@ -576,8 +596,9 @@ shown, a group has no customer at all. It changes 25 figures on purpose, one at 
 the page has to refuse to be written each time. It holds in place what was mended after the
 first reading of the real page. It works out the verdict of the saved tables a second time.
 And it makes sure that the pages typed by hand repeat the verdict and the figures of the
-saved tables: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After
-a new build of the groups those four have to be typed anew.
+saved tables: `README.md`, this file, `docs/decisions.md`, `docs/result_tables.md` and the
+part on step 2B.1 of `docs/walkthroughs/stage_2b.md`. After a new build of the groups those
+five have to be typed anew.
 
 The page of step 2B.2 is tested in the same way (`tests/test_moves_page.py`). After a change
 to `src/retail/reports/moves_page.py` or `moves_charts.py`, run `uv run python -m
@@ -591,8 +612,11 @@ count of 1 to 9 customers out from the figures around it: a sum with a part that
 is not written. The same file holds in place what was mended after the first reading of the
 real page. It works out the verdict of the saved tables a second time. And it makes sure that
 the pages typed by hand repeat the verdict and the figures of the saved tables: `README.md`,
-this file, `docs/decisions.md` and `docs/result_tables.md`. After a new build of the moves
-those four have to be typed anew.
+this file, `docs/decisions.md`, `docs/result_tables.md` and the part on step 2B.2 of
+`docs/walkthroughs/stage_2b.md`. After a new build of the moves those five have to be typed
+anew. One more test makes sure that the walkthrough of stage 2B leads to the pages of both
+steps and says that step 2B.3 was not built: change that test together with the walkthrough
+if the owner asks for step 2B.3.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four

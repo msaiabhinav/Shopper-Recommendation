@@ -1707,6 +1707,8 @@ def test_the_page_from_the_real_tables_holds_what_was_mended(saved, page):
 # A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
 FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
 THE_VERDICT = {True: THE_ORDER_LASTS, False: THE_ORDER_DOES_NOT_LAST}
+# The walkthrough of the stage that ends with this step. It is typed by hand as well.
+WALKTHROUGH = "docs/walkthroughs/stage_2b.md"
 
 
 def text_of(name: str) -> str:
@@ -1730,7 +1732,7 @@ def place_of(figure: str, text: str) -> int:
 
 
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
-    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    """The pieces of four pages that repeat results of this step, by the name of the page."""
     return {
         "README.md": part_of(
             text_of("README.md"), "**The order of the groups ", "**One idea did not hold up"
@@ -1738,6 +1740,13 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 2B.2", "- The rules of step 2B.2"),
         "docs/decisions.md": part_of(
             text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+        ),
+        # The part before it tells step 2B.1, and tests/test_groups_page.py reads that one.
+        # The part after it draws on both steps, so its figures stand on two pages.
+        WALKTHROUGH: part_of(
+            text_of(WALKTHROUGH),
+            "## Step 2B.2: how customers move between the groups over a year",
+            "## What a marketing team can take from this",
         ),
     }
 
@@ -1763,7 +1772,8 @@ def test_a_figure_is_looked_for_as_a_whole_figure():
 
 def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
     """Nobody may type a result that the saved tables do not hold. So these pieces of the
-    front page, of the status and of the decisions page are compared with the tables."""
+    front page, of the status, of the decisions page and of the walkthrough are compared
+    with the tables."""
     tables, _ = saved
     check = the_check(tables)
     gone, frequent = shares_of_the_check(tables)
@@ -1849,7 +1859,31 @@ def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together()
     status = text_of("CLAUDE.md")
     done = part_of(status, "- Done: step 2B.2", "- Found in step 2B.2")
     assert "`docs/customer_moves.md` is the page of the step" in done
+    assert f"`{WALKTHROUGH}` is the walkthrough" in done
     # The tests of the earlier steps read the status up to the rules of their step, so the
     # parts of the steps must stay apart and in order.
     assert status.index("The rules of step 2B.1") < status.index("Done: step 2B.2")
     assert status.index("Found in step 2B.2") < status.index("The rules of step 2B.2")
+
+
+def test_the_walkthrough_of_stage_2b_tells_both_steps_and_what_is_still_open():
+    """The walkthrough sums up the two steps that were built. So it sends its reader to
+    the page of each step and to the decisions, and it says that the third step of the
+    design, which only the owner can ask for, was not built."""
+    walkthrough = text_of(WALKTHROUGH)
+    for page_of_a_step in ("customer_groups.md", "customer_moves.md"):
+        assert f"(../{page_of_a_step})" in walkthrough
+    assert "(../decisions.md#during-stage-2b)" in walkthrough
+    # The two steps are told one after the other, each under its own heading.
+    headings = (
+        "## Step 2B.1: eight groups by plain rules",
+        "## Step 2B.2: how customers move between the groups over a year",
+        "## What a marketing team can take from this",
+    )
+    places = [walkthrough.index(heading) for heading in headings]
+    assert places == sorted(places)
+    not_built = part_of(walkthrough, "## The two steps", "## What exists now")
+    assert "It is taken up only if the owner asks for it, and the owner has not asked." in not_built
+    assert "| 2B.3 |" not in walkthrough, "the walkthrough lists a step that was not built"
+    # The front page lists the walkthrough with the others.
+    assert f"]({WALKTHROUGH})" in (ROOT / "README.md").read_text(encoding="utf-8")

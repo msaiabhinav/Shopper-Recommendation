@@ -1921,6 +1921,8 @@ def test_the_page_from_the_real_tables_holds_what_was_mended(saved, page):
 # A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
 FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
 THE_VERDICT = {True: THE_GROUPS_TELL_APART, False: THE_GROUPS_DO_NOT_TELL_APART}
+# The walkthrough of the stage that this step belongs to. It is typed by hand as well.
+WALKTHROUGH = "docs/walkthroughs/stage_2b.md"
 
 
 def text_of(name: str) -> str:
@@ -1935,7 +1937,7 @@ def part_of(text: str, start: str, end: str) -> str:
 
 
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
-    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    """The pieces of four pages that repeat results of this step, by the name of the page."""
     return {
         # The paragraph on the moves of step 2B.2 follows on the front page, and it is not
         # part of this step.
@@ -1945,12 +1947,20 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         "docs/decisions.md": part_of(
             text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "**Step 2B.2: how customers"
         ),
+        # The walkthrough of the stage tells step 2B.2 next, and tests/test_moves_page.py
+        # reads that part.
+        WALKTHROUGH: part_of(
+            text_of(WALKTHROUGH),
+            "## Step 2B.1: eight groups by plain rules",
+            "## Step 2B.2: how customers move",
+        ),
     }
 
 
 def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
     """Nobody may type a result that the saved tables do not hold. So these pieces of the
-    front page, of the status and of the decisions page are compared with the tables."""
+    front page, of the status, of the decisions page and of the walkthrough are compared
+    with the tables."""
     tables, _ = saved
     check = the_check(tables)
     shares = [findings.share(value) for _, value in check.shares if value is not None]
