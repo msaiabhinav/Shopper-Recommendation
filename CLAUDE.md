@@ -331,12 +331,17 @@ shows the tables and how they connect.
   bench does not notice.
 - Under way: step 2B.2 (how customers move between the groups over a year), started by the
   owner on 27 Dec 2026. The rules, the SQL and the tests were pushed on that day, before the
-  tables of the step were built from the full data: `docs/decisions.md`, "Step 2B.2". What
-  comes next, in this order: read GitHub's checks on that commit, which try the SQL on the
-  sample. Start "Build the tables" once, with no commit between the rules and that build.
-  Push the code that writes the page before any result is printed. Then "Print the answers",
-  `collect_answers`, the page, and the result on the pages typed by hand. No result of this
-  step is known yet.
+  tables of the step were built from the full data: `docs/decisions.md`, "Step 2B.2".
+  GitHub's checks on that commit tried the SQL on the sample and passed. "Build the tables"
+  then ran once on the full data, with no commit between the rules and that build, and all
+  308 checks passed. The code that writes the page (`src/retail/reports/moves_page.py`,
+  `moves_charts.py`) was pushed after that build and before any result was printed: the job
+  "Print the answers" had not been started. What comes next, in this order: "Print the
+  answers", `collect_answers`, the seven pages, the name of the commit with the code of the
+  page in `PAGE_CODE_COMMIT` of `moves_page.py`, and the result on the pages typed by hand.
+  Change a sentence of the page only to mend a mistake, never to suit the result, and list
+  every such change on `docs/decisions.md` under "What happened when the moves were
+  counted". No result of this step is known yet.
 - The rules of step 2B.2: every customer of the customer file gets a group on two days that
   lie 52 weeks apart. The earlier day is 25 Sep 2019, the first day of year 2 of the data.
   The later day is 23 Sep 2020, the morning after the last day of the data. Each is a
@@ -543,6 +548,18 @@ first reading of the real page. It works out the verdict of the saved tables a s
 And it makes sure that the pages typed by hand repeat the verdict and the figures of the
 saved tables: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After
 a new build of the groups those four have to be typed anew.
+
+The page of step 2B.2 is tested in the same way (`tests/test_moves_page.py`). After a change
+to `src/retail/reports/moves_page.py` or `moves_charts.py`, run
+`uv run python -m retail.reports.moves_page` and commit the page and the charts with the
+code. The same file writes the page from made-up tables for every outcome: the order of the
+groups lasts a year or one of the two orders of the check breaks at any pair of neighbours,
+a share of the check is not shown, a group has no customer at all. It changes 28 figures on
+purpose, one at a time, and the page has to refuse to be written each time. The page also
+compares the moves with question 6 of step 1.2 and with the yearly sales before it is
+written. It never works a count of 1 to 9 customers out from the figures around it: a sum
+with a part that is not shown is not written. The tests on the saved tables, on the real
+page and on the pages typed by hand are added with the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
