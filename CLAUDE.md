@@ -273,9 +273,13 @@ shows the tables and how they connect.
   Read Microsoft's own pages for the facts at that time.
 - In progress: step 2B.1 (customer groups by plain rules, and a profile of each group). The
   rules and the code were pushed on 26 Dec 2026, before the tables of the step were built
-  from the full data for the first time: `docs/decisions.md`, "Step 2B.1". Still to do when
-  this line was written: the trial on the sample in GitHub's checks, the one build on the
-  full data ("Build the tables"), the page of the step.
+  from the full data for the first time: `docs/decisions.md`, "Step 2B.1". The trial on the
+  sample passed in GitHub's checks, and the one build on the full data ran ("Build the
+  tables" of 26 Dec 2026). No commit lies between the rules and that build. The code that
+  writes the page (`src/retail/reports/groups_page.py`, `groups_charts.py`) was pushed
+  before any result was printed. Change a sentence of it only to mend a mistake, never to
+  suit the result. Still to do when this line was written: print the tables, and write the
+  page of the step from them.
 - The rules of step 2B.1: the day of the groups is 1 Jul 2020, the first day of the first
   live week, and it is a cut-off date. Every customer of the customer file gets one of eight
   groups from their purchases before that day. Frequent: bought in 12 or more of the last
