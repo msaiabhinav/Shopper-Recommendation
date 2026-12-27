@@ -5,3 +5,5 @@ customers, which prints no number, and "full" is the experiment itself, on the f
 Asked on 27 Dec 2026: a second trial of all three rounds on the sample. The first trial
 passed. It also showed that the largest round would need more memory on the full data than
 a machine of GitHub has, so the job now keeps the rows to learn from in a temporary file.
+Asked again on the same day: the second trial stopped before its rounds, because one test
+was stricter than it should be about the last digit of a sum. The test is mended.

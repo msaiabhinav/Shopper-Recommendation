@@ -695,6 +695,16 @@ class Compared:
     there: int
     # For a blend of step 2.2: the name of the same average in the experiment.
     same_as: str = ""
+    # True for the count of a line that is a network or holds one.
+    of_a_network: bool = False
+
+
+# The single models that are networks, by their code.
+NETWORKS = frozenset(member.code for member in POOL if member.name.startswith("Neural network"))
+
+
+def holds_a_network(line: Line) -> bool:
+    return any(code_and_seed(model)[0] in NETWORKS for model in line.members)
 
 
 def compared_with_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> list[Compared]:
@@ -731,6 +741,7 @@ def compared_with_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> 
                 first.found(line),
                 row["top_tenth_customer_weeks_that_bought"],
                 same_as,
+                holds_a_network(line),
             )
         )
     (model,) = product["propensity_model"]
@@ -772,6 +783,7 @@ def compared_with_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> 
                     line.name,
                     scored.found(line),
                     sum(row[f"top_tenth_customers_who_bought_{column}"] for row in weekly),
+                    of_a_network=holds_a_network(line),
                 )
             )
         if forecast:
@@ -785,6 +797,7 @@ def compared_with_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> 
                         for week in scored.weeks
                     ),
                     sum(row["scored_customers_expected_to_buy"] for row in weekly),
+                    of_a_network=holds_a_network(the_model),
                 )
             )  # fmt: skip
             found.append(
@@ -797,9 +810,27 @@ def compared_with_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> 
                         for week in scored.weeks
                     ),
                     sum(row["top_tenth_customers_expected_to_buy"] for row in weekly),
+                    of_a_network=holds_a_network(the_model),
                 )
             )  # fmt: skip
     return found
+
+
+def why_a_count_differs(same: list[Compared], differ: list[Compared]) -> str:
+    """What the page says when both read the same data and a model still counts differently."""
+    without_a_network = [one for one in same if not one.of_a_network]
+    if all(one.of_a_network for one in differ) and without_a_network:
+        return (
+            "Every count that differs is of a line with a network in it, and all "
+            f"{len(without_a_network)} counts without a network are the same. A network "
+            "can end a little elsewhere when it learns on another kind of processor: "
+            "[README.md](README.md) says why. The product does not say which processor "
+            "its run had, so this is the likely reason and not a measured one. "
+        )
+    return (
+        "Where a model comes out a little different on a second training, its count "
+        "shows how much of it is settled by the machine and by chance. "
+    )
 
 
 def counts_like_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> str:
@@ -828,9 +859,7 @@ def counts_like_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> st
                 if any(one.what in rows_that_bought for one in differ)
                 else "The scored customers and the buyers are the same in both, so the "
                 "two read the same data. The experiment trains every model anew, on "
-                "another machine. Where a model comes out a little different on a second "
-                "training, its count shows how much of it is settled by the machine and "
-                "by chance. "
+                "another machine. " + why_a_count_differs(same, differ)
             )
             + "The table shows every count as it is."
         )

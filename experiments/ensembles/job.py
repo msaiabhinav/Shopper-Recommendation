@@ -62,6 +62,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+from threadpoolctl import threadpool_info
 
 from experiments.ensembles import tables
 from experiments.ensembles.combine import Measured, measured_by_week, places_in_the_line, the_score
@@ -138,6 +139,41 @@ def most_memory_so_far() -> str:
         return f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**2:.1f} GiB"
     WATCH.most = max(WATCH.most, now)
     return f"{WATCH.most:.1f} GiB"
+
+
+def this_machine() -> str:
+    """The processor, the cores and the memory of the machine, for the log.
+
+    The last part matters when two runs are compared. A network multiplies tables of
+    numbers through a library that has routines of its own for each kind of processor,
+    and they round the last digit of a sum differently. So the same network, trained on
+    another kind of processor, can end a little elsewhere.
+    """
+    processor = "a processor without a name"
+    try:
+        with open("/proc/cpuinfo", encoding="ascii", errors="replace") as about:
+            for line in about:
+                if line.startswith("model name"):
+                    processor = line.partition(":")[2].strip()
+                    break
+    except OSError:
+        pass
+    try:
+        memory = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / GIB
+    except (ValueError, OSError):
+        memory = 0.0
+    try:
+        libraries = threadpool_info()
+    except Exception:  # noqa: BLE001 - a line of the log must never stop a round
+        libraries = []
+    routines = sorted(
+        {str(library["architecture"]) for library in libraries if library.get("architecture")}
+    )
+    return (
+        f"This machine: {processor}, {os.cpu_count()} cores, {memory:.1f} GiB of memory. "
+        "The library that multiplies tables of numbers uses its routines for "
+        f"{' and '.join(routines) or 'unknown'} processors."
+    )
 
 
 # ----------------------------------------------------------------------------------------
@@ -597,6 +633,7 @@ def work_out(
         f"practice weeks. Then score {len(the_round.scored)} weeks, {the_round.scored[0]} to "
         f"{the_round.scored[-1]}, and measure {len(lines)} lines."
     )
+    say(this_machine())
     chances = learn_and_score(warehouse, the_round, lines, say)
     return count_and_tabulate(warehouse, the_round, lines, chances, started, say, today)
 

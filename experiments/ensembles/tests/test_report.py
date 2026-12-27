@@ -198,6 +198,40 @@ def test_the_first_table_is_the_second_calculation_of_the_saved_counts():
         assert row in text, row
 
 
+def test_a_difference_of_the_network_alone_is_said_to_be_one():
+    rounds = made_up_rounds()
+    product = the_product_agrees_with(rounds)
+    compared = report.compared_with_the_product(rounds, product)
+    # Only the network came out differently: alone, in a blend and on the later weeks.
+    with_a_network = [one for one in compared if one.of_a_network]
+    assert sorted({one.what for one in with_a_network}) == [
+        "Blend: boosting and network",
+        "Neural network, 2 layers",
+        "Neural network, 3 layers",
+        "Neural network, 3 layers: buyers it expected",
+        "Neural network, 3 layers: buyers it expected in its top tenth",
+    ]
+    for row in product["propensity_contest"]:
+        if row["candidate"] in ("Neural network, 3 layers", "Blend: boosting and network"):
+            row["top_tenth_customer_weeks_that_bought"] += 12
+    product["replay_weekly"][0]["top_tenth_customers_who_bought_model"] -= 5
+    text = flat(render(rounds, product))
+    assert "3 differ.**" in text and "so the two read the same data" in text
+    assert (
+        "Every count that differs is of a line with a network in it, and all "
+        f"{len(compared) - len(with_a_network)} counts without a network are the same."
+    ) in text
+    assert "this is the likely reason and not a measured one" in text
+    assert "settled by the machine and by chance" not in text
+
+    # One more count differs, of a model without a network. Then nothing is said about why.
+    (row,) = [row for row in product["propensity_contest"] if row["candidate"] == "Random forest"]
+    row["top_tenth_customer_weeks_that_bought"] -= 1
+    text = flat(render(rounds, product))
+    assert "4 differ.**" in text and "settled by the machine and by chance" in text
+    assert "another kind of processor" not in text
+
+
 def test_the_list_of_the_best_is_in_the_order_of_the_selection_weeks():
     rounds = made_up_rounds()
     text = render(rounds, the_product_agrees_with(rounds))
@@ -251,6 +285,8 @@ def test_the_counts_stand_next_to_the_counts_of_the_product():
     assert "The largest difference is 37: Random forest, selection weeks." in text
     assert "so the two read the same data" in text
     assert "| Selection weeks | Random forest |" in text and "| +37 |" in text
+    assert "how much of it is settled by the machine and by chance" in text
+    assert "another kind of processor" not in text
 
     # The two did not even count the same buyers.
     product["replay_weekly"][0]["scored_customers_who_bought"] += 1_000

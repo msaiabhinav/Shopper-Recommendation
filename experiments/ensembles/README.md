@@ -132,6 +132,15 @@ that were there).
   best model, round 2 gives the scores of the likely-buyer job and round 3 the counts of the
   replay. On the real data, the page of the results sets the experiment's counts next to
   the saved ones of the product.
+- **Another machine, another last digit.** Each round runs on a machine of GitHub of its
+  own, and the product ran on others. A network multiplies tables of numbers through a
+  library that has routines of its own for each kind of processor, and they round the last
+  digit of a sum differently. A network learns in many small steps, so on another kind of
+  processor it ends a little elsewhere. In a test on random numbers, 2 of the 1,000
+  customers in its top tenth were other customers, while XGBoost and LightGBM came out the
+  same to the last digit. So the count of a network in this experiment need not be the count
+  of the same network in the product to the last buyer. Inside a round every line is
+  measured on the same machine. The log of each round names its processor.
 - **Many tries.** With 517 combinations, the one that comes out first on the selection weeks
   is partly the luckiest. That is why it is named there and then has to show itself twice
   more, on weeks that had no part in naming it.

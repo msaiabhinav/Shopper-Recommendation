@@ -38,7 +38,7 @@ from experiments.ensembles.plan import (
     the_rounds,
 )
 from experiments.ensembles.tables import LINES, RUN, WEEKLY, WEEKS, WEIGHTS
-from retail.propensity import compare_models
+from retail.propensity import candidates, compare_models
 from retail.propensity.compare_models import JobError
 from retail.propensity.plan import customers_in_top_tenth
 from retail.propensity.warehouse import TestBench
@@ -423,18 +423,28 @@ def test_no_score_changes_when_the_answers_of_the_scored_weeks_are_turned_round(
 
 
 def test_the_first_scored_week_is_scored_the_same_when_later_purchases_are_removed(
-    world, rounds, tmp_path
+    world, tmp_path, monkeypatch
 ):
     """Remove every purchase from the first scored week on, and run the round again.
 
     What the models learned from lies before, so they are the same models. The features of
     the first scored week lie before it too, so its chances have to come out the same.
+
+    Both runs score their rows in pieces of 64. On the full data a piece holds 250,000
+    rows, so the customers of the first week stand in pieces of that size whatever comes
+    after them. On the made-up world all rows of a round fit into one piece, and that piece
+    is shorter once the later purchases are gone. A network multiplies a whole piece at
+    once, and on some processors the library that does it rounds the last digit of a row
+    differently when the piece has another number of rows. That happened on GitHub on
+    27 Dec 2026: the chance of one customer came out a millionth apart. It says nothing
+    about looking ahead, so here both runs get pieces of one size.
     """
+    monkeypatch.setattr(candidates, "ROWS_AT_A_TIME", 64)
     number, the_round = 1, ROUNDS[1]
     first = the_round.scored[0]
     copy = without_the_purchases_from(world, first, tmp_path / "copy.duckdb")
     _, after = do_round(copy, number)
-    before = rounds[number]
+    _, before = do_round(world, number, read_only=True)
     assert after[WEIGHTS] == before[WEIGHTS]
     assert after[LINES] == before[LINES]
 
@@ -522,7 +532,7 @@ def test_rows_in_a_file_are_the_rows_that_were_in_memory(tmp_path, monkeypatch):
     # Everything else is handed over as it was.
     assert written.customer_keys is rows.customer_keys and written.bought is rows.bought
     assert written.weeks == rows.weeks and written.starts is rows.starts
-    assert re.fullmatch(LINES_OF_THE_LOG[2], said[0]), said
+    assert re.fullmatch(LINES_OF_THE_LOG[3], said[0]), said
     # A library may write into the rows it was given. The file stays as it is.
     written.inputs[0, 0] += 1
     assert file.read_bytes() == inputs.tobytes()
@@ -551,6 +561,19 @@ def test_the_models_that_need_the_most_memory_learn_last():
     assert in_the_practice == ["N3", "N2", "GB", "RF", "ET", "LR", "XG", "LG"]
 
 
+def test_the_job_says_which_machine_it_runs_on(monkeypatch):
+    said = job.this_machine()
+    assert re.fullmatch(LINES_OF_THE_LOG[1], said), said
+    assert " 0 cores" not in said and " 0.0 GiB" not in said and "unknown" not in said
+
+    # A machine that does not say which routines it uses. The line is written all the same.
+    def no_answer():
+        raise OSError("nothing to read")
+
+    monkeypatch.setattr(job, "threadpool_info", no_answer)
+    assert job.this_machine().endswith("uses its routines for unknown processors.")
+
+
 def test_the_job_knows_how_much_memory_it_holds():
     now = job.memory_in_use()
     assert now is not None and 0.05 < now < 64
@@ -575,11 +598,24 @@ def everything_in(database: Path) -> list[tuple]:
     return found
 
 
+def without_the_minutes(found: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """The tables of a round without the one figure that is a time: how long the job took."""
+    return {
+        name: [
+            {column: value for column, value in row.items() if column != "minutes_the_job_took"}
+            for row in rows
+        ]
+        for name, rows in found.items()
+    }
+
+
 def test_the_job_writes_nothing_into_the_warehouse(world, rounds):
     before = everything_in(world)
     # The bench is opened so that nothing can be written into it, and the round still runs.
     _, found = do_round(world, 2, read_only=True)
-    assert found == rounds[2]
+    # A second run of a round gives the same tables. Only how long it took may differ.
+    assert without_the_minutes(found) == without_the_minutes(rounds[2])
+    assert without_the_minutes(found) != found
     assert everything_in(world) == before
     assert len(before) > 40
 
@@ -591,6 +627,8 @@ def unchecked(found: dict[str, list[dict]]) -> dict[str, list[tuple]]:
 # What a line of the log may be before the tables: counts, times and memory.
 LINES_OF_THE_LOG = (
     r"Round \d: learn from \d+ weeks, .* and measure 533 lines\.",
+    r"This machine: .+, \d+ cores, [\d.]+ GiB of memory\. The library that multiplies tables "
+    r"of numbers uses its routines for [A-Za-z0-9_ ]+ processors\.",
     r"Read [\d,]+ customer-weeks of \d+ weeks \(features(, without the answers| and answers)\) "
     r"in \d+ seconds",
     r"The inputs of the weeks to learn from lie in a temporary file on this machine while "
