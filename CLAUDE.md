@@ -988,14 +988,20 @@ shows the tables and how they connect.
 - In progress: step 3.3, first half (the discount score for H&M's customers, and its test).
   The rules, the SQL, the checks and the tests were pushed on 28 Dec 2026, before a discount
   score was worked out for any customer of the real data: `docs/decisions.md`, "Step 3.3,
-  first half". **Not built from the full data yet.** What is left, in this order and with
-  no commit between the rules and the build: read GitHub's checks on the commit with the
-  rules, start the job "Build the discount score" on it, push the code of the page
-  (`src/retail/reports/score_page.py`, `score_charts.py`) before anything is printed, start
-  "Print the answers", save the tables, write all twelve pages, and type the figures into
-  the pages typed by hand. The page of the step will be `docs/discount_score.md`. Until the
-  build has run, "Print the answers" fails: it prints all 66 result tables, and six of them
-  are not in `reporting` yet.
+  first half". GitHub's checks on that commit built the tables on the sample and passed,
+  and nobody looked at the tables of the sample. No commit lies between the rules and the
+  one build from the full data ("Build the discount score" of 28 Dec 2026), and all 63
+  lines of that build passed. **Built, and not printed yet: nobody has seen a result.**
+  The code of the page (`src/retail/reports/score_page.py`, `score_charts.py`, with
+  `tests/test_score_page.py`) was pushed after that build and before anything was printed.
+  What is left, in this order: start "Print the answers", save the tables with
+  `collect_answers`, write all twelve pages, fill in `PAGE_CODE_COMMIT` in
+  `score_page.py`, add the tests of the real page, and type the verdict and the figures
+  into the pages typed by hand. The page of the step will be `docs/discount_score.md`. If
+  the score does not pass its test, say so plainly and ask the owner how to go on before
+  the final list is built. After the build BigQuery stores 8.33 GiB of its free 10 GiB:
+  the two new tables take 0.56 GiB in `marts` and 0.06 GiB on the sample. The paragraph
+  on storage further up still gives the figures from before this step.
 - The rules of step 3.3, first half: every customer with a score of the purchase model for
   one of the 12 live weeks gets a discount score for that week (the rows of
   `ml.replay_scores`). Part 1, unlikely to buy on their own: 100 times the scored customers
@@ -1048,10 +1054,11 @@ shows the tables and how they connect.
   the answer and the note follow from the two parts by `dbt/macros/discount_score.sql`. The
   settings are in `dbt/dbt_project.yml` (their names start with `discount_`) and in
   `src/retail/reports/discount_score.py`, which also holds the names, the notes and the
-  check. 54 new checks, 635 in all: the first part of a build should end with 345 lines that
+  check. 54 new checks, 635 in all: the first part of a build ends with 345 lines that
   passed and the last with 376, and the job "Build the discount score"
-  (`.github/workflows/build_discount_score.yml`) with 63. Those three numbers were counted
-  from dbt's own list and have not been read in a real log yet. The three tables of
+  (`.github/workflows/build_discount_score.yml`) with 63. All three were read in the logs
+  of 28 Dec 2026: the first two on the sample, the third on the full data. That job reads
+  10.1 GiB. The three tables of
   step 3.1 start with `discount` as well: they read the voucher test and nothing of H&M's,
   and these six read H&M's tables and nothing of the voucher test. A result table may hold
   only short labels, so the table of the notes holds `note_order` and a short name, and the
