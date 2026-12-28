@@ -653,18 +653,29 @@ shows the tables and how they connect.
   before the live weeks, as the model of step 2.3 did. The other way was to keep the model
   of step 4.2, with the 28 weeks it had learned from. Do not ask this again. The rules, the
   job, the SQL and the tests were pushed on 27 Dec 2026, after that answer and before any
-  list was made for a live week from the full data: `docs/decisions.md`, "Step 4.3". What
-  comes next, in this order: read GitHub's checks on that commit, which run the new job and
-  the SQL on the sample. Start "Build the tables" once, with no commit between the rules
-  and that build. Push the code that writes the page (`judged_page.py`, `judged_charts.py`,
-  `tests/test_judged_page.py`) before any result is printed. Then "Print the answers",
-  `collect_answers`, the page `docs/judged_lists.md`, the result on the pages typed by
-  hand, and the walkthrough of stage 4. No result of this step is known yet, and nobody
-  has looked at a table of the sample. The owner was told on 27 Dec 2026, in plain words,
-  that the step shows six example customers under neutral labels with the names of the
-  products on their ranked list, and was asked to say so if less should be shown. If the
-  owner wants less, change the two tables of the examples before anything is printed, and
-  write the change down on the decisions page.
+  list was made for a live week from the full data: `docs/decisions.md`, "Step 4.3".
+  GitHub's checks on that commit ran the new job and the SQL on the sample and passed, and
+  nobody looked at the tables of the sample. "Build the tables" then ran once on the full
+  data, with no commit between the rules and that build. It was started late on
+  27 Dec 2026 and ended on 28 Dec 2026, and all 541 checks passed. The job made 917,354
+  lists in 23 minutes. The code that writes the page (`src/retail/reports/judged_page.py`,
+  `judged_charts.py`, `tests/test_judged_page.py`) was pushed on 28 Dec 2026, after that
+  build and before any result was printed: the job "Print the answers" had not been
+  started. The log of the build shows counts and times only: how many products, purchases,
+  buyers, candidates and lists the job handled, and the number of rows of every stored
+  table. None of them is a result. `replay_recommendations` has one row for each buyer of
+  the 12 live weeks, a number that follows from the saved table `replay_weekly` of
+  step 2.3, and `customer_examples` has six rows: each of the six groups of the draw had a
+  buyer in the first live week. What comes next, in this order: "Print the answers",
+  `collect_answers`, the ten pages, the name of the commit with the code of the page in
+  `PAGE_CODE_COMMIT` of `judged_page.py`, the result on the pages typed by hand, and the
+  walkthrough of stage 4. Change a sentence of the page only to mend a mistake, never to
+  suit the result, and list every such change on `docs/decisions.md` under "What happened
+  when the lists were judged". No result of this step is known yet. The owner was told on
+  27 Dec 2026, in plain words, that the step shows six example customers under neutral
+  labels with the names of the products on their ranked list, and was asked to say so if
+  less should be shown. If the owner wants less, change the two tables of the examples
+  before anything is printed, and write the change down on the decisions page.
 - The rules of step 4.3: the three lists of steps 4.1 and 4.2 are made for every customer
   who bought in one of the 12 live weeks, 1 Jul to 22 Sep 2020, by their unchanged rules,
   and for nobody else. A list of a live week uses purchases before its first day, also
@@ -1014,6 +1025,25 @@ the saved tables: `README.md`, this file, `docs/decisions.md` and `docs/result_t
 After a new run of the what-to-show job those four have to be typed anew. The code of the
 page was pushed before any result was printed, and the first reading of the real page showed
 nothing to mend.
+
+The page of step 4.3 is tested in the same way (`tests/test_judged_page.py`). After a change
+to `src/retail/reports/judged_page.py` or `judged_charts.py`, run `uv run python -m
+retail.reports.judged_page` and commit the page and the charts with the code. The same file
+writes the page from made-up tables for every outcome: the ranked list holds up on the live
+weeks or it does not, it finds more buyers than the list to beat, fewer or equally many, it
+is ahead in enough weeks or in too few, a count of the check is not shown, the first look
+of step 4.2 had passed its check or not, "Buy again" is still ahead of the best-sellers or
+not. It writes the page with six example customers, with fewer and with none, and makes
+sure that the name of a product stays a name: a mark that Markdown would read is written
+as it is spelt. It changes 126 figures on purpose, one at a time, and the page has to refuse
+to be written each time, with the sentence that the tables no longer support. 47 of those
+changes are changes of the tests of step 4.2, made to the tables of the live weeks. The page
+also compares the lists of the live weeks with the weekly sales of step 1.2, with the
+replay of step 2.3, with the customer groups of step 2B.1 and with the saved tables of
+steps 4.1 and 4.2 before it is written. It never works a count of 1 to 9 customers out from
+the figures around it: a sum with a part that is not shown is not written, and neither is a
+difference of two counts that is 1 to 9. The tests on the saved tables, on the real page
+and on the pages typed by hand are added with the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
