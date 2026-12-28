@@ -137,6 +137,19 @@ vars:
   # than a year back, and "No purchase yet" because the project knows as little of those
   # customers as of the "Gone" ones: both get the best-sellers.
   example_groups: [1, 2, 3, 4, 6, 7]
+  # Stage 3: who really needs a discount. Step 3.1 reads out the voucher test: the results
+  # that the online shop Lazada published with the research paper DESCN (KDD 2022). It is
+  # another company's data and has nothing to do with H&M's customers: no table joins the
+  # two. The rules of the read-out were fixed before any number of the project's own, and
+  # docs/decisions.md gives the reasons. src/retail/reports/voucher_readout.py holds the
+  # same numbers, and a test makes sure that the two agree.
+  #
+  # The files of the test hold this many facts about a customer, in the columns f0 to f82.
+  voucher_test_facts: 83
+  # A share is shown with a range: the true share lies in it with 95 percent confidence.
+  # This is the number that belongs to 95 percent. Under a bell curve, 95 percent of the
+  # area lies within so many standard deviations of the middle.
+  z_of_95_percent: 1.959963984540054
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of

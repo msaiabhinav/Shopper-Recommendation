@@ -6,9 +6,10 @@ check of step 1.3, two describe the target and the features of step 2.1, five ho
 comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3,
 four describe the customer groups of step 2B.1, two count how customers moved between the
 groups over a year in step 2B.2, four say what the two simple lists of products of
-step 4.1 found, seven set the ranked list of step 4.2 next to them, and ten hold the
-judgement of step 4.3 on the live weeks. This file names those tables and holds the rules
-that a table must pass before a single number of it is printed.
+step 4.1 found, seven set the ranked list of step 4.2 next to them, ten hold the
+judgement of step 4.3 on the live weeks, and three read out the voucher test of step 3.1,
+which is another company's data. This file names those tables and holds the rules that a
+table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -491,6 +492,34 @@ JUDGED_LISTS = TableSet(
     ),
 )
 
+# Step 3.1 reads out the voucher test: results that the online shop Lazada published with
+# the research paper DESCN (KDD 2022). It is not H&M's data, and no table joins the two.
+# Three tables hold the read-out: the customers of each group and how many responded, what
+# the voucher changed, and how alike the two groups are in each of the 83 facts that the
+# files hold about a customer. They count customers in a group and name a group or a fact
+# by its column in the file, never a customer.
+VOUCHER_TEST = TableSet(
+    "voucher_test",
+    "The voucher test: what the vouchers did",
+    (
+        ResultTable(
+            "discount_readout",
+            "The voucher test group by group: customers, and how many responded",
+            ("part_order", "group_order"),
+        ),
+        ResultTable(
+            "discount_effect",
+            "What the voucher changed, in the random part and in the targeted part",
+            ("part_order",),
+        ),
+        ResultTable(
+            "discount_balance",
+            "How alike the two groups of the random part are, fact by fact",
+            ("fact_order",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -502,6 +531,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     SIMPLE_LISTS,
     RANKED_LISTS,
     JUDGED_LISTS,
+    VOUCHER_TEST,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

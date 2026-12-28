@@ -3,6 +3,10 @@
 Step 0.3 brought the three H&M files from Kaggle into BigQuery and counted them. This page says
 what is there, how it got there and how it was checked.
 
+Step 3.1 brought a second, much smaller data set into BigQuery: the voucher test behind the
+discount question. It is another company's data and is kept apart from H&M's.
+[The voucher test](#the-voucher-test) below has its counts.
+
 ## What is in BigQuery
 
 | Table | One row is | Rows | Size |
@@ -96,6 +100,66 @@ load job also keeps a sample: about one customer in ten, with every purchase the
 
 The sample is for checks only. Every result of the project comes from the full tables.
 
+## The voucher test
+
+The discount question of stage 3 needs a real test, in which chance decided who got a
+discount. H&M's data holds none. The online shop Lazada published the results of such a test
+with the research paper DESCN (KDD 2022), and the owner chose it on 28 Dec 2026.
+[data_card.md](data_card.md#2-the-voucher-test-lazada) says what the data is, what its authors
+say about it and what they leave open. The project only reads those published results. It
+sends nothing to anybody.
+
+| Table | One row is | Rows | Size |
+| --- | --- | ---: | ---: |
+| `raw_voucher_test.random_part` | one customer of the part in which chance decided who got a voucher, with all 86 columns of the file | 181,669 | 108.1 MiB |
+| `raw_voucher_test.targeted_part` | one customer of the part in which the shop chose who got a voucher, with three columns of the file | 926,669 | 17.6 MiB |
+
+Loaded on 28 Dec 2026 by
+[this run of the job "Load the voucher test"](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52341586231).
+The page of the run shows the same counts. Together the two tables take 125.7 MiB.
+
+The job is the file `.github/workflows/load_voucher_test.yml`, and its code is in
+`src/retail/discount/`. It is started by hand and takes about a minute and a half.
+
+1. It downloads one archive from GitHub to the temporary disk of the run: 101,629,017 bytes.
+   `src/retail/discount/voucher_test.py` names the address.
+2. It checks the two fingerprints that are published for the archive. A fingerprint is a
+   long code that is worked out from every byte of a file, so a file that was changed has
+   another one.
+3. It takes the two files of the test out of the archive and checks the fingerprint that
+   the authors' page shows for each.
+4. It counts the four groups of each file: the customers with a voucher and without one,
+   and how many of each responded. It compares them with the counts that the authors
+   publish.
+5. Only then does it load. The random part goes in whole. From the targeted part it loads
+   three columns: the number of the row, who got a voucher and who responded. Every column
+   is stored as text, as in the H&M tables.
+6. It asks BigQuery how many rows each table has and compares the numbers with the files.
+
+If one check fails, nothing is loaded. The result of the run:
+
+| File | Group | Customers in the file | Of them responded | The authors publish | Result |
+| --- | --- | ---: | ---: | --- | --- |
+| `full_testset.csv`, the random part | with a voucher | 94,682 | 3,503 | 94,682 and 3,503 | all equal |
+| `full_testset.csv`, the random part | without a voucher | 86,987 | 2,893 | 86,987 and 2,893 | all equal |
+| `full_trainset.csv`, the targeted part | with a voucher | 205,480 | 11,638 | 205,480 and 11,638 | all equal |
+| `full_trainset.csv`, the targeted part | without a voucher | 721,189 | 6,810 | 721,189 and 6,810 | all equal |
+
+The job found two more things, and the SQL of step 3.1 relies on both. Every row has a
+number of its own in the column `data_id`. And every value of the 83 facts about a customer
+is written as a plain number.
+
+**Why only three columns of the targeted part.** Step 3.1 shows that part next to the test
+and needs no more of it: who got a voucher and who responded. All 86 columns of its 926,669
+rows would take about five times the space of the random part, of the 10 GiB that BigQuery
+stores for free. If a later step needs the facts of that part, the owner is asked first.
+
+**What the job does not keep.** The files are another company's data. They exist only on the
+temporary disk of the run, and the job removes them at its end. It saves no artifact and uses
+no cache. Its log shows counts and sizes, never a value from inside a file. The tables are in
+the owner's private Google Cloud project, in a dataset of their own, and no table joins them
+with an H&M table. The voucher test has no sample: it is small enough to be read whole.
+
 ## The first checks on the data
 
 dbt runs fourteen checks on the raw tables. Step 0.3 wrote the first eleven. Step 1.1 added
@@ -165,20 +229,29 @@ the best-sellers of the live weeks and runs 8 more checks, so it ends with "PASS
 runs 108 more checks, so it ends with "PASS=322": 25 tables, 296 checks and that line. That
 makes 541 checks.
 
+Since step 3.1 the first part also builds the two views and the three result tables of the
+voucher test and runs 40 more checks, so it ends with "PASS=337": 7 views, 44 tables,
+285 checks and that line. The last part is as it was. That makes 581 checks. Twelve of the
+40 are checks on the two raw tables of the voucher test: every row has a number in `data_id`
+and no number appears twice, and the two columns that say who got a voucher and who responded
+hold a 0 or a 1 and are never empty.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.
 [setup.md](setup.md) explains the limits and the free trial.
 
 - **Loading** data into BigQuery is free.
-- **Storage.** The six raw tables take 4.03 GiB together. With the clean tables of step 1.1,
+- **Storage.** The six raw tables of H&M's data take 4.03 GiB together, and the two of the
+  voucher test 125.7 MiB. With the clean tables of step 1.1,
   6.36 GiB were stored, since step 2.1 it was 6.49 GiB, and since step 2.2, with the scores of
   the best model, it was 6.78 GiB. Since step 2.3, with the scores of the replay, it was
   7.07 GiB. Since step 2B.1, with the table of the customer groups, it was 7.19 GiB. Since
   step 2B.2, with the table of the moves between the groups, it was 7.35 GiB. Since
   step 4.1, with the hits of the two simple lists, it was 7.37 GiB. Since step 4.2, with
   the ranked lists, it was 7.48 GiB. Since step 4.3, with the ranked lists of the live
-  weeks, it is 7.59 GiB. BigQuery
+  weeks, it was 7.59 GiB. Since step 3.1, with the two tables of the voucher test, it is
+  about 7.71 GiB. BigQuery
   stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the

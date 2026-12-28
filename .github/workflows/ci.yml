@@ -83,6 +83,10 @@ jobs:
         # A build has six parts since step 4.3. This first part leaves out everything that
         # needs a table of the four model jobs: "source:ml+" means the tables of the dataset
         # ml and whatever is built from them.
+        # The voucher test of stage 3 is not H&M's data, and it has no tenth of its own: it
+        # is small, so its two views and three result tables are built here from all of it
+        # (the dataset raw_voucher_test), into the same datasets of the sample. Nobody looks
+        # at them, and nothing prints them. A result comes only from the dataset reporting.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --exclude "source:ml+"

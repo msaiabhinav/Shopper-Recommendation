@@ -429,6 +429,14 @@ and they are the only result tables about single customers.
 [result_tables.md](result_tables.md#the-tables-of-the-judgement) describes the tables, and
 [erd.md](erd.md) shows the columns of the four new tables.
 
+Step 3.1 built nothing on these tables. It reads out a voucher test that another shop
+published, and that test is not H&M's data. It has two raw tables in a dataset of its own,
+`raw_voucher_test`, and two views of its own in `staging`, `stg_voucher_random` and
+`stg_voucher_targeted`. No table joins it with one of the tables on this page. dbt builds
+three small result tables from the two views and runs 40 more checks, which makes 581.
+[result_tables.md](result_tables.md#the-tables-of-the-voucher-test) describes the tables,
+and [raw_data.md](raw_data.md#the-voucher-test) says how the test was loaded and counted.
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

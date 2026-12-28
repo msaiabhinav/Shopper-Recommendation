@@ -15,12 +15,14 @@ import os
 import subprocess
 import sys
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
 
+from retail.discount.voucher_test import COLUMNS as VOUCHER_COLUMNS
+from retail.discount.voucher_test import FACTS, RANDOM_PART, TARGETED_PART
 from retail.ingest.raw_files import ARTICLES, CUSTOMERS, TRANSACTIONS
 
 ROOT = Path(__file__).parents[1]
@@ -91,13 +93,75 @@ def wednesday_on_or_before(day: date) -> date:
     return day - timedelta(days=(day.weekday() - 2) % 7)
 
 
+# The dataset of the voucher test of stage 3. It is another company's data, so it has a
+# dataset of its own, also on the test bench.
+VOUCHER_TEST_DATASET = "raw_voucher_test"
+# One customer of the random part of a made-up voucher test: whether they got a voucher,
+# whether they responded, and their 83 facts.
+VoucherCustomer = tuple[int, int, Sequence[object]]
+
+
+def made_up_facts(number: int) -> list[float]:
+    """83 made-up facts about the customer with this number. Every fact has a pattern of its own.
+
+    The last fact is the same for everybody, as a fact in a real file can be.
+    """
+    facts = [((number * (place + 3) + place) % (place % 7 + 4)) / 4 for place in range(len(FACTS))]
+    facts[-1] = 1.0
+    return facts
+
+
+def voucher_rows(customers: Iterable[VoucherCustomer]) -> list[tuple[str, ...]]:
+    """Rows of the random part as the load job writes them: 86 columns, every value as text."""
+    return [
+        (str(number), str(responded), str(got_voucher), *(repr(float(fact)) for fact in facts))
+        for number, (got_voucher, responded, facts) in enumerate(customers)
+    ]
+
+
+def voucher_groups(
+    with_voucher: int, with_voucher_responded: int, without: int, without_responded: int
+) -> list[tuple[int, int]]:
+    """Customers of a made-up voucher test, by the sizes of the four groups."""
+    customers = [(1, 1)] * with_voucher_responded
+    customers += [(1, 0)] * (with_voucher - with_voucher_responded)
+    customers += [(0, 1)] * without_responded
+    customers += [(0, 0)] * (without - without_responded)
+    return customers
+
+
+def made_up_voucher_test() -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
+    """A small made-up voucher test: the rows of the random part and of the targeted part.
+
+    Every group has at least ten customers who responded and ten who did not, so that the
+    rule on small groups hides nothing of it. It feeds no result of the project.
+    """
+    random_part = voucher_rows(
+        (got_voucher, responded, made_up_facts(number))
+        for number, (got_voucher, responded) in enumerate(voucher_groups(24, 12, 22, 10))
+    )
+    targeted_part = [
+        (str(number), str(responded), str(got_voucher))
+        for number, (got_voucher, responded) in enumerate(voucher_groups(30, 20, 40, 10))
+    ]
+    return random_part, targeted_part
+
+
 def fill_raw_tables(
     database: Path,
     customers: Iterable[tuple],
     products: Iterable[tuple],
     purchases: Iterable[tuple],
+    voucher_test: tuple[Iterable[tuple], Iterable[tuple]] | None = None,
 ) -> None:
-    """Create the three raw tables as the load job does: every column is text."""
+    """Create the raw tables as the two load jobs do: every column is text.
+
+    The three H&M tables go into the dataset "raw". The two tables of the voucher test go
+    into a dataset of their own. voucher_test holds the rows of its random part, with all
+    86 columns, and of its targeted part, with three. Without it the bench gets the small
+    made-up voucher test of made_up_voucher_test.
+    """
+    random_part, targeted_part = voucher_test or made_up_voucher_test()
     with duckdb.connect(str(database)) as bench:
         # BigQuery calls a number with decimals "float64". DuckDB calls it "double". This
         # teaches the test bench the BigQuery word, so the SQL files need no second spelling.
@@ -110,8 +174,24 @@ def fill_raw_tables(
         ):
             columns = ", ".join(f'"{name}" varchar' for name in raw_file.columns)
             bench.execute(f"create table raw.{raw_file.table} ({columns})")
-            marks = ", ".join("?" for _ in raw_file.columns)
-            bench.executemany(f"insert into raw.{raw_file.table} values ({marks})", list(rows))
+            rows = list(rows)
+            # A test of the voucher test alone needs no customer of H&M at all.
+            if rows:
+                marks = ", ".join("?" for _ in raw_file.columns)
+                bench.executemany(f"insert into raw.{raw_file.table} values ({marks})", rows)
+        bench.execute(f"create schema {VOUCHER_TEST_DATASET}")
+        for part, names, rows in (
+            (RANDOM_PART, VOUCHER_COLUMNS, random_part),
+            (TARGETED_PART, TARGETED_PART.loaded, targeted_part),
+        ):
+            columns = ", ".join(f'"{name}" varchar' for name in names)
+            bench.execute(f"create table {VOUCHER_TEST_DATASET}.{part.table} ({columns})")
+            rows = list(rows)
+            if rows:
+                marks = ", ".join("?" for _ in names)
+                bench.executemany(
+                    f"insert into {VOUCHER_TEST_DATASET}.{part.table} values ({marks})", rows
+                )
 
 
 def run_dbt(

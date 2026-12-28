@@ -42,7 +42,13 @@ Step 4.3 added ten for the page on [the judgement of the three lists](judged_lis
 fourth job makes the ranked lists of the last 12 weeks of the data, and dbt makes the two
 simple lists of those weeks and counts the hits of all three. Eight of the ten hold totals.
 Two show six example customers under neutral labels, and they are the only result tables
-about single customers. [Their part](#the-tables-of-the-judgement) comes last.
+about single customers. [Their part](#the-tables-of-the-judgement) comes after that.
+
+Step 3.1 added three for the read-out of the voucher test, the real test behind the discount
+question. They are the only result tables that are not built from H&M's data: dbt counts the
+customers of a test that another shop published. Its page, `docs/voucher_test.md`, is written
+by code once the tables are printed. [Their part](#the-tables-of-the-voucher-test) comes
+last.
 
 ## What was built
 
@@ -847,6 +853,92 @@ purpose, and the tests and two checks have to notice. A test makes sure that the
 job names no result, and another that the tables of the examples show a label and never the
 customer. The made-up rows feed no result.
 
+## The tables of the voucher test
+
+Step 3.1 is the first step of stage 3, the discount question. It reads out a real test. The
+online shop Lazada once gave vouchers to some of its customers by chance and published what
+happened, with the research paper DESCN (KDD 2022,
+[arxiv.org/abs/2207.09920](https://arxiv.org/abs/2207.09920)). The test is another company's
+data and not H&M's. [data_card.md](data_card.md#2-the-voucher-test-lazada) describes it, and
+[raw_data.md](raw_data.md#the-voucher-test) says how it was loaded and counted. The project
+only reads those published results. It sends nothing to anybody.
+
+The test has two parts. In the random part chance decided who got a voucher. In the targeted
+part the shop chose. Three tables in `reporting` hold the read-out, and the page of the step,
+`docs/voucher_test.md`, is written from them.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `discount_readout` | one part of the test and one of its two groups, with a voucher and without: the customers, how many of them responded, that share, and the two ends of the range in which the true share lies with 95 percent confidence | 4 |
+| `discount_effect` | one part of the test: its customers, the share of them with a voucher, the share who responded in each group, the difference of the two shares, and the two ends of the 95 percent range of the difference | 2 |
+| `discount_balance` | one of the 83 facts about a customer, in the random part: how many different values the fact takes, how far the two groups differ in it on a scale without units, and the same difference counted in standard errors | 83 |
+
+**No job stands behind them.** dbt builds them from two views in `staging`,
+`stg_voucher_random` and `stg_voucher_targeted`, which give the columns of the two raw tables
+their proper types. The views are about single customers of the test, so nothing public reads
+them. No table has both the voucher test and an H&M table behind it, and a test reads dbt's
+own list of what is built from what to make sure.
+
+**The rules came first.** [decisions.md](decisions.md#during-stage-3), "Step 3.1", has what
+is read out, the two ways of working out a range, the line of the balance and the check of the
+step. They were written down before the project worked out a number of its own from the files
+of the test.
+
+**The two ranges.** A share from a test is never exact: another draw of customers would have
+given a slightly different one. The range of a share is the Wilson score interval, and the
+range of the difference of two shares is Newcombe's, which is built from the two Wilson
+ranges. Both formulas are in the SQL files of the tables, and the comments there explain
+them.
+
+**The balance.** For each fact, `standardised_difference` is the average of the fact among
+the customers with a voucher, minus the average among those without, divided by how far the
+values of the fact spread. `difference_in_standard_errors` divides the same difference by
+what chance alone would make of it at these group sizes. The first is rounded to six places
+and the second to four, because averages of decimal numbers can differ in their last digits
+from build to build. Nothing is sorted, ranked or cut by them.
+
+**The rule on small groups.** A row of `discount_readout` says nothing if its group has 1 to
+9 customers, if 1 to 9 of them responded, or if 1 to 9 of them did not respond: that last
+number is the customers minus those who responded, so it could be worked out. A figure of
+`discount_effect` that needs such a row is left empty too. `discount_balance` says nothing
+about any fact if one of the two groups of the random part has 1 to 9 customers.
+
+**A small build of their own.** The job "Build the discount tables" builds only what reads
+the voucher test: the two views, the three tables and their checks. The tables read none of
+H&M's tables, so building them alone gives the same tables as a full build would, and it
+leaves the tables of the other steps as they are. "Build the tables" builds them as well, in
+its first part.
+
+**The voucher test has no tenth of its own.** The checks that GitHub runs on every change
+build these three tables from all of the test, into the datasets of the sample. So those
+trial tables hold the same figures as the real ones. Nothing prints them: the check of the
+result tables prints no number. A result comes only from `reporting`.
+
+**40 new checks**, 581 in all.
+
+| What is checked | Checks |
+| --- | ---: |
+| Every row of the two raw tables has a number of its own, and the two columns that say who got a voucher and who responded hold a 0 or a 1 and are never empty | 12 |
+| The same two columns of the two views are filled and hold a 0 or a 1 | 8 |
+| The keys of the three result tables are filled, a part and a fact stand in their tables once, and every part and every group is one that exists | 15 |
+| The customers of every group and those who responded, counted a second time straight from the raw tables, where every value is still the text of the file | 1 |
+| A share is its count divided by the customers of its group, and each end of its range fits the equation that defines the Wilson range | 1 |
+| Every figure of the difference, worked out a second time from the four rows of the read-out, and the range of the difference set against the two ranges of the shares | 1 |
+| Each of the 83 facts stands in the table of the balance once, under its name, and the two figures of a fact fit together | 1 |
+| The balance, worked out a second time in another way: the table lays the facts below each other, and the check reads them side by side | 1 |
+
+The five longer checks are queries in `dbt/tests`.
+
+**The same tables, worked out twice.** `tests/test_voucher_readout.py` builds made-up voucher
+tests on the test bench, with the 86 columns of the real files: one with groups on each side
+of the rule on small groups, one with a small group in the random part, and one with a group
+that nobody is in. Their facts sit on each side of every rule: a fact that is the same for
+everybody, a fact that tells the two groups apart, a fact that is flat in one group only, and
+decimals that a computer cannot add up exactly. All three tables are worked out a second time
+in plain Python, in fractions, with the rule on small groups switched off and switched on.
+The two ranges are tried on the examples of the papers that introduced them, and the range of
+a share against a second program. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -891,11 +983,12 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 94 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 99 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 91 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+covers all 96 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
 of step 2.1, the seven of step 2.2, the four of step 2.3, the six of step 2B.1, the four of
-step 2B.2, the five of step 4.1, the ten of step 4.2 and the fifteen of step 4.3 among them.
+step 2B.2, the five of step 4.1, the ten of step 4.2, the fifteen of step 4.3 and the five of
+step 3.1 among them.
 
 ## From BigQuery to the pages
 
@@ -906,15 +999,17 @@ data on. So a number takes a guarded way onto the page.
    all checks. Since step 2.2 the likely-buyer job runs in the middle of it, between two runs
    of dbt, since step 2.3 the replay runs right after that job, since step 4.2 the
    what-to-show job runs after the replay, and since step 4.3 the job of the live lists runs
-   after the what-to-show job.
-2. **Print.** The job "Print the answers" reads all 57 result tables and prints them into its
+   after the what-to-show job. The job "Build the discount tables" builds only the three
+   tables of the voucher test, which read none of H&M's tables.
+2. **Print.** The job "Print the answers" reads all 60 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
    them into `reports/business_questions`, `reports/markdown_check`,
    `reports/target_and_features`, `reports/model_comparison`, `reports/replay`,
    `reports/customer_groups`, `reports/customer_moves`, `reports/simple_lists`,
-   `reports/ranked_lists` and `reports/judged_lists`, one CSV file per table.
+   `reports/ranked_lists`, `reports/judged_lists` and `reports/voucher_test`, one CSV file
+   per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -930,8 +1025,9 @@ data on. So a number takes a guarded way onto the page.
    [customer_groups.md](customer_groups.md), `moves_page.py` for
    [customer_moves.md](customer_moves.md), `lists_page.py` for
    [simple_lists.md](simple_lists.md), `ranked_page.py` for
-   [ranked_lists.md](ranked_lists.md), and `judged_page.py` for
-   [judged_lists.md](judged_lists.md). No result is typed by hand. A claim in words,
+   [ranked_lists.md](ranked_lists.md), `judged_page.py` for
+   [judged_lists.md](judged_lists.md), and `voucher_page.py` for `voucher_test.md`. No
+   result is typed by hand. A claim in words,
    such as "fewer" or "in both years", is tested against the tables first, and the page is not
    written if one fails.
 
@@ -970,7 +1066,8 @@ without printing a number. A number from the sample is not a result.
    **Run workflow**. When it has passed, do the same with **Print the answers**. The models
    learn again only if the program of the likely-buyer job, one of its libraries or the data
    has changed. Otherwise the job keeps its stored tables. The replay, the what-to-show job
-   and the job of the live lists do the same.
+   and the job of the live lists do the same. If only the tables of the voucher test are to
+   be built anew, **Build the discount tables** does that and reads far less data.
 2. Save the log of the job as a text file. With GitHub's command-line tool, where `JOB` is
    the number at the end of the address of the job's page:
 
@@ -984,7 +1081,7 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the ten pages:
+4. Draw the charts and write the eleven pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
@@ -996,14 +1093,15 @@ without printing a number. A number from the sample is not a result.
        uv run python -m retail.reports.lists_page
        uv run python -m retail.reports.ranked_page
        uv run python -m retail.reports.judged_page
+       uv run python -m retail.reports.voucher_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
 `markdown_page.py`, in `target_page.py`, in `model_page.py`, in `replay_page.py`, in
-`groups_page.py`, in `moves_page.py`, in `lists_page.py`, in `ranked_page.py` or in
-`judged_page.py`.
+`groups_page.py`, in `moves_page.py`, in `lists_page.py`, in `ranked_page.py`, in
+`judged_page.py` or in `voucher_page.py`.
 
 ### The same on every build
 
@@ -1127,8 +1225,10 @@ tested on made-up rows.
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 57 result tables are too small to show in BigQuery's figures. Everything
-  together takes 7.59 GiB, which is 76% of the 10 GiB that BigQuery stores for free. It was
+- **Storage.** The 60 result tables are too small to show in BigQuery's figures. Everything
+  together takes about 7.71 GiB, which is 77% of the 10 GiB that BigQuery stores for free. It
+  was 7.59 GiB before step 3.1: the two raw tables of the voucher test take 125.7 MiB, and its
+  two views store nothing. It was
   7.48 GiB before step 4.3: the ranked lists of the live weeks take 98.0 MiB, and those of the
   sample 10.0 MiB. The table of the best-sellers of the live weeks is too small to show. The
   lists "Buy again" of the live weeks, the candidates and the hits are not stored at all. It was

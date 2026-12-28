@@ -7,6 +7,10 @@
 # The checks below are the first ones on the data: every id is there, no customer and no
 # product appears twice, and every purchase belongs to a customer and a product that exist.
 # Two more make sure that the two flags of a customer hold nothing but 1.0.
+#
+# A second source stands below the H&M files: the voucher test of stage 3. It is another
+# company's data, in a dataset of its own, and no table joins it with an H&M table. It is
+# small, so both BigQuery targets read all of it: there is no tenth of it.
 version: 2
 
 sources:
@@ -78,3 +82,66 @@ sources:
             description: The sales channel, 1 or 2.
             data_tests:
               - not_null
+
+  - name: voucher_test
+    description: >
+      The results of a voucher test that the online shop Lazada published with the research
+      paper DESCN (KDD 2022). Not H&M's data. The job "Load the voucher test" wrote the two
+      tables, every column as text, after it had compared the files with the figures of
+      their authors. docs/data_card.md has the source and what its authors say.
+    schema: raw_voucher_test
+    tables:
+      - name: random_part
+        description: >
+          The part of the test in which chance decided who got a voucher, from
+          full_testset.csv. One row is one customer of the test. All 86 columns.
+        columns:
+          - name: data_id
+            description: The number of the row in the file. Not a customer id.
+            data_tests:
+              - not_null
+              - unique
+          # The clean views turn the next two columns into the numbers 1 and 0. That is only
+          # right as long as the file holds no other value. These checks make sure of it.
+          - name: is_treat
+            description: Whether the customer got a voucher. 1 or 0.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["0", "1", "0.0", "1.0"]
+          - name: label
+            description: >
+              Whether the customer responded. 1 or 0. The authors do not say what counts as
+              a response.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["0", "1", "0.0", "1.0"]
+
+      - name: targeted_part
+        description: >
+          The part of the test in which the shop chose who got a voucher, from
+          full_trainset.csv. One row is one customer of the test. Three columns only: the 83
+          facts about a customer are not loaded.
+        columns:
+          - name: data_id
+            description: The number of the row in the file. Not a customer id.
+            data_tests:
+              - not_null
+              - unique
+          - name: is_treat
+            description: Whether the customer got a voucher. 1 or 0.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["0", "1", "0.0", "1.0"]
+          - name: label
+            description: Whether the customer responded. 1 or 0.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["0", "1", "0.0", "1.0"]

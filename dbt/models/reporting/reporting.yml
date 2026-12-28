@@ -2445,3 +2445,124 @@ models:
         description: True if the customer bought the product in the week of the list.
         data_tests:
           - not_null
+
+  - name: discount_readout
+    description: >
+      Stage 3. The read-out of the voucher test, which is not H&M's data: the online shop
+      Lazada published it with the paper DESCN (KDD 2022). One row per part of the test and
+      per group, four in all: how many customers the group has, how many of them responded,
+      and that share with the range in which the true share lies with 95 percent
+      confidence. A figure about 1 to 9 customers is left empty.
+    columns:
+      - name: part_order
+        description: >
+          The place of the part on a page. 1 Random part: chance decided who got a voucher.
+          2 Targeted part: the shop chose.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: part
+        description: The name of the part.
+        data_tests:
+          - not_null
+      - name: group_order
+        description: The place of the group on a page. 1 With a voucher, 2 Without a voucher.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: voucher_group
+        description: The name of the group.
+        data_tests:
+          - not_null
+      - name: customers
+        description: >
+          How many customers are in the group. One row of a file counts as one customer.
+      - name: customers_who_responded
+        description: >
+          How many of them responded. The authors do not say what counts as a response.
+      - name: share_responded
+        description: customers_who_responded as a share of customers.
+      - name: share_lowest
+        description: >
+          The lower end of the range in which the true share lies with 95 percent
+          confidence (the Wilson score interval).
+      - name: share_highest
+        description: The upper end of that range.
+
+  - name: discount_effect
+    description: >
+      Stage 3. What the voucher changed in each part of the voucher test, which is not
+      H&M's data. One row per part, two in all: the share who responded with a voucher and
+      without, and the difference with the range in which the true difference lies with 95
+      percent confidence. Only the row of the random part is the effect of the voucher.
+    columns:
+      - name: part_order
+        description: >
+          The place of the part on a page. 1 Random part: chance decided who got a voucher.
+          2 Targeted part: the shop chose.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: part
+        description: The name of the part.
+        data_tests:
+          - not_null
+          - unique
+      - name: customers
+        description: How many customers the part has, both groups together.
+      - name: share_of_customers_with_voucher
+        description: How many of them got a voucher, as a share.
+      - name: share_with_voucher
+        description: The share who responded among the customers with a voucher.
+      - name: share_without_voucher
+        description: The share who responded among the customers without a voucher.
+      - name: difference
+        description: >
+          share_with_voucher minus share_without_voucher. 0.01 is one percentage point.
+      - name: difference_lowest
+        description: >
+          The lower end of the range in which the true difference lies with 95 percent
+          confidence (Newcombe's range, from the ranges of the two shares).
+      - name: difference_highest
+        description: The upper end of that range.
+
+  - name: discount_balance
+    description: >
+      Stage 3. Are the two groups of the random part of the voucher test alike? The voucher
+      test is not H&M's data. One row per fact about a customer, 83 in all: how far the
+      customers with a voucher and those without differ in that fact. The authors do not
+      say what a fact means. If one of the two groups has 1 to 9 customers, every figure is
+      left empty.
+    columns:
+      - name: fact_order
+        description: The place of the fact in the file, 1 to 83.
+        data_tests:
+          - not_null
+          - unique
+      - name: fact
+        description: The name of the fact in the file, f0 to f82.
+        data_tests:
+          - not_null
+          - unique
+      - name: different_values
+        description: >
+          How many different values the fact takes among all customers of the random part.
+      - name: standardised_difference
+        description: >
+          The average of the fact among the customers with a voucher minus the average
+          among those without, divided by how far the values spread. No unit. Rounded to
+          six places. Empty where the values do not spread at all.
+      - name: difference_in_standard_errors
+        description: >
+          The same difference of the averages, divided by what chance alone would make of
+          it at these group sizes. Rounded to four places.

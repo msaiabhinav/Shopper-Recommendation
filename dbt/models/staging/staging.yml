@@ -3,6 +3,9 @@
 #
 # The checks are on the clean tables in ../marts, which are built from these views. A check
 # on a view would read the big raw table again every time.
+#
+# The last two views are those of the voucher test of stage 3, which is another company's
+# data. Its raw tables are small, so these two have their checks here.
 version: 2
 
 models:
@@ -14,3 +17,52 @@ models:
 
   - name: stg_purchases
     description: The purchases with proper types and short keys. One row is one piece bought.
+
+  - name: stg_voucher_random
+    description: >
+      The random part of the voucher test with proper types. One row is one customer of the
+      test. Not H&M's data: the online shop Lazada published it with the paper DESCN
+      (KDD 2022). Chance decided who got a voucher.
+    columns:
+      - name: data_id
+        description: The number of the row in the file, as text. Not a customer id.
+      - name: got_voucher
+        description: 1 if the customer got a voucher, 0 if not.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: responded
+        description: 1 if the customer responded, 0 if not.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+  - name: stg_voucher_targeted
+    description: >
+      The targeted part of the voucher test with proper types. One row is one customer of
+      the test. Not H&M's data. The shop chose who got a voucher.
+    columns:
+      - name: data_id
+        description: The number of the row in the file, as text. Not a customer id.
+      - name: got_voucher
+        description: 1 if the customer got a voucher, 0 if not.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: responded
+        description: 1 if the customer responded, 0 if not.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

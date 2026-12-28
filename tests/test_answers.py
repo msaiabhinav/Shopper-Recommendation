@@ -31,6 +31,7 @@ from retail.reports.answers import (
     SMALLEST_GROUP,
     TABLE_SETS,
     TARGET_AND_FEATURES,
+    VOUCHER_TEST,
     AnswersError,
     ResultTable,
     as_csv,
@@ -121,7 +122,17 @@ def test_every_question_has_a_result_table():
         "customer_examples",
         "customer_example_lists",
     ]
-    assert len(JUDGED_LISTS.tables) == 10 and len(RESULT_TABLES) == 57
+    assert len(JUDGED_LISTS.tables) == 10
+    # Nor do the three tables of step 3.1, on the voucher test, which is another company's
+    # data. Their names start with "discount", after the question of stage 3.
+    assert {table.question for table in VOUCHER_TEST.tables} == {None}
+    assert [table.name for table in VOUCHER_TEST.tables] == [
+        "discount_readout",
+        "discount_effect",
+        "discount_balance",
+    ]
+    assert not any(table.shows_examples for table in VOUCHER_TEST.tables)
+    assert len(RESULT_TABLES) == 60
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -133,6 +144,7 @@ def test_every_question_has_a_result_table():
         SIMPLE_LISTS,
         RANKED_LISTS,
         JUDGED_LISTS,
+        VOUCHER_TEST,
     )
 
 
@@ -613,7 +625,7 @@ def test_check_only_prints_no_number(capsys):
     assert "No number was printed" in out
     # The last line says how many tables hold totals, and that two show examples.
     assert out.splitlines()[-1] == (
-        "55 result tables are tables of totals, and 2 show a few example customers under "
+        "58 result tables are tables of totals, and 2 show a few example customers under "
         "neutral labels. No number was printed."
     )
     # Nothing of a table of examples is printed in this mode either: no label and no name.

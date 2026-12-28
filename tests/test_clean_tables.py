@@ -145,15 +145,20 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("customer_examples", "customer_example_lists"):
         assert statuses[table] == "success"
-    # 91 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("stg_voucher_random", "stg_voucher_targeted"):
+        assert statuses[table] == "success"
+    for table in ("discount_readout", "discount_effect", "discount_balance"):
+        assert statuses[table] == "success"
+    # 96 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
     # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
-    # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, and 15 on
-    # the judgement of step 4.3 with its example customers.
+    # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, 15 on the
+    # judgement of step 4.3 with its example customers, and 5 on the read-out of the
+    # voucher test of step 3.1.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 91
+    assert len(own_checks) == 96
     assert own_checks <= set(statuses)
 
 
@@ -723,6 +728,32 @@ FAULTS = {
         # The name of a product has a line break in it.
         "update marts.dim_articles set prod_name = 'Made-up' || chr(10) || 'trousers' "
         "where article_id = 200000001"
+    ),
+    # The voucher test of step 3.1. Its tables are another company's data, made up here
+    # like everything else on this bench.
+    "voucher_readout_counts_every_customer": (
+        # One customer more with a voucher than the raw table of the random part holds.
+        "update reporting.discount_readout set customers = customers + 1 "
+        "where part_order = 1 and group_order = 1"
+    ),
+    "voucher_readout_ranges_follow_their_rule": (
+        # The range of a share reaches higher than its rule puts it.
+        "update reporting.discount_readout set share_highest = share_highest + 0.001 "
+        "where part_order = 1 and group_order = 2"
+    ),
+    "voucher_effect_follows_the_readout": (
+        # The range of the difference reaches lower than the ranges of the two shares give.
+        "update reporting.discount_effect set difference_lowest = difference_lowest - 0.001 "
+        "where part_order = 2"
+    ),
+    "voucher_balance_covers_every_fact": (
+        # The last fact of the files is missing from the table.
+        "delete from reporting.discount_balance where fact_order = 83"
+    ),
+    "voucher_balance_holds_a_second_count": (
+        # The two groups would differ in the second fact far more than its values say.
+        "update reporting.discount_balance set standardised_difference = "
+        "standardised_difference + 0.5 where fact_order = 2"
     ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (

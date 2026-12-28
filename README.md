@@ -313,8 +313,12 @@ accepted, and a Google Cloud project with billing switched on. [setup.md](docs/s
 both. Then start these jobs by hand from the Actions tab:
 
 1. **Load raw data** brings the files from Kaggle into BigQuery and counts them.
-2. **Build the tables** builds and checks everything on the full data.
-3. **Print the answers** prints the result tables.
+2. **Load the voucher test** fetches the published results of the voucher test, compares them
+   with their authors' counts and loads them into a dataset of their own. It needs no key of
+   Kaggle.
+3. **Build the tables** builds and checks everything on the full data. **Build the discount
+   tables** builds only the small tables of the voucher test.
+4. **Print the answers** prints the result tables.
 
 [result_tables.md](docs/result_tables.md#from-bigquery-to-the-pages) shows how those tables become
 pages and charts.
@@ -340,7 +344,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026: the owner chose a real voucher test, and its published results are fetched and checked. The read-out is next |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026: the owner chose a real voucher test, and its published results are in the warehouse, with every count equal to the authors'. The rules of the read-out are written down, and the read-out is next |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |

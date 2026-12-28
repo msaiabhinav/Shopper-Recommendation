@@ -346,6 +346,10 @@ bought, the what-to-show job of step 4.2, which makes a ranked list of twelve pr
 for every customer who bought in a judging week, and the job of the live lists of step 4.3,
 which makes the same kind of list for every customer who bought in a live week.
 
+One dataset stands apart: `raw_voucher_test`. It holds the voucher test of stage 3, which
+is another company's data and not H&M's. Its two tables lead to two views and from there
+straight to the result tables. No arrow joins them with a table that holds H&M's data.
+
 ```mermaid
 flowchart LR
     subgraph raw["raw: the files as they are"]
@@ -353,10 +357,16 @@ flowchart LR
         raw_customers["customers"]
         raw_articles["articles"]
     end
+    subgraph raw_voucher_test["raw_voucher_test: the voucher test, not H&M's data"]
+        random_part
+        targeted_part
+    end
     subgraph staging["staging: proper types and short keys"]
         stg_purchases
         stg_customers
         stg_articles
+        stg_voucher_random
+        stg_voucher_targeted
     end
     subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists"]
         fct_purchases
@@ -467,12 +477,17 @@ flowchart LR
     replay_recommendations --> result_tables
     replay_recommendation_inputs --> result_tables
     replay_recommendation_run --> result_tables
+    random_part --> stg_voucher_random
+    targeted_part --> stg_voucher_targeted
+    stg_voucher_random --> result_tables
+    stg_voucher_targeted --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
 | --- | --- | --- |
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
-| `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
+| `raw_voucher_test` | The two files of the voucher test of stage 3, every column as text: the random part whole, and three columns of the targeted part. It is another company's data, so it has a dataset of its own | The job "Load the voucher test" |
+| `staging` | The same three tables with proper types and short keys, and the two tables of the voucher test with proper types. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
 | `marts` | The eleven tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, and the three tables of the lists of stage 4, which are stored | dbt |
 | `ml` | What the four model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products` and `retail.replay.live_lists`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
@@ -493,6 +508,12 @@ counted from the purchases in the same way, and the result tables of step 4.3 re
 Those tables also read the customer groups of step 2B.1, for the table by group and for
 the example customers, and the products table, for the names of the products on the lists
 of the examples.
+
+The two views of the voucher test read their raw tables and nothing else, and the three
+result tables of step 3.1, whose names start with `discount`, read those two views and
+nothing else. A test reads dbt's own list of what is built from what and makes sure that no
+table has both the voucher test and an H&M table behind it
+(`tests/test_voucher_readout.py`).
 
 ### The dataset `ml`
 
@@ -601,4 +622,6 @@ customers are shown under neutral labels, with the products by name
   table of the four links names.
 - **The sample.** The checks that GitHub runs on every change build the same tables from about
   one customer in ten, in datasets of their own: `sample_staging`, `sample_marts`, `sample_ml`
-  and `sample_reporting`. They are linked exactly as shown here.
+  and `sample_reporting`. They are linked exactly as shown here. The voucher test has no
+  tenth of its own: it is small, so those checks build its views and its three result
+  tables from all of it, into the datasets of the sample.

@@ -331,8 +331,9 @@ responded, and 3.33% of those without. Step 3.1 counts them again in the files, 
 the authors do not give: how sure the difference is, and whether the two groups were alike.
 
 The targeted part shows why a random test is needed. There, 5.66% of the customers with a
-voucher responded and 0.94% of those without. Much of that gap was there before any voucher:
-the shop gave vouchers to customers it expected to respond.
+voucher responded and 0.94% of those without. That gap holds two things at once: the voucher,
+and the shop's choice of who got one. The authors call that "treatment bias", and no
+arithmetic can pull the two apart afterwards.
 
 ### What it can and cannot prove
 
