@@ -9,9 +9,9 @@ reports/target_and_features, the tables of the model comparison into reports/mod
 the tables of the replay into reports/replay, the tables of the customer groups into
 reports/customer_groups, the tables of the moves between the groups into
 reports/customer_moves, the tables of the two simple lists of products into
-reports/simple_lists, the tables of the ranked list into reports/ranked_lists and the tables
-of the judgement on the live weeks into reports/judged_lists (answers.py lists the ten
-sets).
+reports/simple_lists, the tables of the ranked list into reports/ranked_lists, the tables
+of the judgement on the live weeks into reports/judged_lists and the tables of the read-out
+of the voucher test into reports/voucher_test (answers.py lists the eleven sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 

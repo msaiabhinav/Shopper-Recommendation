@@ -46,9 +46,9 @@ about single customers. [Their part](#the-tables-of-the-judgement) comes after t
 
 Step 3.1 added three for the read-out of the voucher test, the real test behind the discount
 question. They are the only result tables that are not built from H&M's data: dbt counts the
-customers of a test that another shop published. Its page, `docs/voucher_test.md`, is written
-by code once the tables are printed. [Their part](#the-tables-of-the-voucher-test) comes
-last.
+customers of a test that another shop published. Its page is
+[the read-out of the voucher test](voucher_test.md).
+[Their part](#the-tables-of-the-voucher-test) comes last.
 
 ## What was built
 
@@ -865,13 +865,21 @@ only reads those published results. It sends nothing to anybody.
 
 The test has two parts. In the random part chance decided who got a voucher. In the targeted
 part the shop chose. Three tables in `reporting` hold the read-out, and the page of the step,
-`docs/voucher_test.md`, is written from them.
+[voucher_test.md](voucher_test.md), is written from them.
 
 | Table | One row is | Rows |
 | --- | --- | ---: |
 | `discount_readout` | one part of the test and one of its two groups, with a voucher and without: the customers, how many of them responded, that share, and the two ends of the range in which the true share lies with 95 percent confidence | 4 |
 | `discount_effect` | one part of the test: its customers, the share of them with a voucher, the share who responded in each group, the difference of the two shares, and the two ends of the 95 percent range of the difference | 2 |
 | `discount_balance` | one of the 83 facts about a customer, in the random part: how many different values the fact takes, how far the two groups differ in it on a scale without units, and the same difference counted in standard errors | 83 |
+
+The three tables were built from the files of the test on 28 Dec 2026, by the job "Build the
+discount tables", in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360269532),
+and all 40 checks of the voucher test passed. No count is left empty. Every count of customers
+in the two tables is at least 2,893. And every count of customers that is shown is one that
+the authors of the test publish themselves. The table of the balance holds no count of
+customers.
 
 **No job stands behind them.** dbt builds them from two views in `staging`,
 `stg_voucher_random` and `stg_voucher_targeted`, which give the columns of the two raw tables
@@ -1221,12 +1229,25 @@ not run again while nothing changes. It uses the program of step 4.2, so its lis
 the same on every run for the same reasons. That a second run writes the same lists is
 tested on made-up rows.
 
+Step 3.1 built only the three tables of the voucher test, on 28 Dec 2026, and then all 60
+tables were printed (print run
+[52360612711](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360612711)).
+The 57 older tables were compared with their saved copies in the same way, and all 57 were
+the same in every digit. No full build had run: the tables of the earlier steps stood as the
+build of 27 Dec 2026 had left them, so even the twelve tables with sums of decimal numbers
+could not differ. The three tables of the voucher test were saved for the first time, so
+there was nothing to compare them with. They hold counts, shares of counts with their
+ranges, and the two figures of each fact. Those two figures are worked out from averages of
+decimal numbers, which can differ in their last digits from build to build. So the table
+rounds them, to six and to four places, and nothing is sorted, ranked or cut by them. In
+`reporting` the three tables were built once.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
 - **Storage.** The 60 result tables are too small to show in BigQuery's figures. Everything
-  together takes about 7.71 GiB, which is 77% of the 10 GiB that BigQuery stores for free. It
+  together takes 7.71 GiB, which is 77% of the 10 GiB that BigQuery stores for free. It
   was 7.59 GiB before step 3.1: the two raw tables of the voucher test take 125.7 MiB, and its
   two views store nothing. It was
   7.48 GiB before step 4.3: the ranked lists of the live weeks take 98.0 MiB, and those of the
@@ -1246,7 +1267,12 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** A build of the full tables with all 541 checks read 86.81 GiB in the run that
+- **Reading.** No full build has run since step 3.1. With its 581 checks one would read about
+  87.5 GiB: the 86.81 GiB of the last full build, and 0.65 GiB for the tables and checks of
+  the voucher test. That is what the job "Build the discount tables" read when it built them
+  alone
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360269532)).
+  A build of the full tables with all 541 checks read 86.81 GiB in the run that
   was started late on 27 Dec 2026
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52227527376)):
   50.55 GiB for dbt up to the features, the tables of the customer groups and of the moves,
@@ -1301,6 +1327,10 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
+  13.34 GiB since step 3.1
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52354938488)):
+  0.65 GiB of that are the tables and checks of the voucher test, which has no tenth of its
+  own. Before that they read
   12.69 GiB on the sample since step 4.3, when no model job has to run again
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52233450403)),
   and 13.03 GiB in the run in which the lists of the live weeks were made on the sample for
@@ -1322,7 +1352,7 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   figures move a little with what BigQuery still remembers from the last 24 hours:
   [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
   1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  2,140 GiB, which is more than twice that. So changes are pushed together, and a full build
+  2,210 GiB, which is more than twice that. So changes are pushed together, and a full build
   is started only when a result needs it.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the

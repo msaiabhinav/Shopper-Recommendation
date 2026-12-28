@@ -4016,10 +4016,11 @@ def steps_in_the_walkthrough() -> dict[str, str]:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of four pages that repeat results of this step, by the name of the page."""
     return {
+        # The paragraph on the voucher test of step 3.1 follows this one on the front page.
         "README.md": piece_of(
             text_of("README.md"),
             f"**{HOLDS_UP}",
-            "**One idea did not hold up",
+            "**The voucher raised the response",
         ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 4.3", "- The rules of step 4.3"),
         "docs/decisions.md": piece_of(

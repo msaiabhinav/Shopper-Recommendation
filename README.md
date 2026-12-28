@@ -20,8 +20,10 @@ The aim is more sales without wasted discounts.
 > customers move between those groups over a year. The product picks are finished as well:
 > twelve products for each customer. A list built with more effort was judged against two
 > simple lists on 12 later weeks and found more buyers than either of them, and six example
-> customers show what such a list looks like. The discount rule and the dashboard are still
-> to come. The [roadmap](#roadmap) shows each stage.
+> customers show what such a list looks like. The discount question has its first answer: the
+> published results of a real voucher test of another shop were read out, with one caution.
+> The yes or no rule for each customer and the dashboard are still to come. The
+> [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -46,6 +48,7 @@ no part in it.*
 | A list of the products a customer bought before named something that they bought in the week for **9.0%** of the buyers. A list of the week's best-sellers did so for 4.8%. | Knowing what a customer bought before helps to pick products for them, so this simple list is the one that every later list has to beat. The bar is low: most buyers bought nothing that their list named. |
 | A list built with more effort named something that the customer bought in the week for **13.5%** of the buyers of 12 weeks. For the same buyers, the list of the products bought before did so for 10.1%. | Looking at what other customers buy together, and letting a model put the products in order, finds a third more buyers. It was a first look: the 12 weeks were not kept unseen. The next row is the judgement on later weeks. |
 | Judged on 12 later weeks on which no list of products had been tried, the list built with more effort named something that the customer bought in the week for **11.8%** of the buyers. The list of the products bought before did so for 8.4%. | The gain holds on new weeks: the effort finds two fifths more buyers than the simple list. Most buyers still bought nothing that their list named, and nobody was shown a list. So this says how well a list guesses, not what showing it would do. |
+| In a real test that another shop published, **3.70%** of the customers who got a voucher by chance responded, and 3.33% of those who got none. | A voucher brings extra responses, but few: about 90 of 100 customers who responded with a voucher would have responded without one. A voucher for everybody mostly reaches customers for whom it changes nothing, so the next step looks for the customers for whom it makes the difference. One caution about the two groups of the test goes with these figures, and it is told below. The test is another company's: it proves the method and says nothing about H&M's customers. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -164,6 +167,35 @@ not an effect: nobody was shown a list.
 
 [![Three lines over the 12 weeks from July to September 2020: the share of each week's buyers who bought at least one product of their list. The line of the ranked list lies above the line of the list "Buy again" in every week, and the line of the best-seller list lies below both.](reports/judged_lists/charts/judged_lists_by_week.png)](docs/judged_lists.md#the-check-does-the-ranked-list-still-find-more-buyers-than-buy-again)
 
+**The voucher raised the response.** The third question of the project is who really needs a
+discount. No list of purchases can answer it: a customer who bought with a voucher might have bought
+without one. It takes a test in which chance decides who gets a voucher, and H&M's data holds none.
+So the project reads the published results of one that another shop ran: Lazada, an online shop in
+Southeast Asia, published them in 2022 with the research paper DESCN. The project sends nothing to
+anybody. The rules of the read-out were written down first, and its check has two steps. Step one
+asks whether the two groups of the test are alike in the 83 facts that the files hold about a
+customer. By the line that was set in advance they are: no fact differs by more than a tenth of its
+spread. Step two asks whether the voucher changed the response. Of the 94,682 customers with a
+voucher 3.70% responded, and of the 86,987 customers without one 3.33%. The difference is 0.37
+percentage points, and with 95 percent confidence the true difference lies between 0.20 and 0.54
+points, so the whole range lies above zero. In customers, that is one extra response for about 270
+vouchers, and about 90 of 100 customers who responded with a voucher would have responded without
+one, if a voucher keeps nobody from responding. That is the case against a voucher for everybody,
+and the reason for the next step: to find the customers for whom the voucher makes the difference.
+One caution belongs to the result, and the page marks it as added after the result was known. Three
+of the 82 compared facts differ between the two groups by more than chance explains if every row of
+the files is a customer of its own, the furthest by 11.01 standard errors. The differences are
+small, at most 0.052 of the spread of a fact, so the check stands as it was set. But they leave
+three readings that the files cannot tell apart: such a fact was measured after the vouchers went
+out, or the two groups are not what chance alone gives, or one customer stands in many rows. In the
+second case a part of the 0.37 points is not the work of the voucher, and in the third the range of
+the difference is too narrow. The same files hold a second part, in which the shop chose who got a
+voucher. There the two groups lie 4.72 percentage points apart, about 13 times as far, and that gap
+is not the work of the voucher alone. The test is about another company's customers: it proves the
+method and says nothing about H&M's.
+
+[![Two rows on one scale, one for each part of the files of the voucher test. Where chance decided who got a voucher, the customers with and without a voucher lie 0.37 percentage points apart. Where the shop chose, they lie 4.72 points apart.](reports/voucher_test/charts/the_two_parts.png)](docs/voucher_test.md#the-targeted-part-next-to-the-test)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -178,7 +210,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the moves between the groups](docs/customer_moves.md) ·
 [two simple lists of products](docs/simple_lists.md) ·
 [a ranked list of products](docs/ranked_lists.md) ·
-[the judgement of the three lists](docs/judged_lists.md)
+[the judgement of the three lists](docs/judged_lists.md) ·
+[the voucher test](docs/voucher_test.md)
 
 ## How it works
 
@@ -239,6 +272,11 @@ first job with other weeks and changes none of its code. SQL makes the two simpl
 weeks, counts the hits of all three, and sorts the buyers by their customer group. SQL also picks
 the six example customers, by a fixed draw that looks at nothing they bought.
 
+The read-out of the voucher test needs no model. A job fetches the published results, compares
+them with their authors' counts and loads them into a dataset of their own, apart from H&M's data.
+SQL counts the two groups, works out the range of each share and of their difference, and compares
+the groups in each of the 83 facts.
+
 ## Data
 
 The project uses real data only.
@@ -259,8 +297,9 @@ of Lazada, an online shop in Southeast Asia: chance decided which customers got 
 results were published in 2022 with the research paper [DESCN](https://arxiv.org/abs/2207.09920).
 The project only reads those published results. They come from another company, so they can show
 that the method works. They say nothing about H&M's customers. The owner chose this test on
-28 Dec 2026. The test that was planned first, [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot
-be used, because its authors withdrew public access in November 2026.
+28 Dec 2026, and [its read-out](docs/voucher_test.md) is the first step of the discount question.
+The test that was planned first, [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot be used,
+because its authors withdrew public access in November 2026.
 
 **Privacy and licence of the data.** H&M allows non-commercial use and forbids passing the data on.
 This repository holds no raw data, no customer ids and no keys. Everything public is a chart, a
@@ -285,6 +324,10 @@ are shown.
   purchases. The tests break these rules on purpose to make sure that the checks notice.
 - **No typed results.** Code writes the result pages from saved tables, and tests fail if a page and
   its tables disagree.
+- **A check that passes is not the last word.** The voucher test passed its check of balance by the
+  line that was set in advance. Its page still names three facts in which the two groups differ by
+  more than chance explains, says what that can mean, and marks the caution as added after the
+  result was known.
 
 ## Run it yourself
 
@@ -344,7 +387,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026: the owner chose a real voucher test, and its published results are in the warehouse, with every count equal to the authors'. The rules of the read-out are written down, and the read-out is next |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Next: the yes or no rule for each customer |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
@@ -354,7 +397,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |

@@ -27,6 +27,14 @@ are not alike, or the test cannot be read out. The tables decide which.
 Before the page is written, the tables are compared with each other, with the counts that
 the authors publish, and with a second calculation of every range in plain Python.
 
+One thing in this file was added after the result was known, and it says so on the page: how
+far single facts lie from zero (the functions from "furthest_by_chance" to
+"cannot_say_about_the_draw"). The sentences on the balance that were written in advance
+showed how many facts differ by more than chance, and not how far a single one lies from
+zero. The real table then held facts so far out that neither chance nor those sentences
+explain them. So the page says it, as a caution. It touches no rule, no line, the check or
+the verdict. docs/decisions.md lists it, under the heading that WHAT_HAPPENED names.
+
 Figures that the tables leave empty. No page of the project shows a count of 1 to 9
 customers, so the tables leave such a count empty, together with the figures that rest on
 it. The page then writes "not shown" in a table and leaves out a sentence that would need
@@ -41,6 +49,7 @@ import math
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from statistics import NormalDist
 
 from retail.discount import voucher_test
 from retail.discount.voucher_test import Published
@@ -100,13 +109,13 @@ PAGE = Path("docs/voucher_test.md")
 # of this page. It was pushed before the project worked out a number of its own from the
 # files of the test. A commit cannot name itself, so the name is filled in afterwards, and
 # the sentences that need it are written only once it is there.
-RULES_COMMIT = ""
+RULES_COMMIT = "18cc6238c2d89d182249e3ad0cdd4aa4a0391137"
 # The run of GitHub's checks on that commit, in which the tables were built for the first
 # time: into the datasets of the sample. Its log shows counts only, the check of the result
 # tables prints no number, and nobody looked at those tables.
-FIRST_TRIAL = ""
+FIRST_TRIAL = "52354938488"
 # The run of "Build the discount tables" in which the tables were built in "reporting".
-FIRST_BUILD = ""
+FIRST_BUILD = "52360269532"
 # The commits between the rules and that run, each with what it changed. None changed a rule.
 COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The heading on the decisions page under which everything is listed that was changed on
@@ -137,6 +146,11 @@ MOST_NAMES = 12
 CLEARLY_LARGER = 2.0
 # A share of the responses that would have come anyway is called "most" above a half.
 MOST = 0.5
+# What stands in front of everything that was added to the page after the result was known.
+ADDED_AFTERWARDS = "added after the result was known"
+# A standard error on this page takes every row of a file for a customer of its own. The
+# authors do not say whether that is so, and the rules of the step said so in advance.
+IF_A_ROW_IS_A_CUSTOMER = "if every row is a customer of its own"
 
 
 # ----------------------------------------------------------------------------------------
@@ -451,11 +465,185 @@ def targeted_in_short(tables: Tables) -> str:
     )
 
 
+# ----------------------------------------------------------------------------------------
+# How far single facts lie from zero. Added after the result was known.
+# ----------------------------------------------------------------------------------------
+#
+# The second number of the balance counts the facts that differ by more than chance gives
+# in 95 of 100 draws. As a yardstick it has a weak spot, which the rules named in advance:
+# what chance gives for such a count depends on how the facts hang together. The sentences
+# that were written in advance for a high count name two things that can lie behind it.
+# They did not foresee a single fact that lies so far from zero that neither chance nor the
+# first of those two things explains it. The real table holds such facts. So what follows
+# was added, and the page marks it as added. It decides nothing: the line of the check, the
+# check and the verdict are as they were set.
+
+
+def furthest_by_chance(compared: int) -> float:
+    """How far from zero chance alone leaves even the furthest of so many facts, in standard
+    errors, in 99 of 100 draws.
+
+    The chance that at least one of several facts lies beyond a distance is never more than
+    the chances of the single facts added up, whatever the facts have to do with each other.
+    So the distance is chosen such that those chances add up to 1 in 100. That makes it a
+    yardstick without the weak spot of the count: nobody has to know how the facts hang
+    together. The 99 of 100 are those of the second number of the rules. A difference in
+    standard errors is read by the bell curve here, which fits the average of a fact over
+    many thousands of customers. And a standard error is taken as the table gives it, with
+    every row as a customer of its own: if one customer stands in many rows, the true
+    standard error is larger, and the page names that as one of its readings.
+    """
+    of_one_fact = (1 - MOST_BY_CHANCE_IN_100_DRAWS / 100) / compared
+    return NormalDist().inv_cdf(1 - of_one_fact / 2)
+
+
+def far_from_zero(tables: Tables) -> list[tuple[str, float, float]]:
+    """The facts that lie further from zero than chance leaves even the furthest fact.
+
+    Each with its difference in standard errors and its standardised difference, the
+    furthest first. Two facts that are level stay in the order of the file. Nothing is
+    said where the balance is not known.
+    """
+    the_balance = balance(tables)
+    if not the_balance.is_known or not the_balance.compared:
+        return []
+    yardstick = furthest_by_chance(the_balance.compared)
+    rows = sorted(tables["discount_balance"], key=lambda row: row["fact_order"])
+    far = [
+        (
+            str(row["fact"]),
+            float(row["difference_in_standard_errors"]),
+            float(row["standardised_difference"]),
+        )
+        for row in rows
+        if row["difference_in_standard_errors"] is not None
+        and abs(row["difference_in_standard_errors"]) > yardstick
+    ]
+    return sorted(far, key=lambda fact: -abs(fact[1]))
+
+
+def is_cautioned(tables: Tables, check: VoucherCheck) -> bool:
+    """True if the page calls the two groups alike and a fact lies that far from zero.
+
+    Where the groups are not alike, the page calls no difference an effect of the voucher,
+    so there is nothing to caution.
+    """
+    return is_alike(check) and bool(far_from_zero(tables))
+
+
+def in_standard_errors(value: float) -> str:
+    """A difference in standard errors with its sign: +11.01 or a minus sign and 9.67."""
+    return with_its_sign(value, 2)
+
+
+def distances_of(far: Sequence[tuple[str, float, float]]) -> str:
+    """ "`f44` at +11.01 standard errors, `f43` at -9.67 and `f57` at +4.91"."""
+    named = [f"`{name}` at {in_standard_errors(errors)}" for name, errors, _ in far[:MOST_NAMES]]
+    named[0] += " standard errors"
+    more = len(far) - len(named)
+    return in_words(named) + (f" and {more} more" if more > 0 else "")
+
+
+def sizes_of(far: Sequence[tuple[str, float, float]]) -> str:
+    """How far apart the two groups lie in those facts, as a share of the spread."""
+    sizes = [small(abs(size)) for _, _, size in far[:MOST_NAMES]]
+    if len(far) == 1:
+        return f"in this fact the two groups lie {sizes[0]} of the spread apart"
+    if len(far) > MOST_NAMES:
+        largest = small(max(abs(size) for _, _, size in far))
+        return f"in these facts the two groups lie at most {largest} of the spread apart"
+    return f"in these facts the two groups lie {in_words(sizes)} of the spread apart"
+
+
+def caution_in_short(tables: Tables, check: VoucherCheck) -> str | None:
+    """The caution in the first lines of the page."""
+    if not is_cautioned(tables, check):
+        return None
+    far = far_from_zero(tables)
+    name, errors, _ = far[0]
+    largest = small(max(abs(size) for _, _, size in far))
+    one = len(far) == 1
+    return (
+        f"**A caution, {ADDED_AFTERWARDS}.** {in_a_word(len(far)).capitalize()} of the "
+        f"{check.balance.compared} compared facts {'differs' if one else 'differ'} between "
+        f"the two groups by more than chance explains {IF_A_ROW_IS_A_CUSTOMER}, whatever "
+        f"the facts have to do with each other: {'' if one else 'the furthest, '}`{name}`"
+        f"{'' if one else ','} lies {abs(errors):.2f} standard errors from zero. "
+        f"{'The difference is' if one else 'The differences are'} small in size, at most "
+        f"{largest} of the spread of a fact, so the line of the check is not crossed. But "
+        f"{'it leaves' if one else 'they leave'} three readings that the files cannot tell "
+        "apart: such a fact was measured after the vouchers went out, or the two groups are "
+        "not what chance alone gives, or one customer stands in many rows. In the second "
+        "case a part of the difference in the response is not the work of the voucher, and "
+        "in the third the ranges on this page are too narrow. The part on the balance below "
+        "says more."
+    )
+
+
+def caution_about_single_facts(tables: Tables) -> str | None:
+    """The caution in the part on the balance, after the sentences written in advance."""
+    check = the_check(tables)
+    if not is_cautioned(tables, check):
+        return None
+    far = far_from_zero(tables)
+    the_balance = check.balance
+    yardstick = furthest_by_chance(the_balance.compared)
+    one = len(far) == 1
+    return (
+        f"**{ADDED_AFTERWARDS.capitalize()}: how far single facts lie from zero.** The "
+        "count above has a weak spot as a yardstick: what chance gives for it depends on how "
+        "the facts hang together. How far a single fact lies from zero does not have that "
+        "weak spot. Whatever the facts have to do with each other, chance alone leaves even "
+        f"the furthest of the {the_balance.compared} compared facts within {yardstick:.2f} "
+        f"standard errors of zero in at least {MOST_BY_CHANCE_IN_100_DRAWS} of 100 draws. "
+        f"{facts_in_words(len(far)).capitalize()} {'lies' if one else 'lie'} further out: "
+        f"{distances_of(far)}. So chance does not explain "
+        f"{'it' if one else 'them'} {IF_A_ROW_IS_A_CUSTOMER}, as this page counts, and facts "
+        "that hang together do not either: that explains how many facts move at once, and "
+        "not how far one of them moves. Three readings are left, and the files cannot tell "
+        "them apart. Such a fact was measured after the vouchers went out and moved because "
+        "of the voucher: then the draw is not at fault. Or the two groups of the file are "
+        "not what chance alone gives, for example because the vouchers went out in "
+        "different shares to different kinds of customers, or because the file leaves out "
+        "customers in a way that has to do with the voucher: then the groups differed a "
+        "little before any voucher, and a part of the difference in the response can come "
+        "from that and not from the voucher. Or one customer stands in many rows of the "
+        "file, in the same group each time: then a standard error on this page is smaller "
+        f"than it should be, {'the fact lies' if one else 'the facts lie'} less far from "
+        "zero than the table says, and the ranges of the response are too narrow as well. "
+        f"{'The difference is' if one else 'The differences are'} small in size: "
+        f"{sizes_of(far)}, where the line of the check is {BALANCE_LINE}. So the check "
+        "stands as it was set, and the two groups count as alike. How large a part of the "
+        "difference in the response could come from groups that differed before is not "
+        "something the totals of this page can say: it depends on how much the response "
+        "hangs on such a fact, and this step does not split the customers by any fact. "
+        "Step 3.2 has to say in its rules how it deals with this, before its results."
+    )
+
+
+def cannot_say_about_the_draw(tables: Tables) -> str | None:
+    """The caution among the things that the page cannot say."""
+    check = the_check(tables)
+    if not is_cautioned(tables, check):
+        return None
+    far = far_from_zero(tables)
+    one = len(far) == 1
+    return (
+        "**Whether chance alone decided who got a voucher.** The authors say that it did. "
+        f"{facts_in_words(len(far)).capitalize()} {'differs' if one else 'differ'} between "
+        f"the two groups by more than chance explains {IF_A_ROW_IS_A_CUSTOMER}, and the "
+        "files cannot say why. If the groups differed before the vouchers went out, a part "
+        "of the difference in the response is not the work of the voucher. The part on the "
+        f"balance above has the three readings. This line was {ADDED_AFTERWARDS}."
+    )
+
+
 def in_short(tables: Tables) -> str:
     check = the_check(tables)
     lines = [
         verdict_in_short(tables, check),
         balance_in_short(check),
+        caution_in_short(tables, check),
         plain_numbers_in_short(check),
         targeted_in_short(tables),
         "**What this proves, and what it does not.** The test is about the customers of an "
@@ -673,8 +861,14 @@ def first_step_in_words(the_balance: Balance) -> str:
     return " ".join(lines)
 
 
-def second_number_in_words(the_balance: Balance) -> str:
-    """The count of the facts beyond chance, with the sentence that was written for it."""
+def second_number_in_words(the_balance: Balance, a_fact_lies_far_out: bool = False) -> str:
+    """The count of the facts beyond chance, with the sentence that was written for it.
+
+    One sentence was mended after the result was known, and the real page does not use it:
+    for a count that chance alone gives, the page said that nothing in the facts speaks
+    against a fair draw. That is not true where a single fact lies far from zero, so the
+    words are left out there.
+    """
     count, most = the_balance.beyond_chance, the_balance.most_by_chance
     start = (
         "**A second number stands next to the line, and it has no line of its own.** With "
@@ -689,7 +883,7 @@ def second_number_in_words(the_balance: Balance) -> str:
     if count <= most:
         end = f"The count here is {count}. That is a count that chance alone gives" + (
             ", so both yardsticks say the same: nothing in the facts speaks against a fair draw."
-            if the_balance.alike
+            if the_balance.alike and not a_fact_lies_far_out
             else "."
         )
     else:
@@ -746,11 +940,15 @@ def the_balance_part(tables: Tables) -> str:
             )
         )
     else:
+        far = far_from_zero(tables)
         blocks += [
             balance_table(the_balance),
             wrap(first_step_in_words(the_balance)),
-            wrap(second_number_in_words(the_balance)),
+            wrap(second_number_in_words(the_balance, a_fact_lies_far_out=bool(far))),
         ]
+        caution = caution_about_single_facts(tables)
+        if caution is not None:
+            blocks.append(wrap(caution))
     blocks.append(sources("discount_balance"))
     return "\n\n".join(blocks)
 
@@ -1038,6 +1236,9 @@ def cannot_say(tables: Tables) -> str:
             "**That a voucher does nothing.** A range that holds zero says that this test "
             "cannot tell the difference from chance. A larger test might."
         )
+    about_the_draw = cannot_say_about_the_draw(tables)
+    if about_the_draw is not None:
+        lines.append(about_the_draw)
     return bullets(lines)
 
 

@@ -80,7 +80,7 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores about 7.71 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of
+- BigQuery stores 7.71 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of
   steps 2.2 and 2.3 with the lists of steps 4.2 and 4.3 0.72, sample 0.76, the voucher test
   0.12. About 2.3 GiB are left for the tables of the later stages. It was 7.59 GiB until
   step 3.1 loaded the two tables of the voucher test, 7.48 GiB until step 4.3 stored the
@@ -110,10 +110,9 @@ shows the tables and how they connect.
   retail.reports.replay_page`, `python -m retail.reports.groups_page`, `python -m
   retail.reports.moves_page`, `python -m retail.reports.lists_page`, `python -m
   retail.reports.ranked_page`, `python -m retail.reports.judged_page` and `python -m
-  retail.reports.voucher_page` draw the charts and write the eleven pages. The eleventh,
-  `docs/voucher_test.md`, is written for the first time once the tables of step 3.1 are
-  printed. The three tables of the voucher test can be built alone, by "Build the discount
-  tables", in place of "Build the tables".
+  retail.reports.voucher_page` draw the charts and write the eleven pages. The three tables
+  of the voucher test can be built alone, by "Build the discount tables", in place of "Build
+  the tables".
   `docs/result_tables.md` has the steps. Never type a result into
   `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
   `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
@@ -818,29 +817,95 @@ shows the tables and how they connect.
   a card what is built after stage 4, the owner wrote "who gets discount yes/no". The other
   two ways on the card were the dashboard in Power BI (stage 5) and customer groups found by a
   model (step 2B.3). Both can still be asked for.
-- In progress: step 3.1 (the read-out of the voucher test). Done on 28 Dec 2026: the job
-  "Load the voucher test" (`.github/workflows/load_voucher_test.yml`,
-  `src/retail/discount/load_voucher_test.py`). It fetches the archive, checks the fingerprints
-  that are published for it and for its two files, counts the four groups of each file and
-  compares them with the authors' counts, and only then loads: the random part whole and
-  three columns of the targeted part, into the dataset `raw_voucher_test`, every column as
-  text. It prints counts only. It ran once, on 28 Dec 2026: both files have the authors'
-  fingerprints and exactly the authors' counts, every row has a number of its own, and every
-  value of the 83 facts is a plain number. `raw_voucher_test.random_part` has 181,669 rows
-  and `raw_voucher_test.targeted_part` 926,669, together 125.7 MiB. `docs/raw_data.md` has
-  the counts.
-- Done as well on 28 Dec 2026, in one commit, before the project worked out a number of its
-  own from the files of the test: the rules of the read-out (`docs/decisions.md`,
-  "Step 3.1"), the SQL, its checks, its tests and the code that writes the page, with a
-  sentence for every outcome of the check. Still to do in this step, in this order: read
-  GitHub's checks on that commit, which try the SQL in BigQuery for the first time. Start
-  "Build the discount tables" once. Start "Print the answers" and save the tables with
-  `collect_answers`. Fill `RULES_COMMIT`, `FIRST_TRIAL` and `FIRST_BUILD` in
-  `src/retail/reports/voucher_page.py`. Write `docs/voucher_test.md` with its four charts,
-  write the ten other pages again for the new run, add the tests of the real page, and bring
-  the pages typed by hand in line. Until the tables are printed, work out, print or type no
-  number of the project's own from the files of the test, in a trial or anywhere else:
-  trials use made-up counts.
+- The voucher test is in BigQuery since 28 Dec 2026. The job "Load the voucher test"
+  (`.github/workflows/load_voucher_test.yml`, `src/retail/discount/load_voucher_test.py`)
+  fetches the archive, checks the fingerprints that are published for it and for its two
+  files, counts the four groups of each file and compares them with the authors' counts, and
+  only then loads: the random part whole and three columns of the targeted part, into the
+  dataset `raw_voucher_test`, every column as text. It prints counts only. It ran once, on
+  28 Dec 2026: both files have the authors' fingerprints and exactly the authors' counts,
+  every row has a number of its own, and every value of the 83 facts is a plain number.
+  `raw_voucher_test.random_part` has 181,669 rows and `raw_voucher_test.targeted_part`
+  926,669, together 125.7 MiB. `docs/raw_data.md` has the counts.
+- Done: step 3.1 (the read-out of the voucher test) on 28 Dec 2026, started by the owner's
+  choice of that day. **The voucher raised the response**, by the check that was set in
+  advance, and one caution goes with it. Step one of the check holds: in none of the 83 facts
+  do the two groups of the random part differ by more than the line of 0.1, and the largest
+  standardised difference is 0.052. Step two: 3.70% of the 94,682 customers with a voucher
+  responded, and 3.33% of the 86,987 customers without one. The difference is 0.37
+  percentage points, and its 95 percent range runs from 0.20 to 0.54, so the whole range
+  lies above zero. **The caution:** three of the 82 compared facts differ between the two
+  groups by more than chance explains if every row is a customer of its own, the furthest by
+  11.01 standard errors. Three readings are left, and the files cannot tell them apart. Such
+  a fact was measured after the vouchers went out: then the draw is not at fault. Or the two
+  groups are not what chance alone gives: then a part of the difference is not the work of
+  the voucher. Or one customer stands in many rows: then the ranges are too narrow.
+  `docs/voucher_test.md` is the page of the step, with four charts. The owner starts
+  step 3.2. Its rules have to say how this is dealt with, before its results.
+- Found in step 3.1, and to keep in mind later: the random part has 181,669 customers, and
+  52.1% of them got a voucher. The range of the share who responded runs from 3.58% to 3.82%
+  with a voucher and from 3.21% to 3.45% without one, so the two ranges do not overlap. In
+  customers the difference is 3.7 extra responses for every 1,000 customers with a voucher,
+  with a range from 2.0 to 5.4. Two rough figures follow, and they are no more exact than that
+  range: one extra response takes about 270 vouchers, about 180 and about 490 at the two ends
+  of the range, and about 90 of 100 customers who responded with a voucher would have
+  responded without one. That second figure rests on an assumption that no test can check for
+  a single customer: a voucher keeps nobody from responding who would have responded without
+  one. So a voucher for everybody mostly reaches customers who respond anyway, which is the
+  reason for step 3.2. **The balance, in full.** One of the 83 facts, `f70`, has one value
+  only among all customers and is left out, so 82 are compared. No fact lies beyond the line,
+  and none tells the two groups apart. But 25 facts differ by more than 1.96 standard errors,
+  where chance alone gives about 4 of 82, and 9 or fewer in 99 of 100 draws if the facts have
+  nothing to do with each other. The sentence that was written in advance for such a count
+  names two things that can lie behind it: facts that hang together, and facts that were
+  measured after the vouchers went out. It did not foresee how far single facts lie from zero:
+  `f44` at +11.01 standard errors, `f43` at −9.67 and `f57` at +4.91, where chance alone
+  leaves even the furthest of 82 facts within 3.84 in at least 99 of 100 draws, whatever the
+  facts have to do with each other. Facts that hang together explain how many facts move, and
+  not how far one of them moves. That yardstick takes a standard error as the table gives it,
+  with every row as a customer of its own. The rules had said in advance that the authors do
+  not say whether a customer can stand in several rows, and that the ranges are too narrow if
+  one does: that is the third reading. In size the three differ by 0.052, 0.045 and 0.023 of
+  their spread, so the line of the check is not crossed and the check stands as it was set.
+  How large a part of the 0.37 points could come from groups that differed before cannot be
+  read from totals: it depends on how much the response hangs on these facts, and step 3.1
+  splits the customers by no fact. A count of the rows that are alike in all 83 facts would
+  say something about the third reading. It is not part of this step: it would be a new look
+  at the files, with a rule of its own. The first reading matters for step 3.2 in one more
+  way: a fact that was measured after the vouchers went out is no input for a model, because a
+  model that reads it looks ahead. **The targeted part:** 5.66% of the 205,480 customers with
+  a voucher responded and 0.94% of the 721,189 without one. That is 4.72 percentage points
+  apart, about 13 times the gap of the test. The page does not call it an effect: the shop
+  chose who got a voucher, and the authors say themselves that this part has "treatment bias".
+  Say these limits wherever the read-out is presented: the test is about the customers of an
+  online shop in Southeast Asia, so it proves the method and says nothing about H&M's
+  customers. Nobody outside the shop knows what counted as a response, how large a voucher
+  was, when the test ran or whether a customer stands in several rows. The result is one
+  average over all customers of the test. And the caution about the balance goes with every
+  figure of the effect. No count of the two tables is left empty: the smallest is 2,893
+  customers.
+- The rules and the code of step 3.1 were pushed on 28 Dec 2026, in one commit, before the
+  project worked out a number of its own from the files of the test: `docs/decisions.md`,
+  "Step 3.1". GitHub's checks on that commit built the tables for the first time, into the
+  datasets of the sample, and passed. Their log shows counts only, and nobody looked at
+  those tables. No commit lies between the rules and the one build in `reporting` ("Build
+  the discount tables" of 28 Dec 2026), and all 40 checks of the voucher test passed. The
+  tables were printed right after it. **The first reading of the real page showed one thing
+  to mend**, and it touches no rule, line, range, figure, check or verdict: the page said how
+  many facts differ by more than chance, and not how far a single fact lies from zero. So a
+  caution was added in three places, each marked on the page as added after the result was
+  known: a line in "In short", a paragraph in the part on the balance, and a line in "What
+  this page cannot say". Code writes all three, and only where the two groups count as alike
+  and a fact lies further out than chance leaves even the furthest fact. One sentence that
+  the real page does not use was mended as well: for a count that chance alone gives, the
+  page no longer says that nothing speaks against a fair draw if a single fact lies far out.
+  Three tests that were pushed with the code of the page were brought in line with a page
+  that names its commit. All four charts were left as they were drawn. The report of the
+  step tells the owner in plain words what the caution is, and that the line of the balance
+  and whether the balance comes first are the owner's to change. `docs/decisions.md` tells
+  all of this under "What happened when the voucher test was read out", and the page sends
+  its readers there. Change a sentence of the page only to mend a mistake, never to suit the
+  result, and add every such change to that list.
 - The rules of step 3.1: what is read out is the random part of the test, the part in which
   chance decided who got a voucher. One row of the file counts as one customer. For each of
   the two groups, with a voucher and without: the customers, how many responded, and that
@@ -883,7 +948,8 @@ shows the tables and how they connect.
   nothing if its group has 1 to 9 customers, if 1 to 9 of them responded, or if 1 to 9 did
   not respond. All of them are built in the first part of a build, and the job "Build the
   discount tables" (`.github/workflows/build_discount_tables.yml`) builds them alone, with
-  `--select "source:voucher_test+"`: they read none of H&M's tables. The settings are in
+  `--select "source:voucher_test+"`: they read none of H&M's tables. That job reads
+  0.65 GiB and ends with 46 lines that passed. The settings are in
   `dbt/dbt_project.yml` (`voucher_test_facts`, `z_of_95_percent`) and in
   `src/retail/reports/voucher_readout.py`, which also holds the check. 40 new checks, 581 in
   all: the first part of a build ends with 337 lines that passed and the last with 322. The
@@ -1252,24 +1318,32 @@ So the parts of the walkthrough on steps 4.1 and 4.2 have to be typed anew after
 of those steps as well. The code of the page was pushed before any result was printed.
 Change a sentence of it only to mend a mistake, never to suit the result.
 
-The code of the page of step 3.1 is tested in `tests/test_voucher_page.py`, on made-up
-tables. It writes the page for ten outcomes: the voucher raised the response or lowered it,
-the range of the difference holds zero from either side, a fact lies beyond the line of the
-balance or tells the two groups apart, a group is too small to be shown, too few customers
-of a group responded, nobody is in a group, nobody is in the test. It changes 28 figures on
-purpose, one at a time, and the page has to refuse to be written each time, with the
-sentence that the tables no longer support. Before the page is written, the code works
-every range out once more in Python and compares the counts of the tables with the counts
-that the authors publish. It never writes a count of 1 to 9 customers and never works one
-out from the figures around it. The same file works the two rough figures out a second
-time, makes sure that the rules on the page are those of `docs/decisions.md`, and draws
-every chart for every outcome. After a change to `src/retail/reports/voucher_page.py` or
-`voucher_charts.py`, run `uv run python -m retail.reports.voucher_page` and commit the page
-and the charts with the code. The code of the page was pushed before any result of the
-read-out was printed. Change a sentence of it only to mend a mistake, never to suit the
-result. The tests of the real page are added when the tables are printed: the saved tables,
-the page as the code writes it, the verdict worked out a second time, and the pages typed
-by hand.
+The page of step 3.1 is tested in `tests/test_voucher_page.py`. On made-up tables it writes
+the page for ten outcomes: the voucher raised the response or lowered it, the range of the
+difference holds zero from either side, a fact lies beyond the line of the balance or tells
+the two groups apart, a group is too small to be shown, too few customers of a group
+responded, nobody is in a group, nobody is in the test. It changes 28 figures on purpose,
+one at a time, and the page has to refuse to be written each time, with the sentence that
+the tables no longer support. Before the page is written, the code works every range out
+once more in Python and compares the counts of the tables with the counts that the authors
+publish. It never writes a count of 1 to 9 customers and never works one out from the
+figures around it. The same file works the two rough figures out a second time, makes sure
+that the rules on the page are those of `docs/decisions.md`, and draws every chart for
+every outcome. It holds in place what was added after the first reading of the real page:
+the caution about single facts is written where the two groups count as alike and a fact
+lies far from zero, and nowhere else, and it changes neither the check nor a figure. And it
+tests the real page. The saved tables are complete and unchanged, and the page is exactly
+what the code writes from them. The verdict and every range are worked out a second time
+with another program, SciPy, from the four counts alone. The balance, the second number and
+the facts that lie far from zero are counted again from the saved table. No count is a count
+of 1 to 9 customers, and none can be worked out. And the pages typed by hand repeat the
+verdict, the figures and the caution of the saved tables: `README.md`, this file,
+`docs/decisions.md` and `docs/result_tables.md`. After a new build of the tables of the
+voucher test those four have to be typed anew. After a change to
+`src/retail/reports/voucher_page.py` or `voucher_charts.py`, run `uv run python -m
+retail.reports.voucher_page` and commit the page and the charts with the code. The code of
+the page was pushed before any result of the read-out was printed. Change a sentence of it
+only to mend a mistake, never to suit the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -1284,17 +1358,19 @@ Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 12.7 GiB and a full build about 86.8 GiB, of the
-1,024 GiB that are free each month. Before step 4.3 it was about 9.9 GiB and 67.2 GiB, before
+does the job. A run on the sample reads about 13.3 GiB and a full build about 87.5 GiB, of the
+1,024 GiB that are free each month. Before step 3.1 it was about 12.7 GiB and 86.8 GiB: the
+tables and checks of the voucher test read 0.65 GiB, on the sample as in a full build. Before
+step 4.3 it was about 9.9 GiB and 67.2 GiB, before
 step 4.2 about 8.3 GiB and 55.2 GiB, before
 step 4.1 about 7.1 GiB and 47.5 GiB, before
 step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
 step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
-December 2026 about 855 GiB had been read when step 4.3 was done, and the count starts anew
-on the first day of a month. Every further push in December reads about 12.7 GiB more. So
-push changes together, and start a full build only when a result needs it. For the tables
-of the voucher test alone, "Build the discount tables" is enough: it reads only the two
-small tables of the test.
+December 2026 about 855 GiB had been read when step 4.3 was done and about 895 GiB when
+step 3.1 was done, and the count starts anew on the first day of a month. Every further
+push in December reads about 13.3 GiB more. So push changes together, and start a full
+build only when a result needs it. For the tables of the voucher test alone, "Build the
+discount tables" is enough: it reads only the two small tables of the test, 0.65 GiB.
 
 ## Skills
 

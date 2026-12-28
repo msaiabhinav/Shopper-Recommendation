@@ -300,7 +300,12 @@ owner can change them.
 the voucher test and of vouchers, where the frozen design had the coupon test and coupons)
 
 - 3.1 Test read-out on the voucher test: conversion by voucher group with confidence
-  intervals.
+  intervals. Read on 28 Dec 2026 as: the part of the test in which chance decided who got a
+  voucher is read out group by group, with a 95 percent range for each share and for the
+  difference of the two, after a check that the two groups are alike in the 83 facts that the
+  files hold about a customer. The part in which the shop chose is shown next to it and
+  decides nothing. No model is built. [decisions.md](decisions.md) has the rules under
+  "Step 3.1", and the owner can change the reading.
 - 3.2 Uplift model, then a yes or no targeting rule against "a voucher for everyone" on
   held-out test data: conversions kept, vouchers saved.
 - 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page

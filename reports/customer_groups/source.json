@@ -1,6 +1,6 @@
 {
   "what": "The customer groups and a profile of each, as BigQuery held them.",
-  "github_run": "52233458174",
+  "github_run": "52360612711",
   "tables": {
     "customer_groups": {
       "rows": 8,

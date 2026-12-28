@@ -1,0 +1,18 @@
+{
+  "what": "The voucher test: what the vouchers did, as BigQuery held them.",
+  "github_run": "52360612711",
+  "tables": {
+    "discount_readout": {
+      "rows": 4,
+      "fingerprint": "a500bca87b9d99c7f6812da6f22b4dde"
+    },
+    "discount_effect": {
+      "rows": 2,
+      "fingerprint": "d19a34f0293525c1500bca3afbaa359d"
+    },
+    "discount_balance": {
+      "rows": 83,
+      "fingerprint": "34440a923d946a20fac9ab0c2aa6dd1c"
+    }
+  }
+}

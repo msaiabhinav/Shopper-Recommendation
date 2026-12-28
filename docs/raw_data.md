@@ -251,8 +251,7 @@ Nothing so far, and the figures below show how far the project is from the free 
   step 4.1, with the hits of the two simple lists, it was 7.37 GiB. Since step 4.2, with
   the ranked lists, it was 7.48 GiB. Since step 4.3, with the ranked lists of the live
   weeks, it was 7.59 GiB. Since step 3.1, with the two tables of the voucher test, it is
-  about 7.71 GiB. BigQuery
-  stores the first 10 GiB of a month for free.
+  7.71 GiB. BigQuery stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
   full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.

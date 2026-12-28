@@ -330,6 +330,16 @@ part are known before this project counts anything: 3.70% of the customers with 
 responded, and 3.33% of those without. Step 3.1 counts them again in the files, and adds what
 the authors do not give: how sure the difference is, and whether the two groups were alike.
 
+**What the project's own read-out added.** Step 3.1 found the authors' counts in the files,
+worked out how sure the difference is, and compared the two groups of the random part in all
+83 facts. By the line that was set in advance the two groups are alike. But a few facts
+differ between them by more than chance explains if every row is a customer of its own, and
+the files cannot say why. Such a fact may have been measured after the vouchers went out. Or
+the two groups are not what chance alone gives. Or one customer stands in many rows. So three
+of the points that the authors leave open are more than a formality: when a fact was
+measured, how the customers of the file were chosen, and whether a customer stands in several
+rows. [The read-out](voucher_test.md) has the figures and this caution.
+
 The targeted part shows why a random test is needed. There, 5.66% of the customers with a
 voucher responded and 0.94% of those without. That gap holds two things at once: the voucher,
 and the shop's choice of who got one. The authors call that "treatment bias", and no
