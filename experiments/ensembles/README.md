@@ -178,6 +178,19 @@ Nobody types a result into the page of the results: code writes it from the save
 The code of the page was written and pushed before the experiment printed its first result
 on the full data, so the page says what it would have said for any outcome.
 
+One passage of the page came later, and this is why. The first two rounds showed something
+the page had no words for. On the judging weeks two other single models found a few more
+buyers than the single model to beat, and the page called that model "the best single model"
+in every round. That read as if it had found the most buyers in every round. So a passage
+was added that says how firm its first place is: which single models were ahead of it in
+the later rounds, how its lead on the selection weeks compares with its own random starts,
+and how the best combination does against the single model with the most buyers of each
+round. It stands at the end of section 2, in one line of the short answer and in one line
+of "What this means". It was written after rounds 1 and 2 had been read and before anything
+of round 3 had been read. It is tested for every outcome like the rest of the page. It
+changes no rule, no line that is measured and no verdict: the single model to beat is still
+the one that the rule named on the selection weeks.
+
 ## The files
 
 | File | What it holds |

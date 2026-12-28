@@ -159,6 +159,135 @@ def test_the_two_lines_are_named_on_the_selection_weeks_only():
 
 
 # ----------------------------------------------------------------------------------------
+# The first place among the single models
+# ----------------------------------------------------------------------------------------
+
+LIGHTGBM = "LightGBM, 500 trees"
+XGBOOST = "XGBoost, 500 trees"
+START_2 = "Neural network, 3 layers, start 2"
+START_3 = "Neural network, 3 layers, start 3"
+AGAIN = (
+    "It found the most buyers of the 8 single models again on the judging weeks and on the "
+    "live weeks."
+)
+
+
+def test_a_single_model_that_stays_first_is_said_to_have_held():
+    # As the made-up rounds come: the network is first in every round, from every start.
+    text = flat(page())
+    assert f'"{NETWORK}" was named as the single model to beat on the selection weeks.' in text
+    assert f'more buyers than the next single model, "{XGBOOST}".' in text
+    assert "From none of its 5 random starts did the same model find fewer buyers there" in text
+    assert f'**Which single model is first:** "{NETWORK}" was named on the selection' in text
+    assert text.count(AGAIN) == 2
+    assert "The first place among the single models held." in text
+    assert "none of its 5 random starts fell behind the next single model" in text
+    assert "is not firm" not in text and "It did not stay first" not in text
+    assert "is known only afterwards" not in text
+
+
+def test_single_models_that_are_ahead_later_are_named():
+    rounds = made_up_rounds({2: {LIGHTGBM: 100, XGBOOST: 80}})
+    outcome = outcome_of(rounds)
+    assert outcome.single.name == NETWORK
+    second = rounds[2]
+    network, lightgbm, xgboost = (
+        second.found(line_named(name)) for name in (NETWORK, LIGHTGBM, XGBOOST)
+    )
+    assert xgboost > lightgbm > network
+    text = flat(render(rounds, the_product_agrees_with(rounds)))
+    assert (
+        "It did not stay first: on the judging weeks 2 of the other 7 single models found "
+        "more buyers than it, and on the live weeks none."
+    ) in text
+    assert (
+        "It was not the single model with the most buyers in every round: on the judging "
+        f'weeks "{XGBOOST}" found {xgboost - network:,} more buyers than it and '
+        f'"{LIGHTGBM}" {lightgbm - network:,} more, and on the live weeks it found the '
+        "most buyers of the 8 single models again."
+    ) in text
+    # The combination is set against the single model with the most buyers of each round.
+    combo = second.found(outcome.combination)
+    assert "is known only afterwards, so it is a harder bar than the one of the rule" in text
+    assert f"{report.more_or_fewer(combo, xgboost)} on the judging weeks" in text
+    assert "The first place among the single models is not firm." in text
+    assert "but other single models found more buyers than it on the judging weeks. So" in text
+    # Neither was ahead by as much as the experiment asks of a combination.
+    assert not earns_its_place(xgboost, network, second.buyers)
+    assert "It gives no reason to change the model of the product either" in text
+    assert "is for the owner to decide" not in text
+
+
+def test_a_single_model_far_ahead_later_is_left_to_the_owner():
+    rounds = made_up_rounds({3: {LIGHTGBM: 200}})
+    third = rounds[3]
+    network, lightgbm = third.found(line_named(NETWORK)), third.found(line_named(LIGHTGBM))
+    assert earns_its_place(lightgbm, network, third.buyers)
+    text = flat(render(rounds, the_product_agrees_with(rounds)))
+    assert (
+        "It did not stay first: on the judging weeks none of the other 7 single models "
+        "found more buyers than it, and on the live weeks 1."
+    ) in text
+    assert "The first place among the single models is not firm." in text
+    assert (
+        f'On the live weeks "{LIGHTGBM}" found {lightgbm - network:,} more buyers than it'
+    ) in text
+    assert "Whether it changes the model of the product is for the owner to decide" in text
+    assert "It gives no reason to change the model of the product either" not in text
+
+
+def test_a_first_place_that_hangs_on_the_start_is_said_to():
+    rounds = made_up_rounds({1: {START_2: -60}})
+    first = rounds[1]
+    assert outcome_of(rounds).single.name == NETWORK
+    assert first.found(line_named(START_2)) < first.found(line_named(XGBOOST))
+    text = flat(render(rounds, the_product_agrees_with(rounds)))
+    assert (
+        "From 1 of its 5 random starts the same model found fewer buyers there than that "
+        "next model. So which of the two comes first on those weeks hangs on the random start."
+    ) in text
+    assert (
+        "The first place among the single models is not firm. "
+        f'"{NETWORK}" was named on the selection weeks, but from 1 of its 5 random starts it '
+        "found fewer buyers there than the next single model. So this experiment does not "
+        "show that it is better than the next single models."
+    ) in text
+    # It stayed first on the later weeks, and the page says that too.
+    assert text.count(AGAIN) == 2
+
+
+def test_a_model_with_one_start_is_set_against_the_starts_of_the_network():
+    rounds = made_up_rounds(in_every_round(LIGHTGBM, 200))
+    outcome = outcome_of(rounds)
+    assert outcome.single.name == LIGHTGBM
+    first = rounds[1]
+    lead = first.found(line_named(LIGHTGBM)) - first.found(line_named(NETWORK))
+    spread = report.spread_of_starts(first, "N3")
+    assert lead > spread
+    assert (
+        f"Between the random starts of the network lie {spread:,} buyers on those weeks, "
+        "which is less than that lead."
+    ) in report.among_the_single_models(rounds, outcome)
+    assert report.the_first_place_is_firm(rounds, outcome)
+    assert report.the_single_models_in_words(rounds, outcome) == (
+        f'The first place among the single models held. "{LIGHTGBM}" found the most buyers '
+        "of the 8 single models in all three rounds."
+    )
+    # A lead that is no larger than the starts of the network lie apart is not firm.
+    more = in_every_round(LIGHTGBM, 200)
+    more[1][START_3] = -300
+    rounds = made_up_rounds(more)
+    outcome = outcome_of(rounds)
+    assert outcome.single.name == LIGHTGBM
+    assert not report.the_first_place_is_firm(rounds, outcome)
+    assert "which is more than that lead." in report.among_the_single_models(rounds, outcome)
+    assert (
+        "but its lead there was no larger than what lies between the random starts of the "
+        "network. So"
+    ) in report.the_single_models_in_words(rounds, outcome)
+
+
+# ----------------------------------------------------------------------------------------
 # The page counts as the tables do
 # ----------------------------------------------------------------------------------------
 

@@ -14,6 +14,11 @@ do not, the page is not written and the reason is printed.
 This file was written and pushed before the experiment had printed any result on the full
 data. So the page says what it would have said for any outcome: a combination that earns its
 place, one that does not, or one that does on some weeks only.
+
+One passage came later, after rounds 1 and 2 had been read and before anything of round 3
+had been: how firm the first place among the single models is (among_the_single_models,
+which_single_is_first and the_single_models_in_words). README.md says why. It is written for
+every outcome as well, and it changes no rule and no verdict.
 """
 
 from __future__ import annotations
@@ -466,6 +471,58 @@ def spread_of_starts(scored: Scored, code: str) -> int:
     return max(found) - min(found)
 
 
+def the_pool() -> list[Line]:
+    """The single models of the pool, each from the random start of step 2.2."""
+    return [single(member.code) for member in POOL]
+
+
+def the_next_single(scored: Scored, outcome: Outcome) -> Line:
+    """The single model of the pool that found the most buyers in a round, after the one to beat.
+
+    If several are level, it is the one that comes first in the list.
+    """
+    others = [line for line in the_pool() if line != outcome.single]
+    return max(others, key=scored.found)
+
+
+def ahead_of_the_single(scored: Scored, outcome: Outcome) -> list[Line]:
+    """The single models of the pool that found more buyers in a round than the one to beat.
+
+    The one with the most buyers comes first.
+    """
+    to_beat = scored.found(outcome.single)
+    ahead = [line for line in the_pool() if scored.found(line) > to_beat]
+    return sorted(ahead, key=lambda line: (-scored.found(line), line.order))
+
+
+def starts_behind_the_next(scored: Scored, outcome: Outcome) -> int | None:
+    """From how many of its random starts the single model to beat found fewer buyers in a
+    round than the next single model. None if it was trained from one start only."""
+    code = outcome.single.members[0]
+    if code not in SEEDS:
+        return None
+    to_reach = scored.found(the_next_single(scored, outcome))
+    return sum(1 for model in the_seeds_of(code) if scored.found(single(model)) < to_reach)
+
+
+def the_first_place_is_firm(rounds: Rounds, outcome: Outcome) -> bool:
+    """Whether the single model to beat stands clearly first among the single models.
+
+    It does if it found the most buyers of the pool in the later rounds as well, and if no
+    other random start would have put it behind the next single model on the selection
+    weeks. For a model with one start only, its lead there has to be larger than what lies
+    between the random starts of the network.
+    """
+    first = rounds[1]
+    if any(ahead_of_the_single(scored, outcome) for scored in rounds.values()):
+        return False
+    behind = starts_behind_the_next(first, outcome)
+    if behind is not None:
+        return behind == 0
+    lead_there = first.found(outcome.single) - first.found(the_next_single(first, outcome))
+    return lead_there > spread_of_starts(first, NETWORK)
+
+
 HEADLINE_YES = "A combination of models earns its place"
 HEADLINE_NO = "No combination of models earns its place"
 
@@ -526,6 +583,28 @@ def verdict_in_words(rounds: Rounds, outcome: Outcome) -> str:
 # ----------------------------------------------------------------------------------------
 
 
+def which_single_is_first(rounds: Rounds, outcome: Outcome) -> str:
+    """One fact of the short answer: whether the single model to beat stayed first."""
+    best = outcome.single
+    later = [rounds[number] for number in rounds if number != 1]
+    others = len(POOL) - 1
+    counts = [len(ahead_of_the_single(scored, outcome)) for scored in later]
+    if not any(counts):
+        where = in_words([f"on the {scored.name.lower()}" for scored in later])
+        stayed = f"It found the most buyers of the {len(POOL)} single models again {where}."
+    else:
+        parts = [
+            f"on the {scored.name.lower()} {count if count else 'none'}"
+            + ("" if place else f" of the other {others} single models found more buyers than it")
+            for place, (scored, count) in enumerate(zip(later, counts, strict=True))
+        ]
+        stayed = f"It did not stay first: {', and '.join(parts)}."
+    return (
+        f'**Which single model is first:** "{best.name}" was named on the selection '
+        f"weeks. {stayed} Section 2 has the counts."
+    )
+
+
 def in_short(rounds: Rounds, outcome: Outcome) -> str:
     first = rounds[1]
     best, combo = outcome.single, outcome.combination
@@ -574,6 +653,7 @@ def in_short(rounds: Rounds, outcome: Outcome) -> str:
         f"selection weeks, {per_thousand(spread, first.buyers):.1f} for every 1,000 "
         "buyers. A lead of that size or smaller can be chance."
     )
+    facts.append(which_single_is_first(rounds, outcome))
 
     def row(scored: Scored) -> list[str]:
         the_rule = the_better_rule(scored)
@@ -903,6 +983,99 @@ def counts_like_the_product(rounds: Rounds, product: dict[str, list[Row]]) -> st
 # -- 2. Luck ---------------------------------------------------------------------------------
 
 
+def ahead_in_words(scored: Scored, outcome: Outcome) -> str:
+    """ "on the judging weeks "LightGBM, 500 trees" found 394 more buyers than it and ..."
+
+    Which single models found more buyers in a round than the single model to beat, or
+    that none did.
+    """
+    to_beat = scored.found(outcome.single)
+    where = f"on the {scored.name.lower()}"
+    ahead = ahead_of_the_single(scored, outcome)
+    if not ahead:
+        return f"{where} it found the most buyers of the {len(POOL)} single models again"
+    parts = [
+        f'"{line.name}" found {whole(scored.found(line) - to_beat)} more buyers than it'
+        if place == 0
+        else f'"{line.name}" {whole(scored.found(line) - to_beat)} more'
+        for place, line in enumerate(ahead)
+    ]
+    return f"{where} {in_words(parts)}"
+
+
+def among_the_single_models(rounds: Rounds, outcome: Outcome) -> str:
+    """How firm the first place of the single model to beat is among the single models.
+
+    This passage was added after rounds 1 and 2 had been read and before round 3 had ended:
+    README.md says why. It reports counts and changes no rule.
+    """
+    first = rounds[1]
+    best, combo = outcome.single, outcome.combination
+    next_one = the_next_single(first, outcome)
+    gap = first.found(best) - first.found(next_one)
+    holds(gap >= 0, "The single model to beat found the most buyers on the selection weeks.")
+    sentences = [
+        "The same yardstick fits the single models themselves. "
+        f'"{best.name}" was named as the single model to beat on the selection weeks.'
+    ]
+    if gap:
+        sentences.append(
+            f"There it found {whole(gap)} more buyers than the next single model, "
+            f'"{next_one.name}".'
+        )
+    else:
+        sentences.append(
+            f'There the next single model, "{next_one.name}", found exactly as many '
+            "buyers, and the rule takes the one that comes first in the list."
+        )
+    behind = starts_behind_the_next(first, outcome)
+    if behind is None:
+        spread = spread_of_starts(first, NETWORK)
+        how = "more than" if spread > gap else "less than" if spread < gap else "as many as"
+        sentences.append(
+            f"Between the random starts of the network lie {whole(spread)} buyers on those "
+            f"weeks, which is {how} that lead."
+        )
+    elif behind:
+        starts = SEEDS[best.members[0]]
+        sentences.append(
+            f"From {behind} of its {starts} random starts the same model found fewer "
+            "buyers there than that next model. So which of the two comes first on those "
+            "weeks hangs on the random start."
+        )
+    else:
+        starts = SEEDS[best.members[0]]
+        sentences.append(
+            f"From none of its {starts} random starts did the same model find fewer "
+            "buyers there than that next model."
+        )
+    later = [rounds[number] for number in rounds if number != 1]
+    if any(ahead_of_the_single(scored, outcome) for scored in later):
+        sentences.append(
+            "It was not the single model with the most buyers in every round: "
+            + ", and ".join(ahead_in_words(scored, outcome) for scored in later)
+            + "."
+        )
+        parts = []
+        for scored in rounds.values():
+            the_most = the_best_single(scored.all_found())
+            part = more_or_fewer(scored.found(combo), scored.found(the_most))
+            if not parts:
+                part += " buyers"
+            parts.append(f"{part} on the {scored.name.lower()}")
+        sentences.append(
+            "Which single model finds the most buyers in a round is known only "
+            "afterwards, so it is a harder bar than the one of the rule. Set against it, "
+            f'the best combination, "{combo.name}", found {in_words(parts)}.'
+        )
+    else:
+        where = in_words([f"on the {scored.name.lower()}" for scored in later])
+        sentences.append(
+            f"It found the most buyers of the {len(POOL)} single models again {where}."
+        )
+    return " ".join(sentences)
+
+
 def the_luck_of_the_start(rounds: Rounds, outcome: Outcome) -> str:
     rows = []
     for code in SEEDS:
@@ -961,6 +1134,7 @@ def the_luck_of_the_start(rounds: Rounds, outcome: Outcome) -> str:
         wrap('"Against start 1" is the difference in buyers for every 1,000 buyers of the round.'),
         wrap(" ".join(spreads)),
         wrap(set_against),
+        wrap(among_the_single_models(rounds, outcome)),
     )
 
 
@@ -1523,6 +1697,75 @@ def as_chances(rounds: Rounds, outcome: Outcome) -> str:
 # -- What it means ---------------------------------------------------------------------------------
 
 
+def the_single_models_in_words(rounds: Rounds, outcome: Outcome) -> str:
+    """What the experiment says about the first place among the single models.
+
+    Added after rounds 1 and 2 had been read and before round 3 had ended: README.md says
+    why.
+    """
+    first = rounds[1]
+    best = outcome.single
+    behind = starts_behind_the_next(first, outcome)
+    if the_first_place_is_firm(rounds, outcome):
+        more = (
+            ""
+            if behind is None
+            else ", and on the selection weeks none of its "
+            f"{SEEDS[best.members[0]]} random starts fell behind the next single model"
+        )
+        return (
+            f'The first place among the single models held. "{best.name}" found the most '
+            f"buyers of the {len(POOL)} single models in all three rounds{more}."
+        )
+    reasons = []
+    if behind:
+        reasons.append(
+            f"from {behind} of its {SEEDS[best.members[0]]} random starts it found fewer "
+            "buyers there than the next single model"
+        )
+    elif behind is None:
+        lead_there = first.found(best) - first.found(the_next_single(first, outcome))
+        if lead_there <= spread_of_starts(first, NETWORK):
+            reasons.append(
+                "its lead there was no larger than what lies between the random starts of "
+                "the network"
+            )
+    later = [rounds[number] for number in rounds if number != 1]
+    later_ahead = [scored.number for scored in later if ahead_of_the_single(scored, outcome)]
+    if later_ahead:
+        reasons.append(
+            f"other single models found more buyers than it on {round_words(later_ahead, rounds)}"
+        )
+    holds(bool(reasons), "The page says why the first place among the single models is not firm.")
+    text = (
+        f'The first place among the single models is not firm. "{best.name}" was named on '
+        f"the selection weeks, but {in_words(reasons)}. So this experiment does not show "
+        "that it is better than the next single models."
+    )
+    # A single model that was ahead by as much as the experiment asks of a combination.
+    cleared = [
+        (scored, line)
+        for scored in later
+        for line in ahead_of_the_single(scored, outcome)
+        if earns_its_place(scored.found(line), scored.found(best), scored.buyers)
+    ]
+    if not cleared:
+        return (
+            f"{text} It gives no reason to change the model of the product either: in no "
+            "round was another single model ahead of it by one buyer for every "
+            f"{whole(ONE_MORE_BUYER_IN)}, the bar of this experiment."
+        )
+    scored, line = cleared[0]
+    more = scored.found(line) - scored.found(best)
+    return (
+        f'{text} On the {scored.name.lower()} "{line.name}" found {whole(more)} more '
+        f"buyers than it, {per_thousand(more, scored.buyers):.1f} for every 1,000 buyers. "
+        "That is as much as this experiment asks of a combination. Whether it changes the "
+        "model of the product is for the owner to decide: the rule of step 2.2 named its "
+        "best model on the selection weeks."
+    )
+
+
 def what_it_means(rounds: Rounds, outcome: Outcome) -> str:
     combo = outcome.combination
     models = len(set(combo.members))
@@ -1564,6 +1807,7 @@ def what_it_means(rounds: Rounds, outcome: Outcome) -> str:
         bullets(
             [
                 first,
+                the_single_models_in_words(rounds, outcome),
                 why,
                 f"The experiment tried {len(combinations())} combinations. The one that "
                 "comes out first on some weeks is partly the best and partly the "
@@ -1621,6 +1865,14 @@ def how_made(rounds: Rounds, product: dict[str, list[Row]]) -> str:
             "[results](results), and `report.py` wrote this page and its charts from "
             "them. Nobody typed a figure into it. A test writes the page once more from "
             "the saved tables and compares."
+        ),
+        wrap(
+            "The code of the page was written and pushed before the first round had "
+            "printed its tables. One passage came later, after rounds 1 and 2 had been "
+            "read and before anything of round 3 had been: how firm the first place among "
+            "the single models is. It stands at the end of section 2, in one line of the "
+            'short answer and in one line of "What this means". [README.md](README.md) '
+            "says why it was added. It changes no rule and no verdict."
         ),
         table(
             [
