@@ -8,12 +8,19 @@
 # makes its ranked lists of products for the sample, and the job of step 4.3 makes the lists
 # of the live weeks of the sample, to make sure that all four jobs work. Each does that only
 # if its program or its data has changed.
+#
+# The part in BigQuery reads about 13 GiB there on every run, of the 1,024 GiB that are free
+# in a month. So it is skipped for a change that touches nothing it reads: a page, a chart,
+# a saved table, a test, or the code that writes a page. The job "changes" decides that
+# (src/retail/which_checks.py). Started by hand, on the "Actions" page, the checks run
+# whole.
 name: Checks
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,7 +39,9 @@ jobs:
   checks:
     name: Code style, tests, SQL project
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The tests take about a quarter of an hour: they build the whole SQL project many
+    # times on a test bench.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,12 +60,42 @@ jobs:
       - name: SQL project is valid
         run: uv run dbt parse --project-dir dbt --profiles-dir dbt
 
+  changes:
+    name: Does this change touch what the data checks read?
+    # Decides whether the job below has to build the sample in BigQuery. It finds the last
+    # commit of main whose data checks passed, lists every file that differs between that
+    # commit and this one, and lets the data checks rest only if they read none of those
+    # files. Whenever something is not clear, the data checks run.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To read how the earlier runs of these checks ended. Nothing is changed.
+      actions: read
+    outputs:
+      data_checks: ${{ steps.decide.outputs.data_checks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so that this commit can be compared with an earlier one.
+          fetch-depth: 0
+      - name: Compare with the last commit whose data checks passed
+        id: decide
+        env:
+          # GitHub's own pass for this run. It can read this repository and no more.
+          GITHUB_TOKEN: ${{ github.token }}
+        # The file uses nothing but Python itself, so no tools are installed first.
+        run: PYTHONPATH=src python3 -m retail.which_checks
+
   sample:
     name: Data checks on a tenth of the customers, in BigQuery
-    needs: checks
+    needs: [checks, changes]
     # This job needs the Google key. GitHub hands the key only to changes made in this
     # repository itself, not to a pull request that comes from someone else's copy.
-    if: github.event_name == 'push'
+    # And it runs only if the change touches something that it reads (the job "changes").
+    if: github.event_name != 'pull_request' && needs.changes.outputs.data_checks == 'true'
     runs-on: ubuntu-latest
     # Most runs take a few minutes. A run in which the models learn again takes longer.
     timeout-minutes: 90

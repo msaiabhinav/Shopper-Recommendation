@@ -1,10 +1,10 @@
 # Steps on the way from the clean tables to other tables: three for the result tables of the
 # markdown check, the list of the weeks that stage 2 predicts, the lines of customers that
 # step 2.2 cuts into parts, the same lines for the live weeks of step 2.3, five for the two
-# simple lists of products of step 4.1, five for the ranked list of step 4.2, and eleven for
-# the judgement of step 4.3.
+# simple lists of products of step 4.1, five for the ranked list of step 4.2, eleven for
+# the judgement of step 4.3, and two for the discount score of step 3.3.
 #
-# These twenty-seven are not tables. dbt pastes each query into every table that uses it, so nothing
+# These twenty-nine are not tables. dbt pastes each query into every table that uses it, so nothing
 # of them is stored in the warehouse. Their names start with "int_", for "intermediate". The
 # files themselves explain every column.
 #
@@ -144,3 +144,13 @@ models:
       of the groups that "example_groups" names, picked by a fixed draw that looks at
       nothing they bought. It holds the customer's number, so nothing public reads it: the
       two result tables that are built from it show a neutral label in its place.
+  - name: int_regular_prices_before
+    description: >
+      One row for each live week and each product that was sold before it: the regular
+      price of the product as it was known on the first day of that week, found from
+      earlier prices only. The discount score of step 3.3 calls a piece reduced by it.
+  - name: int_discount_customer_weeks
+    description: >
+      One row for each scored customer of a live week: the two parts of the discount score,
+      the score, the answer, the note, whether the simple rule "part 2 alone" would pick
+      the customer, and what the customer bought in the week.

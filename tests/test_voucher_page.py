@@ -361,7 +361,7 @@ def test_every_picture_has_words_for_readers_who_cannot_see_it(raised):
 def test_the_rules_of_the_page_are_those_of_the_decisions_page():
     decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
     start = decisions.index("**Step 3.1: the read-out of the voucher test.**")
-    rules = decisions[start : decisions.index("### Looked at and not chosen", start)]
+    rules = decisions[start : decisions.index(THE_NEXT_STEP, start)]
     # Written down before a number of the project's own.
     assert "before the project worked out a number of its own from the files" in rules
     # The two ranges, the line and the second number.
@@ -1350,6 +1350,8 @@ CHARTS = ROOT / voucher_charts.FOLDER
 # The heading on the decisions page under which everything is listed that was changed on
 # the page of the step, or noticed about it, after its result was known.
 WHAT_HAPPENED = voucher_page.WHAT_HAPPENED
+# Where the part of this step ends on the decisions page: at the step that was built next.
+THE_NEXT_STEP = "**Step 3.3, first half: "
 # The run that printed the tables of this step for the first time. A later step prints all
 # tables again, and the saved tables then name that later run. The decisions page tells
 # what happened when the voucher test was read out, so it keeps naming this one.
@@ -1840,7 +1842,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         "docs/decisions.md": piece_of(
             text_of("docs/decisions.md"),
             f"**{WHAT_HAPPENED}.**",
-            "### Looked at and not chosen",
+            THE_NEXT_STEP,
         ),
     }
 
@@ -1973,7 +1975,7 @@ def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
     # Every line of that list is dated by the day on which the tables were printed.
     lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
     start = next(n for n, line in enumerate(lines) if line.startswith(f"**{WHAT_HAPPENED}.**"))
-    end = lines.index("### Looked at and not chosen")
+    end = next(n for n, line in enumerate(lines) if line.startswith(THE_NEXT_STEP))
     dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
     assert len(dated) == len(leads) == 17
     assert all(line.startswith("| 28 Dec 2026 | **") for line in dated)
@@ -2148,7 +2150,10 @@ def test_the_front_page_leads_to_the_page_of_the_step():
     assert len(stage) == 1
     assert "In progress since 28 Dec 2026." in stage[0]
     assert "with one caution" in stage[0]
-    assert "Next: the yes or no rule for each customer" in stage[0]
+    # What comes next was changed by the owner on 28 Dec 2026: H&M's own customers get a
+    # discount score first, and the yes or no rule on the voucher shop's customers moved
+    # behind the final list.
+    assert "Next: a discount score for each of H&M's own customers" in stage[0]
     assert "were read out, with one caution." in front_page
     # The project sends nothing, and the front page says so where it tells the result.
     piece = what_the_pages_typed_by_hand_say()["README.md"]

@@ -617,3 +617,88 @@ models:
           the week.
         data_tests:
           - not_null
+
+  - name: fct_discount_outcomes
+    description: >
+      Stage 3, who really needs a discount. One row for each customer who bought in one of
+      the 12 live weeks, and that week: how many pieces the customer bought, how many of
+      them were pieces of a product with a regular price on the first day of the week, and
+      how many of those were bought at a reduced price. It is what the discount score is
+      tested against, and the score never reads it. A customer is a number here, never a
+      name or an id, and nothing public reads this table.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the live week.
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: The customer who bought in the week. The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: pieces
+        description: How many pieces the customer bought in the week.
+        data_tests:
+          - not_null
+      - name: pieces_with_regular_price
+        description: >
+          How many of them were pieces of a product that had been sold before the week.
+          Only such a product has a regular price on the first day of the week.
+        data_tests:
+          - not_null
+      - name: reduced_pieces
+        description: >
+          How many of those cost 95 percent or less of the regular price that their product
+          had on the first day of the week.
+        data_tests:
+          - not_null
+
+  - name: fct_discount_scores
+    description: >
+      Stage 3, who really needs a discount. One row for each scored customer and live week:
+      the two parts of the discount score, each a whole number from 0 to 100, and the two
+      counts of pieces behind the second part. Everything in a row is known before the
+      first day of the week. The score is part 1 times part 2, divided by 100 and rounded
+      down, and the answer is yes from a score of 50 on. It is not the chance that a
+      discount works. A customer is a number here, never a name or an id, and nothing
+      public reads this table.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the live week, and its cut-off date.
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: The scored customer. The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: pieces_last_52
+        description: How many pieces the customer bought in the 52 weeks before the week.
+        data_tests:
+          - not_null
+      - name: reduced_pieces_last_52
+        description: >
+          How many of them cost 95 percent or less of the regular price that their product
+          had on the first day of the week.
+        data_tests:
+          - not_null
+      - name: part_1
+        description: >
+          How unlikely the customer is to buy in the week on their own, 0 to 100. 100 times
+          the number of scored customers of the week whom the purchase model puts above
+          this one, divided by the number of all others, rounded down.
+        data_tests:
+          - not_null
+      - name: part_2
+        description: >
+          How much of what the customer bought was bought at a reduced price, 0 to 100. The
+          share of reduced pieces, pulled towards the share of all scored customers of the
+          week as if the customer had bought ten pieces more at that share, rounded down.
+        data_tests:
+          - not_null

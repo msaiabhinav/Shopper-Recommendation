@@ -437,6 +437,25 @@ three small result tables from the two views and runs 40 more checks, which make
 [result_tables.md](result_tables.md#the-tables-of-the-voucher-test) describes the tables,
 and [raw_data.md](raw_data.md#the-voucher-test) says how the test was loaded and counted.
 
+Step 3.3 gives H&M's own customers a discount score, and it stores two more tables in
+`marts`:
+
+| Table | One row is |
+| --- | --- |
+| `marts.fct_discount_scores` | one scored customer and one live week: the two parts of the discount score, and the pieces of the 52 weeks before the week that the second part was worked out from |
+| `marts.fct_discount_outcomes` | one customer who bought in a live week, and that week: the pieces, the pieces of products that had a regular price on the first day of the week, and how many of those were reduced |
+
+Both are about single customers, so nothing public reads them. The first has exactly the rows
+of the scores that the replay of step 2.3 wrote, and the second has one row for each buyer of
+each live week. Neither number is new: the table `replay_weekly` of step 2.3 holds both. Two
+more steps are
+worked out inside the queries and are not stored: the regular price of every product as it
+was known on the first morning of each live week, and the list of every scored customer of
+every week with their score, answer and note. dbt builds six small result tables from the
+two stored tables and runs 54 more checks, which makes 635.
+[result_tables.md](result_tables.md#the-tables-of-the-discount-score) describes the tables,
+and [erd.md](erd.md) shows the columns of the two new tables.
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

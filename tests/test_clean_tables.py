@@ -149,16 +149,22 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("discount_readout", "discount_effect", "discount_balance"):
         assert statuses[table] == "success"
-    # 96 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("fct_discount_scores", "fct_discount_outcomes"):
+        assert statuses[table] == "success"
+    for table in ("discount_score_lines", "discount_score", "discount_score_weekly"):
+        assert statuses[table] == "success"
+    for table in ("discount_score_by_band", "discount_score_by_group", "discount_score_by_note"):
+        assert statuses[table] == "success"
+    # 103 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
     # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
     # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, 15 on the
-    # judgement of step 4.3 with its example customers, and 5 on the read-out of the
-    # voucher test of step 3.1.
+    # judgement of step 4.3 with its example customers, 5 on the read-out of the voucher
+    # test of step 3.1, and 7 on the discount score of step 3.3.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 96
+    assert len(own_checks) == 103
     assert own_checks <= set(statuses)
 
 
@@ -755,6 +761,45 @@ FAULTS = {
         "update reporting.discount_balance set standardised_difference = "
         "standardised_difference + 0.5 where fact_order = 2"
     ),
+    # The discount score of step 3.3. Customer 1 buys a blue shirt every day at one price,
+    # so no piece is reduced: they have a score in every live week, with both parts 0, and
+    # the answer is no. Customer 3 has a score in the last live week only.
+    "discount_scores_follow_their_rule": (
+        # Part 2 of a customer is one point higher than the pieces of the customer give.
+        "update marts.fct_discount_scores set part_2 = part_2 + 1 "
+        "where customer_key = 1 and week_start = date '2020-07-01'"
+    ),
+    "discount_scores_count_only_earlier_purchases": (
+        # The seven pieces that the customer bought in the week itself are counted in. A
+        # score that knows them has looked ahead.
+        "update marts.fct_discount_scores set pieces_last_52 = pieces_last_52 + 7 "
+        "where customer_key = 1 and week_start = date '2020-07-08'"
+    ),
+    "discount_outcomes_follow_the_purchases": (
+        # A buyer bought one reduced piece more than the purchases of the week say.
+        "update marts.fct_discount_outcomes set reduced_pieces = reduced_pieces + 1 "
+        "where customer_key = 1 and week_start = date '2020-07-15'"
+    ),
+    "discount_scores_fit_the_replay": (
+        # A scored customer of a live week has no discount score.
+        "delete from marts.fct_discount_scores "
+        "where customer_key = 3 and week_start = date '2020-09-16'"
+    ),
+    "discount_score_weekly_adds_up": (
+        # A live week has ten yes customers more than its answers give.
+        "update reporting.discount_score_weekly set yes_customers = yes_customers + 10 "
+        "where week_start = date '2020-08-05'"
+    ),
+    "discount_score_breakdowns_add_up": (
+        # The lowest band of the score holds one customer-week more than there is.
+        "update reporting.discount_score_by_band set customer_weeks = customer_weeks + 1 "
+        "where band_order = 1"
+    ),
+    "discount_score_tables_fit_together": (
+        # The first pass line would hold in one week more than the weekly table says.
+        "update reporting.discount_score_lines set weeks_that_hold = weeks_that_hold + 1 "
+        "where line_order = 1"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -810,11 +855,12 @@ KIND_IN_THE_PICTURE = {
     "VARCHAR": "text",
     "BOOLEAN": "true_or_false",
 }
-# In six tables a row is named by several columns together. dbt's short checks take one
-# column, so each of these keys has a longer check, named here. In three tables the customer
-# and the week name a row. A row of the best-seller lists is named by its week and its
-# place, in the table of step 4.1 and in the one of step 4.3 for the live weeks. A hit of a
-# list is named by the week, the customer, the product and the list.
+# In eight tables a row is named by several columns together. dbt's short checks take one
+# column, so each of these keys has a longer check, named here. In five tables the customer
+# and the week name a row: the customer-weeks, the features, the labels and the two tables
+# of the discount score of step 3.3. A row of the best-seller lists is named by its week and
+# its place, in the table of step 4.1 and in the one of step 4.3 for the live weeks. A hit
+# of a list is named by the week, the customer, the product and the list.
 BY_CUSTOMER_AND_WEEK_KEY = ("customer_key", "week_start")
 KEYS_OF_SEVERAL_COLUMNS = {
     "fct_customer_week": (
@@ -838,6 +884,11 @@ KEYS_OF_SEVERAL_COLUMNS = {
         ("week_start", "customer_key", "article_id", "list_order"),
         "list_hits_follow_the_lists",
     ),
+    "fct_discount_scores": (BY_CUSTOMER_AND_WEEK_KEY, "discount_scores_follow_their_rule"),
+    "fct_discount_outcomes": (
+        BY_CUSTOMER_AND_WEEK_KEY,
+        "discount_outcomes_follow_the_purchases",
+    ),
 }
 # The same two columns link these tables with each other. Each link is written as the picture
 # draws it: the table on the left, the sign for how many rows stand on each side, and the
@@ -855,6 +906,14 @@ TWO_COLUMN_LINKS = {
     # A hit of a list is a product that the customer bought in that week. A customer-week
     # has many hits, or none.
     ("fct_customer_week", "||--o{", "fct_list_hits"): "list_hits_follow_the_lists",
+    # A customer-week of a live week has exactly one row that says what the buyer paid, and
+    # a customer-week of another week has none.
+    ("fct_customer_week", "||--o|", "fct_discount_outcomes"): (
+        "discount_outcomes_follow_the_purchases"
+    ),
+    # A scored customer of a live week has such a row if they bought in the week, and none
+    # if not. A buyer has a discount score if they bought in the 52 weeks before.
+    ("fct_discount_scores", "|o--o|", "fct_discount_outcomes"): ("discount_scores_fit_the_replay"),
 }
 # A link through one column: one row on the left, many rows or none on the right.
 ONE_TO_MANY = "||--o{"

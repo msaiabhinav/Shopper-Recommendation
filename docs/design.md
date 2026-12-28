@@ -11,8 +11,8 @@ now says "voucher test", and each such place is marked.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
-Five points were changed by the owner after the freeze: three on 26 Dec 2026, one on
-27 Dec 2026 and one on 28 Dec 2026. The places they touch are marked on this page.
+Six points were changed by the owner after the freeze: three on 26 Dec 2026, one on
+27 Dec 2026 and two on 28 Dec 2026. The places they touch are marked on this page.
 
 - **Step 2.2 was widened:** more features first, and then a comparison of many kinds of models
   in place of one LightGBM model. [decisions.md](decisions.md) has the rules under "Step 2.2".
@@ -33,9 +33,17 @@ Five points were changed by the owner after the freeze: three on 26 Dec 2026, on
   paper in 2022. The project reads those published results and sends nothing to anybody. The
   Hillstrom file, the replacement that this page had named for this case, is not used. The
   steps of stage 3 stay as they are designed.
+- **H&M's own customers get a discount score.** On 28 Dec 2026 the owner asked for a yes or a
+  no for H&M's own customers, from H&M's own data, with a score next to it, and approved a
+  design for it together with the design of the dashboard. Every customer with a score of
+  the purchase model gets a discount score from two things: how unlikely they are to buy on
+  their own, and how much of what they bought was bought at a reduced price. It takes the
+  place of the markdown habit of step 3.3, which could not be built as designed because the
+  check of step 1.3 said "no". The score uses the label of that check as an exception that
+  the owner allowed. It has a test of its own, and it is built before step 3.2.
 
 [decisions.md](decisions.md) records the second and the third under "During stage 2B", the
-fourth under "During stage 4" and the fifth under "During stage 3".
+fourth under "During stage 4", and the fifth and the sixth under "During stage 3".
 
 ## What the project answers
 
@@ -58,12 +66,12 @@ project on data that H&M published for a competition. H&M has no part in it.
 | --- | --- |
 | Data | H&M purchases, plus a real random test for the discount question. Real data only. Since 28 Dec 2026, on the owner's word, that test is the voucher test of the online shop Lazada. The frozen design had a coupon test from Meituan here, which can no longer be fetched. |
 | Target | More purchases. Returns are accepted. |
-| Discount answer | Yes or no for each customer: "give a discount" or "no discount needed". Never a percentage or an amount. |
+| Discount answer | Yes or no for each customer: "give a discount" or "no discount needed". Never a percentage or an amount. Since 28 Dec 2026, on the owner's word, a score from 0 to 100 stands next to the answer for H&M's customers. It says how strongly two known things speak for a yes. It is no percentage of anything, and a person decides on the discount. |
 | Who the app is for | The retailer's marketing team, as an internal tool. It is labelled as a personal project. |
 | What is public | Results only: charts, scores, summaries and recommended products by name. Never raw data. |
 | Warehouse | Google BigQuery, with a payment card and a planned bill of $0. |
 | Deliverables | Dashboard, weekly brief, ask-the-data assistant, customer look-up app, written case study. |
-| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. Since 27 Dec 2026, on the owner's word, what to show (stage 4) is built before the discount question (stage 3). The owner took up stage 3 on 28 Dec 2026. |
+| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. Since 27 Dec 2026, on the owner's word, what to show (stage 4) is built before the discount question (stage 3). The owner took up stage 3 on 28 Dec 2026. Since that day, on the owner's word, H&M's own customers get a discount score (step 3.3, first half), and it is built before step 3.2. |
 | Step size | Small steps. Work stops after each numbered step. |
 | AI model | Chosen at step 6.3 by a test. The model is one setting, so this choice does not change the system. |
 | Cost | Free where possible. Any paid part gets a stated cap first. |
@@ -139,7 +147,9 @@ counts.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
   `features_customer_week`, `labels_customer_week`. Since stage 2B also `dim_customer_groups`
   and `dim_customer_moves`, and since step 4.1 `fct_best_sellers` and `fct_list_hits`. Since
-  step 4.3 also `fct_judged_best_sellers`, the best-sellers of the live weeks.
+  step 4.3 also `fct_judged_best_sellers`, the best-sellers of the live weeks. Since step 3.3
+  also `fct_discount_scores` and `fct_discount_outcomes`, for the discount score of H&M's
+  customers and its test.
 - `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`. Since step 2.2 also
   `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
   `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them. Since
@@ -309,7 +319,16 @@ the voucher test and of vouchers, where the frozen design had the coupon test an
 - 3.2 Uplift model, then a yes or no targeting rule against "a voucher for everyone" on
   held-out test data: conversions kept, vouchers saved.
 - 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page
-  design of the test a retailer should run.
+  design of the test a retailer should run. **Changed by the owner on 28 Dec 2026:** step 1.3
+  did not pass, so the habit is not built. In its place every customer of H&M who has a score
+  of the purchase model gets a discount score for a week. Part 1 says how unlikely they are
+  to buy in the week on their own, by the order of the purchase model. Part 2 says how much
+  of what they bought in the 52 weeks before was bought at a reduced price. The score is the
+  two parts multiplied and divided by 100, and the answer is yes from a score of 50 on. It is
+  tested on the 12 live weeks, by two pass lines that were written down before any result.
+  This first half of the step is built before step 3.2. The one-page design of a test is the
+  second half and closes the stage. [decisions.md](decisions.md) has the rules under
+  "Step 3.3", and the owner can change them.
 
 **Stage 4. What to show** (built before stage 3 since 27 Dec 2026, on the owner's word)
 
@@ -336,7 +355,10 @@ the voucher test and of vouchers, where the frozen design had the coupon test an
   from all 40 weeks before the live weeks. [decisions.md](decisions.md) has the rules
   under "Step 4.3", and the owner can change the reading.
 
-**Stage 5. Things people can open**
+**Stage 5. Things people can open** (on 28 Dec 2026 the owner approved a design for this
+stage: a final list with one row for each customer, a Power BI dashboard that reads only
+small tables of totals, and a customer look-up page. The steps below are brought in line
+with it when the stage is built)
 
 - 5.1 Overview dashboard. **Changed by the owner on 26 Dec 2026:** it is built in Power BI,
   connected to BigQuery. The frozen design had a page of a Streamlit app.

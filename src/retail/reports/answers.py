@@ -7,9 +7,10 @@ comparison of the models of step 2.2, two hold the replay of the live weeks of s
 four describe the customer groups of step 2B.1, two count how customers moved between the
 groups over a year in step 2B.2, four say what the two simple lists of products of
 step 4.1 found, seven set the ranked list of step 4.2 next to them, ten hold the
-judgement of step 4.3 on the live weeks, and three read out the voucher test of step 3.1,
-which is another company's data. This file names those tables and holds the rules that a
-table must pass before a single number of it is printed.
+judgement of step 4.3 on the live weeks, three read out the voucher test of step 3.1,
+which is another company's data, and six test the discount score of step 3.3. This file
+names those tables and holds the rules that a table must pass before a single number of it
+is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -520,6 +521,48 @@ VOUCHER_TEST = TableSet(
     ),
 )
 
+# Step 3.3 gives every scored customer of a live week a discount score and an answer, yes
+# or no, from what was known before the week, and tests the answers against what happened
+# in the week. Six tables hold the test: the two pass lines, the 12 weeks together, week by
+# week, by band of the score, by customer group and by note. They count customers in a week
+# and name a pass line, a band, a group or a note, never a customer.
+DISCOUNT_SCORE = TableSet(
+    "discount_score",
+    "The discount score for H&M's customers, and its test",
+    (
+        ResultTable(
+            "discount_score_lines",
+            "The two pass lines of the test, and in how many weeks each holds",
+            ("line_order",),
+        ),
+        ResultTable(
+            "discount_score",
+            "The answers of the discount score over the live weeks together",
+            ("who_order",),
+        ),
+        ResultTable(
+            "discount_score_weekly",
+            "The test of the discount score, week by week",
+            ("week_start",),
+        ),
+        ResultTable(
+            "discount_score_by_band",
+            "The scored customers of the live weeks by band of the discount score",
+            ("band_order",),
+        ),
+        ResultTable(
+            "discount_score_by_group",
+            "The answers of the discount score by customer group, in the first live week",
+            ("group_order",),
+        ),
+        ResultTable(
+            "discount_score_by_note",
+            "How many scored customers get each note, week by week",
+            ("week_start", "note_order"),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -532,6 +575,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     RANKED_LISTS,
     JUDGED_LISTS,
     VOUCHER_TEST,
+    DISCOUNT_SCORE,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

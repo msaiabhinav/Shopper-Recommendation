@@ -4,13 +4,14 @@ An ERD is a picture of a database. The letters stand for "entity relationship di
 one box for each table, with the columns of the table in it, and a line wherever two tables
 share a column.
 
-This page has that picture for the eleven tables in the dataset `marts`. Four of them are
+This page has that picture for the thirteen tables in the dataset `marts`. Four of them are
 the clean tables, and every answer of the project is worked out from these four. Two belong
 to stage 2, which predicts who buys in the next week: `features_customer_week` and
 `labels_customer_week`. Two belong to stage 2B, which asks who the customers are:
-`dim_customer_groups` and `dim_customer_moves`. The last three belong to stage 4, which asks
-what to show each customer: `fct_best_sellers`, `fct_list_hits` and
-`fct_judged_best_sellers`. A second picture shows where all of them sit between the files
+`dim_customer_groups` and `dim_customer_moves`. Three belong to stage 4, which asks what to
+show each customer: `fct_best_sellers`, `fct_list_hits` and `fct_judged_best_sellers`. The
+last two belong to stage 3, which asks who really needs a discount: `fct_discount_scores`
+and `fct_discount_outcomes`. A second picture shows where all of them sit between the files
 from Kaggle and the results.
 
 Both pictures are written as text on this page, and GitHub draws them. So they are kept in the
@@ -37,6 +38,10 @@ erDiagram
     dim_articles ||--o{ fct_list_hits : "article_id"
     fct_customer_week ||--o{ fct_list_hits : "customer_key and week_start"
     dim_articles ||--o{ fct_judged_best_sellers : "article_id"
+    dim_customers ||--o{ fct_discount_scores : "customer_key"
+    dim_customers ||--o{ fct_discount_outcomes : "customer_key"
+    fct_customer_week ||--o| fct_discount_outcomes : "customer_key and week_start"
+    fct_discount_scores |o--o| fct_discount_outcomes : "customer_key and week_start"
 
     dim_customers {
         number customer_key PK
@@ -183,6 +188,21 @@ erDiagram
         number article_id FK
         number pieces_in_the_week_before
     }
+    fct_discount_scores {
+        date week_start PK
+        number customer_key PK
+        number pieces_last_52
+        number reduced_pieces_last_52
+        number part_1
+        number part_2
+    }
+    fct_discount_outcomes {
+        date week_start PK
+        number customer_key PK
+        number pieces
+        number pieces_with_regular_price
+        number reduced_pieces
+    }
 ```
 
 ### How to read it
@@ -193,17 +213,18 @@ erDiagram
   the point. `date` is a day. `text` is words or a code. `true_or_false` is one of the two.
 - **PK** marks the column that names one row of the table. No two rows have the same value in
   it. In `fct_customer_week` two columns do that together: the customer and the week. The same
-  two name a row of the features and of the labels. In `fct_best_sellers` and in
-  `fct_judged_best_sellers` the week and the place name a row, and in `fct_list_hits` it
-  takes four columns: the week, the customer, the product and the list. The letters stand
-  for "primary key".
+  two name a row of the features and of the labels, and a row of each of the two tables of
+  the discount score. In `fct_best_sellers` and in `fct_judged_best_sellers` the week and
+  the place name a row, and in `fct_list_hits` it takes four columns: the week, the
+  customer, the product and the list. The letters stand for "primary key".
 - **FK** marks a column that points to a row of another table. The letters stand for "foreign
   key".
 - **A line joins two tables that share a column.** The words on the line name the column.
 - **The ends of a line say how many.** The end with two short strokes is the "one" side. The
   end that splits into three is the "many" side: one customer has many purchases, and one
   purchase has one customer. A small ring at an end means "or none at all". A line with two
-  short strokes at both ends joins exactly one row with exactly one row.
+  short strokes at both ends joins exactly one row with exactly one row. An end with a ring
+  and one short stroke means "one row or none".
 
 `fct_purchases` has no PK. One row is one piece bought, and the files give a piece no number
 of its own. Two rows that are equal in every column are two pieces, and both are kept.
@@ -335,6 +356,48 @@ the place that the list gives the product. Step 4.3 stores no table of hits for 
 weeks at all. It counts them inside its queries, twice and in two ways, and a check compares
 the two counts.
 
+### The discount score of stage 3
+
+Stage 3 asks who really needs a discount. H&M's data cannot answer that fully: it holds
+purchases only, and it never says who was offered a discount. Step 3.3 builds a score from
+two things that the data does say about a customer on the first morning of a week, and
+tests it on the 12 live weeks, 1 Jul to 22 Sep 2020. As before, `week_start` is the first
+day of the week and the **cut-off date** of a score.
+
+- `fct_discount_scores` has one row for every scored customer of a live week: a customer who
+  bought in the 52 weeks before it. `part_1` says how unlikely the customer is to buy in the
+  week on their own, from the order of the purchase model of stage 2. `part_2` says how much
+  of what the customer bought in the 52 weeks before was bought at a reduced price. Both
+  are whole numbers from 0 to 100. The table also keeps the two counts behind part 2: the
+  pieces and the reduced pieces. The score itself is not stored. It is part 1 times part 2,
+  divided by 100 and rounded down, and the answer is yes, "give a discount", from a score
+  of 50 on.
+- `fct_discount_outcomes` says what happened: one row for every customer who bought in a
+  live week, with the pieces, the pieces of products that had a regular price on the first
+  day of the week, and how many of those were reduced. The score is tested against this
+  table, so the two are kept apart, and the table of the scores does not read it.
+
+"Reduced" is a guess. A piece counts as reduced if it cost 95 percent or less of the
+regular price that its product had on the first day of the week, found from earlier prices
+only. Step 1.3 asked whether a reduced price can be read from the prices at all, and the
+answer was no ([markdown_check.md](markdown_check.md)). The owner allowed the label for the
+discount score as an exception. A customer is a number in both tables, never a name or an
+id. They are still tables about single customers, so nothing public reads them: the result
+tables that are built from them hold totals only. [decisions.md](decisions.md#during-stage-3)
+has every rule of the score and of its test.
+
+| Link | In words | What a check makes sure of |
+| --- | --- | --- |
+| `dim_customers` to `fct_discount_scores`, through `customer_key` | A customer has a score in many live weeks, or in none. A score belongs to exactly one customer. | Every score belongs to a customer that exists |
+| `dim_customers` to `fct_discount_outcomes`, through `customer_key` | A customer bought in many live weeks, or in none. A row of outcomes belongs to exactly one customer. | Every row of outcomes belongs to a customer that exists |
+| `fct_customer_week` to `fct_discount_outcomes`, through `customer_key` and `week_start` | A customer-week of a live week has exactly one row of outcomes, and a customer-week of another week has none. | Every buyer of a live week has one row, with the pieces of that customer-week, and all three counts are what the single purchases say |
+| `fct_discount_scores` to `fct_discount_outcomes`, through `customer_key` and `week_start` | A scored customer has a row of outcomes if they bought in the week, and none if not. A buyer has a score if they bought in the 52 weeks before, and none if not. | In every live week the scores are as many as the scored customers of the replay of step 2.3, and those with a row of outcomes as many as its scored buyers |
+
+No line joins `fct_discount_scores` with the features or the labels of stage 2, although
+the scored customers of a live week are the same in all three. The table takes them from
+the scores that the replay wrote (`replay_scores` in the dataset `ml`), and a check makes
+sure that it has exactly those rows.
+
 ## Where the tables sit
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
@@ -368,7 +431,7 @@ flowchart LR
         stg_voucher_random
         stg_voucher_targeted
     end
-    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists"]
+    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists, the discount score"]
         fct_purchases
         fct_customer_week
         dim_customers
@@ -380,6 +443,8 @@ flowchart LR
         fct_best_sellers
         fct_list_hits
         fct_judged_best_sellers
+        fct_discount_scores
+        fct_discount_outcomes
     end
     subgraph ml["ml: what the four model jobs write"]
         propensity_scores
@@ -481,6 +546,11 @@ flowchart LR
     targeted_part --> stg_voucher_targeted
     stg_voucher_random --> result_tables
     stg_voucher_targeted --> result_tables
+    fct_purchases --> fct_discount_outcomes
+    fct_purchases --> fct_discount_scores
+    replay_scores --> fct_discount_scores
+    fct_discount_scores --> result_tables
+    fct_discount_outcomes --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
@@ -488,7 +558,7 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `raw_voucher_test` | The two files of the voucher test of stage 3, every column as text: the random part whole, and three columns of the targeted part. It is another company's data, so it has a dataset of its own | The job "Load the voucher test" |
 | `staging` | The same three tables with proper types and short keys, and the two tables of the voucher test with proper types. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
-| `marts` | The eleven tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, and the three tables of the lists of stage 4, which are stored | dbt |
+| `marts` | The thirteen tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, the three tables of the lists of stage 4, which are stored, and the two tables of the discount score of stage 3, which are stored | dbt |
 | `ml` | What the four model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products` and `retail.replay.live_lists`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
@@ -508,6 +578,14 @@ counted from the purchases in the same way, and the result tables of step 4.3 re
 Those tables also read the customer groups of step 2B.1, for the table by group and for
 the example customers, and the products table, for the names of the products on the lists
 of the examples.
+
+The table of the discount scores of step 3.3 reads the scores that the replay wrote for
+the live weeks, and the purchases twice: for the pieces that a customer bought in the
+52 weeks before a week, and for the prices that every product was sold at before it. It is
+the one table of `marts` that reads a table of `ml`, so it is built in the last part of a
+build, after the replay. The table of the outcomes reads the purchases only. The result
+tables of the discount score read both, and the customer groups of step 2B.1 for the table
+by group.
 
 The two views of the voucher test read their raw tables and nothing else, and the three
 result tables of step 3.1, whose names start with `discount`, read those two views and
@@ -600,7 +678,7 @@ customers are shown under neutral labels, with the products by name
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Twenty-seven steps of SQL that are not stored.** The tables of the markdown check share three
+- **Twenty-nine steps of SQL that are not stored.** The tables of the markdown check share three
   steps, in `dbt/models/intermediate`. The tables of stage 2 share the list of the weeks that
   are predicted. Two tables of step 2.2 share the lines of customers that are cut into
   parts, and the tables of step 2.3 share the same lines for the live weeks. The tables of
@@ -611,8 +689,11 @@ customers are shown under neutral labels, with the products by name
   the product at each place comes from, and what each of the three lists found for each
   buyer. The tables of step 4.3 share eleven: nine do for the live weeks what the steps
   of 4.1 and 4.2 do for their weeks, one finds the hits a second time by the day of each
-  purchase, and one draws the example customers. dbt pastes them into each table that uses
-  them. They are not tables in BigQuery, so the second picture has no box for them.
+  purchase, and one draws the example customers. The tables of step 3.3 share two: the
+  regular price of every product as it was known on the first day of each live week, and
+  every scored customer of a live week with their score, their answer and what happened in
+  the week. dbt pastes them into each table that uses them. They are not tables in
+  BigQuery, so the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.

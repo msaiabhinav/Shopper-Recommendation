@@ -236,6 +236,13 @@ voucher test and runs 40 more checks, so it ends with "PASS=337": 7 views, 44 ta
 and no number appears twice, and the two columns that say who got a voucher and who responded
 hold a 0 or a 1 and are never empty.
 
+Since step 3.3 the first part also builds the table of what the buyers of the live weeks
+paid and runs 7 more checks, so it ends with "PASS=345": 7 views, 45 tables, 292 checks and
+that line. The last part builds the table of the discount scores and six more result tables
+and runs 47 more checks, so it ends with "PASS=376": 32 tables, 343 checks and that line.
+That makes 635 checks. The job "Build the discount score" builds those eight tables alone
+and ends with "PASS=63": 8 tables, 54 checks and that line.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

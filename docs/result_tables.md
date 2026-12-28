@@ -48,7 +48,13 @@ Step 3.1 added three for the read-out of the voucher test, the real test behind 
 question. They are the only result tables that are not built from H&M's data: dbt counts the
 customers of a test that another shop published. Its page is
 [the read-out of the voucher test](voucher_test.md).
-[Their part](#the-tables-of-the-voucher-test) comes last.
+[Their part](#the-tables-of-the-voucher-test) comes after that.
+
+Step 3.3 added six for the discount score of H&M's own customers and for its test on the
+last 12 weeks of the data. No job stands behind them: dbt works the score out from the
+purchases and from the scores of the replay, and counts what the customers with a yes and
+those with a no did in each week. [Their part](#the-tables-of-the-discount-score) comes
+last.
 
 ## What was built
 
@@ -947,6 +953,112 @@ in plain Python, in fractions, with the rule on small groups switched off and sw
 The two ranges are tried on the examples of the papers that introduced them, and the range of
 a share against a second program. The made-up rows feed no result.
 
+## The tables of the discount score
+
+Step 3.3 gives H&M's own customers a yes or a no on the discount question, from H&M's own
+data. Every customer who has a score of the purchase model for one of the 12 live weeks gets
+a discount score for that week, built from two parts. Part 1 says how unlikely the customer
+is to buy in the week on their own, by the order of the purchase model. Part 2 says how much
+of what the customer bought in the 52 weeks before was bought at a reduced price. The score
+is part 1 times part 2, divided by 100, and the answer is yes, "give a discount", from a
+score of 50 on. The owner approved this design on 28 Dec 2026.
+
+Six tables in `reporting` hold the test of the score and its read-outs.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `discount_score_lines` | one of the two pass lines of the test: in how many of the 12 weeks it holds, in how many it cannot be judged, and whether it holds in the 10 weeks that it needs | 2 |
+| `discount_score` | one group of customers over all live weeks together: all scored customers, those with a yes, those with a no, and those that the simple rule "part 2 alone" would pick. How many there are, how many bought in their week, and what share of their pieces was reduced | 4 |
+| `discount_score_weekly` | one live week: the scored customers and those with a yes, how many of each bought, what share of the pieces of the yes and of the no customers was reduced, whether each pass line holds, the same two measures for the simple rule, and where the yes customers stand four weeks later | 12 |
+| `discount_score_by_band` | a band of ten points of the score, "0 to 9" up to "90 to 100": the scored customers of all live weeks in it, and the share that bought in their week | 10 |
+| `discount_score_by_group` | a customer group of step 2B.1, in the week from 1 Jul 2020: its scored customers, and how many of them have a yes | 8 |
+| `discount_score_by_note` | one live week and one of the four notes: how many scored customers get that note | 48 |
+
+**The rules came first.** [decisions.md](decisions.md#during-stage-3), "Step 3.3", has every
+rule of the score, its test with the two pass lines, and what the score is not. They were
+pushed on 28 Dec 2026, before a discount score was worked out for any customer of the real
+data. The first pass line was foreseeable, and the rules say so.
+
+**No job stands behind them, and no model learns.** dbt builds them from two stored tables
+in `marts`. `fct_discount_scores` has one row for each scored customer and live week, with
+the two parts and the pieces behind the second part. `fct_discount_outcomes` has one row for
+each customer who bought in a live week, with what they paid. Both are about single
+customers, so nothing public reads them. The first reads the scores that the replay of
+step 2.3 wrote (`ml.replay_scores`), so it and the six result tables are built in the last
+part of a build. The second is built in the first part.
+
+**Two steps are not stored.** `int_regular_prices_before` finds the regular price of every
+product as it was known on the first morning of each live week, from the pieces sold before
+that week. `int_discount_customer_weeks` lists every scored customer of every live week with
+their score, their answer, their note and what happened in the week. dbt pastes each into
+the tables that use it. The score, the answer and the note follow from the two parts by a
+few lines of SQL that every table shares (`dbt/macros/discount_score.sql`).
+
+**A score first, then what happened.** The first day of a week is its cut-off date. The
+order of the model was written down before the week was read, the pieces behind part 2 are
+those of earlier weeks, and the regular price is found from earlier prices. Three guards
+keep it so: a check in dbt that counts the pieces a second time, day by day, and goes
+through what a regular price is by its rule, a test that removes every purchase from the
+first day of a week on and expects the same scores, and a second calculation in Python. A
+fourth test makes the SQL look ahead on purpose, in three ways, to see the guards fail.
+
+**"Reduced" is a guess.** A piece counts as reduced if it cost 95 percent of its product's
+regular price or less. The [markdown check](markdown_check.md) of step 1.3 asked whether a
+reduced price can be read from the prices in that way, and its answer was no. The owner
+allowed the label for this score as an exception. Every place that shows the score says so,
+and says that the score is not the chance that a discount works.
+
+**The notes have short names.** A result table may hold only short, plain labels, so
+`discount_score_by_note` has the number of a note and a short name, such as "Show their 12
+products as a combo". The sentences that a person reads are in
+`src/retail/reports/discount_score.py`.
+
+**What the tables count.** Customers in a week, and pieces. Where a table adds weeks up, a
+customer who has a score in three weeks counts three times, and the column says
+`customer_weeks`. The rule on small groups applies to every count of customers: a count of 1
+to 9 is left empty, together with every figure of its row that rests on it. That holds for a
+count that is a difference as well: what the no customers paid is shown only if the number
+of no customers who bought may be shown. A week in which a count that a pass line needs is
+left empty cannot be judged, and it does not count as a week in which the line holds.
+
+**What the rule on small groups does not do here.** As in steps 2B.1 and 2B.2, it looks at
+each count by itself. A count that is left empty can sometimes be worked out from the rows
+around it, for example one band of the score from the other nine and the total. No page ever
+does that. The stricter rule that would close the gap is in
+[improvements.md](improvements.md) and waits for the owner.
+
+**A small build of their own.** The job "Build the discount score" builds only the two
+stored tables, the six result tables and their checks. What they read, the purchases, the
+scores of the replay and the customer groups, is stored already, so building them alone
+gives the same tables as a full build would. "Build the tables" builds them as well.
+
+**54 new checks**, 635 in all.
+
+| What is checked | Checks |
+| --- | ---: |
+| Every column of the two stored tables is filled, and every customer in them is one of the customer file | 13 |
+| The keys and the names of the six result tables are filled, stand in their tables once, and are ones that exist | 34 |
+| Both parts of the score, worked out a second time without dividing and without ranking, for exactly the customers who have a score of the model | 1 |
+| The pieces behind part 2, counted again day by day, and every regular price by its rule: nothing from the first day of a week or later is used | 1 |
+| What the buyers of each live week paid, counted again from the single purchases | 1 |
+| The score is given to exactly the scored customers of the replay, and its test reads exactly the buyers that the replay read | 1 |
+| Every figure of the weekly table, counted a second time from the two stored tables, with the simple rule and the look four weeks ahead each found in another way | 1 |
+| The four tables that count customers in groups, counted a second time: all, yes and no, the bands, the customer groups and the notes | 1 |
+| The six tables fit together: the lines count the weeks of the weekly table, the weeks add up to the totals, and the bands, the groups and the notes add up to the customers they split | 1 |
+
+The seven longer checks are queries in `dbt/tests`.
+
+**The same tables, worked out twice.** `tests/test_discount_score.py` builds the tables on
+the test bench from 21 made-up customers who stand on each side of every limit: a piece at
+94.5 and at 95.5 percent of the regular price, a purchase on the first and on the last day
+that the 52 weeks reach back to, two customers with the same score of the model, parts that
+multiply to 4,950, to 5,000 and to 5,005. Each has their parts, score, answer and note
+written next to them. The regular price of one made-up product rises in the first live week,
+and another product is first sold in it. Both stored tables and all six result tables are
+worked out a second time in plain Python, day by day and in whole numbers, with the rule on
+small groups switched off and switched on, on that world and on the world that all tests
+share. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -991,12 +1103,12 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 99 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 106 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 96 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+covers all 103 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
 of step 2.1, the seven of step 2.2, the four of step 2.3, the six of step 2B.1, the four of
-step 2B.2, the five of step 4.1, the ten of step 4.2, the fifteen of step 4.3 and the five of
-step 3.1 among them.
+step 2B.2, the five of step 4.1, the ten of step 4.2, the fifteen of step 4.3, the five of
+step 3.1 and the seven of step 3.3 among them.
 
 ## From BigQuery to the pages
 
@@ -1008,16 +1120,17 @@ data on. So a number takes a guarded way onto the page.
    of dbt, since step 2.3 the replay runs right after that job, since step 4.2 the
    what-to-show job runs after the replay, and since step 4.3 the job of the live lists runs
    after the what-to-show job. The job "Build the discount tables" builds only the three
-   tables of the voucher test, which read none of H&M's tables.
-2. **Print.** The job "Print the answers" reads all 60 result tables and prints them into its
+   tables of the voucher test, which read none of H&M's tables. The job "Build the discount
+   score" builds only the tables of the discount score of step 3.3.
+2. **Print.** The job "Print the answers" reads all 66 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
    them into `reports/business_questions`, `reports/markdown_check`,
    `reports/target_and_features`, `reports/model_comparison`, `reports/replay`,
    `reports/customer_groups`, `reports/customer_moves`, `reports/simple_lists`,
-   `reports/ranked_lists`, `reports/judged_lists` and `reports/voucher_test`, one CSV file
-   per table.
+   `reports/ranked_lists`, `reports/judged_lists`, `reports/voucher_test` and
+   `reports/discount_score`, one CSV file per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -1075,7 +1188,8 @@ without printing a number. A number from the sample is not a result.
    learn again only if the program of the likely-buyer job, one of its libraries or the data
    has changed. Otherwise the job keeps its stored tables. The replay, the what-to-show job
    and the job of the live lists do the same. If only the tables of the voucher test are to
-   be built anew, **Build the discount tables** does that and reads far less data.
+   be built anew, **Build the discount tables** does that and reads far less data. **Build
+   the discount score** does the same for the tables of the discount score.
 2. Save the log of the job as a text file. With GitHub's command-line tool, where `JOB` is
    the number at the end of the address of the job's page:
 

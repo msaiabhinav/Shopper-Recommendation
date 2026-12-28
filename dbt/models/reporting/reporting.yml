@@ -3,7 +3,8 @@
 # five for the comparison of the models in step 2.2, two for the replay of the live weeks in
 # step 2.3, four for the customer groups of step 2B.1, two for the moves between the groups
 # in step 2B.2, four for the two simple lists of products of step 4.1, seven for the ranked
-# list of step 4.2, and at the end of this file ten for the judgement of step 4.3.
+# list of step 4.2, ten for the judgement of step 4.3, and at the end of this file three for
+# the voucher test of step 3.1 and six for the discount score of step 3.3.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -2566,3 +2567,294 @@ models:
         description: >
           The same difference of the averages, divided by what chance alone would make of
           it at these group sizes. Rounded to four places.
+
+  # Step 3.3, first half: a discount score for H&M's own customers, and its test on the 12
+  # live weeks. Six tables, whose names start with "discount_score". They are about H&M's
+  # customers. The three tables above, of the voucher test, are another company's data, and
+  # no table joins the two.
+  #
+  #   Does the score pass its two lines?                          discount_score_lines
+  #   What do the yes customers do, over all weeks together?      discount_score
+  #   Does that hold week by week?                                discount_score_weekly
+  #   How does buying change with the score?                      discount_score_by_band
+  #   Which customer groups get a yes?                            discount_score_by_group
+  #   How many customers get each note?                           discount_score_by_note
+  #
+  # They are built from fct_discount_scores and fct_discount_outcomes in dbt/models/marts,
+  # which hold one row per customer and week. docs/decisions.md has the rules of the score.
+  - name: discount_score_lines
+    description: >
+      Step 3.3. The two pass lines of the test of the discount score, one row each: in how
+      many of the 12 live weeks the line holds, and whether that is enough. The score
+      passes its test if both lines hold.
+    columns:
+      - name: line_order
+        description: The place of the line on a page. 1 Bought anyway, 2 Reduced share later.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: line
+        description: >
+          The name of the line. Bought anyway: fewer of the yes customers bought in the week
+          than of the scored customers in general. Reduced share later: the yes customers
+          who bought paid a reduced price for a larger share of their pieces than the no
+          customers did.
+        data_tests:
+          - not_null
+          - unique
+      - name: weeks
+        description: How many live weeks there are.
+        data_tests:
+          - not_null
+      - name: weeks_needed
+        description: In how many of them the line has to hold.
+        data_tests:
+          - not_null
+      - name: weeks_that_hold
+        description: In how many of them it holds.
+        data_tests:
+          - not_null
+      - name: weeks_not_judged
+        description: >
+          In how many weeks the line cannot be judged, because a count it needs is a count
+          of 1 to 9 customers and is not shown. Such a week does not count as a week in
+          which the line holds.
+        data_tests:
+          - not_null
+      - name: holds
+        description: True if weeks_that_hold is at least weeks_needed.
+        data_tests:
+          - not_null
+
+  - name: discount_score
+    description: >
+      Step 3.3. The discount score over the 12 live weeks together. Four rows, each a group
+      of customer-weeks: all scored customers, the ones with a yes, the ones with a no, and
+      the ones that the simple rule "part 2 alone" would pick. How many there are, in how
+      many the customer bought in the week, and how much of what they bought was bought at
+      a reduced price. A count of 1 to 9 customer-weeks is left empty.
+    columns:
+      - name: who_order
+        description: >
+          The place of the group on a page. 1 All scored customers, 2 Yes by the score,
+          3 No by the score, 4 Yes by part 2 alone.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: who
+        description: The name of the group.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_weeks
+        description: >
+          How many customer-weeks the group has. A scored customer in a live week is one
+          customer-week.
+      - name: share_of_scored_customer_weeks
+        description: customer_weeks as a share of all scored customer-weeks.
+      - name: customer_weeks_that_bought
+        description: In how many of them the customer bought in the week.
+      - name: share_that_bought
+        description: customer_weeks_that_bought as a share of customer_weeks.
+      - name: pieces
+        description: >
+          The pieces that these customers bought in those weeks, of products that had a
+          regular price on the first day of the week.
+      - name: reduced_pieces
+        description: How many of those pieces cost 95 percent of the regular price or less.
+      - name: reduced_share
+        description: reduced_pieces as a share of pieces.
+
+  - name: discount_score_weekly
+    description: >
+      Step 3.3. The test of the discount score, one row per live week: how many scored
+      customers got a yes, how many of them bought in the week anyway, how much of what the
+      yes and the no customers bought was bought at a reduced price, the same for the
+      simple rule "part 2 alone", and how many yes customers are still a yes four weeks
+      later. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the live week, and the cut-off date of its scores.
+        data_tests:
+          - not_null
+          - unique
+      - name: last_day
+        description: The Tuesday that ends the week.
+        data_tests:
+          - not_null
+      - name: scored_customers
+        description: How many customers have a score for the week.
+      - name: scored_customers_who_bought
+        description: How many of them bought in the week.
+      - name: share_of_scored_customers_who_bought
+        description: scored_customers_who_bought as a share of scored_customers.
+      - name: yes_customers
+        description: >
+          For how many scored customers the answer is yes ("give a discount"): their
+          discount score is 50 or more.
+      - name: share_of_scored_customers_with_a_yes
+        description: yes_customers as a share of scored_customers.
+      - name: yes_customers_who_bought
+        description: How many of the yes customers bought in the week.
+      - name: share_of_yes_customers_who_bought
+        description: yes_customers_who_bought as a share of yes_customers.
+      - name: bought_anyway_holds
+        description: >
+          The first pass line. True if a smaller share of the yes customers bought in the
+          week than of all scored customers. False if not, and in a week without a yes
+          customer. Empty if a count it needs is not shown.
+      - name: yes_pieces
+        description: >
+          The pieces that yes customers bought in the week, of products that had a regular
+          price on the first day of the week.
+      - name: yes_reduced_pieces
+        description: How many of those pieces cost 95 percent of the regular price or less.
+      - name: yes_reduced_share
+        description: yes_reduced_pieces as a share of yes_pieces.
+      - name: no_pieces
+        description: >
+          The same pieces for the scored customers whose answer is no ("no discount
+          needed").
+      - name: no_reduced_pieces
+        description: How many of those pieces cost 95 percent of the regular price or less.
+      - name: no_reduced_share
+        description: no_reduced_pieces as a share of no_pieces.
+      - name: reduced_share_later_holds
+        description: >
+          The second pass line. True if yes_reduced_share is higher than no_reduced_share.
+          False if not, and in a week in which one of the two groups bought no such piece.
+          Empty if a count it needs is not shown.
+      - name: part_2_alone_customers_who_bought
+        description: >
+          The simple rule "part 2 alone" picks as many customers as the score gives a yes,
+          by their part 2 only. How many of them bought in the week.
+      - name: share_of_part_2_alone_customers_who_bought
+        description: part_2_alone_customers_who_bought as a share of yes_customers.
+      - name: part_2_alone_pieces
+        description: >
+          The pieces that the customers of "part 2 alone" bought in the week, of products
+          that had a regular price on the first day of the week.
+      - name: part_2_alone_reduced_pieces
+        description: How many of those pieces cost 95 percent of the regular price or less.
+      - name: part_2_alone_reduced_share
+        description: part_2_alone_reduced_pieces as a share of part_2_alone_pieces.
+      - name: yes_customers_still_yes_later
+        description: >
+          How many yes customers of the week have a yes again four weeks later. Empty for
+          the last four live weeks, which have no live week four weeks after them.
+      - name: share_of_yes_customers_still_yes_later
+        description: yes_customers_still_yes_later as a share of yes_customers.
+      - name: yes_customers_with_a_no_later
+        description: How many yes customers of the week have a no four weeks later.
+      - name: yes_customers_without_a_score_later
+        description: >
+          How many yes customers of the week have no score four weeks later: they did not
+          buy in the 52 weeks before the later week.
+
+  - name: discount_score_by_band
+    description: >
+      Step 3.3. The scored customers of the 12 live weeks by bands of the discount score,
+      ten points wide. One row per band: how many customer-weeks have a score in it, and in
+      how many of them the customer bought in the week. A count of 1 to 9 customer-weeks is
+      left empty.
+    columns:
+      - name: band_order
+        description: The place of the band on a page, 1 to 10, from the lowest scores up.
+        data_tests:
+          - not_null
+          - unique
+      - name: band
+        description: The name of the band, such as "50 to 59". The last one is "90 to 100".
+        data_tests:
+          - not_null
+          - unique
+      - name: lowest_score
+        description: The lowest discount score that the band holds.
+        data_tests:
+          - not_null
+      - name: highest_score
+        description: The highest discount score that the band holds.
+        data_tests:
+          - not_null
+      - name: answer_is_yes
+        description: True for the bands from 50 on, in which the answer is yes.
+        data_tests:
+          - not_null
+      - name: customer_weeks
+        description: How many scored customer-weeks have a discount score in the band.
+      - name: share_of_customer_weeks
+        description: customer_weeks as a share of all scored customer-weeks.
+      - name: customer_weeks_that_bought
+        description: In how many of them the customer bought in the week.
+      - name: share_that_bought
+        description: customer_weeks_that_bought as a share of customer_weeks.
+
+  - name: discount_score_by_group
+    description: >
+      Step 3.3. The answers of the discount score by customer group, for the week that
+      starts on the day of the groups, 1 Jul 2020. One row per customer group, eight in all:
+      how many customers of the group have a score, and for how many the answer is yes. A
+      count of 1 to 9 customers is left empty.
+    columns:
+      - name: group_order
+        description: The place of the customer group on a page, 1 to 8.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the customer group.
+        data_tests:
+          - not_null
+          - unique
+      - name: scored_customers
+        description: >
+          How many customers of the group have a score for the week. A customer has one if
+          they bought in the 52 weeks before it.
+      - name: yes_customers
+        description: For how many of them the answer is yes ("give a discount").
+      - name: share_of_scored_customers_with_a_yes
+        description: yes_customers as a share of the scored customers of the group.
+      - name: share_of_yes_customers
+        description: Which part of all yes customers of the week the group makes up.
+
+  - name: discount_score_by_note
+    description: >
+      Step 3.3. How many scored customers get each of the four notes, one row per live week
+      and note. A note is a hint for the marketing team that follows from the two parts of
+      the discount score. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the live week.
+        data_tests:
+          - not_null
+      - name: note_order
+        description: >
+          The number of the note. 1 the answer is yes. 2 no, and part 2 is 50 or more.
+          3 no, and both parts are below 50. 4 no, part 2 is below 50 and part 1 is 50 or
+          more.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: note
+        description: The short name of the note.
+        data_tests:
+          - not_null
+      - name: customers
+        description: How many scored customers of the week get the note.
+      - name: share_of_scored_customers
+        description: customers as a share of the scored customers of the week.

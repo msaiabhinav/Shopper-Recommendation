@@ -150,6 +150,35 @@ vars:
   # This is the number that belongs to 95 percent. Under a bell curve, 95 percent of the
   # area lies within so many standard deviations of the middle.
   z_of_95_percent: 1.959963984540054
+  # Step 3.3, first half: a discount score for H&M's own customers, and its test on the 12
+  # live weeks. The owner approved the design of the score on 28 Dec 2026. The score has two
+  # parts, each a whole number from 0 to 100. Part 1 says how unlikely the customer is to
+  # buy in the week on their own, by the order of the purchase model of stage 2. Part 2 says
+  # how much of what the customer bought was bought at a reduced price. The score is part 1
+  # times part 2, divided by 100 and rounded down. These numbers were fixed before any score
+  # was worked out from the real data, and docs/decisions.md gives the reasons.
+  # src/retail/reports/discount_score.py holds the same numbers, and a test makes sure that
+  # the two agree. models/marts/fct_discount_scores.sql has the rules.
+  #
+  # Part 2 is the share of a customer's pieces of the last 52 weeks that were reduced,
+  # pulled towards the share of all scored customers of the week: as if the customer had
+  # bought this many pieces more, at that average share. So one reduced piece of one piece
+  # does not make a customer a bargain hunter.
+  discount_pull_pieces: 10
+  # The answer is yes ("give a discount") from this discount score on, and no ("no discount
+  # needed") below it.
+  discount_yes_from_score: 50
+  # A part counts as high from this value on. The note of a customer and the words about
+  # their chance of buying turn here.
+  discount_part_is_high_from: 50
+  # The test has two pass lines. Each has to hold in at least so many of the live weeks.
+  discount_lines_hold_in_weeks: 10
+  # One read-out asks how steady the answer is: how many customers with a yes still have a
+  # yes this many weeks later.
+  discount_steady_weeks_later: 4
+  # One result table shows the customers by bands of the discount score. A band is this
+  # many points wide. The last band also holds a score of exactly 100.
+  discount_band_width: 10
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -179,7 +208,8 @@ models:
       # tables of stage 2, features_customer_week and labels_customer_week, are views: their
       # own files say so, and why. Stage 2B adds dim_customer_groups and dim_customer_moves,
       # two stored tables. Stage 4 adds fct_best_sellers, fct_list_hits and
-      # fct_judged_best_sellers, also stored.
+      # fct_judged_best_sellers, also stored. Step 3.3 adds fct_discount_scores and
+      # fct_discount_outcomes, for the discount score of H&M's customers and its test.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

@@ -1,0 +1,89 @@
+# Builds the tables of the discount score for H&M's customers, and nothing else, in
+# BigQuery. Stage 3, step 3.3. It is started by hand: Actions tab, "Build the discount
+# score", "Run workflow".
+#
+# The discount score says for every scored customer of a live week how strongly two things
+# speak for a discount: that the customer is unlikely to buy on their own, and that they
+# bought at reduced prices before. docs/decisions.md has the rules under "Step 3.3". This
+# job builds two tables in "marts" and six small result tables in "reporting":
+#
+#   fct_discount_scores     the two parts of the score, for every scored customer and week
+#   fct_discount_outcomes   what the buyers of each live week paid
+#   discount_score*         the test of the score and its read-outs, as totals
+#
+# It runs every check on them.
+#
+# Why a job of its own. "Build the tables" builds everything, and it reads about 87 GiB of
+# the 1,024 GiB that BigQuery gives for free in a month. The tables of the score read the
+# purchases, the scores of the replay and the customer groups, which are stored already. So
+# building them alone gives the same tables as a full build would, and it reads far less.
+# "Build the tables" builds them as well, in its first and its last part.
+#
+# This is not the job "Build the discount tables". That one builds the read-out of the
+# voucher test of step 3.1, which is another company's data. The two share no table.
+#
+# "fct_discount_outcomes+" means that table and whatever is built from it. dbt writes only
+# to the datasets marts and reporting. Everything it reads stays as it is. The log shows
+# counts, never rows of data, and nothing is saved as an artifact. The job "Print the
+# answers" prints the six result tables.
+name: Build the discount score
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# This job and "Build the tables" write the same datasets. One waits for the other.
+concurrency:
+  group: build-tables
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    name: The tables of the discount score, in BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Build the tables of the discount score and run their checks
+        # "dbt build" goes through the tables in the order in which they depend on each other.
+        # After each table it runs the checks on it. If a check fails, the tables that would
+        # be built from the faulty one are skipped.
+        # The log shows how many rows fail a check, never the rows themselves. Its last line
+        # says how much data BigQuery read.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "fct_discount_outcomes+ fct_discount_scores+"
+      - name: Say what is stored in BigQuery now
+        # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
+        # every table, and how much of the free 10 GiB of storage they take together. It runs
+        # after a failed check as well, because the tables are stored either way.
+        if: ${{ !cancelled() }}
+        run: uv run python -m retail.ingest.describe_tables

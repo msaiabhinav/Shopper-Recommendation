@@ -360,7 +360,8 @@ both. Then start these jobs by hand from the Actions tab:
    with their authors' counts and loads them into a dataset of their own. It needs no key of
    Kaggle.
 3. **Build the tables** builds and checks everything on the full data. **Build the discount
-   tables** builds only the small tables of the voucher test.
+   tables** builds only the small tables of the voucher test, and **Build the discount score**
+   only the tables of the discount score for H&M's customers.
 4. **Print the answers** prints the result tables.
 
 [result_tables.md](docs/result_tables.md#from-bigquery-to-the-pages) shows how those tables become
@@ -387,7 +388,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Next: the yes or no rule for each customer |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Next: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down on 28 Dec 2026, before any result, and are on the [decisions page](docs/decisions.md#during-stage-3) |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |

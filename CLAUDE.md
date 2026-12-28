@@ -104,7 +104,8 @@ shows the tables and how they connect.
   `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
   `reports/model_comparison`, `reports/replay`, `reports/customer_groups`,
   `reports/customer_moves`, `reports/simple_lists`, `reports/ranked_lists`,
-  `reports/judged_lists` and `reports/voucher_test`, then `python
+  `reports/judged_lists`, `reports/voucher_test` and, since step 3.3,
+  `reports/discount_score`, then `python
   -m retail.reports.findings`, `python -m retail.reports.markdown_page`, `python -m
   retail.reports.target_page`, `python -m retail.reports.model_page`, `python -m
   retail.reports.replay_page`, `python -m retail.reports.groups_page`, `python -m
@@ -141,11 +142,12 @@ shows the tables and how they connect.
   22 new checks, 108 in all. They pass on the full tables and on the sample.
 - What follows from the "no": the markdown habit of step 3.3 is not built as designed. The other
   half of step 3.3, the one-page design of a test, stays. Decided by the owner on 25 Dec 2026:
-  what takes the place of the habit is decided when stage 3 is reached. Ask again before
-  step 3.3, with the same two ways: leave the habit out, or try a narrower label as a second
-  attempt, with its rule written down before its result is looked at. Until then build nothing
-  on the labels of the check, and use no label for reduced prices as an input of a model in
-  stage 2.
+  what takes the place of the habit is decided when stage 3 is reached. **Answered by the
+  owner on 28 Dec 2026: the discount score takes its place.** Its second part uses the label
+  of the check, as an exception that the owner allowed by approving the design. Do not ask
+  this again. The exception covers the discount score and nothing else: give no model a
+  label for reduced prices as an input, and build nothing else on the labels of the check
+  without the owner's word.
 - Found in step 1.3, and to keep in mind later: the price column mixes price cuts for everybody
   with lower prices that only some buyers got on a day. 42.8% of all pieces cost 95 percent of
   their product's regular price or less. The share is highest in the weeks with Black Friday.
@@ -961,6 +963,111 @@ shows the tables and how they connect.
   them, and the check of the result tables prints no number. A test reads dbt's own list of
   what is built from what and makes sure that no table has both the voucher test and an H&M
   table behind it.
+- Decided by the owner on 28 Dec 2026: **H&M's own customers get a discount score, and a yes
+  or a no from it.** The owner asked why a customer of H&M with a chance of buying in a week
+  cannot have "a discount yes/no" from H&M's own data, asked for a score next to the answer
+  so that a person can add a discount by hand, and approved the design of the score together
+  with the design of the dashboard. This is the sixth change of the frozen design:
+  `docs/design.md` marks it, and `docs/decisions.md` records it under "During stage 3",
+  "Step 3.3, first half". It takes the place of the markdown habit. The score is a number
+  from 0 to 100 and no percentage of anything. Never call it a chance, and never work out
+  the amount of a discount: a person decides that.
+- The order of the remaining steps, as the owner was told on 28 Dec 2026: step 3.3, first
+  half (the discount score and its test). Then step 5.1, the final list with one row for
+  each customer for the week from 23 Sep 2020, and step 5.2, the small result tables that
+  the dashboard still lacks. Then the Power BI pages, the customer look-up page and the
+  check of the figures on screen. Step 3.2, the yes or no rule on the customers of the
+  voucher shop, moves behind the final list. The one-page design of a test (step 3.3,
+  second half) and the walkthrough close stage 3. The order is Claude's reading of the
+  owner's "then continue the build", and the owner can change it.
+- The work on the purchase model has ended: "Neural network, 3 layers" stays the model of
+  the product. Asked on 28 Dec 2026 whether more models should be tried, the owner left it
+  to Claude. A side experiment on a branch of its own found no blend that earned its place.
+  Nothing on `main` changes through it. Do not start new work on the model without the
+  owner's word.
+- In progress: step 3.3, first half (the discount score for H&M's customers, and its test).
+  The rules, the SQL, the checks and the tests were pushed on 28 Dec 2026, before a discount
+  score was worked out for any customer of the real data: `docs/decisions.md`, "Step 3.3,
+  first half". **Not built from the full data yet.** What is left, in this order and with
+  no commit between the rules and the build: read GitHub's checks on the commit with the
+  rules, start the job "Build the discount score" on it, push the code of the page
+  (`src/retail/reports/score_page.py`, `score_charts.py`) before anything is printed, start
+  "Print the answers", save the tables, write all twelve pages, and type the figures into
+  the pages typed by hand. The page of the step will be `docs/discount_score.md`. Until the
+  build has run, "Print the answers" fails: it prints all 66 result tables, and six of them
+  are not in `reporting` yet.
+- The rules of step 3.3, first half: every customer with a score of the purchase model for
+  one of the 12 live weeks gets a discount score for that week (the rows of
+  `ml.replay_scores`). Part 1, unlikely to buy on their own: 100 times the scored customers
+  of the week with a higher score of the model, divided by all other scored customers of
+  the week, rounded down. Customers with the same score of the model share a part 1.
+  Part 2, buys at reduced prices: from the pieces of the 52 weeks before the week, 100 times
+  (reduced pieces + 10 times the average share), divided by (pieces + 10), rounded down,
+  where the average share is that of all scored customers of the week. A piece is reduced
+  if it cost 95 percent or less of the regular price of its product, and that regular price
+  is found anew for every week from the pieces sold before its first day ("top tenth").
+  The score is part 1 times part 2, divided by 100 and rounded down. The answer is yes,
+  "give a discount", from a score of 50 on, and otherwise "no discount needed". Four notes,
+  by the first rule that fits: a yes, a no with a part 2 of 50 or more, a no with both
+  parts below 50, and the rest. The test has two pass lines, each for a week. "Bought
+  anyway": a smaller share of the yes customers bought in the week than of all scored
+  customers. "Reduced share later": the yes customers who bought paid a reduced price for a
+  larger share of their pieces than the no customers who bought, by the regular price of
+  the first morning of the week. Each line has to hold in at least 10 of the 12 weeks, and
+  the score passes its test only if both do. A week in which a needed count is hidden
+  cannot be judged and does not count. Shown without a line: the simple rule "part 2
+  alone", how many yes customers are still a yes four weeks later, the score in bands of
+  ten points, the answers by customer group for the week from 1 Jul 2020, and the notes of
+  each week. **The first pass line was foreseeable, and the rules say so**: a yes needs a
+  part 1 of 50 or more, and step 2.3 had shown that the order of the model holds on these
+  weeks. The second line is the one that can fail. If the score does not pass, say so
+  plainly, show the answers all the same, and ask the owner how to go on before the final
+  list is built. Do not change a rule, a limit, a note, a read-out, a pass line or the
+  verdict after a result is known, unless the owner decides it and the page says so. The
+  owner can change the line of 50, the 10 of the pull, the two parts and how they are put
+  together, the 95 percent and the tenth behind "reduced", the notes, the two pass lines
+  and their 10 of 12 weeks, the simple rule, the four weeks of "steady" and what the other
+  read-outs show.
+- What the score is not, to say wherever it is shown: it is not the chance that a discount
+  works. H&M's data never says who was offered a discount, so nothing in it can show what a
+  discount changes. "Reduced" is a guess: the check of step 1.3 said "no". A high part 2
+  may describe who gets lower prices and not who waits for them. A very high score can be
+  a customer who is lost. The second pass line asks whether a habit lasts, not whether a
+  discount works, and it rests on the few yes customers who bought. The live weeks are one
+  summer of a year that was no ordinary one, and they were looked at before.
+- The SQL of step 3.3, first half: two stored tables in `marts`. `fct_discount_scores` has
+  one row for each scored customer and live week, with the two parts and the pieces behind
+  part 2. It reads `ml.replay_scores`, so it is built in the last part of a build.
+  `fct_discount_outcomes` has one row for each buyer of a live week, with what they paid,
+  and is built in the first part. Both are about single customers, so nothing public reads
+  them. Two steps are not stored: `int_regular_prices_before` and
+  `int_discount_customer_weeks`. Six result tables in `reporting`, all built in the last
+  part: `discount_score_lines` (2 rows), `discount_score` (4), `discount_score_weekly` (12),
+  `discount_score_by_band` (10), `discount_score_by_group` (8) and `discount_score_by_note`
+  (48), which makes 66 result tables, 64 of totals and the two of the examples. The score,
+  the answer and the note follow from the two parts by `dbt/macros/discount_score.sql`. The
+  settings are in `dbt/dbt_project.yml` (their names start with `discount_`) and in
+  `src/retail/reports/discount_score.py`, which also holds the names, the notes and the
+  check. 54 new checks, 635 in all: the first part of a build should end with 345 lines that
+  passed and the last with 376, and the job "Build the discount score"
+  (`.github/workflows/build_discount_score.yml`) with 63. Those three numbers were counted
+  from dbt's own list and have not been read in a real log yet. The three tables of
+  step 3.1 start with `discount` as well: they read the voucher test and nothing of H&M's,
+  and these six read H&M's tables and nothing of the voucher test. A result table may hold
+  only short labels, so the table of the notes holds `note_order` and a short name, and the
+  sentences are in `discount_score.py`. As in steps 2B.1 and 2B.2, a count that is left
+  empty can sometimes be worked out from the rows around it: never write such a number on
+  a page.
+- Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
+  what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
+  the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
+  `.claude/`, `README.md`, `CLAUDE.md` or the code that writes a page (`*_page.py`,
+  `*_charts.py`, `charts.py`, `findings.py` and `collect_answers.py` in
+  `src/retail/reports/`) skips it. The rule compares with the last commit whose data checks
+  passed, so a change to SQL or to a job is never skipped. To run the data checks anyway,
+  start "Checks" by hand. A new kind of file that only a page needs has to be added to the
+  lists in `which_checks.py`, and a test makes sure that nothing the data checks run is on
+  them.
 - If the owner says that less should be shown of the example customers of step 4.3, do that
   first.
 
@@ -976,7 +1083,7 @@ Update this section with every step.
   key only the owner can create, and before anything that costs money or becomes public.
 - The design is frozen since 25 Dec 2026. Do not switch data, tools or design. New ideas go in
   `docs/improvements.md` and wait until stage 7 is finished. Only the owner changes the design.
-  The owner did so three times on 26 Dec 2026, and `docs/design.md` marks each place.
+  The owner did so six times up to 28 Dec 2026, and `docs/design.md` marks each place.
 - If something breaks, fix it inside the design. If a fix needs a design change, stop and ask.
 - Every stage ends with a plain walkthrough in `docs/walkthroughs/`.
 
@@ -989,7 +1096,10 @@ Update this section with every step.
   name. Never purchase rows, raw files, customer ids, exact ages, postal codes or product
   pictures, and no download of data. Example customers appear under neutral labels.
 - The discount answer is yes or no for each customer: "give a discount" or "no discount
-  needed". Never a percentage or an amount.
+  needed". Never a percentage or an amount. Since 28 Dec 2026 a discount score from 0 to 100
+  stands next to the answer for H&M's customers. It is no percentage of anything and never
+  the chance that a discount works, and the amount of a discount is always a person's
+  decision.
 - The dashboard speaks to the retailer's marketing team as an internal tool. Its first page
   says that it is a personal project on H&M's public competition data and that H&M has no part
   in it. No H&M logo and no H&M brand design.
@@ -1034,7 +1144,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 99 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 106 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -1174,6 +1284,34 @@ A change to a rule of the read-out needs its line in the SQL of the table, in th
 `dbt/tests` whose names start with `voucher_`, in `voucher_readout.py`, in
 `dbt/dbt_project.yml` and in the second calculation of that test. Another range, line or
 rule is a new decision: ask the owner first.
+
+The discount score of step 3.3 is tested in `tests/test_discount_score.py`. 21 made-up
+customers stand on each side of every limit: a piece at 94.5 and at 95.5 percent of the
+regular price, a purchase on the first and on the last day that the 52 weeks reach back to,
+two customers with the same score of the model, parts that multiply to 4,950, to 5,000 and
+to 5,005. Each has their parts, score, answer and note written next to them. The regular
+price of one made-up product rises in the first live week, and another product is first sold
+in it. The scores of the model are written by hand into `ml.replay_scores` of the test
+bench. Both stored tables and the six result tables are worked out a second time in plain
+Python, day by day and in whole numbers, with the rule on small groups switched off and
+switched on, on that world and on the world that all tests share. The same file removes
+every purchase from the first day of a week on and makes sure that no score of that week or
+of an earlier one changes. It makes the SQL look ahead on purpose, in three ways. The second
+calculation and a dbt check have to catch each, and where a score looks ahead, the removed
+purchases have to catch it as well. And it tests the check of the step on made-up tables for
+every outcome. A change to a rule of the score needs its line in
+`dbt/macros/discount_score.sql` or in the SQL of the table, in `dbt/dbt_project.yml`, in
+`discount_score.py`, in the checks of `dbt/tests` whose names start with `discount_score`
+or `discount_outcomes`, and in the second calculation of that test. Another limit, part,
+note, pass line or rule is a new decision: ask the owner first.
+
+The rule that lets a push skip the checks in BigQuery is tested in
+`tests/test_which_checks.py`, with a stand-in for GitHub and a real git repository in a
+temporary folder. Anything unclear makes the data checks run: no earlier run that passed, no
+answer from GitHub, a setting that is missing. One test follows what the data checks run,
+dbt, the four model jobs and the job that checks the printed tables, and makes sure that
+none of their files may be skipped. A new job or tool in the part "Data checks" of
+`.github/workflows/ci.yml` needs its line in that test.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -1350,8 +1488,9 @@ ERD), and which table is built from which. The owner asked for the ERD on 25 Dec
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
-After these, GitHub runs more checks on every change to `main`. First the six parts of a
-build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
+After these, GitHub runs more checks on a change to `main`, unless the change touches only
+pages, saved tables, tests or the code that writes a page (the Status section says how that
+is decided). First the six parts of a build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
 `sample_marts` and `sample_reporting`, and the four model jobs write `sample_ml`. The tables
 of the voucher test are built from all of `raw_voucher_test`, which has no tenth of its own.
 Then it
