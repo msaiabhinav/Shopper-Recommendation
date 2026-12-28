@@ -2245,7 +2245,9 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of three pages that repeat results of this step, by the name of the page."""
     return {
         "README.md": part_of(
-            text_of("README.md"), "**Buy again finds more buyers", "**One idea did not hold up"
+            text_of("README.md"),
+            "**Buy again finds more buyers",
+            "**The ranked list finds more buyers",
         ),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 4.1", "- The rules of step 4.1"),
         "docs/decisions.md": part_of(
@@ -2350,7 +2352,7 @@ def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     part = part_of(
         result_tables,
         "## The tables of the two simple lists",
-        "## How the tables are checked",
+        "## The tables of the ranked list",
     )
     for table in SIMPLE_LISTS.tables:
         assert re.search(rf"\| `{table.name}` \| [^|]+ \| {len(tables[table.name])} \|", part)

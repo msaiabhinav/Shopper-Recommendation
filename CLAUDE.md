@@ -74,13 +74,14 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 7.37 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of steps 2.2
-  and 2.3 0.53, sample 0.74. About 2.6 GiB are left for the tables of the later stages. It
-  was 7.35 GiB until step 4.1 stored the hits of the two simple lists, 7.19 GiB until
+- BigQuery stores 7.48 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of steps 2.2
+  and 2.3 with the ranked lists of step 4.2 0.63, sample 0.75. About 2.5 GiB are left for the
+  tables of the later stages. It was 7.37 GiB until step 4.2 stored the ranked lists,
+  7.35 GiB until step 4.1 stored the hits of the two simple lists, 7.19 GiB until
   step 2B.2 stored the table of the moves between the groups, 7.07 GiB
   until step 2B.1 stored the table of the customer groups, 6.78 GiB until step 2.3 stored the
   scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the scores of the 12 judging
-  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 40 result
+  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 47 result
   tables are too small to show in that figure, and views store nothing. "Build the tables"
   prints the total and fails above 10 GiB. Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
@@ -93,17 +94,18 @@ shows the tables and how they connect.
   -m retail.reports.collect_answers` saves the printed tables in
   `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
   `reports/model_comparison`, `reports/replay`, `reports/customer_groups`,
-  `reports/customer_moves` and `reports/simple_lists`, then `python -m
-  retail.reports.findings`, `python -m retail.reports.markdown_page`, `python -m
+  `reports/customer_moves`, `reports/simple_lists` and `reports/ranked_lists`, then `python
+  -m retail.reports.findings`, `python -m retail.reports.markdown_page`, `python -m
   retail.reports.target_page`, `python -m retail.reports.model_page`, `python -m
   retail.reports.replay_page`, `python -m retail.reports.groups_page`, `python -m
-  retail.reports.moves_page` and `python -m retail.reports.lists_page` draw the charts and
-  write the eight pages. `docs/result_tables.md` has the steps. Never type a result into
+  retail.reports.moves_page`, `python -m retail.reports.lists_page` and `python -m
+  retail.reports.ranked_page` draw the charts and write the nine pages.
+  `docs/result_tables.md` has the steps. Never type a result into
   `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
   `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
-  `docs/customer_moves.md` or `docs/simple_lists.md`: code writes those pages, and tests
-  compare them with the saved tables. All eight name the run that printed their tables, so
-  after a new print all eight are written again.
+  `docs/customer_moves.md`, `docs/simple_lists.md` or `docs/ranked_lists.md`: code writes
+  those pages, and tests compare them with the saved tables. All nine name the run that
+  printed their tables, so after a new print all nine are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -518,25 +520,74 @@ shows the tables and how they connect.
   decided then: about 2.6 GiB are left. The log of a build is public and shows the number
   of rows of every stored table. So before a table is stored whose number of rows is a
   result, as the hits are, say on the decisions page what that number gives away.
-- Under way: step 4.2 (a ranked list of products: what is bought together, and a model that
-  puts a customer's products in order), started by the owner's "next" of 27 Dec 2026. The
-  rules, the job, the SQL and the tests were pushed on that day, before a ranked list was
+- Done: step 4.2 (a ranked list of products: what is bought together, and a model that puts
+  a customer's products in order) on 27 Dec 2026, started by the owner's "next" of that
+  day. **The ranked list finds more buyers than Buy again**, by the check that was set in
+  advance. Over the 12 weeks together, 13.5% of the buyers bought at least one product of
+  their ranked list, 10.1% one of their "Buy again" list and 4.8% one of the best-seller
+  list. The ranked list had more buyers with a hit than "Buy again" in 12 of the 12 weeks.
+  It is a first look and not the judgement: the 12 weeks are not unseen weeks. The
+  judgement is step 4.3, on the live weeks, and the list to beat there is still "Buy
+  again", which is tried on the live weeks in that step for the first time.
+  `docs/ranked_lists.md` is the page of the step, with six charts. Stage 4 goes on with
+  step 4.3 when the owner starts it.
+- Found in step 4.2, and to keep in mind later: the 12 weeks had 946,645 buyers, where a
+  customer who bought in three weeks counts three times. The ranked list found 128,015 of
+  them, "Buy again" 95,944 and the best-seller list 45,806. The ranked list found 32,071
+  more than "Buy again", which is 33.4% more. Of the 3,675,185 products that the buyers
+  bought, 4.5% stood on their ranked list, 3.3% on their "Buy again" list and 1.4% on the
+  best-seller list. Where the products of the ranked lists come from, by one rule that SQL
+  applies: 29.7% were products that the customer had bought in the 52 weeks before, 40.1%
+  came from "Bought together" and 30.2% were best-sellers that the customer had not bought.
+  Of the hits, 59.9% were on products bought before, 27.1% on products from "Bought
+  together" and 13.0% on those best-sellers. Of the products bought before that stood on a
+  ranked list, 2.9% were bought in the week, of those from "Bought together" 1.0% and of
+  those best-sellers 0.6%. The first place of a ranked list holds a product bought before
+  on 63.1% of the lists, and the last place on 15.9%. The model leans most on the group of
+  inputs "The customer and this product", with 52.8% of what it gained. The single input
+  with the largest share is the days since the customer last bought the product, with
+  43.4%. The three inputs about "Bought together" have 3.4%. For 12.4% of the buyers all
+  three lists hold the same products, the best-sellers of the week: they had not bought in
+  the 52 weeks before, and they are the buyers without a score of stage 2. 5.9% of them
+  had a hit, on each of the three lists. 57.9% of the buyers had 12 or more own products.
+  Of them 15.4% had a hit on the ranked list, 11.4% on "Buy again" and 4.7% on the
+  best-seller list. Among the buyers with at least one own product it was 14.6%, 10.7% and
+  4.7%. The ranked list was ahead of "Buy again" in every row by own products from one on
+  and at every place of the list. Its first place was bought by 3.6% of the buyers and its
+  last by 0.7%. The share of buyers with a hit moves with the weeks: for the ranked list
+  from 10.8% in the week from 17 Jun 2020 to 18.9% in the week from 29 Apr 2020. The
+  measure of the competition is 0.0320 for the ranked list, 0.0255 for "Buy again" and
+  0.0044 for the best-seller list on these weeks, and it cannot be set next to the
+  leaderboard. The model learned from 2,020,324 buyers of 28 weeks and from 9,455,172 of
+  their 90,307,144 candidates. 463,917 of the candidates were bought, which is 0.5%. **The
+  sources set the ceiling:** of the 6,481,377 products that those buyers bought, 7.2% were
+  among their candidates, and no list can show a product that is not a candidate. Claude's
+  reading of that, which the page does not state: other sources would bring more than a
+  better model. `docs/improvements.md` has ideas for them, and they are the owner's to
+  decide. Say these limits wherever the ranked list is presented: the 12 weeks are not
+  unseen, the first three of them and the last two weeks that the model learned from lie
+  in the time without sales through channel 1, a hit is not an effect because nobody was
+  shown a list, only buyers are judged, and the score of the model is an order and not a
+  chance. No count of the seven tables is left empty, apart from one cell that is empty on
+  purpose, and no difference of two counts is a count of 1 to 9 buyers.
+- The rules and the code of step 4.2 were pushed on 27 Dec 2026, before a ranked list was
   made from the full data: `docs/decisions.md`, "Step 4.2". GitHub's checks on that commit
   ran the job and the SQL on the sample and passed, and nobody looked at the tables of the
-  sample. "Build the tables" then ran once on the full data, with no commit between the
-  rules and that build, and all 425 checks passed. The job made 946,645 lists in 21
-  minutes. The code that writes the page (`src/retail/reports/ranked_page.py`,
-  `ranked_charts.py`) was pushed after that build and before any result was printed: the
-  job "Print the answers" had not been started. The log of the build shows counts and
-  times only: how many products, purchases, buyers, candidates and lists the job handled,
-  and the number of rows of every stored table. None of them is a result. `recommendations`
-  has one row for each buyer of the 12 weeks, a number that follows from the saved table
-  `simple_lists_weekly` of step 4.1. What comes next, in this order: "Print the answers",
-  `collect_answers`, the nine pages, the name of the commit with the code of the page in
-  `PAGE_CODE_COMMIT` of `ranked_page.py`, and the result on the pages typed by hand. Change
-  a sentence of the page only to mend a mistake, never to suit the result, and list every
-  such change on `docs/decisions.md` under "What happened when the ranked lists were made".
-  No result of this step is known yet.
+  sample. No commit lies between the rules and the one build on the full data ("Build the
+  tables" of 27 Dec 2026), and all 425 checks passed. The job made 946,645 lists in 21
+  minutes. The table about the run dates it 28 Dec 2026, because the machine of the build
+  keeps world time: it is the same run. The code that writes the page
+  (`src/retail/reports/ranked_page.py`, `ranked_charts.py`) was pushed after that build and
+  before any result was printed. The tables were printed right after that push, while
+  GitHub's checks on that commit were still running. Those checks passed. The log of the
+  build showed counts and times only, and none of them is a result: this step stores no
+  table of hits, and the number of rows of `recommendations` is the buyers of the 12 weeks
+  added up, which the saved table `simple_lists_weekly` of step 4.1 already showed. The
+  first reading of the real page showed nothing to mend, and all six charts were left as
+  they were drawn. `docs/decisions.md` tells all of this under "What happened when the
+  ranked lists were made", and the page sends its readers there. Change a sentence of the
+  page only to mend a mistake, never to suit the result, and add every such change to that
+  list.
 - The rules of step 4.2: a third list, "the ranked list", of up to twelve different products
   for one customer and one week, made in six stages. Stage 1, three sources. "Bought
   before": the first 24 of the customer's own products of the 52 weeks before the week, in
@@ -579,7 +630,8 @@ shows the tables and how they connect.
   does nothing if neither its program nor what it reads has changed. Its log shows counts
   and times. It never shows how many candidates were bought, and nothing about how good a
   list is. Its program is `pipeline.py`, `plan.py` and `rank_products.py` in
-  `src/retail/recommend/`. Once the job has run on the full data, change one of those files
+  `src/retail/recommend/`. The job ran once on the full data, in the build of 27 Dec 2026,
+  and took 21 minutes. Change one of those files
   only if a fix needs it: after such a change the next build makes the lists again. That is
   a second run, and the page and `docs/decisions.md` have to name it and say why. The job
   uses helpers of `src/retail/propensity/` and changes none of them. A build has five parts
@@ -592,9 +644,18 @@ shows the tables and how they connect.
   result tables. All seven are built in the last part of a build. The settings are in
   `dbt/dbt_project.yml` and in `src/retail/recommend/plan.py`, the check is in
   `src/retail/reports/ranked_lists.py`, and `dbt/macros/names_of_the_ranked_lists.sql` has
-  the names. 74 new checks, 425 in all. `recommendations` is about single customers, so
-  nothing public reads it. It will take about 0.1 GiB, and the decisions page says so
-  before it is stored.
+  the names. 74 new checks, 425 in all: the first part of a build ends with 283 lines that
+  passed and the last with 204. `recommendations` has 946,645 rows and takes 101.1 MiB. It
+  is about single customers, so nothing public reads it.
+- To settle before step 4.3 starts, in its rules and before any list is made for a live
+  week: whether the model of the ranked list learns once more from all 40 weeks before the
+  live weeks, as the model of step 2.3 did, or stays as it is. That choice changes a
+  result, so ask the owner in plain words. All three lists are tried on the live weeks by
+  the same read-outs, the two simple ones for the first time as well. The design asks for
+  example customers under neutral labels and for products by name: the job that prints the
+  tables refuses a column with the name of a product (`FORBIDDEN_NAMES` in
+  `src/retail/reports/answers.py`), so naming products needs a deliberate change of that
+  guard, written down first. Stage 4 ends with a walkthrough.
 
 Update this section with every step.
 
@@ -772,7 +833,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all eight pages, so run all eight.
+to the helpers of `findings.py` can change all nine pages, so run all nine.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -857,8 +918,14 @@ each time, with the sentence that the tables no longer support. The page also co
 ranked lists with the weekly sales of step 1.2, with the buyers with a score of step 2.1
 and with the saved tables of step 4.1 before it is written. It never works a count of 1 to
 9 customers out from the figures around it: a sum with a part that is not shown is not
-written, and neither is a difference of two counts that is 1 to 9. The tests on the saved
-tables, on the real page and on the pages typed by hand are added with the result.
+written, and neither is a difference of two counts that is 1 to 9. It works out the
+verdict of the saved tables a second time, from the single weeks. It takes one saved count
+from another wherever the difference stands for a group of buyers, and none may be a count of
+1 to 9. And it makes sure that the pages typed by hand repeat the verdict and the figures of
+the saved tables: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`.
+After a new run of the what-to-show job those four have to be typed anew. The code of the
+page was pushed before any result was printed, and the first reading of the real page showed
+nothing to mend.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -871,16 +938,17 @@ build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 8.3 GiB and a full build about 55.2 GiB, of the
-1,024 GiB that are free each month. Before step 4.1 it was about 7.1 GiB and 47.5 GiB, before
+does the job. A run on the sample reads about 9.9 GiB and a full build about 67.2 GiB, of the
+1,024 GiB that are free each month. Before step 4.2 it was about 8.3 GiB and 55.2 GiB, before
+step 4.1 about 7.1 GiB and 47.5 GiB, before
 step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
-step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. Step 4.2
-adds to both: the decisions page estimates about 10 GiB and about 70 GiB, and what the runs
-measured goes here when the step is done. So push changes together, and start a full build
+step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
+December 2026 about 730 GiB had been read when step 4.2 was done, and the count starts anew
+on the first day of a month. So push changes together, and start a full build
 only when a result needs it.
 
 ## Skills
 
 `.claude/skills/` holds two third-party skills under the MIT licence. `SOURCE.md` in each folder
-says where it came from. `recsys-pipeline-architect` guides step 4.2.
+says where it came from. `recsys-pipeline-architect` guided step 4.2.
 `building-recommendation-systems` is general background.

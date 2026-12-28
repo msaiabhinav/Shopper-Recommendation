@@ -290,12 +290,13 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 7.37 GiB together, which is 74% of the 10 GiB that
+- **Storage.** Everything in BigQuery takes 7.48 GiB together, which is 75% of the 10 GiB that
   BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the tables of
   the customer groups, of their moves and of the two simple lists 2.47 GiB, the scores of
-  steps 2.2 and 2.3 0.53 GiB, and the sets for the sample 0.74 GiB. Until step 4.1 stored the
-  hits of the two simple lists, the total was 7.35 GiB. Until step 2B.2 stored the table of
-  the moves between the groups, the total was 7.19 GiB. Until
+  steps 2.2 and 2.3 with the ranked lists of step 4.2 0.63 GiB, and the sets for the sample
+  0.75 GiB. Until step 4.2 stored the ranked lists, the total was 7.37 GiB. Until step 4.1
+  stored the hits of the two simple lists, the total was 7.35 GiB. Until step 2B.2 stored the
+  table of the moves between the groups, the total was 7.19 GiB. Until
   step 2B.1 stored the table of the customer groups, the total was 7.07 GiB. Until step 2.3
   stored the scores of the live weeks, the total was 6.78 GiB. Until step 2.2 stored the
   scores of the judging weeks, it was 6.49 GiB, and until step 2.1 gave `fct_customer_week`
@@ -402,6 +403,17 @@ nothing public reads it. dbt built four small result tables from the two and add
 which makes 351. [simple_lists.md](simple_lists.md) has what came out,
 [result_tables.md](result_tables.md#the-tables-of-the-two-simple-lists) describes the tables,
 and [erd.md](erd.md) shows the columns of the two new tables.
+
+Step 4.2 built a third list with more effort, the ranked list. A third job gathers products
+for every customer who bought in one of the 12 weeks from 8 Apr 2020 to 30 Jun 2020: what the
+customer bought before, what other customers bought on the same day as those products, and
+the best-sellers of the week. A model puts them in order, and the job keeps the first twelve.
+It wrote three tables into the dataset `ml`, among them one row with twelve products for each
+buyer of each of those weeks. Nothing new is stored in `marts`: dbt compares the lists with
+the purchases inside its queries and stores no table of hits. dbt built seven more result
+tables and added 74 checks, which makes 425. [ranked_lists.md](ranked_lists.md) has what came
+out, [result_tables.md](result_tables.md#the-tables-of-the-ranked-list) describes the tables,
+and [erd.md](erd.md) shows the columns of the three new tables.
 
 ## What these tables cannot tell
 

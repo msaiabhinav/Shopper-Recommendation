@@ -28,7 +28,9 @@ result, and none is kept.
 from __future__ import annotations
 
 import copy
+import math
 import re
+import shutil
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -67,6 +69,7 @@ from retail.reports.answers import (
     from_csv,
     in_order,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.findings import FindingsError
 from retail.reports.groups_charts import NOT_SHOWN
 from retail.reports.groups_page import WHY_NOT_SHOWN as WHY_A_FIGURE_IS_NOT_SHOWN
@@ -2656,3 +2659,720 @@ def test_the_charts_of_the_pages_do_not_share_a_folder_or_a_name():
     assert len(names) == len(ranked_charts.CHARTS) == 6
     for other in others:
         assert not names & {chart.__name__ for chart in other.CHARTS}
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+#
+# Everything from here on was added after the result was known. No test above was changed
+# for it: the tests above are those that were pushed with the code of the page.
+
+PAGE = ROOT / ranked_page.PAGE
+SAVED = ROOT / RANKED_LISTS.folder
+CHARTS = ROOT / ranked_charts.FOLDER
+# The heading on the decisions page under which everything is listed that was changed on
+# the page of the step, or noticed about it, after its result was known.
+WHAT_HAPPENED = ranked_page.WHAT_HAPPENED
+# The run that printed the tables of this step for the first time. Every later step prints
+# all tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the ranked lists were made, so it keeps naming this one.
+FIRST_PRINT = "52208773467"
+# The checks that GitHub ran on the commit with the code of the page. The tables were
+# printed while those checks were still running.
+CHECKS_ON_THE_CODE_OF_THE_PAGE = "52208753968"
+# How many rows each of the seven tables has.
+ROWS_OF_THE_TABLES = {
+    "ranked_lists": len(LISTS),
+    "ranked_lists_weekly": len(LISTS) * LIST_WEEKS,
+    "ranked_lists_by_own_products": len(LISTS) * (LIST_PLACES + 1),
+    "ranked_lists_by_place": len(LISTS) * LIST_PLACES,
+    "ranked_lists_by_source": len(SOURCES) * LIST_PLACES,
+    "ranked_lists_inputs": len(pipeline.INPUT_NAMES),
+    "ranked_lists_model": 1,
+}
+# The columns of the seven tables that count buyers. A customer who bought in a week is a
+# buyer of that week, so each of them counts customers or customer-weeks.
+COUNTS_OF_BUYERS = (
+    "customer_weeks",
+    "customer_weeks_with_a_hit",
+    "buying_customers",
+    "customers_with_a_hit",
+    "customer_weeks_that_bought_it",
+    "customer_weeks_with_the_source",
+    "training_customer_weeks",
+    "customer_weeks_with_a_list",
+)
+# What a list found for some buyers, as four counts.
+FOUND = (
+    "customer_weeks",
+    "customer_weeks_with_a_hit",
+    "bought_products",
+    "bought_products_on_the_list",
+)
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[dict, str]:
+    """The four sets of saved tables together, as the page reads them, and their run."""
+    tables, runs = {}, set()
+    for table_set in (BUSINESS_QUESTIONS, TARGET_AND_FEATURES, SIMPLE_LISTS, RANKED_LISTS):
+        answers, run = saved_answers(table_set, ROOT / table_set.folder)
+        tables.update(answers)
+        runs.add(run)
+    assert len(runs) == 1, "the saved tables come from different runs"
+    return tables, runs.pop()
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in RANKED_LISTS.tables]
+    assert names == list(ROWS_OF_THE_TABLES)
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+    assert {name: len(tables[name]) for name in names} == ROWS_OF_THE_TABLES
+    assert list(ROWS_OF_THE_TABLES.values()) == [3, 36, 39, 36, 36, 22, 1]
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(RANKED_LISTS, folder)[1].isdigit()
+
+    file = folder / "ranked_lists.csv"
+    text = file.read_text(encoding="utf-8")
+    third_list = f"\n3,{RANKED_LIST},"
+    assert text.count(third_list) == 1
+    file.write_text(text.replace(third_list, third_list + "1"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"ranked_lists\.csv was changed"):
+        saved_answers(RANKED_LISTS, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, page):
+    """If this fails, run: uv run python -m retail.reports.ranked_page"""
+    tables, run = saved
+    assert ranked_page.render(tables, run) == page
+
+
+def found_in_the_weeks(tables: dict) -> tuple[dict[str, int], int, int]:
+    """Counted here from the weekly table alone: the buyers with a hit of each list over all
+    weeks together, the buyers of all weeks, and in how many weeks the ranked list had more
+    buyers with a hit than "Buy again"."""
+    found = dict.fromkeys(LISTS, 0)
+    buyers = ahead = 0
+    weeks = ranked_charts.weeks(tables)
+    assert len(weeks) == LIST_WEEKS
+    for week in weeks:
+        hits = {name: week[name]["customers_with_a_hit"] for name in LISTS}
+        assert None not in hits.values(), "a count of the check is not shown"
+        # All three lists are tried on the same buyers of the week.
+        assert len({week[name]["buying_customers"] for name in LISTS}) == 1
+        buyers += week[RANKED_LIST]["buying_customers"]
+        for name in LISTS:
+            found[name] += hits[name]
+        if hits[RANKED_LIST] > hits[BUY_AGAIN]:
+            ahead += 1
+    return found, buyers, ahead
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, page):
+    """Worked out here a second time, straight from the counts of the single weeks. The
+    check of the step reads the table of all weeks together, which this test does not."""
+    tables, _ = saved
+    found, buyers, ahead = found_in_the_weeks(tables)
+    # The list to beat is the one that step 4.1 named, in its own saved table.
+    named = [row["list_name"] for row in tables["simple_lists"] if row["is_the_list_to_beat"]]
+    assert named == [BUY_AGAIN]
+    more = found[RANKED_LIST] > found[BUY_AGAIN]
+    # The check asks for at least 10 of the 12 weeks.
+    assert (LIST_WEEKS, plan.WEEKS_TO_WIN) == (12, 10)
+    in_enough_weeks = ahead >= 10
+    holds = more and in_enough_weeks
+    check = the_check(tables)
+    assert check.list_to_beat == BUY_AGAIN
+    assert check.more_over_all_weeks is more
+    assert check.ahead_in_enough_weeks is in_enough_weeks
+    assert check.holds is holds
+    assert check.weeks_ranked_ahead == ahead
+    assert (check.ranked_found, check.to_beat_found) == (found[RANKED_LIST], found[BUY_AGAIN])
+    text = in_one_line(page)
+    assert (f"**{FINDS_MORE}.**" in text) is holds
+    assert (f"**{FINDS_MORE}**, by the check" in text) is holds
+    assert (DOES_NOT_FIND_MORE in text) is not holds
+    assert 'The list to beat is "Buy again", as step 4.1 named it.' in text
+    for name in LISTS:
+        assert findings.whole(found[name]) in text
+        assert findings.share(found[name] / buyers) in text
+    assert (
+        f"the ranked list found {findings.whole(found[RANKED_LIST])} buyers and "
+        f'"Buy again" {findings.whole(found[BUY_AGAIN])}' in text
+    )
+    assert f"in {ahead} of the {LIST_WEEKS} weeks" in text
+    assert f"the check asks for at least {plan.WEEKS_TO_WIN}" in text
+
+
+def test_the_saved_tables_agree_with_each_other(saved):
+    """The checks in dbt make sure of this in BigQuery. Here it is seen on the saved copies."""
+    tables, _ = saved
+    ranked_page.check_the_tables(tables)
+    lists = ranked_charts.lists(tables)
+    found, buyers, ahead = found_in_the_weeks(tables)
+    weeks = ranked_charts.weeks(tables)
+    numbers = ranked_charts.by_own_products(tables)
+    places = ranked_charts.by_place(tables)
+    sources = ranked_charts.by_source(tables)
+    assert len(numbers) == LIST_PLACES + 1
+    assert len(places) == len(sources) == LIST_PLACES
+    for name in LISTS:
+        row = lists[name]
+        # The single weeks add up to the row of all weeks together.
+        assert row["weeks"] == LIST_WEEKS
+        assert row["customer_weeks"] == buyers
+        assert row["customer_weeks_with_a_hit"] == found[name]
+        for column in ("bought_products", "bought_products_on_the_list"):
+            assert row[column] == sum(week[name][column] for week in weeks)
+        # So do the buyers sorted by their number of own products.
+        for column in FOUND:
+            assert row[column] == sum(number[name][column] for number in numbers), column
+        # Every hit stands at one place of the list.
+        assert row["bought_products_on_the_list"] == sum(
+            place[name]["customer_weeks_that_bought_it"] for place in places
+        )
+        for place in places:
+            assert place[name]["customer_weeks"] == buyers
+        # A buyer with a hit adds between 1 part in 144 and 1 to the measure.
+        with_a_hit = row["share_of_customer_weeks_with_a_hit"]
+        assert with_a_hit / 144 <= row["map_at_12"] <= with_a_hit
+    # The list to beat is "Buy again". It cannot be ahead of itself, so that cell is empty.
+    assert [name for name in LISTS if lists[name]["is_the_list_to_beat"]] == [BUY_AGAIN]
+    assert lists[BUY_AGAIN]["weeks_ahead_of_the_list_to_beat"] is None
+    assert lists[RANKED_LIST]["weeks_ahead_of_the_list_to_beat"] == ahead
+    # For a buyer without an own product all three lists hold the best-sellers of the week.
+    # So they find the same buyers and the same products. The two simple lists hold them in
+    # the same order as well, the ranked list may hold them in another one.
+    nothing_known = numbers[0]
+    for column in FOUND:
+        assert len({nothing_known[name][column] for name in LISTS}) == 1, column
+    assert nothing_known[BUY_AGAIN]["map_at_12"] == nothing_known[BEST_SELLERS]["map_at_12"]
+    # At every place of the ranked list the three sources add up to all lists, and the
+    # products of the three that were bought add up to the buyers who bought that place.
+    for place, three in zip(places, sources, strict=True):
+        assert sum(three[name]["customer_weeks_with_the_source"] for name in SOURCES) == buyers
+        assert (
+            sum(three[name]["customer_weeks_that_bought_it"] for name in SOURCES)
+            == place[RANKED_LIST]["customer_weeks_that_bought_it"]
+        )
+        for name in SOURCES:
+            assert three[name]["customer_weeks"] == buyers
+    # The rows of the two simple lists are the rows that step 4.1 saved for these weeks.
+    for week in weeks:
+        first_day = week[RANKED_LIST]["week_start"]
+        for name in (BEST_SELLERS, BUY_AGAIN):
+            earlier = of_step_4_1(tables, first_day, name)
+            for column in (
+                "buying_customers",
+                "customers_with_a_hit",
+                "bought_products",
+                "bought_products_on_the_list",
+            ):
+                assert week[name][column] == earlier[column], (first_day, name, column)
+            assert math.isclose(week[name]["map_at_12"], earlier["map_at_12"], rel_tol=1e-9)
+    # The buyers of a week are the buyers that step 1.2 counted, and the buyers without an
+    # own product are the buyers without a score that step 2.1 counted.
+    sales = {week["week_start"]: week for week in tables["kpi_weekly"]}
+    scores = {week["week_start"]: week for week in tables["target_weekly"]}
+    not_scored = 0
+    for week in weeks:
+        first_day = week[RANKED_LIST]["week_start"]
+        assert week[RANKED_LIST]["buying_customers"] == sales[first_day]["buying_customers"]
+        assert week[RANKED_LIST]["buying_customers"] == scores[first_day]["buying_customers"]
+        assert scores[first_day]["is_live_week"] is False
+        not_scored += scores[first_day]["buying_customers_not_scored"]
+    assert nothing_known[RANKED_LIST]["customer_weeks"] == not_scored
+    # The row about the model: it made a list for every buyer of the 12 weeks, and it learned
+    # from the buyers of the 28 weeks before them, as step 4.1 counted those buyers.
+    model = tables["ranked_lists_model"][0]
+    first_days = [week[RANKED_LIST]["week_start"] for week in weeks]
+    assert (model["first_list_week"], model["last_list_week"]) == (first_days[0], first_days[-1])
+    assert model["list_weeks"] == LIST_WEEKS
+    assert model["customer_weeks_with_a_list"] == buyers
+    learned_from = [
+        week[BUY_AGAIN]
+        for week in lists_charts.weeks(tables)
+        if model["first_training_week"] <= week[BUY_AGAIN]["week_start"]
+        and week[BUY_AGAIN]["week_start"] <= model["last_training_week"]
+    ]
+    assert len(learned_from) == model["training_weeks"] == WEEKS_TO_LEARN_FROM
+    assert model["last_training_week"] + timedelta(days=7) == model["first_list_week"]
+    assert model["training_customer_weeks"] == sum(
+        week["buying_customers"] for week in learned_from
+    )
+    assert (
+        model["training_candidates_bought"]
+        < model["candidates_learned_from"]
+        < model["training_candidates"]
+    )
+    # No candidate that was bought is a product that the buyers did not buy.
+    assert model["training_candidates_bought"] <= sum(
+        week["bought_products"] for week in learned_from
+    )
+
+
+def test_no_saved_count_is_a_count_of_1_to_9_customers(saved):
+    tables, _ = saved
+    for table in RANKED_LISTS.tables:
+        rows = tables[table.name]
+        names = list(rows[0])
+        as_rows = [tuple(row[name] for name in names) for row in rows]
+        check_table(table, names, as_rows, SMALLEST_GROUP)
+
+
+def counts_of_buyers(tables: dict) -> list[int | None]:
+    """Every count of buyers in the seven tables."""
+    counts = []
+    for table in RANKED_LISTS.tables:
+        for row in tables[table.name]:
+            counts.extend(row[column] for column in COUNTS_OF_BUYERS if column in row)
+    return counts
+
+
+def smallest_count(tables: dict) -> str:
+    """The smallest count of buyers in the seven tables, as a page writes it."""
+    return findings.whole(min(counts_of_buyers(tables)))
+
+
+def groups_that_follow_from_two_counts(tables: dict) -> dict[str, int]:
+    """Every group of buyers whose size is not in a table but follows from two counts that
+    are: the size is one count less the other. The name says which group it is."""
+    groups = {}
+
+    def less(name: str, larger: int | None, smaller: int | None) -> None:
+        assert larger is not None and smaller is not None, name
+        assert name not in groups
+        groups[name] = larger - smaller
+
+    for name, row in ranked_charts.lists(tables).items():
+        less(f"{name}: no hit", row["customer_weeks"], row["customer_weeks_with_a_hit"])
+    for week in ranked_charts.weeks(tables):
+        for name, row in week.items():
+            less(
+                f"{name}, week from {row['week_start']}: no hit",
+                row["buying_customers"],
+                row["customers_with_a_hit"],
+            )
+    for number, three in enumerate(ranked_charts.by_own_products(tables)):
+        for name, row in three.items():
+            less(
+                f"{name}, {number} own products: no hit",
+                row["customer_weeks"],
+                row["customer_weeks_with_a_hit"],
+            )
+    for place, three in enumerate(ranked_charts.by_place(tables), start=1):
+        for name, row in three.items():
+            less(
+                f"{name}, place {place}: did not buy it",
+                row["customer_weeks"],
+                row["customer_weeks_that_bought_it"],
+            )
+    for place, three in enumerate(ranked_charts.by_source(tables), start=1):
+        for name, row in three.items():
+            with_the_source = row["customer_weeks_with_the_source"]
+            less(
+                f"{name}, place {place}: a product of another source stood there",
+                row["customer_weeks"],
+                with_the_source,
+            )
+            less(
+                f"{name}, place {place}: its product stood there and was not bought",
+                with_the_source,
+                row["customer_weeks_that_bought_it"],
+            )
+    return groups
+
+
+def test_no_count_of_1_to_9_buyers_follows_from_two_saved_counts(saved):
+    """The rule on small groups hides a count of 1 to 9. It cannot stop a reader from taking
+    one count from another, and step 2B.1 found two places where that gives a small number.
+    So this step looks for such places in its own tables, as step 4.1 did."""
+    tables, _ = saved
+    counts = counts_of_buyers(tables)
+    assert len(counts) == 2 * (3 + 36 + 39 + 36) + 3 * 36 + 2 == 338
+    assert None not in counts, "a count of buyers is left empty"
+    assert min(counts) >= SMALLEST_GROUP
+    # One cell of the seven tables is empty, and it counts weeks: the list to beat has no
+    # number of weeks in which it was ahead of itself. Nothing is hidden there.
+    empty = [
+        (table.name, row["list_name"], column)
+        for table in RANKED_LISTS.tables
+        for row in tables[table.name]
+        for column, value in row.items()
+        if value is None
+    ]
+    assert empty == [("ranked_lists", BUY_AGAIN, "weeks_ahead_of_the_list_to_beat")]
+    groups = groups_that_follow_from_two_counts(tables)
+    assert len(groups) == 3 * (1 + LIST_WEEKS + LIST_PLACES + 1 + LIST_PLACES) + 2 * 3 * 12 == 186
+    for name, size in groups.items():
+        assert size >= 0, f"{name}: more than there are"
+        assert not 0 < size < SMALLEST_GROUP, f"{name}: a count of {size} can be worked out"
+    # For a buyer without an own product the three lists hold the same products, so their
+    # rows differ by nobody. That is all a reader can learn from setting them side by side.
+    nothing_known = ranked_charts.by_own_products(tables)[0]
+    for column in ("customer_weeks", "customer_weeks_with_a_hit"):
+        assert len({nothing_known[name][column] for name in LISTS}) == 1
+    # What the decisions page says about the smallest of these groups.
+    smallest = min(groups, key=groups.get)
+    assert smallest == f"{RANKED_LIST}, 11 own products: no hit"
+    assert 18_000 < groups[smallest] < 19_000
+    decisions = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    assert (
+        "The smallest one that stands for a group of buyers is above eighteen thousand: the "
+        "buyers with eleven products of their own who bought nothing of their ranked list."
+        in decisions
+    )
+    assert f"Every count of buyers in the seven tables is at least {smallest_count(tables)}." in (
+        decisions
+    )
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, page):
+    drawn = ranked_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    assert len(names) == 6
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    assert names == sorted(Path(target).name for target in re.findall(r"\(([^)]+\.png)\)", page))
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in RANKED_LISTS.tables:
+        assert f"/{table.name}.csv)" in page and f"/{table.name}.sql)" in page
+
+
+def test_the_page_says_that_the_rules_came_first(page):
+    assert f"/commit/{ranked_page.RULES_COMMIT})" in page
+    assert f"/commit/{ranked_page.PAGE_CODE_COMMIT})" in page
+    assert re.fullmatch(r"[0-9a-f]{40}", ranked_page.PAGE_CODE_COMMIT)
+    assert ranked_page.RULES_COMMIT != ranked_page.PAGE_CODE_COMMIT
+    for run in (ranked_page.FIRST_TRIAL, ranked_page.FIRST_BUILD):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in page
+    # No commit lies between the rules and the build, so the page names none.
+    assert ranked_page.COMMITS_BETWEEN == ()
+    text = in_one_line(page)
+    assert "No rule, limit, setting, read-out or check was changed because of a result." in text
+    assert "nobody looked at the tables of that trial" in text
+    assert "The code that writes this page was pushed before any result was printed" in text
+    assert "The job that prints the tables had not been started by then." in text
+    # The page sends its reader to the list of what happened after the result was known,
+    # so that list has to exist.
+    assert f'under "{WHAT_HAPPENED}"' in text
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count(f"**{WHAT_HAPPENED}.**") == 1
+
+
+def test_the_real_page_shows_every_figure_and_names_no_product(saved, page):
+    """In the real tables no count is left empty. So the page has no figure that is "not
+    shown", no chart explains a gap, and every sentence that needs a count is written."""
+    tables, _ = saved
+    text = in_one_line(page)
+    assert NOT_SHOWN not in text
+    assert WHY_A_FIGURE_IS_NOT_SHOWN not in text
+    assert [line for line in page.splitlines() if line.startswith("## ")] == HEADINGS
+    # The tables of the page: the three lists, the sources by place twice, the five groups
+    # of inputs, the inputs, the numbers of own products and the places, each with the two
+    # lines of its head.
+    rows = [line for line in page.splitlines() if line.startswith("|")]
+    groups_of_inputs = {row["group_name"] for row in tables["ranked_lists_inputs"]}
+    assert len(groups_of_inputs) == 5
+    assert len(rows) == (
+        (2 + len(LISTS))
+        + 2 * (2 + LIST_PLACES)
+        + (2 + len(groups_of_inputs))
+        + (2 + len(pipeline.INPUT_NAMES))
+        + (2 + LIST_PLACES + 1)
+        + (2 + LIST_PLACES)
+    )
+    # No product is named, and no number of a product is written.
+    for name in ROWS_OF_THE_TABLES:
+        for row in tables[name]:
+            assert set(row) & {"article_id", "prod_name", "article", "product_code"} == set()
+    assert "No product is named on this page." in text
+    assert not re.search(r"\b0[0-9]{9}\b", page), "a product number stands on the page"
+
+
+# ----------------------------------------------------------------------------------------
+# The pages that are typed by hand
+# ----------------------------------------------------------------------------------------
+
+# A percentage such as 11.2%, or a count with a comma in it such as 31,788,324.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+THE_VERDICT = {True: FINDS_MORE, False: DOES_NOT_FIND_MORE}
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def piece_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def place_of(figure: str, text: str) -> int:
+    """Where a figure stands in a text for the first time, or -1 if it does not.
+
+    It is looked for as a whole figure: 3.5% is not found in 13.5%.
+    """
+    found = re.search(rf"(?<![0-9.,]){re.escape(figure)}", text)
+    return -1 if found is None else found.start()
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    return {
+        "README.md": piece_of(
+            text_of("README.md"),
+            "**The ranked list finds more buyers",
+            "**One idea did not hold up",
+        ),
+        "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 4.2", "- The rules of step 4.2"),
+        "docs/decisions.md": piece_of(
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+        ),
+    }
+
+
+def test_a_figure_of_this_step_is_looked_for_as_a_whole_figure():
+    assert place_of("3.5%", "of them 13.5%, of all 3.5%") == len("of them 13.5%, of all ")
+    assert place_of("3.5%", "of them 13.5%") == -1
+    assert place_of("0.1%", "10.1% and 20.1%") == -1
+    assert FIGURE.findall("13.5% of 946,645 buyers in 12 of the 12 weeks, at 0.0320") == [
+        "13.5%",
+        "946,645",
+    ]
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status and of the decisions page are compared with the tables."""
+    tables, _ = saved
+    check = the_check(tables)
+    lists = ranked_charts.lists(tables)
+    shares = [
+        findings.share(lists[name]["share_of_customer_weeks_with_a_hit"])
+        for name in (RANKED_LIST, BUY_AGAIN)
+    ]
+    in_weeks = f"in {check.weeks_ranked_ahead} of the {check.weeks} weeks"
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        assert THE_VERDICT[check.holds] in part, f"{name} does not give the verdict"
+        assert THE_VERDICT[not check.holds] not in part, f"{name} gives the wrong verdict"
+        # The two shares of the check, the one of the ranked list first.
+        places = [place_of(value, part) for value in shares]
+        assert -1 not in places, f"{name} does not give the shares of the check"
+        assert places == sorted(places), f"{name} does not give the shares in their order"
+        assert in_weeks in part, f"{name} does not say in how many weeks"
+        # The list that the ranked list had to beat. Its name and the words "to beat" stand
+        # close together, in either order.
+        named = f'"{check.list_to_beat}"'
+        assert re.search(rf"{named}.{{0,60}}to beat|to beat.{{0,60}}{named}", part), (
+            f"{name} does not name the list to beat"
+        )
+        # What the 12 weeks can say and what they cannot.
+        assert "a first look" in part, f"{name} does not say that this is a first look"
+    # The front page has both shares in its table of findings, and says how many more
+    # buyers that is in words. A third more: the ranked list found 33.4% more.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| A list built with more effort")]
+    assert len(rows) == 1, "the table of findings has no row about the ranked list, or several"
+    assert f"**{shares[0]}**" in rows[0] and place_of(shares[1], rows[0]) != -1
+    assert "finds a third more buyers" in rows[0]
+    assert abs(check.ranked_found / check.to_beat_found - 1 - 1 / 3) < 0.005
+
+
+def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
+    """The page of the step sends its readers to that list, so each point has its line."""
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    # The runs behind the result, and the two commits that came before it.
+    for run in (
+        ranked_page.FIRST_TRIAL,
+        ranked_page.FIRST_BUILD,
+        FIRST_PRINT,
+        CHECKS_ON_THE_CODE_OF_THE_PAGE,
+    ):
+        assert f"/actions/runs/{run})" in part
+    for commit in (ranked_page.RULES_COMMIT, ranked_page.PAGE_CODE_COMMIT):
+        assert f"/commit/{commit})" in part
+    for words in (
+        "The log of the build showed counts and times, and none of them is a result.",
+        "The date in the table about the run is the date of the machine.",
+        "The paragraph that names the commit with the code of the page appeared after the "
+        "result was known.",
+        "Nothing else on the page was changed after the result was known:",
+        "No count is left empty, and no small count can be worked out from the others.",
+        "The older pages were written again, and only the run they name changed.",
+        "The figures of the two simple lists on the new page are those of these 12 weeks, "
+        "not those of the 40 weeks of step 4.1.",
+        "What the sources can reach, noticed on the page.",
+        "What the next step has to settle before it starts.",
+        "What the step cost, set against the estimate.",
+    ):
+        assert f"**{words}**" in part, words
+
+
+def test_the_decisions_page_says_whose_date_the_table_about_the_run_holds(saved):
+    """The job writes down the day of its run by the clock of the machine. The build ran
+    on the evening of 27 Dec 2026 in the owner's time, when that clock showed 28 Dec."""
+    model = saved[0]["ranked_lists_model"][0]
+    assert model["run_on"] == date(2026, 12, 28)
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    assert "says in its column `run_on` that the lists were made on 28 Dec 2026" in part
+    assert "In the owner's time it was the evening of 27 Dec 2026" in part
+    assert "the lists were made once from the full data, on 27 Dec 2026" in part
+    assert "the job ran once" in part
+
+
+def test_the_number_of_lists_in_the_log_is_the_buyers_that_step_4_1_showed(saved):
+    """The log of a build shows the number of rows of the table of the lists. The decisions
+    page says that this number gives nothing away: it is the buyers of the 12 weeks added
+    up, and the weekly table of step 4.1 shows the buyers of each of those weeks."""
+    tables, _ = saved
+    first_days = {week[RANKED_LIST]["week_start"] for week in ranked_charts.weeks(tables)}
+    buyers = sum(
+        week[BUY_AGAIN]["buying_customers"]
+        for week in lists_charts.weeks(tables)
+        if week[BUY_AGAIN]["week_start"] in first_days
+    )
+    assert buyers == tables["ranked_lists_model"][0]["customer_weeks_with_a_list"]
+    part = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    assert f"`recommendations` has {findings.whole(buyers)}, one for each buyer" in part
+    assert "which the weekly table of step 4.1 already shows" in part
+    assert f"made {findings.whole(buyers)} lists" in part
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(saved, page):
+    """The page of the step is written by code from the saved tables. A figure that only a
+    page typed by hand has is a typing mistake, or a result that nobody can trace.
+
+    One figure is in the saved tables and not on the page: the smallest count of buyers,
+    which the decisions page names. It is worked out here from the tables."""
+    on_the_page = set(FIGURE.findall(page))
+    smallest = smallest_count(saved[0])
+    assert smallest not in on_the_page
+    for name, part in what_the_pages_typed_by_hand_say().items():
+        figures = set(FIGURE.findall(part))
+        assert len(figures) >= 3, f"{name} names hardly any figure"
+        allowed = on_the_page | ({smallest} if name == "docs/decisions.md" else set())
+        assert sorted(figures - allowed) == [], f"{name} has figures that the page lacks"
+
+
+def test_what_the_status_says_in_words_is_true_of_the_saved_tables(saved, page):
+    """The status of the project sums some tables up in words. A figure can be compared
+    with the page. A word such as "every" has to be counted."""
+    tables, _ = saved
+    status = what_the_pages_typed_by_hand_say()["CLAUDE.md"]
+    assert (
+        'The ranked list was ahead of "Buy again" in every row by own products from one on '
+        "and at every place of the list." in status
+    )
+    for number in ranked_charts.by_own_products(tables)[1:]:
+        ranked, again = (
+            number[name]["customer_weeks_with_a_hit"] for name in (RANKED_LIST, BUY_AGAIN)
+        )
+        assert ranked > again
+    for place in ranked_charts.by_place(tables):
+        ranked, again = (
+            place[name]["customer_weeks_that_bought_it"] for name in (RANKED_LIST, BUY_AGAIN)
+        )
+        assert ranked > again
+    # The time without sales through channel 1, as the page says it.
+    text = in_one_line(page)
+    assert (
+        "The first three of the 12 weeks lie in that time, and so do the last two of the 28 "
+        "weeks that the model learned from." in text
+    )
+    assert (
+        "the first three of them and the last two weeks that the model learned from lie in "
+        "the time without sales through channel 1" in status
+    )
+    assert "No count of the seven tables is left empty, apart from one cell" in status
+    # The measure of the competition has no percent sign and no comma, so the comparison
+    # of the figures does not see it.
+    lists = ranked_charts.lists(tables)
+    for name in LISTS:
+        assert f"{lists[name]['map_at_12']:.4f}" in status
+        assert f"{lists[name]['map_at_12']:.4f}" in text
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, _ = saved
+    result_tables = text_of("docs/result_tables.md")
+    part = piece_of(
+        result_tables,
+        "## The tables of the ranked list",
+        "## How the tables are checked",
+    )
+    for name, rows in ROWS_OF_THE_TABLES.items():
+        assert re.search(rf"\| `{name}` \| [^|]+ \| {rows} \|", part), name
+    # The three tables behind them, which the job writes: a list for each buyer of each
+    # week, a row for each input of the model, and a row about the run.
+    lists = findings.whole(tables["ranked_lists_model"][0]["customer_weeks_with_a_list"])
+    assert re.search(rf"\| `recommendations` \| [^|]+ \| {lists} \|", part)
+    inputs = len(tables["ranked_lists_inputs"])
+    assert re.search(rf"\| `recommendation_inputs` \| [^|]+ \| {inputs} \|", part)
+    assert re.search(r"\| `recommendation_run` \| [^|]+ \| 1 \|", part)
+    assert f"/actions/runs/{ranked_page.FIRST_BUILD})" in part
+    # The counts of buyers in the seven tables: none is left empty, and the smallest one.
+    assert None not in counts_of_buyers(tables)
+    assert "No count is left empty." in part
+    assert f"Every count of buyers in the seven tables is at least {smallest_count(tables)}." in (
+        part
+    )
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{saved[1]})" in result_tables
+
+
+def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together():
+    status = text_of("CLAUDE.md")
+    done = piece_of(status, "- Done: step 4.2", "- Found in step 4.2")
+    assert "`docs/ranked_lists.md` is the page of the step" in done
+    # The tests of the earlier steps read the status up to the rules of their step, so the
+    # parts of the steps must stay apart and in order.
+    assert status.index("The rules of step 4.1") < status.index("Done: step 4.2")
+    assert status.index("Found in step 4.2") < status.index("The rules of step 4.2")
+    assert "Under way: step 4.2" not in status
+
+
+def test_the_front_page_leads_to_the_page_of_the_step(saved):
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert front_page.count("(docs/ranked_lists.md)") == 2
+    assert "(reports/ranked_lists/charts/three_lists_by_week.png)" in front_page
+    # What the words for the picture say has to be true of every week: the best-seller list
+    # at the bottom, "Buy again" above it, and the ranked list at the top.
+    assert (
+        'The line of the ranked list lies above the line of the list "Buy again" in every '
+        "week, and the line of the best-seller list lies below both." in front_page
+    )
+    for week in ranked_charts.weeks(saved[0]):
+        shares = [week[name]["share_of_customers_with_a_hit"] for name in LISTS]
+        assert LISTS == (BEST_SELLERS, BUY_AGAIN, RANKED_LIST)
+        assert shares == sorted(shares) and len(set(shares)) == len(LISTS)

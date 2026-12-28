@@ -31,7 +31,12 @@ of groups. [Their part](#the-tables-of-the-moves-between-the-groups) comes after
 Step 4.1 added four for the page on [the two simple lists of products](simple_lists.md). dbt
 makes the best-seller list of each week and the list "Buy again" of each buyer, and counts the
 products of a list that its customer bought. [Their part](#the-tables-of-the-two-simple-lists)
-comes last.
+comes after that.
+
+Step 4.2 added seven for the page on [the ranked list of products](ranked_lists.md). A third
+job stands behind them: it gathers products for each buyer from three sources and lets a model
+put them in order. dbt then counts the products of a list that its customer bought.
+[Their part](#the-tables-of-the-ranked-list) comes last.
 
 ## What was built
 
@@ -571,6 +576,127 @@ the four result tables are worked out once more in plain Python, with the rule o
 switched off and switched on. The SQL is made to look ahead on purpose, in two ways, and the
 tests have to notice both. The made-up rows feed no result.
 
+## The tables of the ranked list
+
+Step 4.2 builds the first list of stage 4 that takes effort. Products for a customer and a
+week come from three sources: what the customer bought before, what other customers bought
+on the same day as those products, and the best-sellers of the week. A model puts them in
+order, and the first twelve are the list. The ranked list is tried next to the two simple
+lists of step 4.1, on the customers who bought in each of the 12 weeks from 8 Apr 2020 to
+30 Jun 2020. Seven tables in `reporting` hold the totals. The page on
+[the ranked list](ranked_lists.md) is written from them.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `ranked_lists` | one of the three lists, over the 12 weeks together: the buyers, the buyers with a hit, the bought products and how many of them stood on the list, the measure of the competition, whether it is the list to beat, and in how many weeks it was ahead of the list to beat | 3 |
+| `ranked_lists_weekly` | one week and one list: the same read-outs for the buyers of that week | 36 |
+| `ranked_lists_by_own_products` | one list and one number of own products on a buyer's "Buy again" list, from none to twelve: the buyers with that number, and the read-outs for them | 39 |
+| `ranked_lists_by_place` | one list and one place of the list, from 1 to 12: how many buyers bought the product at that place | 36 |
+| `ranked_lists_by_source` | one source and one place of the ranked list: on how many ranked lists the product at that place comes from the source, and how many of those products were bought | 36 |
+| `ranked_lists_inputs` | one of the 22 things that the model is told about a product: its group, how often the model split by it and how much that helped, each as a count and as a share | 22 |
+| `ranked_lists_model` | the model and its run: the weeks it learned from, the buyers and the candidates of those weeks, how many candidates were bought, how many it learned from, the weeks and the candidates of the lists, a short code of all lists, and the versions of the libraries | 1 |
+
+Built from the full data on 27 Dec 2026 by
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52203931645).
+The three sources, what the model is told, its settings, the weeks, what the page reads out
+and the check were pushed before that run started: [decisions.md](decisions.md#during-stage-4)
+has the rules under "Step 4.2".
+
+**A third job stands between the purchases and these tables.** The what-to-show job
+(`python -m retail.recommend.rank_products`) gathers the candidates of every buyer, lets a
+model learn from the 28 weeks before the weeks of the lists, and keeps the twelve candidates
+with the highest score for each buyer. It writes three tables into the dataset `ml`:
+
+| Table in `ml` | One row is | Rows |
+| --- | --- | ---: |
+| `recommendations` | one buyer of one of the 12 weeks: the twelve products of their ranked list, in order | 946,645 |
+| `recommendation_inputs` | one thing that the model is told: how often the model split by it and how much that helped | 22 |
+| `recommendation_run` | the run: what the model learned from, how many candidates and lists there were, a short code of all the lists, and the libraries | 1 |
+
+dbt knows these three as a source, next to the eight of the two older jobs. It checks them
+and builds the seven result tables from them and from the clean tables. So a build has five
+parts since step 4.2: dbt for everything that needs no table of a model job, then the
+comparison of the models, then the replay, then the what-to-show job, then dbt for everything
+that needs their tables.
+
+**A list first, then what was bought.** The job reads the purchases from before the first day
+of the last of the 12 weeks, and for each of the 12 weeks who bought in it. It never reads
+what was bought in a week of the lists, and it counts no hit. dbt compares the lists with the
+purchases afterwards, in five shared steps in `dbt/models/intermediate` whose names start
+with `int_ranked`. They are not stored, and neither is a table of hits: the log of a build
+shows the number of rows of every stored table, and the number of hits is a result. A test
+changes what is bought from the first day of a week on, and no list of that week or of an
+earlier one may change.
+
+**The lists stay in BigQuery.** `ml.recommendations` has a row for a customer in a week, so
+it is never printed, and nothing public reads it. Only the seven tables of totals above are
+printed and saved. Its number of rows is the buyers of the 12 weeks added up, which the weekly
+table of step 4.1 already shows.
+
+**The two simple lists stand in the same tables.** Their rows are those of step 4.1, for
+these 12 weeks only: dbt counts them from the hits that step 4.1 stored. So the three lists
+are tried on the same buyers by the same read-outs. A check makes sure that the weekly rows
+of the two simple lists are the rows of the weekly table of step 4.1. Their figures over the
+12 weeks differ from those on the page of step 4.1, which counts all 40 weeks.
+
+**Where a product of a ranked list comes from is counted in SQL.** The job does not write
+down which source brought a product. dbt gives each product of a list one source, by one
+rule: "Bought before" if the customer bought it in the 52 weeks before the week, else
+"Best-sellers" if it is one of the twelve best-sellers of the week, else "Bought together".
+
+**What the tables count.** Buyers: a customer who bought in a week is a buyer of that week,
+and over several weeks a customer who bought in three of them counts three times. So the rule
+about small groups applies to every count of buyers: a count of 1 to 9 is left empty,
+together with the figures that rest on it. No count is left empty. One cell is empty on
+purpose: the list to beat has no number of weeks in which it was ahead of itself. Every count
+of buyers in the seven tables is at least 1,021. And no count of 1 to 9 buyers can be worked
+out by taking one count from another: a test tries every such pair. The tables also count
+products, where a product counts once for each buyer who bought it in a week, and candidates,
+where a candidate is a product that a source brought for a buyer. The measure of the
+competition and the two figures about each input are added up in whole numbers and divided
+only at the end, so they come out the same on every build.
+
+**No product is named.** The tables hold totals. The job that prints them refuses a column
+with the name or the number of a product, and that guard stays until step 4.3 shows products
+with its example customers.
+
+**The job does nothing when nothing has changed.** It keeps a short code of its own program
+with the versions of its libraries, and one of the weeks, the products, the purchases and the
+buyers that it reads. If both are those of the last run, the stored tables are kept. What was
+bought in the last week of the lists and in the live weeks is no part of that code: the job
+does not read it.
+
+**74 new checks**, 425 in all. They pass on the full data and on the sample.
+
+| What is checked | Checks |
+| --- | ---: |
+| The columns of the three tables that the job writes are filled, every input and every group of inputs is one that exists, and every customer with a list is in `dim_customers` | 28 |
+| The keys of the seven result tables are filled, a list stands once in the table that has one row per list, and every list, every source, every number of own products and every place is one that exists | 36 |
+| Every buyer of one of the 12 weeks has exactly one list, and nobody else has one | 1 |
+| A list holds different, known products without a gap, and a list of fewer than twelve holds every best-seller of the week | 1 |
+| Every product of a list sold a piece in the 28 days before the week, counted by the day | 1 |
+| Every product of a list comes from one of the three sources, which SQL works out a second time from purchases before the week | 1 |
+| The model learned from exactly the 28 weeks before the weeks of the lists, the lists are made for exactly the 12 weeks, and the counts of the run fit the buyers and the lists | 1 |
+| The 22 inputs are complete, the result table shows what the job wrote, and each share is its figure divided by the total of all inputs | 1 |
+| The weekly table, counted again by the day, and its rows for the two simple lists set against the weekly table of step 4.1 | 1 |
+| The table of the 12 weeks together and the table by own products set against the weekly table, the list to beat against the one that step 4.1 named, and the buyers with and without an own product against the buyers with and without a score of step 2.1 | 1 |
+| The hits of every place of every list, counted again | 1 |
+| The source of every product of a ranked list and the products of each source that were bought, counted again, and the three sources of a place set against the lists and against the hits of that place | 1 |
+
+The ten longer checks are queries in `dbt/tests`. One limit is not counted again in SQL: that
+a customer gets at most 24 products from "Bought together". The tests of the job count it.
+
+**The same tables, worked out twice.** `tests/test_ranked_lists.py` runs the job on the test
+bench, on made-up customers who buy on days and in numbers that sit on each side of every
+limit: 24 and 25 own products, a pair of products seen on one shopping day and on two, a
+product last sold 28 days before the week and one 29 days before. Each of them has their
+candidates written next to them in the test. The whole job is worked out once more in plain
+Python, row by row and day by day: every candidate, each of its 22 inputs, what the model
+learns from, a second model, and every list. So are the seven result tables, with the rule on
+small groups switched off and switched on. The job is made to look a week ahead on purpose,
+and the tests and two checks have to notice. And a test makes sure that the log of the job
+names no result. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -615,11 +741,11 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 69 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 79 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 66 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+covers all 76 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
 of step 2.1, the seven of step 2.2, the four of step 2.3, the six of step 2B.1, the four of
-step 2B.2 and the five of step 4.1 among them.
+step 2B.2, the five of step 4.1 and the ten of step 4.2 among them.
 
 ## From BigQuery to the pages
 
@@ -628,15 +754,16 @@ data on. So a number takes a guarded way onto the page.
 
 1. **Build.** The job "Build the tables" builds the result tables from the full data and runs
    all checks. Since step 2.2 the likely-buyer job runs in the middle of it, between two runs
-   of dbt, and since step 2.3 the replay runs right after that job.
-2. **Print.** The job "Print the answers" reads all 40 result tables and prints them into its
+   of dbt, since step 2.3 the replay runs right after that job, and since step 4.2 the
+   what-to-show job runs after the replay.
+2. **Print.** The job "Print the answers" reads all 47 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes
    them into `reports/business_questions`, `reports/markdown_check`,
    `reports/target_and_features`, `reports/model_comparison`, `reports/replay`,
-   `reports/customer_groups`, `reports/customer_moves` and `reports/simple_lists`, one CSV
-   file per table.
+   `reports/customer_groups`, `reports/customer_moves`, `reports/simple_lists` and
+   `reports/ranked_lists`, one CSV file per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -650,8 +777,9 @@ data on. So a number takes a guarded way onto the page.
    [model_comparison.md](model_comparison.md), `replay_page.py` for
    [replay.md](replay.md), `groups_page.py` for
    [customer_groups.md](customer_groups.md), `moves_page.py` for
-   [customer_moves.md](customer_moves.md), and `lists_page.py` for
-   [simple_lists.md](simple_lists.md). No result is typed by hand. A claim in words,
+   [customer_moves.md](customer_moves.md), `lists_page.py` for
+   [simple_lists.md](simple_lists.md), and `ranked_page.py` for
+   [ranked_lists.md](ranked_lists.md). No result is typed by hand. A claim in words,
    such as "fewer" or "in both years", is tested against the tables first, and the page is not
    written if one fails.
 
@@ -680,7 +808,8 @@ without printing a number. A number from the sample is not a result.
 1. Open the **Actions** tab of the repository, choose **Build the tables** and click
    **Run workflow**. When it has passed, do the same with **Print the answers**. The models
    learn again only if the program of the likely-buyer job, one of its libraries or the data
-   has changed. Otherwise the job keeps its stored tables. The replay does the same.
+   has changed. Otherwise the job keeps its stored tables. The replay and the what-to-show
+   job do the same.
 2. Save the log of the job as a text file. With GitHub's command-line tool, where `JOB` is
    the number at the end of the address of the job's page:
 
@@ -694,7 +823,7 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the eight pages:
+4. Draw the charts and write the nine pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
@@ -704,13 +833,14 @@ without printing a number. A number from the sample is not a result.
        uv run python -m retail.reports.groups_page
        uv run python -m retail.reports.moves_page
        uv run python -m retail.reports.lists_page
+       uv run python -m retail.reports.ranked_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
 `markdown_page.py`, in `target_page.py`, in `model_page.py`, in `replay_page.py`, in
-`groups_page.py`, in `moves_page.py` or in `lists_page.py`.
+`groups_page.py`, in `moves_page.py`, in `lists_page.py` or in `ranked_page.py`.
 
 ### The same on every build
 
@@ -802,12 +932,27 @@ of the two simple lists were saved for the first time, so there was nothing to c
 with. They hold counts and shares of counts. The measure of the competition is added up as a
 whole number of parts and divided only at the end, so it comes out the same on every build.
 
+Step 4.2 built the full tables once more on 27 Dec 2026 (print run
+[52208773467](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52208773467)),
+and the 40 older tables were compared with their saved copies in the same way. Every count was
+the same again. Twenty-eight tables were the same in every digit: the twenty-four named above
+and the four of the two simple lists. Both older model jobs found nothing changed in that
+build and kept their tables. The other twelve differed only in the last digits of decimal
+numbers. The seven tables of the ranked list were saved for the first time, so there was
+nothing to compare them with. They hold counts and shares of counts. On the full data the
+what-to-show job ran once, and it does not run again while nothing changes. Its model has a
+fixed seed and reads whole numbers only, and its score is rounded to a whole number of
+billionths before the lists are cut. That a second run writes the same lists is tested on
+made-up rows.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 40 result tables are too small to show in BigQuery's figures. Everything
-  together takes 7.37 GiB, which is 74% of the 10 GiB that BigQuery stores for free. It was
+- **Storage.** The 47 result tables are too small to show in BigQuery's figures. Everything
+  together takes 7.48 GiB, which is 75% of the 10 GiB that BigQuery stores for free. It was
+  7.37 GiB before step 4.2: the ranked lists take 101.1 MiB, and those of the sample 10.3 MiB.
+  The candidates and the hits of the ranked list are not stored at all. It was
   7.35 GiB before step 4.1: the table of the hits of the two lists takes 18.9 MiB, and the one
   of the sample 1.9 MiB. The table of the best-sellers is too small to show. The lists "Buy
   again" are not stored at all. It was
@@ -820,12 +965,22 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** A build of the full tables with all 351 checks read 55.20 GiB on 27 Dec 2026
+- **Reading.** A build of the full tables with all 425 checks read 67.16 GiB on 27 Dec 2026
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52203931645)):
+  49.52 GiB for dbt up to the features, the tables of the customer groups and of the moves,
+  and the two simple lists, 0.67 GiB for the job that compares the models and 0.69 GiB for
+  the replay, which both found nothing changed, 1.68 GiB for the what-to-show job, which
+  made the lists, and 14.60 GiB for the tables and checks that need the scores or the lists.
+  Step 4.2 reads 11.96 GiB more than the step before it. Its job reads the purchases twice,
+  once to see whether anything has changed and once to work with them. Its shared steps are
+  not stored, so each table and each check that needs one of them works it out anew from the
+  lists and the purchases, and its longer checks count a second time, by the day. With the
+  351 checks of step 4.1 it was 55.20 GiB
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52173689840)):
   49.52 GiB for dbt up to the features, the tables of the customer groups and of the moves,
   and the two simple lists, 0.67 GiB for the job that compares the models and 0.69 GiB for
   the replay, which both found nothing changed, and 4.32 GiB for the tables and checks that
-  need the scores. Step 4.1 reads 7.75 GiB more than the step before it. Its shared steps are
+  need the scores. Step 4.1 read 7.75 GiB more than the step before it. Its shared steps are
   not stored, so each table that needs one of them works it out anew from the purchases, and
   each of its five longer checks counts a second time, by the day. With the 308 checks of
   step 2B.2 it was 47.45 GiB
@@ -853,7 +1008,11 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  8.28 GiB on the sample since step 4.1, when neither model job has to run again
+  9.86 GiB on the sample since step 4.2, when no model job has to run again
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52208753968)),
+  and 10.20 GiB in the run in which the lists were made on the sample for the first time
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52201931089)).
+  In step 4.1 it was 8.28 GiB
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52172263138)).
   In step 2B.2 it was 7.12 GiB
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52129348327)).
@@ -865,7 +1024,7 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   figures move a little with what BigQuery still remembers from the last 24 hours:
   [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
   1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  1,380 GiB, which is more than that. So changes are pushed together, and a full build
+  1,660 GiB, which is more than that. So changes are pushed together, and a full build
   is started only when a result needs it.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the

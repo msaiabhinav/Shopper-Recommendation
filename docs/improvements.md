@@ -81,3 +81,26 @@ Noted in step 2B.2, the moves between the groups:
   table could be counted for a pair of ordinary years.
 - A margin of error for the shares of the moves, worked out by drawing the customers of a
   group again and again by chance. The page of step 2B.2 gives none.
+
+Noted in step 4.2, the ranked list:
+
+- More sources of products. The three sources of step 4.2 are what a customer bought before,
+  what was bought on the same day as those products, and the best-sellers. Only a small part
+  of what the buyers went on to buy was among the candidates that these three bring: the page
+  of step 4.2 has the share. Other sources could bring more of it: the newest products of the
+  departments a customer buys from, what customers of the same age group buy, what a
+  customer's next purchase tends to be after a product, and not only what is bought on the
+  same day. Each new source is a change of the rules and needs weeks of its own to be tried on.
+- Settings found by a search, and a second kind of model. The model of step 4.2 has settings
+  that were fixed in advance, and it is compared with no other model. A model that learns the
+  order of a customer's candidates directly, and not a yes or no for each candidate, is one
+  to try.
+- A rule on variety. A ranked list may hold the same design in two colours. A rule could keep
+  only the best colour of a design, or spread the list over several kinds of product. Whether
+  that finds more buyers or fewer would have to be counted.
+- A score that can be read as a chance. The model learns from every candidate that was bought
+  and from one in ten of the others, so its number is too high as a chance and is used only
+  as an order. It could be set right for that draw and then checked against what was bought.
+- Lists for customers who did not buy in the week. Step 4.2 makes a list for every buyer of a
+  week, because a list can only be tried on somebody who bought. Whether the lists of the
+  customers who stayed away look sensible is a question that hits cannot answer.

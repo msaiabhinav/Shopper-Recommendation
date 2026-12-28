@@ -1,0 +1,4 @@
+list_order,list_name,weeks,customer_weeks,customer_weeks_with_a_hit,share_of_customer_weeks_with_a_hit,bought_products,bought_products_on_the_list,share_of_bought_products_on_the_list,map_at_12,is_the_list_to_beat,weeks_ahead_of_the_list_to_beat
+1,Best-sellers,12,946645,45806,0.04838772718389681,3675185,52027,0.014156294172946397,0.004379174697486377,false,0
+2,Buy again,12,946645,95944,0.10135161544190271,3675185,120038,0.03266175716324484,0.025466062871208228,true,
+3,Ranked list,12,946645,128015,0.1352302077336277,3675185,165342,0.04498875566808201,0.03197823002183985,false,12

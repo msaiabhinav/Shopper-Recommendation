@@ -1,0 +1,34 @@
+{
+  "what": "The ranked list: products from three sources, put in order by a model, as BigQuery held them.",
+  "github_run": "52208773467",
+  "tables": {
+    "ranked_lists": {
+      "rows": 3,
+      "fingerprint": "e4d9d09808c9d8183062d2c541883513"
+    },
+    "ranked_lists_weekly": {
+      "rows": 36,
+      "fingerprint": "8d378c2808d9fb49a146b884b869ee47"
+    },
+    "ranked_lists_by_own_products": {
+      "rows": 39,
+      "fingerprint": "843d598a8408f2950f36ee80409517ed"
+    },
+    "ranked_lists_by_place": {
+      "rows": 36,
+      "fingerprint": "55ae543018bc6b100ac2cd901f43ebc6"
+    },
+    "ranked_lists_by_source": {
+      "rows": 36,
+      "fingerprint": "140bc4210a6a4998800285485502ed0c"
+    },
+    "ranked_lists_inputs": {
+      "rows": 22,
+      "fingerprint": "b554291aa12436f24af78e716319e8fc"
+    },
+    "ranked_lists_model": {
+      "rows": 1,
+      "fingerprint": "5c2699e911db8223872fc7c9a6fc47ea"
+    }
+  }
+}
