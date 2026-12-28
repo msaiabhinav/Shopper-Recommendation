@@ -521,12 +521,22 @@ shows the tables and how they connect.
 - Under way: step 4.2 (a ranked list of products: what is bought together, and a model that
   puts a customer's products in order), started by the owner's "next" of 27 Dec 2026. The
   rules, the job, the SQL and the tests were pushed on that day, before a ranked list was
-  made from the full data: `docs/decisions.md`, "Step 4.2". What comes next, in this order:
-  read GitHub's checks on that commit, which run the job and the SQL on the sample. Start
-  "Build the tables" once, with no commit between the rules and that build. Push the code
-  that writes the page before any result is printed. Then "Print the answers",
-  `collect_answers`, the page, and the result on the pages typed by hand. No result of this
-  step is known yet.
+  made from the full data: `docs/decisions.md`, "Step 4.2". GitHub's checks on that commit
+  ran the job and the SQL on the sample and passed, and nobody looked at the tables of the
+  sample. "Build the tables" then ran once on the full data, with no commit between the
+  rules and that build, and all 425 checks passed. The job made 946,645 lists in 21
+  minutes. The code that writes the page (`src/retail/reports/ranked_page.py`,
+  `ranked_charts.py`) was pushed after that build and before any result was printed: the
+  job "Print the answers" had not been started. The log of the build shows counts and
+  times only: how many products, purchases, buyers, candidates and lists the job handled,
+  and the number of rows of every stored table. None of them is a result. `recommendations`
+  has one row for each buyer of the 12 weeks, a number that follows from the saved table
+  `simple_lists_weekly` of step 4.1. What comes next, in this order: "Print the answers",
+  `collect_answers`, the nine pages, the name of the commit with the code of the page in
+  `PAGE_CODE_COMMIT` of `ranked_page.py`, and the result on the pages typed by hand. Change
+  a sentence of the page only to mend a mistake, never to suit the result, and list every
+  such change on `docs/decisions.md` under "What happened when the ranked lists were made".
+  No result of this step is known yet.
 - The rules of step 4.2: a third list, "the ranked list", of up to twelve different products
   for one customer and one week, made in six stages. Stage 1, three sources. "Bought
   before": the first 24 of the customer's own products of the 52 weeks before the week, in
@@ -835,6 +845,20 @@ repeat the verdict and the figures of the saved tables: `README.md`, this file,
 `docs/decisions.md` and `docs/result_tables.md`. After a new build of the lists those four
 have to be typed anew. The code of the page was pushed before any result was printed, and
 the first reading of the real page showed nothing to mend.
+
+The page of step 4.2 is tested in the same way (`tests/test_ranked_page.py`). After a change
+to `src/retail/reports/ranked_page.py` or `ranked_charts.py`, run `uv run python -m
+retail.reports.ranked_page` and commit the page and the charts with the code. The same file
+writes the page from made-up tables for every outcome: the ranked list finds more buyers
+than the list to beat, fewer or equally many, it is ahead in enough weeks or in too few, a
+count of the check is not shown, the list to beat is "Buy again" or the best-seller list.
+It changes 81 figures on purpose, one at a time, and the page has to refuse to be written
+each time, with the sentence that the tables no longer support. The page also compares the
+ranked lists with the weekly sales of step 1.2, with the buyers with a score of step 2.1
+and with the saved tables of step 4.1 before it is written. It never works a count of 1 to
+9 customers out from the figures around it: a sum with a part that is not shown is not
+written, and neither is a difference of two counts that is 1 to 9. The tests on the saved
+tables, on the real page and on the pages typed by hand are added with the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
