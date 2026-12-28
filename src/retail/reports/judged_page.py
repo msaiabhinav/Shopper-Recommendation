@@ -162,7 +162,7 @@ COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The commit that holds the code of this page, with a sentence for either outcome of the
 # check. A commit cannot name itself, so the name is filled in afterwards, and the paragraph
 # that needs it is written only once it is there.
-PAGE_CODE_COMMIT = ""
+PAGE_CODE_COMMIT = "dfed1f1c3852c5799e78de0646e38102164bb3d0"
 # The heading on the decisions page under which everything is listed that was changed on
 # this page after the result was known. A test makes sure that the heading is there.
 WHAT_HAPPENED = "What happened when the lists were judged"
@@ -1540,6 +1540,51 @@ def list_of_an_example(their_list: Rows) -> str:
     return "\n".join(lines)
 
 
+def as_a_reader_sees_it(row: Row) -> tuple[str, ...]:
+    """What a row of an example's list shows of its product: the name, the type, the colour.
+
+    Markdown shows several blanks in a row as one, so they count as one here too.
+    """
+    return tuple(
+        " ".join(name_on_the_page(row[column]).split())
+        for column in ("product_name", "product_type", "colour")
+    )
+
+
+def examples_with_rows_that_look_the_same(tables: Tables) -> list[str]:
+    """The labels of the examples whose list has two rows that show the same words."""
+    their_lists = lists_of_the_examples(tables)
+    found = []
+    for example in examples(tables):
+        their_list = their_lists.get(int(example["example_order"]), [])
+        shown = [as_a_reader_sees_it(row) for row in their_list]
+        if len(set(shown)) < len(shown):
+            found.append(str(example["example_label"]))
+    return found
+
+
+def rows_that_look_the_same(tables: Tables) -> str:
+    """Says why two rows of a list can look the same, where any do.
+
+    A list shows three things of a product, and two different products can agree in all
+    three. Without a word on it, a reader would take such rows for one product that stands
+    on the list twice. The first reading of the real page showed that this happens, and the
+    paragraph was added then: docs/decisions.md lists it under WHAT_HAPPENED.
+    """
+    labels = examples_with_rows_that_look_the_same(tables)
+    if not labels:
+        return ""
+    where = "the list" if len(labels) == 1 else "the lists"
+    return (
+        "Some rows of a list look the same: they show the same name, type and colour group. "
+        f"That is so on {where} of {in_words(labels)}. They are different products all the "
+        "same. A product is one row of the products table, and that table holds more of a "
+        "product than these three things, such as the pattern of the fabric. So two of its "
+        "rows can agree in all three. A check at every build makes sure that no ranked list "
+        "holds a product twice."
+    )
+
+
 def the_examples(tables: Tables) -> str:
     rows = examples(tables)
     their_lists = lists_of_the_examples(tables)
@@ -1643,6 +1688,9 @@ def the_examples(tables: Tables) -> str:
             'weeks before the week. "Bought in the week" marks a hit.'
         )
     )
+    look_the_same = rows_that_look_the_same(tables)
+    if look_the_same:
+        lines.append(wrap(look_the_same))
     for row in rows:
         their_list = their_lists.get(int(row["example_order"]), [])
         lines.append(f"### {row['example_label']}")

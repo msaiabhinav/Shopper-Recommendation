@@ -290,11 +290,12 @@ Nothing so far. [setup.md](setup.md) explains the limits. The figures below are 
 1.1. Since step 1.2 the same jobs also build and check the result tables, and read more:
 [result_tables.md](result_tables.md#what-this-costs) has the newer figures.
 
-- **Storage.** Everything in BigQuery takes 7.48 GiB together, which is 75% of the 10 GiB that
+- **Storage.** Everything in BigQuery takes 7.59 GiB together, which is 76% of the 10 GiB that
   BigQuery stores for free. The raw tables take 3.63 GiB, the clean tables with the tables of
   the customer groups, of their moves and of the two simple lists 2.47 GiB, the scores of
-  steps 2.2 and 2.3 with the ranked lists of step 4.2 0.63 GiB, and the sets for the sample
-  0.75 GiB. Until step 4.2 stored the ranked lists, the total was 7.37 GiB. Until step 4.1
+  steps 2.2 and 2.3 with the ranked lists of steps 4.2 and 4.3 0.72 GiB, and the sets for the
+  sample 0.76 GiB. Until step 4.3 stored the ranked lists of the live weeks, the total was
+  7.48 GiB. Until step 4.2 stored the ranked lists, the total was 7.37 GiB. Until step 4.1
   stored the hits of the two simple lists, the total was 7.35 GiB. Until step 2B.2 stored the
   table of the moves between the groups, the total was 7.19 GiB. Until
   step 2B.1 stored the table of the customer groups, the total was 7.07 GiB. Until step 2.3
@@ -414,6 +415,19 @@ the purchases inside its queries and stores no table of hits. dbt built seven mo
 tables and added 74 checks, which makes 425. [ranked_lists.md](ranked_lists.md) has what came
 out, [result_tables.md](result_tables.md#the-tables-of-the-ranked-list) describes the tables,
 and [erd.md](erd.md) shows the columns of the three new tables.
+
+Step 4.3 judged the three lists on the 12 live weeks, 1 Jul 2020 to 22 Sep 2020, the last
+weeks of the data. A fourth job makes the ranked lists of those weeks with the program of
+step 4.2, and its model learns from the 40 weeks before them. It wrote three more tables into
+the dataset `ml`, among them one row with twelve products for each buyer of each live week.
+One small table is new in `marts`: `fct_judged_best_sellers` holds the twelve best-sellers of
+each live week. The lists "Buy again" of the live weeks and the hits of all three lists are
+worked out inside the queries and are not stored. dbt built ten more result tables and added
+116 checks, which makes 541. Two of the ten show six example customers under neutral labels,
+and they are the only result tables about single customers.
+[judged_lists.md](judged_lists.md) has what came out,
+[result_tables.md](result_tables.md#the-tables-of-the-judgement) describes the tables, and
+[erd.md](erd.md) shows the columns of the four new tables.
 
 ## What these tables cannot tell
 

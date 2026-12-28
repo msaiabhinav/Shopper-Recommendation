@@ -158,6 +158,13 @@ the ranked lists. The last part then builds seven more result tables and runs 74
 so it ends with "PASS=204": 15 tables, 188 checks and that line. The first part is as it was.
 That makes 425 checks.
 
+Since step 4.3 a build has six parts. The job of the live lists runs after the what-to-show
+job and makes the ranked lists of the 12 live weeks. The first part also builds the table of
+the best-sellers of the live weeks and runs 8 more checks, so it ends with "PASS=292":
+5 views, 41 tables, 245 checks and that line. The last part builds ten more result tables and
+runs 108 more checks, so it ends with "PASS=322": 25 tables, 296 checks and that line. That
+makes 541 checks.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.
@@ -170,7 +177,8 @@ Nothing so far, and the figures below show how far the project is from the free 
   7.07 GiB. Since step 2B.1, with the table of the customer groups, it was 7.19 GiB. Since
   step 2B.2, with the table of the moves between the groups, it was 7.35 GiB. Since
   step 4.1, with the hits of the two simple lists, it was 7.37 GiB. Since step 4.2, with
-  the ranked lists, it is 7.48 GiB. BigQuery
+  the ranked lists, it was 7.48 GiB. Since step 4.3, with the ranked lists of the live
+  weeks, it is 7.59 GiB. BigQuery
   stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the

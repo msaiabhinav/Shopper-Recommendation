@@ -17,11 +17,11 @@ The aim is more sales without wasted discounts.
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
 > finished. So is a picture of who the customers are: eight groups by plain rules, and how
-> customers move between those groups over a year. The product picks are being built now:
-> twelve products for each customer. Two of their three steps are finished: two simple lists,
-> and a list built with more effort that finds more buyers than either of them. The judgement
-> on later weeks comes next. The discount rule and the dashboard come after the product picks.
-> The [roadmap](#roadmap) shows each stage.
+> customers move between those groups over a year. The product picks are finished as well:
+> twelve products for each customer. A list built with more effort was judged against two
+> simple lists on 12 later weeks and found more buyers than either of them, and six example
+> customers show what such a list looks like. The discount rule and the dashboard are still
+> to come. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -44,7 +44,8 @@ no part in it.*
 | Sorted into eight groups by plain rules, **92.9%** of the Frequent customers bought again in the next 12 weeks, and 6.5% of the Gone customers. | Rules that anyone can read already separate the customers who come back anyway from those who would have to be won back. |
 | A year later, **67.8%** of the Slipping away customers had not bought again, against 1.1% of the Frequent customers. | A group says something about the year ahead, not only about the day it was drawn. But it is no fixed box: of the Frequent customers, 47.3% are Frequent again a year later and 44.0% are Regular. |
 | A list of the products a customer bought before named something that they bought in the week for **9.0%** of the buyers. A list of the week's best-sellers did so for 4.8%. | Knowing what a customer bought before helps to pick products for them, so this simple list is the one that every later list has to beat. The bar is low: most buyers bought nothing that their list named. |
-| A list built with more effort named something that the customer bought in the week for **13.5%** of the buyers of 12 weeks. For the same buyers, the list of the products bought before did so for 10.1%. | Looking at what other customers buy together, and letting a model put the products in order, finds a third more buyers. It is a first look: the 12 weeks were not kept unseen, and the judgement on later weeks is still to come. |
+| A list built with more effort named something that the customer bought in the week for **13.5%** of the buyers of 12 weeks. For the same buyers, the list of the products bought before did so for 10.1%. | Looking at what other customers buy together, and letting a model put the products in order, finds a third more buyers. It was a first look: the 12 weeks were not kept unseen. The next row is the judgement on later weeks. |
+| Judged on 12 later weeks on which no list of products had been tried, the list built with more effort named something that the customer bought in the week for **11.8%** of the buyers. The list of the products bought before did so for 8.4%. | The gain holds on new weeks: the effort finds two fifths more buyers than the simple list. Most buyers still bought nothing that their list named, and nobody was shown a list. So this says how well a list guesses, not what showing it would do. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -138,11 +139,30 @@ lists, 40.1% came from "Bought together": products that neither simple list coul
 brought 27.1% of the hits. The model leans most on how the customer bought the very product before:
 the days since the customer last bought it stand for 43.4% of what the model gained. Three limits
 belong to the result. The 12 weeks were not kept unseen, because the two simple lists had been
-tried on them, so this is a first look and the judgement on later weeks is still to come. For 12.4%
-of the buyers all three lists hold the same products, because they had not bought in the year
-before and nothing is known of them. And a hit is not an effect: nobody was shown a list.
+tried on them, so this was a first look, and the judgement on later weeks follows below. For
+12.4% of the buyers all three lists hold the same products, because they had not bought in the
+year before and nothing is known of them. And a hit is not an effect: nobody was shown a list.
 
 [![Three lines over 12 weeks from April to June 2020: the share of each week's buyers who bought at least one product of their list. The line of the ranked list lies above the line of the list "Buy again" in every week, and the line of the best-seller list lies below both.](reports/ranked_lists/charts/three_lists_by_week.png)](docs/ranked_lists.md#the-check-does-the-ranked-list-find-more-buyers-than-buy-again)
+
+**The ranked list holds up on the live weeks.** The judgement of the three lists was made on the
+last 12 weeks of the data, July to September 2020, on which no list of products had been tried. Its
+rules were written down first, and none of the rules of the lists was changed. The model of the
+ranked list learned once more, from all 40 weeks before those 12, which the owner of the project
+had chosen in advance. Over the 12 weeks together, 11.8% of the buyers bought at least one product
+of their ranked list, 8.4% one of their "Buy again" list and 4.4% one of the best-seller list, and
+the ranked list was ahead of the list to beat, "Buy again", in 12 of the 12 weeks. It found 39.8%
+more buyers than "Buy again", where the first look had shown 33.4% more. It was also ahead in each
+of the eight customer groups. Its lead is smallest for the customers of whom the least is known:
+those who had not bought in the year before. Six example customers, picked by a fixed draw and
+shown under neutral labels, show what a ranked list looks like, with the products by name. None of
+the six bought a product of their list in that week, and that is the ordinary case: 88.2% of the
+buyers had no hit on their ranked list. Four limits belong to the result. The 12 weeks are one
+summer of a year that was no ordinary one. Who bought in them was known before, though no list had
+been tried on them. For 9.8% of the buyers all three lists hold the same products. And a hit is
+not an effect: nobody was shown a list.
+
+[![Three lines over the 12 weeks from July to September 2020: the share of each week's buyers who bought at least one product of their list. The line of the ranked list lies above the line of the list "Buy again" in every week, and the line of the best-seller list lies below both.](reports/judged_lists/charts/judged_lists_by_week.png)](docs/judged_lists.md#the-check-does-the-ranked-list-still-find-more-buyers-than-buy-again)
 
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
@@ -157,7 +177,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the customer groups](docs/customer_groups.md) ·
 [the moves between the groups](docs/customer_moves.md) ·
 [two simple lists of products](docs/simple_lists.md) ·
-[a ranked list of products](docs/ranked_lists.md)
+[a ranked list of products](docs/ranked_lists.md) ·
+[the judgement of the three lists](docs/judged_lists.md)
 
 ## How it works
 
@@ -213,6 +234,11 @@ is left a score, and the twelve with the highest score are the list. The job wri
 the warehouse and never reads what was bought in the week of a list: SQL counts the hits
 afterwards.
 
+For the judgement a second, small job makes the ranked lists of the last 12 weeks. It calls the
+first job with other weeks and changes none of its code. SQL makes the two simple lists of those
+weeks, counts the hits of all three, and sorts the buyers by their customer group. SQL also picks
+the six example customers, by a fixed draw that looks at nothing they bought.
+
 ## Data
 
 The project uses real data only.
@@ -237,7 +263,8 @@ show that the method works. It says nothing about H&M's customers.
 
 **Privacy and licence of the data.** H&M allows non-commercial use and forbids passing the data on.
 This repository holds no raw data, no customer ids and no keys. Everything public is a chart, a
-score or a table of totals.
+score or a table of totals. There is one narrow exception, which the design asked for: six example
+customers under neutral labels, each with the twelve products of their list by name.
 
 ## How the results are kept honest
 
@@ -310,8 +337,8 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned, after stage 4 |
-| 4. What to show | Twelve products for each customer | In progress: the two simple lists set the bar, and a ranked list built with more effort finds more buyers than both in a first look. Next, all lists are judged on later weeks, with example customers |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned. The owner put it behind stage 4, and it is on hold until the owner takes it up |
+| 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
@@ -320,10 +347,10 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
-| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) |
+| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |
 
 ## Sources
 

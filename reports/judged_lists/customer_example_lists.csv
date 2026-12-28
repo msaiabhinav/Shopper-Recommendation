@@ -1,0 +1,73 @@
+example_order,example_label,place,product_name,product_type,colour,source_order,source_name,was_bought
+1,Customer A,1,GREG SOLID,Swimwear bottom,Other Red,1,Bought before,false
+1,Customer A,2,Lucas linen shirt,Shirt,White,1,Bought before,false
+1,Customer A,3,GREG SOLID,Swimwear bottom,Dark Green,1,Bought before,false
+1,Customer A,4,ISAAC RXD RN T-SHIRT,T-shirt,White,1,Bought before,false
+1,Customer A,5,BRAD FANCY,Swimwear bottom,Pink,1,Bought before,false
+1,Customer A,6,GREG SOLID,Swimwear bottom,Dark Turquoise,1,Bought before,false
+1,Customer A,7,Nat ls linnen stripe,Shirt,Greenish Khaki,1,Bought before,false
+1,Customer A,8,Tiger Bandeau,Bikini top,Light Blue,2,Bought together,false
+1,Customer A,9,Charlotte Brazilian Aza.Low 2p,Underwear bottom,Orange,1,Bought before,false
+1,Customer A,10,Charlotte bralette laguna opt2,Bra,Orange,1,Bought before,false
+1,Customer A,11,ISAAC TEE,T-shirt,Beige,1,Bought before,false
+1,Customer A,12,ISAAC RXD RN T-SHIRT,T-shirt,Black,1,Bought before,false
+2,Customer B,1,Elsa chiffon,Dress,Light Yellow,1,Bought before,false
+2,Customer B,2,Fragola Dress.,Dress,Light Beige,1,Bought before,false
+2,Customer B,3,Melrose,Dress,Off White,1,Bought before,false
+2,Customer B,4,Kiwi,Dress,Dark Grey,1,Bought before,false
+2,Customer B,5,Oregano dress,Dress,Yellow,1,Bought before,false
+2,Customer B,6,Frida Espadrille,Sandals,Black,1,Bought before,false
+2,Customer B,7,Fragola Dress.,Dress,Black,2,Bought together,false
+2,Customer B,8,Oregano dress,Dress,Black,2,Bought together,false
+2,Customer B,9,Oregano dress,Dress,White,2,Bought together,false
+2,Customer B,10,Oregano dress,Dress,Dark Blue,2,Bought together,false
+2,Customer B,11,Melrose,Dress,White,2,Bought together,false
+2,Customer B,12,Melrose,Dress,Off White,2,Bought together,false
+3,Customer C,1,Timeless Midrise Brief,Swimwear bottom,Red,1,Bought before,false
+3,Customer C,2,Wowcha Top,Bikini top,Yellow,1,Bought before,false
+3,Customer C,3,Knot Bitter Top,Bikini top,Black,1,Bought before,false
+3,Customer C,4,Timeless Midrise Brief,Swimwear bottom,Black,2,Bought together,false
+3,Customer C,5,Desert Top,Bikini top,Red,1,Bought before,false
+3,Customer C,6,Knot Bitter Top,Bikini top,Black,2,Bought together,false
+3,Customer C,7,Shake it in Balconette,Bikini top,Red,2,Bought together,false
+3,Customer C,8,Wowcha HR Brief,Swimwear bottom,Yellow,1,Bought before,false
+3,Customer C,9,Wowcha Top,Bikini top,Dark Orange,2,Bought together,false
+3,Customer C,10,Knot Bitter Det Brief,Swimwear bottom,Black,2,Bought together,false
+3,Customer C,11,Knot Bitter Det Brief,Swimwear bottom,Black,1,Bought before,false
+3,Customer C,12,Wowcha HR Brief,Swimwear bottom,Dark Orange,2,Bought together,false
+4,Customer D,1,Shake it in Balconette,Bikini top,Dark Green,1,Bought before,false
+4,Customer D,2,Timeless Midrise Brief,Swimwear bottom,Dark Green,1,Bought before,false
+4,Customer D,3,Fiori,Top,White,1,Bought before,false
+4,Customer D,4,Duo 2-pack,Top,Black,1,Bought before,false
+4,Customer D,5,Titan Playsuit.,Trousers,White,1,Bought before,false
+4,Customer D,6,Shake it in Balconette,Bikini top,Red,2,Bought together,false
+4,Customer D,7,Timeless Midrise Brief,Swimwear bottom,Red,2,Bought together,false
+4,Customer D,8,Timeless Midrise Brief,Swimwear bottom,Black,2,Bought together,false
+4,Customer D,9,Shake it in Balconette,Bikini top,Yellow,2,Bought together,false
+4,Customer D,10,Titan Playsuit.,Trousers,Black,2,Bought together,false
+4,Customer D,11,Ariel cheeky brief,Swimwear bottom,Dark Green,2,Bought together,false
+4,Customer D,12,Simple as That Triangle Top,Bikini top,Dark Green,2,Bought together,false
+5,Customer E,1,Shorts Slim Midas Zip Fly,Shorts,Black,2,Bought together,false
+5,Customer E,2,Pamela Shorts HW,Shorts,Blue,2,Bought together,false
+5,Customer E,3,Shorts Slim Midas Zip Fly,Shorts,Black,1,Bought before,false
+5,Customer E,4,Ozzy  HW Denim Shorts,Shorts,Dark Blue,2,Bought together,false
+5,Customer E,5,Slim Midprice Shorts,Shorts,Blue,2,Bought together,false
+5,Customer E,6,Rihanna,Dress,Black,1,Bought before,false
+5,Customer E,7,Kelso,Shorts,Light Beige,3,Best-sellers,false
+5,Customer E,8,Kelso HW fancy,Shorts,Black,2,Bought together,false
+5,Customer E,9,Perrie Slim HW Denim Shorts,Shorts,Blue,2,Bought together,false
+5,Customer E,10,Shorts Slim Midas Zip Fly,Shorts,Light Blue,2,Bought together,false
+5,Customer E,11,Tequila shorts (1),Shorts,Black,2,Bought together,false
+5,Customer E,12,Shorts Super Soft Slim,Unknown,Light Grey,2,Bought together,false
+6,Customer F,1,Cissi tube top,Top,Black,3,Best-sellers,false
+6,Customer F,2,Nirvana,Dress,Black,3,Best-sellers,false
+6,Customer F,3,Ginger Top,Bikini top,Blue,3,Best-sellers,false
+6,Customer F,4,Kelso,Shorts,Light Beige,3,Best-sellers,false
+6,Customer F,5,Olivia HW Pull-On Shorts,Shorts,Black,3,Best-sellers,false
+6,Customer F,6,Push it Push Bra,Bikini top,Black,3,Best-sellers,false
+6,Customer F,7,AVRIL DRESS,Dress,Black,3,Best-sellers,false
+6,Customer F,8,Push it Push Bra,Bikini top,White,3,Best-sellers,false
+6,Customer F,9,Gigi HW,Shorts,White,3,Best-sellers,false
+6,Customer F,10,Basic 7p Shaftless,Socks,Light Blue,3,Best-sellers,false
+6,Customer F,11,Fairy seamless bikers,Leggings/Tights,Black,3,Best-sellers,false
+6,Customer F,12,Vintage Shorts HW Skyler,Shorts,Blue,3,Best-sellers,false

@@ -1,6 +1,6 @@
 {
   "what": "The replay of the live weeks, as BigQuery held them.",
-  "github_run": "52208773467",
+  "github_run": "52233458174",
   "tables": {
     "replay_weekly": {
       "rows": 12,

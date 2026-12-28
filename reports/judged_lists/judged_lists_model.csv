@@ -1,0 +1,2 @@
+model,trees,first_training_week,last_training_week,training_weeks,training_customer_weeks,training_candidates,training_candidates_bought,candidates_learned_from,first_list_week,last_list_week,list_weeks,customer_weeks_with_a_list,candidates_of_the_lists,lists_fingerprint,run_on,version_of_numpy,version_of_lightgbm
+LightGBM,300,2019-09-25,2020-06-24,40,2966969,130808732,725778,13738965,2020-07-01,2020-09-16,12,917354,41668947,lists-4352a2a8201f6a27,2026-12-28,numpy 2.5.5,lightgbm 4.7.0

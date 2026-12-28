@@ -3150,10 +3150,11 @@ def place_of(figure: str, text: str) -> int:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of three pages that repeat results of this step, by the name of the page."""
     return {
+        # The paragraph after it tells step 4.3, and tests/test_judged_page.py reads that one.
         "README.md": piece_of(
             text_of("README.md"),
             "**The ranked list finds more buyers",
-            "**One idea did not hold up",
+            "**The ranked list holds up on the live weeks",
         ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 4.2", "- The rules of step 4.2"),
         "docs/decisions.md": piece_of(
@@ -3326,10 +3327,12 @@ def test_what_the_status_says_in_words_is_true_of_the_saved_tables(saved, page):
 def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     tables, _ = saved
     result_tables = text_of("docs/result_tables.md")
+    # The part after it describes the tables of step 4.3, and tests/test_judged_page.py
+    # reads that one.
     part = piece_of(
         result_tables,
         "## The tables of the ranked list",
-        "## How the tables are checked",
+        "## The tables of the judgement",
     )
     for name, rows in ROWS_OF_THE_TABLES.items():
         assert re.search(rf"\| `{name}` \| [^|]+ \| {rows} \|", part), name

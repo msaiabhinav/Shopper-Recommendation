@@ -104,3 +104,29 @@ Noted in step 4.2, the ranked list:
 - Lists for customers who did not buy in the week. Step 4.2 makes a list for every buyer of a
   week, because a list can only be tried on somebody who bought. Whether the lists of the
   customers who stayed away look sensible is a question that hits cannot answer.
+
+Noted in step 4.3, the judgement on the live weeks:
+
+- A way to tell the weeks from the model. On the live weeks all three lists found a smaller
+  share of the buyers than in the first look, and the ranked list was further ahead of "Buy
+  again". The two differ in the weeks, in the buyers and in what the model had learned from,
+  so no cause can be read from them. The lists of the live weeks could be made a second time
+  with the model of step 4.2, which learned from 28 weeks. Then only the model would differ.
+- A model that learns again as the weeks go by. The model of step 4.3 learns once, before the
+  first live week, and by the last live week it is eleven weeks old. It could learn again
+  every week or every month, from everything before the week of the list. Whether that finds
+  more buyers would have to be counted, on weeks that no list was tried on.
+- A list for a customer of whom nothing is known. For a customer without a purchase in the
+  52 weeks before, all three lists hold the best-sellers of the week, so the ranked list
+  knows no more of them than what sells. Other sources could give them something better: the
+  best-sellers of the same weeks a year before, or what customers buy who buy for the first
+  time. Using the customer file for it, such as the age group, would be the owner's
+  decision: stage 2 left that file out on purpose.
+- More of a product on the list of an example. The list of an example shows the name, the
+  type and the colour group of a product, and two different products can agree in all three.
+  One more word, such as the pattern of the fabric, would tell most of them apart. It is a
+  change of what is shown of an example, so it waits for the owner's word.
+- More examples, or examples from several weeks. The six examples come from one week, and
+  none of them has a hit, which is the ordinary case. A second fixed draw from another week,
+  or two examples for each group, would show more lists. The draw would have to be written
+  down before its result is looked at, as this one was.

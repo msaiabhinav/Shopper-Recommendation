@@ -1,0 +1,46 @@
+{
+  "what": "The judgement: the three lists on the live weeks, and example customers, as BigQuery held them.",
+  "github_run": "52233458174",
+  "tables": {
+    "judged_lists": {
+      "rows": 3,
+      "fingerprint": "c1f4fefec6b979717b4e7ee441df22b7"
+    },
+    "judged_lists_weekly": {
+      "rows": 36,
+      "fingerprint": "1e438b4322e3335a555e49c64682f06c"
+    },
+    "judged_lists_by_own_products": {
+      "rows": 39,
+      "fingerprint": "6f38fcb78c7bf963fe0b55007a88d80c"
+    },
+    "judged_lists_by_group": {
+      "rows": 24,
+      "fingerprint": "046ec94cd73968ea52bfcbcd70d7c9a7"
+    },
+    "judged_lists_by_place": {
+      "rows": 36,
+      "fingerprint": "8c1ab1d1bd140355a7b63fc31f24be87"
+    },
+    "judged_lists_by_source": {
+      "rows": 36,
+      "fingerprint": "6ea7f6aaf9818855119e9cde2dc8dc9b"
+    },
+    "judged_lists_inputs": {
+      "rows": 22,
+      "fingerprint": "0c567ab6c8db074d4f47acd424d6b491"
+    },
+    "judged_lists_model": {
+      "rows": 1,
+      "fingerprint": "63012ae5c1411ecb28585e3251273184"
+    },
+    "customer_examples": {
+      "rows": 6,
+      "fingerprint": "13794ec71d9855bd30eb2223350eebab"
+    },
+    "customer_example_lists": {
+      "rows": 72,
+      "fingerprint": "d114515a60839d0a40660232449d181f"
+    }
+  }
+}

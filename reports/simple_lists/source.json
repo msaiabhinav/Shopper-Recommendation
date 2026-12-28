@@ -1,6 +1,6 @@
 {
   "what": "Two simple lists of products: best-sellers and buy again, as BigQuery held them.",
-  "github_run": "52208773467",
+  "github_run": "52233458174",
   "tables": {
     "simple_lists": {
       "rows": 2,

@@ -74,14 +74,15 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 7.48 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of steps 2.2
-  and 2.3 with the ranked lists of step 4.2 0.63, sample 0.75. About 2.5 GiB are left for the
-  tables of the later stages. It was 7.37 GiB until step 4.2 stored the ranked lists,
+- BigQuery stores 7.59 GiB of its free 10 GiB: raw 3.63, clean 2.47, the scores of steps 2.2
+  and 2.3 with the lists of steps 4.2 and 4.3 0.72, sample 0.76. About 2.4 GiB are left for
+  the tables of the later stages. It was 7.48 GiB until step 4.3 stored the lists of the live
+  weeks, 7.37 GiB until step 4.2 stored the ranked lists,
   7.35 GiB until step 4.1 stored the hits of the two simple lists, 7.19 GiB until
   step 2B.2 stored the table of the moves between the groups, 7.07 GiB
   until step 2B.1 stored the table of the customer groups, 6.78 GiB until step 2.3 stored the
   scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the scores of the 12 judging
-  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 47 result
+  weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more columns. The 57 result
   tables are too small to show in that figure, and views store nothing. "Build the tables"
   prints the total and fails above 10 GiB. Ask the owner before anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
@@ -94,18 +95,21 @@ shows the tables and how they connect.
   -m retail.reports.collect_answers` saves the printed tables in
   `reports/business_questions`, `reports/markdown_check`, `reports/target_and_features`,
   `reports/model_comparison`, `reports/replay`, `reports/customer_groups`,
-  `reports/customer_moves`, `reports/simple_lists` and `reports/ranked_lists`, then `python
+  `reports/customer_moves`, `reports/simple_lists`, `reports/ranked_lists` and
+  `reports/judged_lists`, then `python
   -m retail.reports.findings`, `python -m retail.reports.markdown_page`, `python -m
   retail.reports.target_page`, `python -m retail.reports.model_page`, `python -m
   retail.reports.replay_page`, `python -m retail.reports.groups_page`, `python -m
-  retail.reports.moves_page`, `python -m retail.reports.lists_page` and `python -m
-  retail.reports.ranked_page` draw the charts and write the nine pages.
+  retail.reports.moves_page`, `python -m retail.reports.lists_page`, `python -m
+  retail.reports.ranked_page` and `python -m retail.reports.judged_page` draw the charts and
+  write the ten pages.
   `docs/result_tables.md` has the steps. Never type a result into
   `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
   `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
-  `docs/customer_moves.md`, `docs/simple_lists.md` or `docs/ranked_lists.md`: code writes
-  those pages, and tests compare them with the saved tables. All nine name the run that
-  printed their tables, so after a new print all nine are written again.
+  `docs/customer_moves.md`, `docs/simple_lists.md`, `docs/ranked_lists.md` or
+  `docs/judged_lists.md`: code writes
+  those pages, and tests compare them with the saved tables. All ten name the run that
+  printed their tables, so after a new print all ten are written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -647,35 +651,99 @@ shows the tables and how they connect.
   the names. 74 new checks, 425 in all: the first part of a build ends with 283 lines that
   passed and the last with 204. `recommendations` has 946,645 rows and takes 101.1 MiB. It
   is about single customers, so nothing public reads it.
-- Under way: step 4.3 (the judgement of the three lists on the 12 live weeks, with example
-  customers), started by the owner's "next" of 27 Dec 2026. Decided by the owner on
-  27 Dec 2026, on a card: the model of the ranked list learns once more from all 40 weeks
-  before the live weeks, as the model of step 2.3 did. The other way was to keep the model
-  of step 4.2, with the 28 weeks it had learned from. Do not ask this again. The rules, the
-  job, the SQL and the tests were pushed on 27 Dec 2026, after that answer and before any
-  list was made for a live week from the full data: `docs/decisions.md`, "Step 4.3".
-  GitHub's checks on that commit ran the new job and the SQL on the sample and passed, and
-  nobody looked at the tables of the sample. "Build the tables" then ran once on the full
-  data, with no commit between the rules and that build. It was started late on
-  27 Dec 2026 and ended on 28 Dec 2026, and all 541 checks passed. The job made 917,354
-  lists in 23 minutes. The code that writes the page (`src/retail/reports/judged_page.py`,
-  `judged_charts.py`, `tests/test_judged_page.py`) was pushed on 28 Dec 2026, after that
-  build and before any result was printed: the job "Print the answers" had not been
-  started. The log of the build shows counts and times only: how many products, purchases,
-  buyers, candidates and lists the job handled, and the number of rows of every stored
-  table. None of them is a result. `replay_recommendations` has one row for each buyer of
-  the 12 live weeks, a number that follows from the saved table `replay_weekly` of
-  step 2.3, and `customer_examples` has six rows: each of the six groups of the draw had a
-  buyer in the first live week. What comes next, in this order: "Print the answers",
-  `collect_answers`, the ten pages, the name of the commit with the code of the page in
-  `PAGE_CODE_COMMIT` of `judged_page.py`, the result on the pages typed by hand, and the
-  walkthrough of stage 4. Change a sentence of the page only to mend a mistake, never to
-  suit the result, and list every such change on `docs/decisions.md` under "What happened
-  when the lists were judged". No result of this step is known yet. The owner was told on
-  27 Dec 2026, in plain words, that the step shows six example customers under neutral
-  labels with the names of the products on their ranked list, and was asked to say so if
-  less should be shown. If the owner wants less, change the two tables of the examples
-  before anything is printed, and write the change down on the decisions page.
+- Done: step 4.3 (the judgement of the three lists on the 12 live weeks, with example
+  customers) on 28 Dec 2026, started by the owner's "next" of 27 Dec 2026. **The ranked list
+  holds up on the live weeks**, by the check that was set in advance. Over the 12 live weeks
+  together, 11.8% of the buyers bought at least one product of their ranked list, 8.4% one of
+  their "Buy again" list and 4.4% one of the best-seller list. The ranked list had more buyers
+  with a hit than the list to beat, "Buy again", in 12 of the 12 live weeks. The second
+  question, which is no part of the check, has its answer as well: Buy again finds more buyers
+  than the best-sellers on the live weeks too. `docs/judged_lists.md` is the page of the step,
+  with seven charts and six example customers. Stage 4 is finished:
+  `docs/walkthroughs/stage_4.md` is the walkthrough.
+- Found in step 4.3, and to keep in mind later: the 12 live weeks had 917,354 buyers, where a
+  customer who bought in three weeks counts three times. The ranked list found 107,903 of them,
+  "Buy again" 77,195 and the best-seller list 40,381. The ranked list found 30,708 more than
+  "Buy again", which is 39.8% more. In the first look of step 4.2 it had been 33.4% more. For
+  all three lists the share of buyers with a hit was lower on the live weeks than in the first
+  look: 11.8% where it had been 13.5% for the ranked list, 8.4% where it had been 10.1% for
+  "Buy again", and 4.4% where it had been 4.8% for the best-seller list. The two differ in more
+  than one thing: other weeks, other buyers, and a model that had learned from 40 weeks and not
+  from 28. So no cause can be read from the difference, and the page says so. Of the 3,048,591
+  products that the buyers bought, 4.4% stood on their ranked list, 3.0% on their "Buy again"
+  list and 1.4% on the best-seller list. Where the products of the ranked lists come from:
+  33.8% were products that the customer had bought in the 52 weeks before, 38.4% came from
+  "Bought together" and 27.8% were best-sellers that the customer had not bought. Of the hits,
+  59.8% were on products bought before, 27.7% on products from "Bought together" and 12.5% on
+  those best-sellers. Of the products bought before that stood on a ranked list, 2.1% were
+  bought in the week, of those from "Bought together" 0.9% and of those best-sellers 0.5%. The
+  first place of a ranked list holds a product bought before on 68.1% of the lists, and the
+  last place on 19.4%. The model leans most on the group of inputs "The customer and this
+  product", with 53.8% of what it gained. The single input with the largest share is the days
+  since the customer last bought the product, with 45.6%. The three inputs about "Bought
+  together" have 3.7%. **By customer group**, the new read-out: the ranked list was ahead of
+  "Buy again" in each of the eight groups of 1 Jul 2020. Its share of buyers with a hit was
+  largest for the Frequent customers, 13.9%, and smallest for "No purchase yet", 7.7%. Its lead
+  is smallest in the two groups that had bought nothing in the 52 weeks before that day: Gone,
+  with 8.2% against 7.4%, and "No purchase yet", with 7.7% against 6.8%. That follows from the
+  rules and is no finding about those customers: in their first week as a buyer all three lists
+  hold the best-sellers of the week for them. For 9.8% of the buyers all three lists hold the
+  same products, the best-sellers of the week, and 4.4% of them had a hit, on each of the three
+  lists. 60.8% of the buyers had 12 or more own products. Of them 13.4% had a hit on the ranked
+  list, 9.4% on "Buy again" and 4.6% on the best-seller list. Among the buyers with at least
+  one own product it was 12.6%, 8.9% and 4.4%. The ranked list was ahead of "Buy again" in
+  every row by own products from one on and at every place of the list. Its first place was
+  bought by 3.1% of the buyers and its last by 0.6%. The share of buyers with a hit moves with
+  the weeks: for the ranked list from 10.5% in the week from 5 Aug 2020 to 12.9% in the week
+  from 16 Sep 2020. The measure of the competition is 0.0281 for the ranked list, 0.0214 for
+  "Buy again" and 0.0048 for the best-seller list on the live weeks, and it cannot be set next
+  to the leaderboard. The model learned from 2,966,969 buyers of 40 weeks and from 13,738,965
+  of their 130,808,732 candidates. 725,778 of the candidates were bought, which is 0.6%. **The
+  sources still set the ceiling:** of the 10,156,562 products that those buyers bought, 7.1%
+  were among their candidates. **None of the six example customers has a hit**, on any of the
+  three lists. They stay the examples: the draw was fixed before any list existed, and 88.2% of
+  the buyers had no hit on their ranked list, so an example without a hit is the ordinary case.
+  Do not draw again, pick another week or add examples without the owner's word. Say these
+  limits wherever the judgement is presented: a hit is not an effect because nobody was shown a
+  list, only buyers are judged, the live weeks are one summer of a year that was no ordinary
+  one, who bought in them was known before though no list had been tried on them, five of the
+  40 weeks that the model learned from lie in the time without sales through channel 1, the
+  model was not trained again as the live weeks went by, and the score of the model is an order
+  and not a chance. The live weeks have now been used for lists of products too, so they can no
+  longer serve as weeks that no list was tried on. No count of the eight tables of totals is
+  left empty, apart from one cell that is empty on purpose, and no difference of two counts is
+  a count of 1 to 9 buyers.
+- The rules and the code of step 4.3 were pushed on 27 Dec 2026, before any list was made for a
+  live week from the full data: `docs/decisions.md`, "Step 4.3". Decided by the owner on 27 Dec
+  2026, on a card, before those rules were pushed: the model of the ranked list learns once
+  more from all 40 weeks before the live weeks, as the model of step 2.3 did. The other way was
+  to keep the model of step 4.2, with the 28 weeks it had learned from. Do not ask this again.
+  GitHub's checks on the commit with the rules ran the new job and the SQL on the sample and
+  passed, and nobody looked at the tables of the sample. No commit lies between the rules and
+  the one build on the full data ("Build the tables" of 27 Dec 2026, which was started shortly
+  before midnight and ended on 28 Dec 2026), and all 541 checks passed. The job made 917,354
+  lists in 23 minutes. The table about the run dates it 28 Dec 2026, because the machine of the
+  build keeps world time: it is the same run. The code that writes the page
+  (`src/retail/reports/judged_page.py`, `judged_charts.py`) was pushed on 28 Dec 2026, after
+  that build and before any result was printed. The tables were printed right after that push,
+  while GitHub's checks on that commit were still running. Those checks passed. The log of the
+  build showed counts and times only, and none of them is a result: this step stores no table
+  of hits, the number of rows of `replay_recommendations` is the buyers of the 12 live weeks
+  added up, which the saved table `replay_weekly` of step 2.3 already showed, and the six rows
+  of `customer_examples` say only that each group of the draw had a buyer in the first live
+  week. **The first reading of the real page showed one thing to mend**, and it touches no
+  rule, read-out, figure, check or verdict, and neither the draw of the examples nor what is
+  shown of them. On the lists of three examples, two rows show the same name, type and colour
+  group. They are different products, and the page did not say so. A paragraph in front of the
+  lists now does. Code writes it, and only where two rows look the same. No column was added to
+  the table of the examples. All seven charts were left as they were drawn. The owner was told
+  on 27 Dec 2026, in plain words, what is shown of an example, and was asked to say so if less
+  should be shown. No answer had come when the tables were printed, and the tables show what
+  the rules describe. If the owner wants less, change the two tables and the page, and write
+  the change down on the decisions page. `docs/decisions.md` tells all of this under "What
+  happened when the lists were judged", and the page sends its readers there. Change a sentence
+  of the page only to mend a mistake, never to suit the result, and add every such change to
+  that list.
 - The rules of step 4.3: the three lists of steps 4.1 and 4.2 are made for every customer
   who bought in one of the 12 live weeks, 1 Jul to 22 Sep 2020, by their unchanged rules,
   and for nobody else. A list of a live week uses purchases before its first day, also
@@ -710,7 +778,12 @@ shows the tables and how they connect.
   products), `replay_recommendation_inputs` (22 rows) and `replay_recommendation_run` (one
   row). It counts no hit. It does nothing if neither its program, nor the program of
   step 4.2, nor what it reads has changed. Its log shows counts and times, and nothing
-  about how good a list is. A build has six parts since this step: the new job runs after
+  about how good a list is. The job ran once on the full data, in the build of
+  27 Dec 2026, and took 23 minutes. Change `live_lists.py` only if a fix needs it: after
+  such a change the next build makes the lists of the live weeks again. That is a second
+  run, and the page and `docs/decisions.md` have to name it and say why. A change to one
+  of the three files of step 4.2 does the same, and makes the lists of the first look
+  again as well. A build has six parts since this step: the new job runs after
   the what-to-show job and before the last part of dbt. `fct_judged_best_sellers` in
   `marts` holds the best-sellers of the live weeks, 144 rows on the full data. dbt makes
   the lists "Buy again" of the live weeks and counts all hits inside its queries, in ten
@@ -726,10 +799,18 @@ shows the tables and how they connect.
   `src/retail/replay/live_lists.py` and in `src/retail/reports/judged_lists.py`, which
   also holds the check, and `dbt/macros/example_customers.sql` has the draw and the
   labels. 116 new checks, 541 in all: the first part of a build ends with 292 lines that
-  passed and the last with 322. `replay_recommendations` and `int_example_customers` are
-  about single customers, so nothing public reads them. The job that prints the tables
+  passed and the last with 322. `replay_recommendations` has 917,354 rows and takes
+  98.0 MiB. It and `int_example_customers` are about single customers, so nothing public
+  reads them. The job that prints the tables
   lets a product be named only in a table that `answers.py` marks as a table of examples
   (`shows_examples`, `names_products`). It refuses `product_name` everywhere else.
+- Asked on 28 Dec 2026, when step 4.3 was done: what is built next. The owner got a card
+  with three ways. The discount part: stage 3, the next stage of the design. It starts with
+  the owner's choice of a real experiment, which is asked in plain words as the status says
+  above. The dashboard in Power BI: stage 5, with the questions that the status lists to ask
+  first. Or customer groups found by a model: step 2B.3. Build nothing until the owner has
+  answered. If the owner says that less should be shown of the example customers, do that
+  first.
 
 Update this section with every step.
 
@@ -932,7 +1013,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all nine pages, so run all nine.
+to the helpers of `findings.py` can change all ten pages, so run all ten.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -1042,8 +1123,21 @@ also compares the lists of the live weeks with the weekly sales of step 1.2, wit
 replay of step 2.3, with the customer groups of step 2B.1 and with the saved tables of
 steps 4.1 and 4.2 before it is written. It never works a count of 1 to 9 customers out from
 the figures around it: a sum with a part that is not shown is not written, and neither is a
-difference of two counts that is 1 to 9. The tests on the saved tables, on the real page
-and on the pages typed by hand are added with the result.
+difference of two counts that is 1 to 9. The same file holds in place what was mended after
+the first reading of the real page: two tests give made-up products the same name, type and
+colour. It works out the verdict of the saved tables a second time, from the single weeks,
+and the answer to the second question with it. It takes one saved count from another
+wherever the difference stands for a group of buyers, and none may be a count of 1 to 9. It
+makes sure that the six real examples carry neutral labels, that none of them has a hit, as
+the pages typed by hand say, and that no number of a customer or of a product stands on the
+page. And it makes sure that the pages typed by hand repeat the verdict and the figures of
+the saved tables: `README.md`, this file, `docs/decisions.md`, `docs/result_tables.md` and
+`docs/walkthroughs/stage_4.md`. After a new run of the job of the live lists those five have
+to be typed anew. One more test makes sure that the walkthrough of stage 4 gives the verdict
+of each of its three steps and that every figure of a step stands on the page of that step.
+So the parts of the walkthrough on steps 4.1 and 4.2 have to be typed anew after a new build
+of those steps as well. The code of the page was pushed before any result was printed.
+Change a sentence of it only to mend a mistake, never to suit the result.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
@@ -1056,14 +1150,14 @@ build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 9.9 GiB and a full build about 67.2 GiB, of the
-1,024 GiB that are free each month. Before step 4.2 it was about 8.3 GiB and 55.2 GiB, before
+does the job. A run on the sample reads about 12.7 GiB and a full build about 86.8 GiB, of the
+1,024 GiB that are free each month. Before step 4.3 it was about 9.9 GiB and 67.2 GiB, before
+step 4.2 about 8.3 GiB and 55.2 GiB, before
 step 4.1 about 7.1 GiB and 47.5 GiB, before
 step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
 step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
-December 2026 about 730 GiB had been read when step 4.2 was done, and the count starts anew
-on the first day of a month. Step 4.3 adds to both: the decisions page estimates about
-12.5 GiB and about 90 GiB, and what the runs measured goes here when the step is done. So
+December 2026 about 855 GiB had been read when step 4.3 was done, and the count starts anew
+on the first day of a month. Every further push in December reads about 12.7 GiB more. So
 push changes together, and start a full build only when a result needs it.
 
 ## Skills

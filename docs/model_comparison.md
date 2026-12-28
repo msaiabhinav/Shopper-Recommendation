@@ -443,7 +443,7 @@ it. [The page of the replay](replay.md) has what came out.
   simple rules, and that the best model is the one that the written rule names.
 - The job "Build the tables" runs all of this on the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52208773467). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52233458174). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/model_comparison](../reports/model_comparison), each with
   a fingerprint, so a number changed by hand is noticed.
