@@ -21,6 +21,7 @@ from retail.reports.answers import (
     MARKDOWN_CHECK,
     MAX_ROWS,
     MODEL_COMPARISON,
+    RANKED_LISTS,
     REPLAY,
     RESULT_TABLES,
     SIMPLE_LISTS,
@@ -90,6 +91,10 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in SIMPLE_LISTS.tables} == {None}
     assert all(table.name.startswith("simple_lists") for table in SIMPLE_LISTS.tables)
     assert len(SIMPLE_LISTS.tables) == 4
+    # Nor do the seven tables of step 4.2, on the ranked list.
+    assert {table.question for table in RANKED_LISTS.tables} == {None}
+    assert all(table.name.startswith("ranked_lists") for table in RANKED_LISTS.tables)
+    assert len(RANKED_LISTS.tables) == 7
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -99,6 +104,7 @@ def test_every_question_has_a_result_table():
         CUSTOMER_GROUPS,
         CUSTOMER_MOVES,
         SIMPLE_LISTS,
+        RANKED_LISTS,
     )
 
 

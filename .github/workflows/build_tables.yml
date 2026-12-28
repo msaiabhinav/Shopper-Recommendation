@@ -5,15 +5,17 @@
 # This job builds the real ones. Every result of the project comes from them. Start it after a
 # change to the SQL or to the models has passed those checks.
 #
-# A build has four parts since step 2.3. dbt builds the clean tables, the features and the
-# result tables of stage 1. Then the likely-buyer job compares the models and stores the
-# scores of the best one. Then the replay lets that model learn from all weeks before the
-# live weeks, scores the 12 live weeks, and counts who bought in them. Then dbt builds
-# everything that needs those scores. The comparison takes most of an hour when the models
-# have to learn again, and the replay less than that. Each takes a minute when neither its
+# A build has five parts since step 4.2. dbt builds the clean tables, the features and every
+# result table that needs no table of a model job. Then the likely-buyer job compares the
+# models and stores the scores of the best one. Then the replay lets that model learn from all
+# weeks before the live weeks, scores the 12 live weeks, and counts who bought in them. Then
+# the what-to-show job makes a ranked list of twelve products for every customer who bought
+# in a judging week. Then dbt builds everything that needs those scores and lists. The
+# comparison takes most of an hour when the models have to learn again, the replay less than
+# that, and the what-to-show job about half an hour. Each takes a minute when neither its
 # program nor what it reads has changed.
 #
-# dbt writes only to the datasets staging, marts and reporting, and the two model jobs only
+# dbt writes only to the datasets staging, marts and reporting, and the three model jobs only
 # to the dataset ml. The raw tables are read and never changed. The log shows counts, never
 # rows of data, and nothing is saved as an artifact. docs/clean_tables.md describes the clean
 # tables and holds the counts of the last run. The result tables in "reporting" hold the
@@ -71,7 +73,7 @@ jobs:
         # be built from the faulty one are skipped.
         # The log shows how many rows fail a check, never the rows themselves. Its last line
         # says how much data BigQuery read.
-        # This first part leaves out everything that needs the scores of the customers:
+        # This first part leaves out everything that needs a table of the three model jobs:
         # "source:ml+" means the tables of the dataset ml and whatever is built from them.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
@@ -95,10 +97,23 @@ jobs:
         # Its log shows counts and times. It shows nothing about how good the model is, and
         # it does not name the model.
         run: uv run python -m retail.replay.live_weeks --target bigquery
-      - name: Build and check everything that needs the scores
-        # The fourth part: dbt checks the tables of both jobs and builds the result tables
-        # of steps 2.2 and 2.3 from them. How the best model and the simple rules did in the
-        # judging weeks and in the live weeks is counted here, in SQL.
+      - name: Make the ranked lists of products
+        # The fourth part: the what-to-show job of step 4.2
+        # (src/retail/recommend/rank_products.py). A model learns from the buyers of the 28
+        # weeks before the judging weeks which products of a customer's candidates get
+        # bought. Then, for every customer who bought in one of the 12 judging weeks, the job
+        # gathers products from three sources, drops what is no longer sold, lets the model
+        # put the rest in order, and writes the first twelve as that customer's list, in the
+        # dataset ml. It reads no purchase of a live week, and it never reads which products
+        # of a list were bought. If nothing that decides the lists has changed since the last
+        # run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a list is.
+        run: uv run python -m retail.recommend.rank_products --target bigquery
+      - name: Build and check everything that needs the scores or the lists
+        # The fifth part: dbt checks the tables of the three jobs and builds the result
+        # tables of steps 2.2, 2.3 and 4.2 from them. How the best model and the simple rules
+        # did in the judging weeks and in the live weeks, and which products of a ranked list
+        # were bought, is counted here, in SQL.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
           --select "source:ml+"

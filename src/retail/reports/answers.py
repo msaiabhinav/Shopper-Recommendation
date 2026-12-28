@@ -5,9 +5,10 @@ Fourteen of them answer the ten business questions of step 1.2, seven belong to 
 check of step 1.3, two describe the target and the features of step 2.1, five hold the
 comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3,
 four describe the customer groups of step 2B.1, two count how customers moved between the
-groups over a year in step 2B.2, and four say what the two simple lists of products of
-step 4.1 found. This file names those tables and holds the rules that a table must pass
-before a single number of it is printed.
+groups over a year in step 2B.2, four say what the two simple lists of products of
+step 4.1 found, and seven set the ranked list of step 4.2 next to them. This file names
+those tables and holds the rules that a table must pass before a single number of it is
+printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -337,6 +338,54 @@ SIMPLE_LISTS = TableSet(
     ),
 )
 
+# Step 4.2 makes a third list, the ranked list: products from three sources, put in order
+# by a model. These seven tables set it next to the two simple lists on the buyers of the
+# 12 judging weeks: over all weeks together, week by week, by how much is known of the
+# buyer and by the place on the list. Three more say what the ranked list is made of, what
+# the model leans on and what it had learned from. They count customers in a week and name
+# a list, a source or an input of the model, never a customer and never a product.
+RANKED_LISTS = TableSet(
+    "ranked_lists",
+    "The ranked list: products from three sources, put in order by a model",
+    (
+        ResultTable(
+            "ranked_lists",
+            "The three lists over the judging weeks together",
+            ("list_order",),
+        ),
+        ResultTable(
+            "ranked_lists_weekly",
+            "What the three lists found, week by week",
+            ("week_start", "list_order"),
+        ),
+        ResultTable(
+            "ranked_lists_by_own_products",
+            "The three lists by how many own products stand on a buyer's list",
+            ("list_order", "own_products_on_the_list"),
+        ),
+        ResultTable(
+            "ranked_lists_by_place",
+            "The three lists by the place on the list",
+            ("list_order", "place"),
+        ),
+        ResultTable(
+            "ranked_lists_by_source",
+            "What the ranked list is made of, by source and place",
+            ("source_order", "place"),
+        ),
+        ResultTable(
+            "ranked_lists_inputs",
+            "What the model of the ranked list is told, and how much it uses it",
+            ("input_order",),
+        ),
+        ResultTable(
+            "ranked_lists_model",
+            "The model of the ranked list, and what it had learned from",
+            ("model",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -346,6 +395,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     CUSTOMER_GROUPS,
     CUSTOMER_MOVES,
     SIMPLE_LISTS,
+    RANKED_LISTS,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

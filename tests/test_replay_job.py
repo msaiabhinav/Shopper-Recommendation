@@ -44,6 +44,7 @@ from retail.propensity.compare_models import LIBRARIES, JobError
 from retail.propensity.measure import MOST_OFTEN, MOST_RECENT
 from retail.propensity.plan import the_plan
 from retail.propensity.warehouse import TestBench
+from retail.recommend.rank_products import COLUMNS as COLUMNS_OF_THE_LISTS
 from retail.replay import live_weeks
 from retail.replay.live_weeks import (
     COLUMNS,
@@ -386,12 +387,18 @@ def test_the_replay_stops_if_the_comparison_names_no_single_model(
 # ----------------------------------------------------------------------------------------
 
 
-def test_the_tables_of_both_jobs_are_the_ones_dbt_expects(bench):
-    """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them."""
+def test_the_tables_of_all_three_jobs_are_the_ones_dbt_expects(bench):
+    """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them.
+
+    The file describes the tables of three jobs: the comparison of step 2.2, the replay of
+    step 2.3 and the what-to-show job of step 4.2. tests/test_ranked_lists.py looks at the
+    kinds of the columns of the third.
+    """
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
-    declared = {**COLUMNS_OF_THE_COMPARISON, **COLUMNS}
-    assert len(declared) == len(COLUMNS_OF_THE_COMPARISON) + len(COLUMNS) == 8
+    declared = {**COLUMNS_OF_THE_COMPARISON, **COLUMNS, **COLUMNS_OF_THE_LISTS}
+    assert len(COLUMNS_OF_THE_COMPARISON) + len(COLUMNS) == 8
+    assert len(declared) == 8 + len(COLUMNS_OF_THE_LISTS) == 11
     assert {
         table["name"]: [column["name"] for column in table["columns"]] for table in described
     } == {name: list(columns) for name, columns in declared.items()}

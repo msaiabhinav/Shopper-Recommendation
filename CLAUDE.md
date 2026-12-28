@@ -431,7 +431,8 @@ shows the tables and how they connect.
   of the buyers bought at least one product of their "Buy again" list, and 4.8% bought one
   of the best-seller list. "Buy again" had more buyers with a hit in 40 of the 40 weeks. So
   the list to beat in steps 4.2 and 4.3 is "Buy again". `docs/simple_lists.md` is the page
-  of the step, with five charts. Stage 4 goes on with step 4.2 when the owner starts it.
+  of the step, with five charts. Stage 4 went on with step 4.2, which the owner started on
+  27 Dec 2026.
 - Found in step 4.1, and to keep in mind later: the bar is low. The 40 weeks had 2,966,969
   buyers, where a customer who bought in three weeks counts three times. "Buy again" found
   267,457 of them and the best-seller list 143,477: that is 123,980 more, or 86.4% more. But
@@ -517,6 +518,73 @@ shows the tables and how they connect.
   decided then: about 2.6 GiB are left. The log of a build is public and shows the number
   of rows of every stored table. So before a table is stored whose number of rows is a
   result, as the hits are, say on the decisions page what that number gives away.
+- Under way: step 4.2 (a ranked list of products: what is bought together, and a model that
+  puts a customer's products in order), started by the owner's "next" of 27 Dec 2026. The
+  rules, the job, the SQL and the tests were pushed on that day, before a ranked list was
+  made from the full data: `docs/decisions.md`, "Step 4.2". What comes next, in this order:
+  read GitHub's checks on that commit, which run the job and the SQL on the sample. Start
+  "Build the tables" once, with no commit between the rules and that build. Push the code
+  that writes the page before any result is printed. Then "Print the answers",
+  `collect_answers`, the page, and the result on the pages typed by hand. No result of this
+  step is known yet.
+- The rules of step 4.2: a third list, "the ranked list", of up to twelve different products
+  for one customer and one week, made in six stages. Stage 1, three sources. "Bought
+  before": the first 24 of the customer's own products of the 52 weeks before the week, in
+  the order of "Buy again". "Bought together": two different products are a pair on a
+  shopping day, which is one customer on one day, that held both. Pairs are counted over
+  the 13 weeks before the week, a pair needs at least 2 shopping days, and each product
+  keeps its 12 strongest partners. A partner counts for a customer with the shopping days
+  of every one of those 24 own products that it is a partner of, added up. The 24 strongest
+  that are not among those 24 own products go on. "Best-sellers": the twelve of step 4.1.
+  So a customer has at most 60 candidates. A level place goes to the lower product number.
+  Stage 2: 22 inputs, all whole numbers from purchases before the week, in five groups.
+  Stage 3: a product that sold no piece in the 4 weeks before the week is dropped. Stage 4:
+  one LightGBM model with settings that were fixed in advance (300 trees, 31 leaves, a
+  learning rate of 0.05, at least 100 candidates in a leaf, 0.8 of the rows and of the
+  inputs for each tree, the seed 20261227). It is not tuned and not compared with another
+  model. It learns from the buyers of the 28 weeks from 25 Sep 2019 to 7 Apr 2020: from
+  every candidate that was bought and from one in ten of the others, by a fixed draw.
+  Stage 5: the twelve candidates with the highest score are the list. The score is a whole
+  number, in billionths. Stage 6: three tables in `ml`. A list is made for every customer
+  who bought in one of the 12 judging weeks, 8 Apr to 30 Jun 2020, and for nobody else. The
+  read-outs are those of step 4.1, for three lists on the same buyers. Two tables more
+  belong to the ranked list: where the product at each place comes from, and what the
+  model leans on. The list to beat is the one that step 4.1 named, "Buy again". The check:
+  the ranked list finds more buyers than the list to beat over the 12 weeks together, and
+  in at least 10 of the 12 weeks. The 12 weeks are not unseen: step 4.1 tried its two lists
+  on them. So this step is a first look, and step 4.3 on the live weeks is the judgement.
+  No list is made or tried on a live week, and the job reads no purchase from 24 Jun 2020
+  on. The score of the model is an order, never a chance: the model learns from only a
+  tenth of the candidates that were not bought. A hit is not an effect. No product is
+  named. Do not change a rule, a limit, an input, a setting, a read-out or the check after
+  a result is known, unless the owner decides it and the page says so. The owner can change
+  the sources and their limits, the filter, the inputs, the model and its settings, who
+  gets a list, the weeks and the main read-out. That the step builds the list in this way
+  is Claude's reading of the design's words.
+- The job and the SQL of step 4.2: the what-to-show job is `python -m
+  retail.recommend.rank_products --target ...`. It does stages 1 to 5 and writes three
+  tables into `ml`: `recommendations` (one row for each buyer of each judging week, with
+  the twelve products), `recommendation_inputs` (22 rows) and `recommendation_run` (one
+  row). It counts no hit, and it never reads what was bought in a week of the lists. It
+  does nothing if neither its program nor what it reads has changed. Its log shows counts
+  and times. It never shows how many candidates were bought, and nothing about how good a
+  list is. Its program is `pipeline.py`, `plan.py` and `rank_products.py` in
+  `src/retail/recommend/`. Once the job has run on the full data, change one of those files
+  only if a fix needs it: after such a change the next build makes the lists again. That is
+  a second run, and the page and `docs/decisions.md` have to name it and say why. The job
+  uses helpers of `src/retail/propensity/` and changes none of them. A build has five parts
+  since this step: the what-to-show job runs after the replay and before the last part of
+  dbt. dbt counts the hits inside its queries, in five steps of `dbt/models/intermediate`
+  whose names start with `int_ranked`. No table of hits is stored. Seven result tables in
+  `reporting`, whose names start with `ranked_lists`: the three lists over all weeks
+  (3 rows), by week (36), by own products (39) and by place (36), the ranked list by source
+  and place (36), the inputs of the model (22), and one row about the model. That makes 47
+  result tables. All seven are built in the last part of a build. The settings are in
+  `dbt/dbt_project.yml` and in `src/retail/recommend/plan.py`, the check is in
+  `src/retail/reports/ranked_lists.py`, and `dbt/macros/names_of_the_ranked_lists.sql` has
+  the names. 74 new checks, 425 in all. `recommendations` is about single customers, so
+  nothing public reads it. It will take about 0.1 GiB, and the decisions page says so
+  before it is stored.
 
 Update this section with every step.
 
@@ -559,9 +627,9 @@ Update this section with every step.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
   proof of the method.
-- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job and the replay write
-  `ml` and nothing else, and dbt checks what they wrote. Nobody edits a warehouse table by
-  hand. The dashboard and the brief read only `reporting` and `ml`.
+- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job, the replay and the
+  what-to-show job write `ml` and nothing else, and dbt checks what they wrote. Nobody edits
+  a warehouse table by hand. The dashboard and the brief read only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -580,7 +648,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 69 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 79 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -606,9 +674,10 @@ inputs, the measure, the neural network and every candidate. `tests/test_propens
 runs the whole job on the test bench, works out every table of the job and every result table
 `propensity_*` a second time in plain Python, takes away everything the job may not read and
 expects the same tables, and makes sure that the log names no result. On the test bench a
-build has the same four parts as on GitHub (`build_with_scores` in `tests/local_bench.py`).
-A new input needs its line in `inputs.py` and in the second calculation of that test. A new
-candidate or another setting is a new rule: ask the owner first.
+build has the same parts as on GitHub, five since step 4.2 (`build_with_scores` in
+`tests/local_bench.py`). A new input needs its line in `inputs.py` and in the second
+calculation of that test. A new candidate or another setting is a new rule: ask the owner
+first.
 
 The replay of step 2.3 is tested in `tests/test_replay_job.py`, on the same made-up world.
 It works out the three tables of the replay and its two result tables a second time in plain
@@ -657,6 +726,24 @@ list, in the checks `dbt/tests/best_sellers_follow_their_rule.sql` and
 `dbt/tests/list_hits_follow_the_lists.sql`, in `simple_lists.py` and in the second
 calculation of that test. Another limit or another rule is a new decision: ask the owner
 first.
+
+The ranked list of step 4.2 is tested in `tests/test_ranked_lists.py`. Made-up customers buy
+on days and in numbers that sit on each side of every limit of the three sources and of the
+filter, and each has their candidates written next to them. The whole job is worked out a
+second time in plain Python, row by row and day by day: every candidate, each of its 22
+inputs, the draw of what the model learns from, a second model, and every list. The three
+steps of SQL that are not stored and the seven result tables are worked out a second time,
+with the rule on small groups switched off and switched on. The same file changes what is
+bought from the first day of a week on and makes sure that no list of that week or of an
+earlier one changes. It changes what is bought in the last week of the lists and removes the
+live weeks, and the job has to find that nothing it reads has changed. It makes the job look
+a week ahead on purpose, and the second calculation, the changed purchases and two dbt
+checks have to catch that. It makes sure that the log of the job names no result. And it
+tests the check of the step on made-up tables. A change to a rule of the ranked list needs
+its line in `plan.py` or `pipeline.py`, in `dbt/dbt_project.yml`, in the checks
+`dbt/tests/ranked_lists_come_from_their_sources.sql` and
+`dbt/tests/ranked_lists_show_only_products_on_sale.sql`, and in the second calculation of
+that test. Another limit, input, setting or rule is a new decision: ask the owner first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -754,17 +841,19 @@ ERD), and which table is built from which. The owner asked for the ERD on 25 Dec
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
-After these, GitHub runs more checks on every change to `main`. First the four parts of a
+After these, GitHub runs more checks on every change to `main`. First the five parts of a
 build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
-`sample_marts` and `sample_reporting`, and the two model jobs write `sample_ml`. Then it
+`sample_marts` and `sample_reporting`, and the three model jobs write `sample_ml`. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
 does the job. A run on the sample reads about 8.3 GiB and a full build about 55.2 GiB, of the
 1,024 GiB that are free each month. Before step 4.1 it was about 7.1 GiB and 47.5 GiB, before
 step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
-step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. So push
-changes together, and start a full build only when a result needs it.
+step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. Step 4.2
+adds to both: the decisions page estimates about 10 GiB and about 70 GiB, and what the runs
+measured goes here when the step is done. So push changes together, and start a full build
+only when a result needs it.
 
 ## Skills
 

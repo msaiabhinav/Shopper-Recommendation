@@ -1157,7 +1157,12 @@ def test_the_four_tables_equal_the_second_calculation_with_small_groups_left_emp
     copy.parent.mkdir()
     shutil.copy(database, copy)
     names = [table.name for table in SIMPLE_LISTS.tables]
-    statuses = run_dbt("build", copy, tmp_path, smallest_group, select=" ".join(names))
+    # Two checks of step 4.2 compare these tables with the tables of the ranked list. This
+    # world has no ranked list, so they are left out here: tests/test_ranked_lists.py builds
+    # the tables of both steps with the rule switched on.
+    statuses = run_dbt(
+        "build", copy, tmp_path, smallest_group, select=" ".join(names), exclude=NEEDS_THE_SCORES
+    )
     assert {name for name, status in statuses.items() if status not in ("success", "pass")} == set()
     # The four tables were built again, and their checks ran with the same smallest group.
     for name in names:

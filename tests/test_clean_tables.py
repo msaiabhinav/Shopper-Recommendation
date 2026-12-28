@@ -12,7 +12,9 @@ anything is sent to BigQuery:
 The build includes the job of step 2.2, which compares the models and scores the customers.
 On these few rows it has next to nothing to learn from. This file only makes sure that the
 job and the SQL fit together, and that each check on its tables fails when it should.
-tests/test_propensity_job.py tests the job itself on more made-up rows.
+tests/test_propensity_job.py tests the job itself on more made-up rows. The same goes for
+the replay of step 2.3 (tests/test_replay_job.py) and for the what-to-show job of step 4.2,
+which makes a ranked list of products for each buyer (tests/test_ranked_lists.py).
 
 tests/local_bench.py holds the test bench itself: how the raw tables are filled and how dbt is run.
 tests/test_result_tables.py tests the answers to the business questions on more made-up rows.
@@ -97,9 +99,10 @@ def made_up_purchases() -> list[tuple]:
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after the whole build: every table built and every check run, once.
 
-    The build has four parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    The build has five parts, as on GitHub: dbt, then the job of step 2.2 that compares the
     models and gives the customers a score, then the replay of step 2.3 that scores the live
-    weeks, then dbt again for what needs the scores.
+    weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then dbt again
+    for what needs the tables of the three jobs.
     """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
@@ -135,14 +138,16 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("fct_best_sellers", "fct_list_hits", "simple_lists", "simple_lists_by_place"):
         assert statuses[table] == "success"
-    # 66 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("ranked_lists", "ranked_lists_by_source", "ranked_lists_model"):
+        assert statuses[table] == "success"
+    # 76 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
-    # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, and 5 on the two
-    # simple lists of products of step 4.1.
+    # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
+    # simple lists of products of step 4.1, and 10 on the ranked list of step 4.2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 66
+    assert len(own_checks) == 76
     assert own_checks <= set(statuses)
 
 
@@ -580,6 +585,56 @@ FAULTS = {
         "update reporting.simple_lists_by_place set customer_weeks_that_bought_it = "
         "customer_weeks_that_bought_it + 1 where list_order = 1 and place = 1"
     ),
+    # The checks on the ranked list of step 4.2. In the weeks of the lists only customer 1
+    # buys, one blue shirt a day. So the ranked list of each of the 12 weeks holds that one
+    # shirt, which the customer bought before and which is the only best-seller, and it has
+    # one hit a week, at its first place.
+    "ranked_lists_are_made_for_the_buyers": (
+        # A list for customer 2, who bought nothing in that week.
+        "insert into ml.recommendations (week_start, customer_key, product_01) "
+        "values (date '2020-04-08', 2, 100000001)"
+    ),
+    "ranked_lists_hold_different_products": (
+        # The blue shirt stands on a list twice.
+        "update ml.recommendations set product_02 = product_01 where week_start = date '2020-04-15'"
+    ),
+    "ranked_lists_show_only_products_on_sale": (
+        # A list shows the product that nobody ever bought.
+        "update ml.recommendations set product_02 = 300000001 where week_start = date '2020-04-22'"
+    ),
+    "ranked_lists_come_from_their_sources": (
+        # A list shows the red shirt, which was first sold months after that week: the
+        # customer did not buy it before, nobody bought it together with the blue shirt, and
+        # it is no best-seller.
+        "update ml.recommendations set product_02 = 100000002 where week_start = date '2020-04-29'"
+    ),
+    "ranked_lists_weekly_adds_up": (
+        # A week has one buyer more than its customer-weeks.
+        "update reporting.ranked_lists_weekly set buying_customers = buying_customers + 1 "
+        "where week_start = date '2020-05-06' and list_order = 3"
+    ),
+    "ranked_lists_tables_fit_together": (
+        # The ranked list was tried on one week more than there are judging weeks.
+        "update reporting.ranked_lists set weeks = weeks + 1 where list_order = 3"
+    ),
+    "ranked_lists_by_place_fit_the_hits": (
+        # The first place of the ranked list was bought once more than the purchases say.
+        "update reporting.ranked_lists_by_place set customer_weeks_that_bought_it = "
+        "customer_weeks_that_bought_it + 1 where list_order = 3 and place = 1"
+    ),
+    "ranked_lists_by_source_fit_the_lists": (
+        # One list fewer holds a product of the customer's own at its first place.
+        "update reporting.ranked_lists_by_source set customer_weeks_with_the_source = "
+        "customer_weeks_with_the_source - 1 where source_order = 1 and place = 1"
+    ),
+    "the_ranked_list_model_learned_only_from_earlier_weeks": (
+        # The model would have learned from the first week of the lists as well.
+        "update ml.recommendation_run set last_training_week = date '2020-04-08'"
+    ),
+    "ranked_list_inputs_are_complete": (
+        # The table of what the model uses lost its last input.
+        "delete from ml.recommendation_inputs where input_order = 22"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -704,6 +759,10 @@ THE_REPLAY_READS = (
     "propensity_contest",
     "propensity_run",
 )
+# The what-to-show job of step 4.2 is the third job, drawn in the same way. It reads the
+# purchases themselves, who bought in each week of the lists, and the products table.
+WHAT_TO_SHOW_BOX = "what_to_show_job"
+THE_WHAT_TO_SHOW_JOB_READS = ("fct_purchases", "fct_customer_week", "dim_articles")
 
 
 def pictures() -> tuple[str, str]:
@@ -836,16 +895,19 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
     # dbt knows the tables of the dataset "ml" only as tables that are already there. The
     # job of step 2.2 writes five of them, from the features and the labels. The replay of
-    # step 2.3 writes the other three.
+    # step 2.3 writes three more, and the what-to-show job of step 4.2 the last three.
     from retail.propensity.compare_models import TABLES
+    from retail.recommend.rank_products import TABLES as TABLES_OF_THE_LISTS
     from retail.replay.live_weeks import TABLES as TABLES_OF_THE_REPLAY
 
-    assert datasets["ml"] == set(TABLES) | set(TABLES_OF_THE_REPLAY)
-    assert not set(TABLES) & set(TABLES_OF_THE_REPLAY)
+    assert datasets["ml"] == set(TABLES) | set(TABLES_OF_THE_REPLAY) | set(TABLES_OF_THE_LISTS)
+    assert len(datasets["ml"]) == len(TABLES) + len(TABLES_OF_THE_REPLAY) + len(TABLES_OF_THE_LISTS)
     arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
     arrows |= {(JOB_BOX, table) for table in TABLES}
     arrows |= {(table, REPLAY_BOX) for table in THE_REPLAY_READS}
     arrows |= {(REPLAY_BOX, table) for table in TABLES_OF_THE_REPLAY}
+    arrows |= {(table, WHAT_TO_SHOW_BOX) for table in THE_WHAT_TO_SHOW_JOB_READS}
+    arrows |= {(WHAT_TO_SHOW_BOX, table) for table in TABLES_OF_THE_LISTS}
 
     _, way = pictures()
     drawn_datasets = {
@@ -857,6 +919,6 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
-    # Each of the two jobs is drawn once, outside every dataset.
-    for job in (JOB_BOX, REPLAY_BOX):
+    # Each of the three jobs is drawn once, outside every dataset.
+    for job in (JOB_BOX, REPLAY_BOX, WHAT_TO_SHOW_BOX):
         assert len(re.findall(rf"^    {job}\(\[", way, flags=re.M)) == 1

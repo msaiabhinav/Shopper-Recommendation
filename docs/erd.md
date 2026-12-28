@@ -323,10 +323,11 @@ the place that the list gives the product.
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
 each stage of the way from the files to the results. An arrow leads from a table to the
-table that is built from it. The two rounded boxes are not tables. They are Python programs:
-the job of step 2.2, which compares the models and gives the customers a score, and the
+table that is built from it. The three rounded boxes are not tables. They are Python
+programs: the job of step 2.2, which compares the models and gives the customers a score, the
 replay of step 2.3, which scores the 12 live weeks with the best model and then counts who
-bought.
+bought, and the what-to-show job of step 4.2, which makes a ranked list of twelve products
+for every customer who bought in a judging week.
 
 ```mermaid
 flowchart LR
@@ -352,7 +353,7 @@ flowchart LR
         fct_best_sellers
         fct_list_hits
     end
-    subgraph ml["ml: what the two model jobs write"]
+    subgraph ml["ml: what the three model jobs write"]
         propensity_scores
         propensity_scored_weeks
         propensity_contest
@@ -361,12 +362,16 @@ flowchart LR
         replay_scores
         evaluation_weekly
         replay_run
+        recommendations
+        recommendation_inputs
+        recommendation_run
     end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
     end
     likely_buyer_job(["the likely-buyer job, in Python"])
     replay_job(["the replay of the live weeks, in Python"])
+    what_to_show_job(["the what-to-show job, in Python"])
 
     raw_transactions_train --> stg_purchases
     raw_customers --> stg_customers
@@ -391,6 +396,7 @@ flowchart LR
     fct_customer_week --> fct_list_hits
     fct_best_sellers --> fct_list_hits
     fct_list_hits --> result_tables
+    fct_best_sellers --> result_tables
     fct_purchases --> result_tables
     fct_customer_week --> result_tables
     dim_customers --> result_tables
@@ -419,6 +425,15 @@ flowchart LR
     replay_job --> replay_run
     replay_scores --> result_tables
     replay_run --> result_tables
+    fct_purchases --> what_to_show_job
+    fct_customer_week --> what_to_show_job
+    dim_articles --> what_to_show_job
+    what_to_show_job --> recommendations
+    what_to_show_job --> recommendation_inputs
+    what_to_show_job --> recommendation_run
+    recommendations --> result_tables
+    recommendation_inputs --> result_tables
+    recommendation_run --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
@@ -426,7 +441,7 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `staging` | The same three tables with proper types and short keys. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
 | `marts` | The ten tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, and the two tables of the lists of stage 4, which are stored | dbt |
-| `ml` | What the two model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them | The jobs `retail.propensity.compare_models` and `retail.replay.live_weeks`, between two runs of dbt |
+| `ml` | What the three model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks` and `retail.recommend.rank_products`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
@@ -439,13 +454,15 @@ customer of the file gets a row. The table of the moves counts both of its days 
 after the last of them. The best-seller lists are counted from the purchases. The table of
 the hits reads the purchases twice, for what a customer bought before a week and for what
 they bought in it, `fct_customer_week` for who bought in a week, and the best-seller lists.
+The result tables of step 4.2 read the best-seller lists too: they say which products of a
+ranked list are best-sellers of the week.
 
 ### The dataset `ml`
 
 A model is trained in Python, not in SQL. So one dataset is not built by dbt. The likely-buyer
 job reads the features and the labels, compares the models, and writes five tables into `ml`.
-The replay writes three more. dbt then reads all of them like the raw tables, checks them, and
-builds result tables from them.
+The replay writes three more, and the what-to-show job another three. dbt then reads all of
+them like the raw tables, checks them, and builds result tables from them.
 
 | Table | One row is | Columns |
 | --- | --- | --- |
@@ -475,6 +492,27 @@ which says how many customers bought in a week at all.
 to `dim_customers`, and every row of `features_customer_week` in a live week has exactly one
 score. No result table is built from `evaluation_weekly`. dbt counts the same figures a second
 time in SQL, and a check compares the two counts for every week and line.
+
+The what-to-show job of step 4.2 has no score of a customer. It asks which products to show.
+For every customer who bought in a judging week it gathers products from three sources, lets
+a model give each of them a chance of being bought, and writes the twelve with the highest
+chance as that customer's list. It reads the purchases from before the last week of the
+lists, the products table for the design, the type and the department of a product, and
+`fct_customer_week` for who bought in each week of the lists. It never reads what was bought
+in a week before the lists of that week are fixed, and it counts no hit.
+
+| Table | One row is | Columns |
+| --- | --- | --- |
+| `recommendations` | a customer and a judging week in which they bought | `week_start`, `customer_key`, and the twelve products of the list, `product_01` to `product_12` |
+| `recommendation_inputs` | an input of the model | its name and group, how often the model split by it, and how much that helped the model |
+| `recommendation_run` | the last run of the job | the day, the model, the weeks it learned from and the weeks of the lists, how many candidates and lists there were, and three codes: two say whether anything has changed, and one stands for all the lists |
+
+`recommendations` has a row per customer and week. Its `customer_key` points to
+`dim_customers`, and a check follows that link. More checks make sure that every buyer of a
+judging week has exactly one list and nobody else has one, that a list holds different
+products without a gap, that each of them was sold in the four weeks before the week, and
+that each of them comes from one of the three sources. dbt compares the lists with the
+purchases of the week in SQL: the hits are counted inside the queries and stored nowhere.
 `dbt/models/ml/sources.yml` describes every column.
 
 ## What the pictures do not show
@@ -482,12 +520,15 @@ time in SQL, and a check compares the two counts for every week and line.
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Eleven steps of SQL that are not stored.** The tables of the markdown check share three
+- **Sixteen steps of SQL that are not stored.** The tables of the markdown check share three
   steps, in `dbt/models/intermediate`. The tables of stage 2 share the list of the weeks that
   are predicted. Two tables of step 2.2 share the lines of customers that are cut into
   parts, and the tables of step 2.3 share the same lines for the live weeks. The tables of
   step 4.1 share five: the weeks of the lists, the buyers of each week, what each buyer
   bought before, the list "Buy again" of each buyer, and what each list found for each
+  buyer. The tables of step 4.2 share five more: the weeks of the ranked lists, the ranked
+  lists with one row for each place, the products of a ranked list that were bought, where
+  the product at each place comes from, and what each of the three lists found for each
   buyer. dbt pastes them into each table that uses them. They are not tables in BigQuery, so
   the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase

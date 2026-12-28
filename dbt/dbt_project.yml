@@ -93,13 +93,38 @@ vars:
   # on up to 12 all divide, so every such fraction times 27,720 is a whole number, and whole
   # numbers add up to the same total in any order.
   precision_scale: 27720
+  # Step 4.2 adds a third list, the ranked list: products from three sources, put in order
+  # by a model. A job of its own makes it (src/retail/recommend). dbt compares the lists
+  # with the purchases, and it counts once more, in SQL, that every product on a list comes
+  # from one of the three sources. These numbers were fixed before any ranked list was made
+  # from the real data, and docs/decisions.md gives the reasons.
+  # src/retail/recommend/plan.py holds the same numbers, and a test makes sure that the two
+  # agree.
+  #
+  # Source "Bought before": the first so many of a customer's own products, in the order of
+  # "Buy again", can go on the list.
+  ranked_own_products: 24
+  # Source "Bought together": two products are a pair on a shopping day that held both. The
+  # pairs are counted on the shopping days of the last so many weeks before the week.
+  ranked_together_weeks: 13
+  # A pair counts only if it was seen on at least so many shopping days.
+  ranked_together_at_least: 2
+  # Each product brings at most so many partners, the ones it was bought with most often.
+  ranked_partners: 12
+  # And at most so many products come from this source for one customer.
+  ranked_together_products: 24
+  # The filter: a product that sold no piece in the last so many weeks before the week is
+  # not shown.
+  ranked_on_sale_weeks: 4
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
 # the datasets.
 #
-# One dataset is not built by dbt: "ml". The job that trains the model writes its scores there
-# (src/retail/propensity). dbt reads those tables as a source (models/ml/sources.yml), checks
+# One dataset is not built by dbt: "ml". Three jobs in Python write there. The job that
+# compares the models and the replay write the scores of the customers (src/retail/propensity
+# and src/retail/replay), and the what-to-show job writes its lists of products
+# (src/retail/recommend). dbt reads those tables as a source (models/ml/sources.yml), checks
 # them, and builds result tables from them.
 models:
   retail:

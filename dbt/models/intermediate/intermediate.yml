@@ -1,9 +1,9 @@
 # Steps on the way from the clean tables to other tables: three for the result tables of the
 # markdown check, the list of the weeks that stage 2 predicts, the lines of customers that
-# step 2.2 cuts into parts, the same lines for the live weeks of step 2.3, and five for the
-# two simple lists of products of step 4.1.
+# step 2.2 cuts into parts, the same lines for the live weeks of step 2.3, five for the two
+# simple lists of products of step 4.1, and five for the ranked list of step 4.2.
 #
-# These eleven are not tables. dbt pastes each query into every table that uses it, so nothing
+# These sixteen are not tables. dbt pastes each query into every table that uses it, so nothing
 # of them is stored in the warehouse. Their names start with "int_", for "intermediate". The
 # files themselves explain every column.
 #
@@ -65,5 +65,29 @@ models:
   - name: int_list_results
     description: >
       One row for each buyer of a week of the lists and each of the two lists: how many
+      different products the customer bought in the week, how many of them stood on the list,
+      and the measure of the competition for that customer as a whole number.
+  - name: int_ranked_list_weeks
+    description: >
+      One row for each week for which the ranked list of step 4.2 is made and tried: the 12
+      judging weeks of stage 2. The model of the list learns from the weeks before them.
+  - name: int_ranked_lists
+    description: >
+      The ranked lists of step 4.2, one row per place. The what-to-show job writes a list as
+      one row with twelve products side by side (ml.recommendations). This turns it into one
+      row for each place that holds a product.
+  - name: int_ranked_list_hits
+    description: >
+      One row for each product of a ranked list that its customer bought in the week of the
+      list, with its place. It is not stored: the number of its rows would be a result, and
+      the log of a build shows the number of rows of every stored table.
+  - name: int_ranked_list_places
+    description: >
+      Every place of every ranked list, with the source of its product as the purchases
+      before the week say it (bought before, bought together or a best-seller), and whether
+      the customer bought it in the week.
+  - name: int_ranked_list_results
+    description: >
+      One row for each buyer of a judging week and each of the three lists: how many
       different products the customer bought in the week, how many of them stood on the list,
       and the measure of the competition for that customer as a whole number.

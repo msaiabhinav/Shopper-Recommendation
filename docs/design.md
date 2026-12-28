@@ -107,6 +107,12 @@ one run and writes `ml.evaluation_weekly`, together with the scores of those wee
 (`ml.replay_scores`) and one row about the run (`ml.replay_run`). The weekly schedule and
 `ops.replay_state`, which remembers the current week, come with step 6.1.
 
+Step 4.2 builds the what-to-show job. It writes `ml.recommendations` and two small tables
+next to it: `ml.recommendation_inputs`, which says how much the model uses each thing it is
+told, and `ml.recommendation_run`, one row about the run. In that step a list is made for
+each customer who bought in one of 12 weeks, so that the list can be tried. A list for every
+customer of the current week comes with the weekly run of step 6.1.
+
 The load job was first planned to run every month as well. That was for BigQuery without a card,
 where tables delete themselves after 60 days. With billing switched on the tables stay, so the
 job runs only when it is started. [raw_data.md](raw_data.md) explains the job and holds the row
@@ -125,7 +131,8 @@ counts.
   `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
   `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them. Since
   step 2.3 also `replay_scores` and `replay_run`, which the replay writes together with
-  `evaluation_weekly`.
+  `evaluation_weekly`. Since step 4.2 also `recommendation_inputs` and `recommendation_run`,
+  which the what-to-show job writes together with `recommendations`.
 - `reporting`: small tables behind the app and the brief, such as `kpi_weekly`,
   `propensity_lift`, `discount_readout`, `discount_policy`, `recommender_quality`,
   `customer_examples`.
@@ -287,7 +294,13 @@ stage 4 first and to take up the discount part later)
   of the 40 weeks before the live weeks. [decisions.md](decisions.md) has the rules under
   "Step 4.1", and the owner can change the reading.
 - 4.2 Bought-together and a ranker, built in the six-stage shape from the
-  `recsys-pipeline-architect` skill. Twelve items per customer.
+  `recsys-pipeline-architect` skill. Twelve items per customer. Read on 27 Dec 2026 as: a
+  third list, "the ranked list". Products are gathered for a customer from three sources:
+  what the customer bought before, what other customers bought on the same day as those
+  products, and the best-sellers. A model puts them in order, and the first twelve are the
+  list. It is made for the buyers of the 12 weeks from 8 Apr 2020 and set against "Buy
+  again", the better of the two simple lists. [decisions.md](decisions.md) has the rules
+  under "Step 4.2", and the owner can change the reading.
 - 4.3 Judged on later weeks against the baselines, with example customers.
 
 **Stage 5. Things people can open**

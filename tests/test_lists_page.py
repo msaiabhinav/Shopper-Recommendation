@@ -2249,7 +2249,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         ),
         "CLAUDE.md": part_of(text_of("CLAUDE.md"), "- Done: step 4.1", "- The rules of step 4.1"),
         "docs/decisions.md": part_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "**Step 4.2: "
         ),
     }
 
