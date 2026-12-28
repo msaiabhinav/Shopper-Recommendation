@@ -1,0 +1,13 @@
+{
+  "what": "Round 3 of the ensemble experiment: live weeks.",
+  "round": 3,
+  "github_run": "52171598838",
+  "github_job": "161328626409",
+  "tables": {
+    "ensemble_lines": "4eec7a2e549366e1b9dfa0c3dcb1a7e4",
+    "ensemble_weeks": "7abed719f8b8b475fb5a658afe323c4c",
+    "ensemble_weekly": "e24d69dc278ab74c00b3466c6748d1f8",
+    "ensemble_stack_weights": "4f3d00392a1ac134c4a68bce01c07dae",
+    "ensemble_run": "fd363173c4edd57cfe265d4400318be7"
+  }
+}

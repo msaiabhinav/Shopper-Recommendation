@@ -191,6 +191,21 @@ of round 3 had been read. It is tested for every outcome like the rest of the pa
 changes no rule, no line that is measured and no verdict: the single model to beat is still
 the one that the rule named on the selection weeks.
 
+Three more things were mended after all three rounds had been read, at the first reading of
+the real page. None of them changes a rule, a count or the verdict.
+
+- The table in section 3 got two more lines. On the live weeks 427 combinations cleared
+  the bar against the single model to beat. The table did not say that a single model had
+  cleared it there as well. The new lines count the combinations against the single model
+  that found the most buyers in each round.
+- The first point of "What this means" ended with "The best model of step 2.2 stays". The
+  point after it says that one single model was ahead by as much as the bar on the live
+  weeks, and that the choice is the owner's. The two did not fit together. When a single
+  model is that far ahead, the first point now says only that no combination goes into the
+  product.
+- In the last chart the words "The best on the selection weeks" lay on the dots. They stand
+  above the two plots now.
+
 ## The files
 
 | File | What it holds |

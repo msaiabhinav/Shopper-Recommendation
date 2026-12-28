@@ -18,7 +18,8 @@ place, one that does not, or one that does on some weeks only.
 One passage came later, after rounds 1 and 2 had been read and before anything of round 3
 had been: how firm the first place among the single models is (among_the_single_models,
 which_single_is_first and the_single_models_in_words). README.md says why. It is written for
-every outcome as well, and it changes no rule and no verdict.
+every outcome as well, and it changes no rule and no verdict. Three small things were mended
+after all three rounds had been read, and README.md lists them too.
 """
 
 from __future__ import annotations
@@ -1172,6 +1173,28 @@ def the_best_combinations(rounds: Rounds, outcome: Outcome) -> str:
     }
     always_ahead = [line for line in combos if all(line in ahead[number] for number in rounds)]
     always_cleared = [line for line in combos if all(line in cleared[number] for number in rounds)]
+    # The same two counts against the single model that found the most buyers in the round
+    # itself. These two lines were added after all three rounds had been read: README.md
+    # says why.
+    the_most = {number: the_best_single(found[number]) for number in rounds}
+    ahead_of_the_most = {
+        number: [
+            line
+            for line in combos
+            if found[number][line.order] > found[number][the_most[number].order]
+        ]
+        for number in rounds
+    }
+    cleared_the_most = {
+        number: [
+            line
+            for line in combos
+            if earns_its_place(
+                found[number][line.order], found[number][the_most[number].order], scored.buyers
+            )
+        ]
+        for number, scored in rounds.items()
+    }
     counts = table(
         ["Of the 517 combinations", *(scored.name for scored in rounds.values()), "All three"],
         [
@@ -1185,8 +1208,47 @@ def the_best_combinations(rounds: Rounds, outcome: Outcome) -> str:
                 *(str(len(cleared[number])) for number in rounds),
                 str(len(always_cleared)),
             ],
+            [
+                "Found more buyers than the single model with the most buyers of the round",
+                *(str(len(ahead_of_the_most[number])) for number in rounds),
+                str(
+                    sum(
+                        1
+                        for line in combos
+                        if all(line in ahead_of_the_most[number] for number in rounds)
+                    )
+                ),
+            ],
+            [
+                "Cleared the bar against that model",
+                *(str(len(cleared_the_most[number])) for number in rounds),
+                str(
+                    sum(
+                        1
+                        for line in combos
+                        if all(line in cleared_the_most[number] for number in rounds)
+                    )
+                ),
+            ],
         ],
     ).replace("517", str(len(combos)))
+    if all(the_most[number] == best for number in rounds):
+        against_the_most = (
+            "The single model to beat also found the most buyers of the single models in "
+            "every round, so the last two lines of the table repeat the first two."
+        )
+    else:
+        names = in_words(
+            [
+                f'"{the_most[number].name}" on the {scored.name.lower()}'
+                for number, scored in rounds.items()
+            ]
+        )
+        against_the_most = (
+            "The last two lines of the table set every combination against the single "
+            f"model that found the most buyers in the round itself: {names}. That model "
+            "is known only afterwards, so the rule does not use it."
+        )
     if always_cleared:
         fewest = min(len(line.members) for line in always_cleared)
         smallest = [line for line in always_cleared if len(line.members) == fewest]
@@ -1254,6 +1316,7 @@ def the_best_combinations(rounds: Rounds, outcome: Outcome) -> str:
         counts,
         wrap(after),
         wrap(the_first_place_later(outcome.combination, first_of[2], first_of[3], second, third)),
+        wrap(against_the_most),
         numbers_of(tables.WEEKLY, tables.LINES),
     )
 
@@ -1697,6 +1760,19 @@ def as_chances(rounds: Rounds, outcome: Outcome) -> str:
 # -- What it means ---------------------------------------------------------------------------------
 
 
+def single_models_past_the_bar(rounds: Rounds, outcome: Outcome) -> list[tuple[Scored, Line]]:
+    """The single models that were ahead of the one to beat in a later round by as much as
+    the experiment asks of a combination. Each with its round, the earliest round first."""
+    best = outcome.single
+    return [
+        (scored, line)
+        for number, scored in rounds.items()
+        if number != 1
+        for line in ahead_of_the_single(scored, outcome)
+        if earns_its_place(scored.found(line), scored.found(best), scored.buyers)
+    ]
+
+
 def the_single_models_in_words(rounds: Rounds, outcome: Outcome) -> str:
     """What the experiment says about the first place among the single models.
 
@@ -1742,13 +1818,7 @@ def the_single_models_in_words(rounds: Rounds, outcome: Outcome) -> str:
         f"the selection weeks, but {in_words(reasons)}. So this experiment does not show "
         "that it is better than the next single models."
     )
-    # A single model that was ahead by as much as the experiment asks of a combination.
-    cleared = [
-        (scored, line)
-        for scored in later
-        for line in ahead_of_the_single(scored, outcome)
-        if earns_its_place(scored.found(line), scored.found(best), scored.buyers)
-    ]
+    cleared = single_models_past_the_bar(rounds, outcome)
     if not cleared:
         return (
             f"{text} It gives no reason to change the model of the product either: in no "
@@ -1777,6 +1847,17 @@ def what_it_means(rounds: Rounds, outcome: Outcome) -> str:
             f"It would mean training and scoring {models} models every week where one "
             "does the work now, and it would change the design of the product. Until the "
             "owner decides, the best model of step 2.2 stays."
+        )
+    elif single_models_past_the_bar(rounds, outcome):
+        # Mended after all three rounds had been read: the next point leaves the choice of
+        # the single model to the owner, so this one may not say that the model stays.
+        first = (
+            "By the rule that was set in advance, no combination is worth its extra "
+            f'work: "{combo.name}" would mean training and scoring {models} models every '
+            "week where one does the work now, and it did not find one more buyer for "
+            f"every {whole(ONE_MORE_BUYER_IN)} in all three rounds. So no combination "
+            "goes into the product. Which single model the product uses is another "
+            "question, and the next point is about it."
         )
     else:
         first = (
@@ -1871,8 +1952,11 @@ def how_made(rounds: Rounds, product: dict[str, list[Row]]) -> str:
             "printed its tables. One passage came later, after rounds 1 and 2 had been "
             "read and before anything of round 3 had been: how firm the first place among "
             "the single models is. It stands at the end of section 2, in one line of the "
-            'short answer and in one line of "What this means". [README.md](README.md) '
-            "says why it was added. It changes no rule and no verdict."
+            'short answer and in one line of "What this means". Three small things were '
+            "mended after all three rounds had been read: two more lines in the table of "
+            'section 3, the end of the first point of "What this means", and the words of '
+            "the last chart. [README.md](README.md) says why, for each of them. None "
+            "changes a rule, a count or the verdict."
         ),
         table(
             [

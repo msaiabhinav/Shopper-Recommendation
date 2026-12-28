@@ -54,7 +54,6 @@ from retail.reports.charts import (
     key,
     line,
     new_chart,
-    note,
     reference_line,
     save,
 )
@@ -372,6 +371,14 @@ def carries_over(rounds: Rounds, outcome: Outcome, folder: Path) -> Path:
         bottom=0.75,
         gap=0.55,
     )
+    # The name of the orange dot stands above the plots. Next to the dot it lay on the
+    # other dots.
+    key(
+        figure,
+        height,
+        [(ORANGE, f'The best combination of the selection weeks: "{outcome.combination.name}"')],
+        top=0.78,
+    )
     first = rounds[1]
     across = [lead_over(first, the_line, outcome.single) for the_line in combos]
     best = combos.index(outcome.combination)
@@ -385,8 +392,6 @@ def carries_over(rounds: Rounds, outcome: Outcome, folder: Path) -> Path:
         a_line_at_nothing(axes)
         a_line_at_nothing(axes, across=False)
         dot(axes, across[best], up[best], ORANGE)
-        note(axes, "The best on the selection weeks", across[best], up[best], move=(-8, 9),
-             align="right")  # fmt: skip
         axes.set_xlim(*padded(across))
         axes.set_ylim(*padded(up))
         words_above(axes, f"Up: the lead on the {scored.name.lower()}")

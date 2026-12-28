@@ -184,6 +184,12 @@ def test_a_single_model_that_stays_first_is_said_to_have_held():
     assert "none of its 5 random starts fell behind the next single model" in text
     assert "is not firm" not in text and "It did not stay first" not in text
     assert "is known only afterwards" not in text
+    # The table of the best combinations counts against that same model twice.
+    assert "so the last two lines of the table repeat the first two" in text
+    counts = [line for line in page().splitlines() if line.startswith("| Found more buyers")]
+    again = [line for line in page().splitlines() if line.startswith("| Cleared the bar")]
+    assert len(counts) == 2 and counts[0].split("|")[2:] == counts[1].split("|")[2:]
+    assert len(again) == 2 and again[0].split("|")[2:] == again[1].split("|")[2:]
 
 
 def test_single_models_that_are_ahead_later_are_named():
@@ -216,6 +222,26 @@ def test_single_models_that_are_ahead_later_are_named():
     assert not earns_its_place(xgboost, network, second.buyers)
     assert "It gives no reason to change the model of the product either" in text
     assert "is for the owner to decide" not in text
+    assert "The best model of step 2.2 stays." in text
+    # The table of the best combinations counts against the best single model of each round.
+    assert (
+        "The last two lines of the table set every combination against the single model that "
+        f'found the most buyers in the round itself: "{NETWORK}" on the selection weeks, '
+        f'"{XGBOOST}" on the judging weeks and "{NETWORK}" on the live weeks. That model is '
+        "known only afterwards, so the rule does not use it."
+    ) in text
+    combos = report.combinations()
+    ahead_of_the_network = sum(1 for line in combos if second.found(line) > network)
+    ahead_of_the_most = sum(1 for line in combos if second.found(line) > xgboost)
+    assert ahead_of_the_most < ahead_of_the_network
+    page_text = render(rounds, the_product_agrees_with(rounds))
+    first_row, _, third_row, _ = [
+        line
+        for line in page_text.splitlines()
+        if line.startswith(("| Found more buyers", "| Cleared the bar"))
+    ]
+    assert first_row.split("|")[3].strip() == str(ahead_of_the_network)
+    assert third_row.split("|")[3].strip() == str(ahead_of_the_most)
 
 
 def test_a_single_model_far_ahead_later_is_left_to_the_owner():
@@ -234,6 +260,10 @@ def test_a_single_model_far_ahead_later_is_left_to_the_owner():
     ) in text
     assert "Whether it changes the model of the product is for the owner to decide" in text
     assert "It gives no reason to change the model of the product either" not in text
+    # The point before it does not say that the model stays: that is the owner's to say.
+    assert "So no combination goes into the product." in text
+    assert "The best model of step 2.2 stays." not in text
+    assert "For the product nothing changes." not in text
 
 
 def test_a_first_place_that_hangs_on_the_start_is_said_to():
