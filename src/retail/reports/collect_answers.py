@@ -9,8 +9,9 @@ reports/target_and_features, the tables of the model comparison into reports/mod
 the tables of the replay into reports/replay, the tables of the customer groups into
 reports/customer_groups, the tables of the moves between the groups into
 reports/customer_moves, the tables of the two simple lists of products into
-reports/simple_lists and the tables of the ranked list into reports/ranked_lists
-(answers.py lists the nine sets).
+reports/simple_lists, the tables of the ranked list into reports/ranked_lists and the tables
+of the judgement on the live weeks into reports/judged_lists (answers.py lists the ten
+sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 
@@ -162,7 +163,7 @@ def collect(log: str, run: str, reports: Path, smallest_group: int = SMALLEST_GR
         raise AnswersError(f"The log holds a table that is not on the list: {unknown[0]}.")
 
     for table in RESULT_TABLES:
-        names, rows = from_csv(found[table.name])
+        names, rows = from_csv(found[table.name], table.names_products)
         check_table(table, names, rows, smallest_group)
 
     # Nothing is written before every table has passed.
@@ -214,7 +215,7 @@ def saved_answers(
         text = texts[table.name]
         if fingerprint(text) != source["tables"][table.name]["fingerprint"]:
             raise AnswersError(f"{table.name}.csv was changed after it was saved.")
-        names, rows = from_csv(text)
+        names, rows = from_csv(text, table.names_products)
         check_table(table, names, rows, SMALLEST_GROUP)
         tables[table.name] = [dict(zip(names, row, strict=True)) for row in rows]
     return tables, source["github_run"]

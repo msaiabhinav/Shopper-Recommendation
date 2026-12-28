@@ -99,10 +99,11 @@ def made_up_purchases() -> list[tuple]:
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after the whole build: every table built and every check run, once.
 
-    The build has five parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    The build has six parts, as on GitHub: dbt, then the job of step 2.2 that compares the
     models and gives the customers a score, then the replay of step 2.3 that scores the live
-    weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then dbt again
-    for what needs the tables of the three jobs.
+    weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then the job
+    of step 4.3 that makes the ranked lists of the live weeks, then dbt again for what needs
+    the tables of the four jobs.
     """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
@@ -140,14 +141,19 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("ranked_lists", "ranked_lists_by_source", "ranked_lists_model"):
         assert statuses[table] == "success"
-    # 76 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("fct_judged_best_sellers", "judged_lists", "judged_lists_by_group"):
+        assert statuses[table] == "success"
+    for table in ("customer_examples", "customer_example_lists"):
+        assert statuses[table] == "success"
+    # 91 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
     # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
-    # simple lists of products of step 4.1, and 10 on the ranked list of step 4.2.
+    # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, and 15 on
+    # the judgement of step 4.3 with its example customers.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 76
+    assert len(own_checks) == 91
     assert own_checks <= set(statuses)
 
 
@@ -635,6 +641,89 @@ FAULTS = {
         # The table of what the model uses lost its last input.
         "delete from ml.recommendation_inputs where input_order = 22"
     ),
+    # The checks on the judgement of step 4.3. In the first eleven live weeks customer 1 is
+    # the only one who buys anything on a day that a list could know of: one blue shirt a
+    # day. So each of the three lists of those weeks holds that one shirt, and each has one
+    # hit a week, at its first place. On the day before the last live week customer 3 buys
+    # a red shirt, so it is the second best-seller of that week, and customer 2 buys one on
+    # its first day: a hit on all three lists.
+    "judged_best_sellers_follow_their_rule": (
+        # A product on a list sold one piece more than the purchases of the week before say.
+        "update marts.fct_judged_best_sellers set pieces_in_the_week_before = "
+        "pieces_in_the_week_before + 1 where week_start = date '2020-07-08' and place = 1"
+    ),
+    "judged_list_hits_follow_the_lists": (
+        # The red shirt that customer 2 bought on the first day of the last live week is
+        # filed under the week before. The tables find what was bought in a week by that
+        # column, and the check by the day of the purchase: the hit is missing in the tables.
+        "update marts.fct_purchases set week_start = date '2020-09-09' "
+        "where customer_key = 2 and purchase_date = date '2020-09-16'"
+    ),
+    "judged_lists_are_made_for_the_buyers": (
+        # A list for customer 2, who bought nothing in that week.
+        "insert into ml.replay_recommendations (week_start, customer_key, product_01) "
+        "values (date '2020-07-08', 2, 100000001)"
+    ),
+    "judged_lists_hold_different_products": (
+        # The blue shirt stands on a list twice.
+        "update ml.replay_recommendations set product_02 = product_01 "
+        "where week_start = date '2020-07-15'"
+    ),
+    "judged_lists_show_only_products_on_sale": (
+        # A list shows the product that nobody ever bought.
+        "update ml.replay_recommendations set product_02 = 300000001 "
+        "where week_start = date '2020-07-22'"
+    ),
+    "judged_lists_come_from_their_sources": (
+        # A list shows the red shirt, which was first sold weeks after that week: the
+        # customer did not buy it before, nobody bought it together with the blue shirt, and
+        # it is no best-seller.
+        "update ml.replay_recommendations set product_02 = 100000002 "
+        "where week_start = date '2020-07-29'"
+    ),
+    "judged_lists_weekly_adds_up": (
+        # A live week has one buyer more than its customer-weeks.
+        "update reporting.judged_lists_weekly set buying_customers = buying_customers + 1 "
+        "where week_start = date '2020-08-05' and list_order = 3"
+    ),
+    "judged_lists_tables_fit_together": (
+        # The ranked list was tried on one week more than there are live weeks.
+        "update reporting.judged_lists set weeks = weeks + 1 where list_order = 3"
+    ),
+    "judged_lists_by_place_fit_the_hits": (
+        # The first place of the ranked list was bought once more than the purchases say.
+        "update reporting.judged_lists_by_place set customer_weeks_that_bought_it = "
+        "customer_weeks_that_bought_it + 1 where list_order = 3 and place = 1"
+    ),
+    "judged_lists_by_source_fit_the_lists": (
+        # One list fewer holds a product of the customer's own at its first place.
+        "update reporting.judged_lists_by_source set customer_weeks_with_the_source = "
+        "customer_weeks_with_the_source - 1 where source_order = 1 and place = 1"
+    ),
+    "judged_lists_by_group_adds_up": (
+        # The Frequent customers bought in one live week more than the purchases say.
+        "update reporting.judged_lists_by_group set customer_weeks = customer_weeks + 1 "
+        "where list_order = 1 and group_order = 1"
+    ),
+    "the_judged_list_model_learned_only_from_earlier_weeks": (
+        # The model would have learned from the first live week as well.
+        "update ml.replay_recommendation_run set last_training_week = date '2020-07-01'"
+    ),
+    "judged_list_inputs_are_complete": (
+        # The table of what the model uses lost its last input.
+        "delete from ml.replay_recommendation_inputs where input_order = 22"
+    ),
+    "customer_examples_follow_their_rule": (
+        # The first place of the list of the first example says the opposite of what the
+        # purchases say: customer 1 bought the blue shirt in that week.
+        "update reporting.customer_example_lists set was_bought = not was_bought "
+        "where example_order = 1 and place = 1"
+    ),
+    "product_names_can_be_shown": (
+        # The name of a product has a line break in it.
+        "update marts.dim_articles set prod_name = 'Made-up' || chr(10) || 'trousers' "
+        "where article_id = 200000001"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -690,10 +779,11 @@ KIND_IN_THE_PICTURE = {
     "VARCHAR": "text",
     "BOOLEAN": "true_or_false",
 }
-# In five tables a row is named by several columns together. dbt's short checks take one
+# In six tables a row is named by several columns together. dbt's short checks take one
 # column, so each of these keys has a longer check, named here. In three tables the customer
 # and the week name a row. A row of the best-seller lists is named by its week and its
-# place. A hit of a list is named by the week, the customer, the product and the list.
+# place, in the table of step 4.1 and in the one of step 4.3 for the live weeks. A hit of a
+# list is named by the week, the customer, the product and the list.
 BY_CUSTOMER_AND_WEEK_KEY = ("customer_key", "week_start")
 KEYS_OF_SEVERAL_COLUMNS = {
     "fct_customer_week": (
@@ -709,6 +799,10 @@ KEYS_OF_SEVERAL_COLUMNS = {
         "labels_have_one_row_per_customer_and_week",
     ),
     "fct_best_sellers": (("week_start", "place"), "best_sellers_follow_their_rule"),
+    "fct_judged_best_sellers": (
+        ("week_start", "place"),
+        "judged_best_sellers_follow_their_rule",
+    ),
     "fct_list_hits": (
         ("week_start", "customer_key", "article_id", "list_order"),
         "list_hits_follow_the_lists",
@@ -763,6 +857,11 @@ THE_REPLAY_READS = (
 # purchases themselves, who bought in each week of the lists, and the products table.
 WHAT_TO_SHOW_BOX = "what_to_show_job"
 THE_WHAT_TO_SHOW_JOB_READS = ("fct_purchases", "fct_customer_week", "dim_articles")
+# The job of the live lists of step 4.3 is the fourth job. It makes the same kind of list
+# for the buyers of the live weeks, with the program of the third job, and reads the same
+# three tables.
+LIVE_LISTS_BOX = "live_lists_job"
+THE_LIVE_LISTS_JOB_READS = THE_WHAT_TO_SHOW_JOB_READS
 
 
 def pictures() -> tuple[str, str]:
@@ -895,19 +994,24 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
     # dbt knows the tables of the dataset "ml" only as tables that are already there. The
     # job of step 2.2 writes five of them, from the features and the labels. The replay of
-    # step 2.3 writes three more, and the what-to-show job of step 4.2 the last three.
+    # step 2.3 writes three more, the what-to-show job of step 4.2 three, and the job of
+    # the live lists of step 4.3 the last three.
     from retail.propensity.compare_models import TABLES
     from retail.recommend.rank_products import TABLES as TABLES_OF_THE_LISTS
+    from retail.replay.live_lists import TABLES as TABLES_OF_THE_LIVE_LISTS
     from retail.replay.live_weeks import TABLES as TABLES_OF_THE_REPLAY
 
-    assert datasets["ml"] == set(TABLES) | set(TABLES_OF_THE_REPLAY) | set(TABLES_OF_THE_LISTS)
-    assert len(datasets["ml"]) == len(TABLES) + len(TABLES_OF_THE_REPLAY) + len(TABLES_OF_THE_LISTS)
+    of_the_jobs = (TABLES, TABLES_OF_THE_REPLAY, TABLES_OF_THE_LISTS, TABLES_OF_THE_LIVE_LISTS)
+    assert datasets["ml"] == {table for tables in of_the_jobs for table in tables}
+    assert len(datasets["ml"]) == sum(len(tables) for tables in of_the_jobs) == 14
     arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
     arrows |= {(JOB_BOX, table) for table in TABLES}
     arrows |= {(table, REPLAY_BOX) for table in THE_REPLAY_READS}
     arrows |= {(REPLAY_BOX, table) for table in TABLES_OF_THE_REPLAY}
     arrows |= {(table, WHAT_TO_SHOW_BOX) for table in THE_WHAT_TO_SHOW_JOB_READS}
     arrows |= {(WHAT_TO_SHOW_BOX, table) for table in TABLES_OF_THE_LISTS}
+    arrows |= {(table, LIVE_LISTS_BOX) for table in THE_LIVE_LISTS_JOB_READS}
+    arrows |= {(LIVE_LISTS_BOX, table) for table in TABLES_OF_THE_LIVE_LISTS}
 
     _, way = pictures()
     drawn_datasets = {
@@ -919,6 +1023,6 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
-    # Each of the three jobs is drawn once, outside every dataset.
-    for job in (JOB_BOX, REPLAY_BOX, WHAT_TO_SHOW_BOX):
+    # Each of the four jobs is drawn once, outside every dataset.
+    for job in (JOB_BOX, REPLAY_BOX, WHAT_TO_SHOW_BOX, LIVE_LISTS_BOX):
         assert len(re.findall(rf"^    {job}\(\[", way, flags=re.M)) == 1

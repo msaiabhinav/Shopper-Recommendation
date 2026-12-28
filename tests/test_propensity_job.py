@@ -294,9 +294,9 @@ def test_the_tables_of_the_job_are_the_ones_dbt_expects(bench):
     """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them."""
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
-    # The file also describes the three tables of the replay of step 2.3 and the three of
-    # the what-to-show job of step 4.2. tests/test_replay_job.py compares the whole file
-    # with the tables of all three jobs.
+    # The file also describes the three tables of the replay of step 2.3, the three of the
+    # what-to-show job of step 4.2 and the three of the job of the live lists of step 4.3.
+    # tests/test_replay_job.py compares the whole file with the tables of all four jobs.
     assert {
         table["name"]: [column["name"] for column in table["columns"]]
         for table in described
@@ -862,9 +862,10 @@ def test_the_log_says_nothing_about_how_good_a_model_is(built_world, written, tm
     assert tables_of_the_job(copy) == written
 
 
-def test_the_builds_on_github_have_the_same_five_parts_as_the_test_bench():
+def test_the_builds_on_github_have_the_same_six_parts_as_the_test_bench():
     """dbt up to the features, the comparison of the models, the replay of the live weeks,
-    the ranked lists of step 4.2, then dbt for everything that needs the scores or the lists."""
+    the ranked lists of step 4.2, the ranked lists of the live weeks of step 4.3, then dbt
+    for everything that needs the scores or the lists."""
     workflows = DBT_PROJECT.parent / ".github" / "workflows"
     for file, target in (("ci.yml", "bigquery_sample"), ("build_tables.yml", "bigquery")):
         text = " ".join((workflows / file).read_text(encoding="utf-8").split())
@@ -874,17 +875,20 @@ def test_the_builds_on_github_have_the_same_five_parts_as_the_test_bench():
             f"uv run python -m retail.propensity.compare_models --target {target} ",
             # The replay takes the best model from the comparison, so it comes after it.
             f"uv run python -m retail.replay.live_weeks --target {target} ",
-            # The what-to-show job needs neither of the two, and dbt needs all three.
+            # The what-to-show job needs neither of the two.
             f"uv run python -m retail.recommend.rank_products --target {target} ",
+            # The job of the live lists runs the program of the what-to-show job with other
+            # weeks, so it stands behind it. dbt needs all four.
+            f"uv run python -m retail.replay.live_lists --target {target} ",
             f'{dbt} --select "{NEEDS_THE_SCORES}"',
         ]
         places = [text.find(part) for part in parts]
         assert -1 not in places, (file, places)
         assert places == sorted(places), file
         # No other build: each part is there once, and dbt builds nothing outside them.
-        assert [text.count(part) for part in parts] == [1, 1, 1, 1, 1], file
+        assert [text.count(part) for part in parts] == [1, 1, 1, 1, 1, 1], file
         assert text.count("uv run dbt build") == 2, file
-        assert text.count("uv run python -m retail.") == 4, file
+        assert text.count("uv run python -m retail.") == 5, file
 
 
 def test_the_job_from_the_command_line(built_world, tmp_path, monkeypatch, capsys):

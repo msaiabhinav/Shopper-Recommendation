@@ -74,10 +74,10 @@ def made_up_product(
     )
 
 
-# What dbt can build only after the three model jobs have run: the tables in the dataset
-# "ml", which the job of step 2.2, the replay of step 2.3 and the what-to-show job of step 4.2
-# write, and everything that reads them. The first two give the customers a score, and the
-# name of this setting dates from then.
+# What dbt can build only after the four model jobs have run: the tables in the dataset
+# "ml", which the job of step 2.2, the replay of step 2.3, the what-to-show job of step 4.2
+# and the job of the live lists of step 4.3 write, and everything that reads them. The first
+# two give the customers a score, and the name of this setting dates from then.
 NEEDS_THE_SCORES = "source:ml+"
 
 
@@ -166,7 +166,7 @@ def run_dbt(
 
 
 def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> dict[str, str]:
-    """Build everything on the test bench, in the five parts that GitHub runs.
+    """Build everything on the test bench, in the six parts that GitHub runs.
 
     1. dbt builds the clean tables, the features, the labels and every result table that
        needs no table of a model job.
@@ -175,7 +175,9 @@ def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> di
        bought in them, and writes its tables.
     4. The what-to-show job of step 4.2 makes a ranked list of products for every buyer of
        a judging week and writes its tables.
-    5. dbt checks the tables of the three jobs and builds the result tables that read them.
+    5. The job of the live lists of step 4.3 makes a ranked list for every buyer of a live
+       week and writes its tables.
+    6. dbt checks the tables of the four jobs and builds the result tables that read them.
 
     Returns the status of every table and check of the two dbt runs, by its name.
     """
@@ -184,6 +186,7 @@ def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> di
     from retail.propensity.compare_models import run as compare_the_models
     from retail.propensity.warehouse import TestBench
     from retail.recommend.rank_products import run as rank_the_products
+    from retail.replay.live_lists import run as list_for_the_live_weeks
     from retail.replay.live_weeks import run as replay_the_live_weeks
 
     statuses = run_dbt("build", database, work, smallest_group, exclude=NEEDS_THE_SCORES)
@@ -195,6 +198,7 @@ def build_with_scores(database: Path, work: Path, smallest_group: int = 1) -> di
             assert compare_the_models(bench, say=lambda line: None) == 0
             assert replay_the_live_weeks(bench, say=lambda line: None) == 0
             assert rank_the_products(bench, say=lambda line: None) == 0
+            assert list_for_the_live_weeks(bench, say=lambda line: None) == 0
     finally:
         bench.close()
     statuses.update(run_dbt("build", database, work, smallest_group, select=NEEDS_THE_SCORES))

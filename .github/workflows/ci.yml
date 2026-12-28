@@ -4,9 +4,10 @@
 # Then, for changes to main, dbt builds and checks everything in BigQuery on a sample of about
 # one customer in ten (the dataset raw_sample, which the "Load raw data" job fills). In the
 # middle of that build the likely-buyer job compares the models of step 2.2 on the sample, the
-# replay of step 2.3 scores the live weeks of the sample, and the what-to-show job of step 4.2
-# makes its ranked lists of products for the sample, to make sure that all three jobs work.
-# Each does that only if its program or its data has changed.
+# replay of step 2.3 scores the live weeks of the sample, the what-to-show job of step 4.2
+# makes its ranked lists of products for the sample, and the job of step 4.3 makes the lists
+# of the live weeks of the sample, to make sure that all four jobs work. Each does that only
+# if its program or its data has changed.
 name: Checks
 
 on:
@@ -79,8 +80,8 @@ jobs:
         # sample_reporting), apart from the real ones. The job "Build the tables" builds the
         # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
-        # A build has five parts since step 4.2. This first part leaves out everything that
-        # needs a table of the three model jobs: "source:ml+" means the tables of the dataset
+        # A build has six parts since step 4.3. This first part leaves out everything that
+        # needs a table of the four model jobs: "source:ml+" means the tables of the dataset
         # ml and whatever is built from them.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
@@ -110,9 +111,19 @@ jobs:
         # Its log shows counts and times. It shows nothing about how good a list is: the job
         # never reads which products of a list were bought.
         run: uv run python -m retail.recommend.rank_products --target bigquery_sample
+      - name: Make the ranked lists of the live weeks on the sample
+        # The fifth part: the job of the lists of the live weeks, step 4.3
+        # (src/retail/replay/live_lists.py). It makes a ranked list for every customer of the
+        # sample who bought in a live week, with the program of the what-to-show job and by
+        # its unchanged rules. It writes three tables into sample_ml.
+        # This is a trial of the job: nobody looks at what the sample says. If nothing that
+        # decides the lists has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a list is: the job
+        # never reads which products of a list were bought.
+        run: uv run python -m retail.replay.live_lists --target bigquery_sample
       - name: Build and check everything that needs the scores or the lists
-        # The fifth part: dbt checks the tables of the three jobs and builds the result tables
-        # of steps 2.2, 2.3 and 4.2 from them.
+        # The sixth part: dbt checks the tables of the four jobs and builds the result tables
+        # of steps 2.2, 2.3, 4.2 and 4.3 from them.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --select "source:ml+"
@@ -120,5 +131,6 @@ jobs:
         # src/retail/reports/export_answers.py reads the result tables of the sample and
         # applies the rules on what may be printed in a public log. It prints no number here:
         # a number from the sample is not a result. The job "Print the answers" prints the
-        # real ones.
+        # real ones. Two tables of step 4.3 are no tables of totals: they show a few example
+        # customers under neutral labels, and the rules for them are applied here as well.
         run: uv run python -m retail.reports.export_answers --dataset sample_reporting --check-only

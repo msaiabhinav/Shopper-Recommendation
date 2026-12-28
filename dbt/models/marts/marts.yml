@@ -577,3 +577,43 @@ models:
           the best-seller list.
         data_tests:
           - not_null
+
+  - name: fct_judged_best_sellers
+    description: >
+      Stage 4, step 4.3. One row per live week and place: the twelve products that sold the
+      most pieces in the week before. It is the best-seller list of the week, by the rule of
+      fct_best_sellers, for the 12 live weeks that step 4.3 judges the lists on. The first
+      day of the week is the cut-off date: the list uses purchases before it and nothing
+      after.
+    columns:
+      - name: week_start
+        description: >
+          The Wednesday that starts the week the list is made for. It is the cut-off date of
+          the list.
+        data_tests:
+          - not_null
+      - name: place
+        description: >
+          The place on the list. 1 is the product that sold the most pieces in the week
+          before. Among products with equally many pieces, the lower product number comes
+          first.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: article_id
+        description: The product at that place. The product's id from dim_articles.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: pieces_in_the_week_before
+        description: >
+          How many pieces of the product were sold in the seven days before the first day of
+          the week.
+        data_tests:
+          - not_null

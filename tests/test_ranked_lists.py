@@ -126,6 +126,7 @@ from retail.recommend.plan import (
     TOGETHER_WEEKS,
     TREES,
     WEEKS_TO_WIN,
+    Weeks,
     day_number,
     the_weeks,
 )
@@ -660,6 +661,11 @@ CASES = [
 ]
 
 
+# What the words of a made-up customer end with when they were added a second time, for a
+# later week (ranked_rows).
+LATER = ", once more for a later week"
+
+
 def product_row(article: int) -> tuple:
     """One row of the products file for a product of this file."""
     row = list(
@@ -679,11 +685,20 @@ def product_row(article: int) -> tuple:
     return tuple(row)
 
 
-def ranked_rows() -> tuple[list[tuple], list[tuple], list[tuple], dict[str, int]]:
+def ranked_rows(
+    once_more_weeks_later: int = 0,
+) -> tuple[list[tuple], list[tuple], list[tuple], dict[str, int]]:
     """The raw rows, and the numbers of the added customers by what they stand for.
 
     They are the rows of tests/test_simple_lists.py, with the products and the customers of
     this file added.
+
+    once_more_weeks_later adds the same crowd, pair makers and customers at the limits a
+    second time, so many weeks later. Step 4.3 makes lists for the live weeks, which follow
+    the weeks of this step, and its tests want customers at the limits there as well
+    (tests/test_judged_lists.py). The words of a customer of the second round end with
+    LATER. What is written next to a customer holds for the first round only: in the second
+    round the purchases of the first are part of the past.
     """
     customers, products, purchases, _ = made_up_rows()
     products += [product_row(article) for article in NEW_PRODUCTS]
@@ -702,31 +717,35 @@ def ranked_rows() -> tuple[list[tuple], list[tuple], list[tuple], dict[str, int]
         return (day.isoformat(), customer_id, raw_id(article), PRICES[turn % len(PRICES)], "2")
 
     crowd = new_customer("the second crowd")
-    for number, pieces in PIECES_IN_THE_WEEK_BEFORE.items():
-        for turn in range(pieces):
-            # Spread over the seven days before the week, the day before it first.
-            day = THE_WEEK - timedelta(days=1 + turn % 7)
-            purchases.append(piece(day, crowd, B[number], turn))
-
     makers = {number: new_customer(f"pair maker {number}") for number in (1, 2, 3)}
-    for week, baskets in ((THE_WEEK, BASKETS), (THE_SHORT_WEEK, SHORT_BASKETS)):
-        for maker, days_before, articles in baskets:
-            for article, pieces in articles.items():
-                for turn in range(pieces):
-                    day = week - timedelta(days=days_before)
-                    purchases.append(piece(day, makers[maker], article, turn))
-
-    for case in CASES:
-        customer = new_customer(case.what)
-        for days_before, article, pieces in case.before:
-            assert days_before >= 1, case.what
+    rounds = [(timedelta(0), "")]
+    if once_more_weeks_later:
+        rounds.append((timedelta(weeks=once_more_weeks_later), LATER))
+    for later, words in rounds:
+        for number, pieces in PIECES_IN_THE_WEEK_BEFORE.items():
             for turn in range(pieces):
-                day = case.week - timedelta(days=days_before)
+                # Spread over the seven days before the week, the day before it first.
+                day = THE_WEEK + later - timedelta(days=1 + turn % 7)
+                purchases.append(piece(day, crowd, B[number], turn))
+
+        for week, baskets in ((THE_WEEK, BASKETS), (THE_SHORT_WEEK, SHORT_BASKETS)):
+            for maker, days_before, articles in baskets:
+                for article, pieces in articles.items():
+                    for turn in range(pieces):
+                        day = week + later - timedelta(days=days_before)
+                        purchases.append(piece(day, makers[maker], article, turn))
+
+        for case in CASES:
+            customer = new_customer(case.what + words)
+            for days_before, article, pieces in case.before:
+                assert days_before >= 1, case.what
+                for turn in range(pieces):
+                    day = case.week + later - timedelta(days=days_before)
+                    purchases.append(piece(day, customer, article, turn))
+            for turn, (day_of_the_week, article) in enumerate(case.in_the_week):
+                assert 0 <= day_of_the_week <= 6, case.what
+                day = case.week + later + timedelta(days=day_of_the_week)
                 purchases.append(piece(day, customer, article, turn))
-        for turn, (day_of_the_week, article) in enumerate(case.in_the_week):
-            assert 0 <= day_of_the_week <= 6, case.what
-            day = case.week + timedelta(days=day_of_the_week)
-            purchases.append(piece(day, customer, article, turn))
     return customers, products, purchases, added
 
 
@@ -959,28 +978,34 @@ class Second:
     lists: dict[tuple[date, int], list[int]]
     # The best-seller list of every week of the step.
     best_sellers: dict[date, list[int]]
+    # The weeks that the model learned from, and the weeks of the lists. They are those of
+    # step 4.2 unless the second calculation was asked for other weeks: step 4.3 makes the
+    # lists of the live weeks with the same program (tests/test_judged_lists.py).
+    weeks_to_learn_from: list[date] = field(default_factory=lambda: list(WEEKS_TO_LEARN_FROM))
+    list_weeks: list[date] = field(default_factory=lambda: list(LIST_WEEKS))
 
     def facts(self) -> dict:
         """What the job says about its run in ml.recommendation_run."""
-        learn_from = [self.candidates[week] for week in WEEKS_TO_LEARN_FROM]
+        to_learn_from, list_weeks = self.weeks_to_learn_from, self.list_weeks
+        learn_from = [self.candidates[week] for week in to_learn_from]
         return {
             "model": THE_MODEL,
             "trees": TREES,
-            "first_training_week": WEEKS_TO_LEARN_FROM[0],
-            "last_training_week": WEEKS_TO_LEARN_FROM[-1],
-            "training_customer_weeks": sum(len(self.bought[week]) for week in WEEKS_TO_LEARN_FROM),
+            "first_training_week": to_learn_from[0],
+            "last_training_week": to_learn_from[-1],
+            "training_customer_weeks": sum(len(self.bought[week]) for week in to_learn_from),
             "training_candidates": sum(len(found) for found in learn_from),
             "training_candidates_bought": sum(
                 1
-                for week in WEEKS_TO_LEARN_FROM
+                for week in to_learn_from
                 for customer, article in self.candidates[week]
                 if article in self.bought[week][customer]
             ),
             "candidates_learned_from": len(self.learned_from),
-            "first_list_week": LIST_WEEKS[0],
-            "last_list_week": LIST_WEEKS[-1],
-            "lists": sum(len(self.bought[week]) for week in LIST_WEEKS),
-            "candidates_of_the_lists": sum(len(self.candidates[week]) for week in LIST_WEEKS),
+            "first_list_week": list_weeks[0],
+            "last_list_week": list_weeks[-1],
+            "lists": sum(len(self.bought[week]) for week in list_weeks),
+            "candidates_of_the_lists": sum(len(self.candidates[week]) for week in list_weeks),
             "lists_fingerprint": self.fingerprint(),
         }
 
@@ -995,17 +1020,25 @@ class Second:
         return "lists-" + hashlib.sha256(customers.tobytes() + places.tobytes()).hexdigest()[:16]
 
 
-def second_calculation(purchases: list[Purchase], products: list[tuple]) -> Second:
-    """The whole job once more: candidates, a model, and the lists."""
+def second_calculation(
+    purchases: list[Purchase], products: list[tuple], of_the_step: Weeks = WEEKS
+) -> Second:
+    """The whole job once more: candidates, a model, and the lists.
+
+    of_the_step names the weeks that the model learns from and the weeks of the lists.
+    Without it they are those of step 4.2.
+    """
     raw = RawRows(purchases, products)
-    weeks = [*WEEKS_TO_LEARN_FROM, *LIST_WEEKS]
+    to_learn_from, list_weeks = list(of_the_step.to_learn_from), list(of_the_step.of_the_lists)
+    # A week can be both: one that a model learned from and one that a list is made for.
+    weeks = sorted({*to_learn_from, *list_weeks})
     bought = {week: raw.bought_in(week) for week in weeks}
     candidates = {week: candidates_of(raw, week, list(bought[week])) for week in weeks}
 
     # Stage 4. The model learns from every candidate of the weeks to learn from that was
     # bought, and from one in ten of the others.
     learned_from, rows = [], []
-    for week in WEEKS_TO_LEARN_FROM:
+    for week in to_learn_from:
         for (customer, article), candidate in sorted(candidates[week].items()):
             was_it_bought = article in bought[week][customer]
             drawn = drawn_in_plain_python(day_number(week), customer, article)
@@ -1017,7 +1050,7 @@ def second_calculation(purchases: list[Purchase], products: list[tuple]) -> Seco
     # Stage 5. The twelve candidates with the highest chance, in billionths. Among
     # candidates that are level, the lower product number comes first.
     lists: dict[tuple[date, int], list[int]] = {}
-    for week in LIST_WEEKS:
+    for week in list_weeks:
         lists.update({(week, customer): [] for customer in bought[week]})
         keys = sorted(candidates[week])
         if not keys:
@@ -1038,6 +1071,8 @@ def second_calculation(purchases: list[Purchase], products: list[tuple]) -> Seco
         model=model,
         lists=lists,
         best_sellers={week: best_sellers_before(raw, week) for week in weeks},
+        weeks_to_learn_from=to_learn_from,
+        list_weeks=list_weeks,
     )
 
 
@@ -1522,10 +1557,11 @@ def tried_from(purchases: list[Purchase], second: Second, run_on: date) -> Tried
     the 52 weeks before, else 3 if it is a best-seller of the week, else 2.
     """
     _, of_40_weeks = simple_second_calculation(purchases)
+    # The buyers of the weeks of the lists with their two simple lists. For step 4.2 those
+    # weeks are 12 of the 40. For step 4.3 they are the live weeks, which come after them.
+    _, of_the_list_weeks = simple_second_calculation(purchases, second.list_weeks)
     members = []
-    for member in of_40_weeks:
-        if member.week not in LIST_WEEKS:
-            continue
+    for member in of_the_list_weeks:
         best = {article for article, _ in member.lists[BEST_SELLER_LIST]}
         ranked = tuple(
             (
@@ -1549,7 +1585,7 @@ def tried_from(purchases: list[Purchase], second: Second, run_on: date) -> Tried
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory, raw_rows, second):
-    """The test bench after the whole build on the made-up world, in its five parts.
+    """The test bench after the whole build on the made-up world, in its six parts.
 
     The rule on small groups is switched off here, so that every figure can be compared.
     """
@@ -2065,7 +2101,7 @@ def expected_overall(tried: Tried, smallest_group: int) -> list[dict]:
             {
                 "list_order": list_order,
                 "list_name": name,
-                "weeks": len(LIST_WEEKS),
+                "weeks": len(tried.second.list_weeks),
                 "customer_weeks": found.buyers if buyers_shown else None,
                 "customer_weeks_with_a_hit": found.with_a_hit if hits_shown else None,
                 "share_of_customer_weeks_with_a_hit": (
@@ -2087,7 +2123,7 @@ def expected_overall(tried: Tried, smallest_group: int) -> list[dict]:
 def expected_weekly(tried: Tried, smallest_group: int) -> list[dict]:
     in_weeks = by(tried.members, lambda member: member.week)
     expected = []
-    for week in LIST_WEEKS:
+    for week in tried.second.list_weeks:
         for list_order, name in enumerate(ranked_lists.LISTS, start=1):
             found = figures(in_weeks.get(week, []), list_order)
             buyers_shown = may_be_shown(found.buyers, smallest_group)
@@ -2238,14 +2274,14 @@ def expected_model(tried: Tried, smallest_group: int) -> list[dict]:
             "trees": facts["trees"],
             "first_training_week": facts["first_training_week"],
             "last_training_week": facts["last_training_week"],
-            "training_weeks": len(WEEKS_TO_LEARN_FROM),
+            "training_weeks": len(tried.second.weeks_to_learn_from),
             "training_customer_weeks": facts["training_customer_weeks"],
             "training_candidates": facts["training_candidates"],
             "training_candidates_bought": facts["training_candidates_bought"],
             "candidates_learned_from": facts["candidates_learned_from"],
             "first_list_week": facts["first_list_week"],
             "last_list_week": facts["last_list_week"],
-            "list_weeks": len(LIST_WEEKS),
+            "list_weeks": len(tried.second.list_weeks),
             "customer_weeks_with_a_list": facts["lists"],
             "candidates_of_the_lists": facts["candidates_of_the_lists"],
             "lists_fingerprint": facts["lists_fingerprint"],
@@ -2462,6 +2498,10 @@ THE_SIMPLE_TABLES = [table.name for table in SIMPLE_LISTS.tables]
 THE_SEVEN_TABLES = [table.name for table in RANKED_LISTS.tables]
 # The two tables about the model hold no count of buyers that the rule could leave empty.
 WITHOUT_THE_RULE = ("ranked_lists_inputs", "ranked_lists_model")
+# One check of step 4.3 reads a table of step 4.1 as well, to see which list is the list to
+# beat. It belongs to the tables of step 4.3, which are not built again here:
+# tests/test_judged_lists.py builds them with the rule on small groups and runs this check.
+A_CHECK_OF_STEP_4_3 = "judged_lists_tables_fit_together"
 
 
 @pytest.mark.parametrize("smallest_group", [SMALLEST_GROUP, NO_COUNT_IS_THAT_LARGE])
@@ -2477,7 +2517,14 @@ def test_the_seven_tables_equal_the_second_calculation_with_small_groups_left_em
     """
     copy = copy_of(world["database"], tmp_path / "rule")
     names = [*THE_SIMPLE_TABLES, *THE_SEVEN_TABLES]
-    statuses = run_dbt("build", copy, tmp_path, smallest_group, select=" ".join(names))
+    statuses = run_dbt(
+        "build",
+        copy,
+        tmp_path,
+        smallest_group,
+        select=" ".join(names),
+        exclude=A_CHECK_OF_STEP_4_3,
+    )
     assert {name for name, status in statuses.items() if status not in ("success", "pass")} == set()
     # All tables were built again, and their checks ran with the same smallest group.
     for name in names:

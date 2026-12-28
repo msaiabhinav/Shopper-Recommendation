@@ -45,7 +45,7 @@ from retail.propensity.measure import MOST_OFTEN, MOST_RECENT
 from retail.propensity.plan import the_plan
 from retail.propensity.warehouse import TestBench
 from retail.recommend.rank_products import COLUMNS as COLUMNS_OF_THE_LISTS
-from retail.replay import live_weeks
+from retail.replay import live_lists, live_weeks
 from retail.replay.live_weeks import (
     COLUMNS,
     EVALUATION,
@@ -312,9 +312,16 @@ def test_the_answers_of_the_live_weeks_are_read_by_queries_of_their_own():
     # In the whole job, the scores are given first.
     whole_job = program[program.index("\ndef run(") :]
     assert whole_job.index("score_the_live_weeks(") < whole_job.index("read_what_happened(")
-    # Every file of the replay is named as part of its program.
+    # Every file of the folder is named as the program of a job. The folder holds two jobs
+    # since step 4.3: the replay, and the job that makes the ranked lists of the live
+    # weeks. Each has one file, and the replay reads nothing of the other one.
     folder = Path(live_weeks.__file__).parent
-    assert set(THE_PROGRAM) == {path.name for path in folder.glob("*.py")} - {"__init__.py"}
+    assert set(THE_PROGRAM) == {"live_weeks.py"}
+    assert set(live_lists.THE_PROGRAM) == {"live_lists.py"}
+    assert {*THE_PROGRAM, *live_lists.THE_PROGRAM} == {
+        path.name for path in folder.glob("*.py")
+    } - {"__init__.py"}
+    assert "live_lists" not in program
 
 
 def test_the_replay_takes_the_model_that_the_comparison_named(built_world, best, tmp_path):
@@ -387,18 +394,24 @@ def test_the_replay_stops_if_the_comparison_names_no_single_model(
 # ----------------------------------------------------------------------------------------
 
 
-def test_the_tables_of_all_three_jobs_are_the_ones_dbt_expects(bench):
+def test_the_tables_of_all_four_jobs_are_the_ones_dbt_expects(bench):
     """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them.
 
-    The file describes the tables of three jobs: the comparison of step 2.2, the replay of
-    step 2.3 and the what-to-show job of step 4.2. tests/test_ranked_lists.py looks at the
-    kinds of the columns of the third.
+    The file describes the tables of four jobs: the comparison of step 2.2, the replay of
+    step 2.3, the what-to-show job of step 4.2 and the job of the live lists of step 4.3.
+    tests/test_ranked_lists.py looks at the kinds of the columns of the third, and
+    tests/test_judged_lists.py at those of the fourth.
     """
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
-    declared = {**COLUMNS_OF_THE_COMPARISON, **COLUMNS, **COLUMNS_OF_THE_LISTS}
+    declared = {
+        **COLUMNS_OF_THE_COMPARISON,
+        **COLUMNS,
+        **COLUMNS_OF_THE_LISTS,
+        **live_lists.COLUMNS,
+    }
     assert len(COLUMNS_OF_THE_COMPARISON) + len(COLUMNS) == 8
-    assert len(declared) == 8 + len(COLUMNS_OF_THE_LISTS) == 11
+    assert len(declared) == 8 + len(COLUMNS_OF_THE_LISTS) + len(live_lists.COLUMNS) == 14
     assert {
         table["name"]: [column["name"] for column in table["columns"]] for table in described
     } == {name: list(columns) for name, columns in declared.items()}

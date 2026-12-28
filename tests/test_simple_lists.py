@@ -545,15 +545,19 @@ def the_buy_again_list(own_products: list[int], best_sellers: list[int]) -> list
 
 def second_calculation(
     purchases: list[Purchase],
+    weeks: list[date] | None = None,
 ) -> tuple[dict[date, list[tuple[int, int]]], list[BuyerWeek]]:
     """The best-seller list of every week, and every buyer of every week with both lists.
 
     A best-seller list is a list of products with their pieces of the seven days before.
+    The weeks are the 40 weeks of step 4.1, unless other weeks are asked for: step 4.3 makes
+    the same two lists for the live weeks (tests/test_judged_lists.py).
     """
+    weeks = THE_WEEKS if weeks is None else weeks
     by_day = by(purchases, lambda p: p.day)
     by_customer = by(purchases, lambda p: p.customer)
     best_sellers = {}
-    for week in THE_WEEKS:
+    for week in weeks:
         pieces: Counter = Counter()
         for days_before in range(1, 7 * BEST_SELLER_WEEKS + 1):
             for purchase in by_day.get(week - timedelta(days=days_before), []):
@@ -563,7 +567,7 @@ def second_calculation(
         best_sellers[week] = in_order[:LIST_PLACES]
 
     buyer_weeks = []
-    for week in THE_WEEKS:
+    for week in weeks:
         the_best = [article for article, _ in best_sellers[week]]
         for customer, own in by_customer.items():
             bought = frozenset(p.article for p in own if 0 <= (p.day - week).days <= 6)

@@ -3157,7 +3157,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 4.2", "- The rules of step 4.2"),
         "docs/decisions.md": piece_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "**Step 4.3: "
         ),
     }
 

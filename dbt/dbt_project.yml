@@ -116,16 +116,38 @@ vars:
   # The filter: a product that sold no piece in the last so many weeks before the week is
   # not shown.
   ranked_on_sale_weeks: 4
+  # Step 4.3 is the judgement of stage 4: the three lists are made for the buyers of the 12
+  # live weeks, on which no list was tried before, by the unchanged rules of steps 4.1 and
+  # 4.2. A job of its own makes the ranked lists (src/retail/replay/live_lists.py), and dbt
+  # counts the hits. The step has two settings. Both were fixed before any list was made for
+  # a live week, and docs/decisions.md gives the reasons.
+  #
+  # What the model of the ranked list learns from before it makes the lists of the live
+  # weeks. true: once more from the buyers of all 40 weeks before the live weeks, as the
+  # model of the replay of step 2.3 did. false: it stays as it was in step 4.2, with the 28
+  # weeks it learned from there. The settings of the model are the same either way. The
+  # owner chose true on 27 Dec 2026 (docs/decisions.md, "Step 4.3").
+  # src/retail/replay/live_lists.py holds the same choice, and a test makes sure that the
+  # two agree.
+  judged_model_learns_from_all_weeks_before: true
+  # The example customers: one customer from each of these groups of step 2B.1 is shown
+  # under a neutral label, with the twelve products of their ranked list by name
+  # (macros/example_customers.sql). 1 Frequent, 2 Regular, 3 Occasional, 4 New, 6 Slipping
+  # away, 7 Gone. "Back" is left out because it differs from "New" only in what lies more
+  # than a year back, and "No purchase yet" because the project knows as little of those
+  # customers as of the "Gone" ones: both get the best-sellers.
+  example_groups: [1, 2, 3, 4, 6, 7]
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
 # the datasets.
 #
-# One dataset is not built by dbt: "ml". Three jobs in Python write there. The job that
+# One dataset is not built by dbt: "ml". Four jobs in Python write there. The job that
 # compares the models and the replay write the scores of the customers (src/retail/propensity
-# and src/retail/replay), and the what-to-show job writes its lists of products
-# (src/retail/recommend). dbt reads those tables as a source (models/ml/sources.yml), checks
-# them, and builds result tables from them.
+# and src/retail/replay), the what-to-show job writes its lists of products
+# (src/retail/recommend), and the job of the lists of the live weeks writes the lists that
+# step 4.3 judges (src/retail/replay/live_lists.py). dbt reads those tables as a source
+# (models/ml/sources.yml), checks them, and builds result tables from them.
 models:
   retail:
     intermediate:
@@ -143,7 +165,8 @@ models:
       # The clean tables that everything else reads. These are stored as real tables. The two
       # tables of stage 2, features_customer_week and labels_customer_week, are views: their
       # own files say so, and why. Stage 2B adds dim_customer_groups and dim_customer_moves,
-      # two stored tables. Stage 4 adds fct_best_sellers and fct_list_hits, also stored.
+      # two stored tables. Stage 4 adds fct_best_sellers, fct_list_hits and
+      # fct_judged_best_sellers, also stored.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that
@@ -154,7 +177,9 @@ models:
     reporting:
       # Small tables of results, built from the clean tables. Each one answers a question.
       # The largest has one row per week of the data. The findings page, and later the
-      # dashboard and the weekly brief, read these and nothing else.
+      # dashboard and the weekly brief, read these and nothing else. All of them are tables
+      # of totals, but for the two tables of the example customers of step 4.3
+      # (customer_examples and customer_example_lists): their own files say what they show.
       +schema: reporting
       +materialized: table
       +persist_docs:

@@ -529,8 +529,8 @@ shows the tables and how they connect.
   It is a first look and not the judgement: the 12 weeks are not unseen weeks. The
   judgement is step 4.3, on the live weeks, and the list to beat there is still "Buy
   again", which is tried on the live weeks in that step for the first time.
-  `docs/ranked_lists.md` is the page of the step, with six charts. Stage 4 goes on with
-  step 4.3 when the owner starts it.
+  `docs/ranked_lists.md` is the page of the step, with six charts. Stage 4 went on with
+  step 4.3, which the owner started on 27 Dec 2026.
 - Found in step 4.2, and to keep in mind later: the 12 weeks had 946,645 buyers, where a
   customer who bought in three weeks counts three times. The ranked list found 128,015 of
   them, "Buy again" 95,944 and the best-seller list 45,806. The ranked list found 32,071
@@ -647,15 +647,78 @@ shows the tables and how they connect.
   the names. 74 new checks, 425 in all: the first part of a build ends with 283 lines that
   passed and the last with 204. `recommendations` has 946,645 rows and takes 101.1 MiB. It
   is about single customers, so nothing public reads it.
-- To settle before step 4.3 starts, in its rules and before any list is made for a live
-  week: whether the model of the ranked list learns once more from all 40 weeks before the
-  live weeks, as the model of step 2.3 did, or stays as it is. That choice changes a
-  result, so ask the owner in plain words. All three lists are tried on the live weeks by
-  the same read-outs, the two simple ones for the first time as well. The design asks for
-  example customers under neutral labels and for products by name: the job that prints the
-  tables refuses a column with the name of a product (`FORBIDDEN_NAMES` in
-  `src/retail/reports/answers.py`), so naming products needs a deliberate change of that
-  guard, written down first. Stage 4 ends with a walkthrough.
+- Under way: step 4.3 (the judgement of the three lists on the 12 live weeks, with example
+  customers), started by the owner's "next" of 27 Dec 2026. Decided by the owner on
+  27 Dec 2026, on a card: the model of the ranked list learns once more from all 40 weeks
+  before the live weeks, as the model of step 2.3 did. The other way was to keep the model
+  of step 4.2, with the 28 weeks it had learned from. Do not ask this again. The rules, the
+  job, the SQL and the tests were pushed on 27 Dec 2026, after that answer and before any
+  list was made for a live week from the full data: `docs/decisions.md`, "Step 4.3". What
+  comes next, in this order: read GitHub's checks on that commit, which run the new job and
+  the SQL on the sample. Start "Build the tables" once, with no commit between the rules
+  and that build. Push the code that writes the page (`judged_page.py`, `judged_charts.py`,
+  `tests/test_judged_page.py`) before any result is printed. Then "Print the answers",
+  `collect_answers`, the page `docs/judged_lists.md`, the result on the pages typed by
+  hand, and the walkthrough of stage 4. No result of this step is known yet, and nobody
+  has looked at a table of the sample. The owner was told on 27 Dec 2026, in plain words,
+  that the step shows six example customers under neutral labels with the names of the
+  products on their ranked list, and was asked to say so if less should be shown. If the
+  owner wants less, change the two tables of the examples before anything is printed, and
+  write the change down on the decisions page.
+- The rules of step 4.3: the three lists of steps 4.1 and 4.2 are made for every customer
+  who bought in one of the 12 live weeks, 1 Jul to 22 Sep 2020, by their unchanged rules,
+  and for nobody else. A list of a live week uses purchases before its first day, also
+  those of earlier live weeks. The model learns once, with the settings of step 4.2, and
+  is not trained again as the live weeks go by. The job reads no purchase from 16 Sep 2020
+  on, and never what was bought in the week of a list. The list to beat is "Buy again", as
+  step 4.1 named it: it is not chosen anew. The read-outs are those of step 4.2 and one
+  new one, by the customer group that step 2B.1 gave on 1 Jul 2020. The check: the ranked
+  list holds up if it finds more buyers than "Buy again" over the 12 live weeks together,
+  and in at least 10 of the 12 weeks. A second question, which is no part of the check:
+  does "Buy again" find more buyers than the best-sellers on the live weeks too. The
+  example customers: six at most, one from each of the groups Frequent, Regular,
+  Occasional, New, Slipping away and Gone, picked among the buyers of the week from
+  1 Jul 2020 by a fixed draw that looks at nothing they bought (the lowest MD5 code of the
+  words "example customer" and the customer number). They are shown as "Customer A" to
+  "Customer F": the group, three counts of what they bought, the hits of each list, and
+  the up to twelve products of their ranked list by name, type and colour group, with the
+  source and whether the product was bought in the week. Never an id, a customer number,
+  anything from the customer file, a product number, a price, a date or a purchase row.
+  These two tables are the one exception to "tables of totals only". A hit is not an
+  effect. The live weeks are one summer of a year that was no ordinary one, and who
+  bought in them was known before. Do not change a rule, a read-out, the draw, what is
+  shown of an example or the check after a result is known, unless the owner decides it
+  and the page says so. The owner can change what the model learns from, who gets a list,
+  the main read-out, the groups of the new read-out and everything about the examples.
+  That the step is built in this way is Claude's reading of the design's words.
+- The job and the SQL of step 4.3: the job of the live lists is `python -m
+  retail.replay.live_lists --target ...`. Its whole program is
+  `src/retail/replay/live_lists.py`. It calls the program of step 4.2 with other weeks and
+  changes none of its files, and it writes three tables into `ml`:
+  `replay_recommendations` (one row for each buyer of each live week, with the twelve
+  products), `replay_recommendation_inputs` (22 rows) and `replay_recommendation_run` (one
+  row). It counts no hit. It does nothing if neither its program, nor the program of
+  step 4.2, nor what it reads has changed. Its log shows counts and times, and nothing
+  about how good a list is. A build has six parts since this step: the new job runs after
+  the what-to-show job and before the last part of dbt. `fct_judged_best_sellers` in
+  `marts` holds the best-sellers of the live weeks, 144 rows on the full data. dbt makes
+  the lists "Buy again" of the live weeks and counts all hits inside its queries, in ten
+  steps of `dbt/models/intermediate` whose names start with `int_judged`. An eleventh,
+  `int_example_customers`, picks the examples. No table of hits is stored. Ten result
+  tables in `reporting`. Eight have names that start with `judged_lists`: the three lists
+  over all weeks (3 rows), by week (36), by own products (39), by customer group (24) and
+  by place (36), the ranked list by source and place (36), the inputs of the model (22),
+  and one row about the model. Two show the examples: `customer_examples` and
+  `customer_example_lists`. That makes 57 result tables, 55 of totals and the two of the
+  examples. `fct_judged_best_sellers` is built in the first part of a build and the ten
+  result tables in the last. The settings are in `dbt/dbt_project.yml`, in
+  `src/retail/replay/live_lists.py` and in `src/retail/reports/judged_lists.py`, which
+  also holds the check, and `dbt/macros/example_customers.sql` has the draw and the
+  labels. 116 new checks, 541 in all: the first part of a build ends with 292 lines that
+  passed and the last with 322. `replay_recommendations` and `int_example_customers` are
+  about single customers, so nothing public reads them. The job that prints the tables
+  lets a product be named only in a table that `answers.py` marks as a table of examples
+  (`shows_examples`, `names_products`). It refuses `product_name` everywhere else.
 
 Update this section with every step.
 
@@ -698,9 +761,15 @@ Update this section with every step.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
 - The coupon test is another company's data. Keep it apart from H&M customers and present it as
   proof of the method.
-- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job, the replay and the
-  what-to-show job write `ml` and nothing else, and dbt checks what they wrote. Nobody edits
-  a warehouse table by hand. The dashboard and the brief read only `reporting` and `ml`.
+- The two tables of the example customers of step 4.3, `customer_examples` and
+  `customer_example_lists`, are the only public tables about single customers, and the only
+  ones that may name a product. They show at most six customers, under the labels
+  "Customer A" to "Customer F". Add no column to them and build no other table of that kind
+  without the owner's word.
+- dbt builds `staging`, `marts` and `reporting`. The likely-buyer job, the replay, the
+  what-to-show job and the job of the live lists write `ml` and nothing else, and dbt checks
+  what they wrote. Nobody edits a warehouse table by hand. The dashboard and the brief read
+  only `reporting` and `ml`.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -719,7 +788,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 79 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 94 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -745,7 +814,7 @@ inputs, the measure, the neural network and every candidate. `tests/test_propens
 runs the whole job on the test bench, works out every table of the job and every result table
 `propensity_*` a second time in plain Python, takes away everything the job may not read and
 expects the same tables, and makes sure that the log names no result. On the test bench a
-build has the same parts as on GitHub, five since step 4.2 (`build_with_scores` in
+build has the same parts as on GitHub, six since step 4.3 (`build_with_scores` in
 `tests/local_bench.py`). A new input needs its line in `inputs.py` and in the second
 calculation of that test. A new candidate or another setting is a new rule: ask the owner
 first.
@@ -815,6 +884,25 @@ its line in `plan.py` or `pipeline.py`, in `dbt/dbt_project.yml`, in the checks
 `dbt/tests/ranked_lists_come_from_their_sources.sql` and
 `dbt/tests/ranked_lists_show_only_products_on_sale.sql`, and in the second calculation of
 that test. Another limit, input, setting or rule is a new decision: ask the owner first.
+
+The judgement of step 4.3 is tested in `tests/test_judged_lists.py`. The made-up customers
+of step 4.2 buy once more around two live weeks, and two made-up customers of each of the
+eight groups buy in the first live week. The second calculation of step 4.2 works the whole
+job out again with the weeks of this step, and the ten result tables are worked out a second
+time, with the rule on small groups switched off and switched on. The draw of the examples
+is done a second time with Python's own MD5. The same file changes what is bought from the
+first day of a live week on and makes sure that no list of that week or of an earlier one
+changes. It changes what is bought in the last live week, and the job has to find that
+nothing it reads has changed. It makes the job look a week ahead on purpose, and the second
+calculation and two dbt checks have to catch that. It makes sure that the log of the job
+names no result, that the tables of the examples show a label and never the customer, and
+that the print job lets them through only as what they are. And it tests the check of the
+step and its second question on made-up tables. `tests/test_answers.py` tests the rules of
+the print job for a table of examples. A change to a rule of the judgement needs its line in
+`live_lists.py` or `judged_lists.py`, in `dbt/dbt_project.yml`, in the checks of `dbt/tests`
+whose names start with `judged_` or in `customer_examples_follow_their_rule.sql`, and in the
+second calculation of that test. Another week, read-out, example or rule is a new decision:
+ask the owner first.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to
@@ -932,11 +1020,11 @@ ERD), and which table is built from which. The owner asked for the ERD on 25 Dec
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
 key, link, table or dataset has to be drawn on that page as well, or those tests fail.
 
-After these, GitHub runs more checks on every change to `main`. First the five parts of a
+After these, GitHub runs more checks on every change to `main`. First the six parts of a
 build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
-`sample_marts` and `sample_reporting`, and the three model jobs write `sample_ml`. Then it
+`sample_marts` and `sample_reporting`, and the four model jobs write `sample_ml`. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
-public log, without printing a number. All of them need the Google key, so they run only on
+public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
 does the job. A run on the sample reads about 9.9 GiB and a full build about 67.2 GiB, of the
 1,024 GiB that are free each month. Before step 4.2 it was about 8.3 GiB and 55.2 GiB, before
@@ -944,8 +1032,9 @@ step 4.1 about 7.1 GiB and 47.5 GiB, before
 step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB, before
 step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
 December 2026 about 730 GiB had been read when step 4.2 was done, and the count starts anew
-on the first day of a month. So push changes together, and start a full build
-only when a result needs it.
+on the first day of a month. Step 4.3 adds to both: the decisions page estimates about
+12.5 GiB and about 90 GiB, and what the runs measured goes here when the step is done. So
+push changes together, and start a full build only when a result needs it.
 
 ## Skills
 

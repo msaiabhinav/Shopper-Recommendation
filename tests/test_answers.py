@@ -18,9 +18,12 @@ from retail.reports.answers import (
     BUSINESS_QUESTIONS,
     CUSTOMER_GROUPS,
     CUSTOMER_MOVES,
+    JUDGED_LISTS,
     MARKDOWN_CHECK,
+    MAX_EXAMPLES,
     MAX_ROWS,
     MODEL_COMPARISON,
+    PLACES_OF_A_LIST,
     RANKED_LISTS,
     REPLAY,
     RESULT_TABLES,
@@ -48,9 +51,20 @@ ROWS = [
 
 
 def made_up_rows(table: ResultTable) -> tuple[list[str], list[tuple]]:
-    """A small table with the key columns of a real result table and two made-up rows."""
+    """A small table with the key columns of a real result table and two made-up rows.
+
+    A table of the example customers of step 4.3 also gets the neutral label of each
+    example, and the columns with the words of a product if it has any. One of those words
+    looks like a number, and it has to stay a word on its way through a log and a file.
+    """
     names = [*table.keys, "pieces", "share_of_pieces"]
     rows = [(*[2 for _ in table.keys], 30, 0.3), (*[1 for _ in table.keys], 70, 0.7)]
+    if table.shows_examples:
+        names = [*names, "example_label", *table.names_products]
+        rows = [
+            (*rows[0], "Customer B", *("Made-up word" for _ in table.names_products)),
+            (*rows[1], "Customer A", *("1984" for _ in table.names_products)),
+        ]
     return names, rows
 
 
@@ -95,6 +109,19 @@ def test_every_question_has_a_result_table():
     assert {table.question for table in RANKED_LISTS.tables} == {None}
     assert all(table.name.startswith("ranked_lists") for table in RANKED_LISTS.tables)
     assert len(RANKED_LISTS.tables) == 7
+    # Nor do the ten tables of step 4.3, on the judgement on the live weeks. Eight of them
+    # hold totals, and the last two show the example customers.
+    assert {table.question for table in JUDGED_LISTS.tables} == {None}
+    assert [table.name.startswith("judged_lists") for table in JUDGED_LISTS.tables] == [
+        *[True] * 8,
+        False,
+        False,
+    ]
+    assert [table.name for table in JUDGED_LISTS.tables[8:]] == [
+        "customer_examples",
+        "customer_example_lists",
+    ]
+    assert len(JUDGED_LISTS.tables) == 10 and len(RESULT_TABLES) == 57
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -105,6 +132,7 @@ def test_every_question_has_a_result_table():
         CUSTOMER_MOVES,
         SIMPLE_LISTS,
         RANKED_LISTS,
+        JUDGED_LISTS,
     )
 
 
@@ -242,6 +270,242 @@ def test_the_labels_of_the_data_are_plain_labels():
 
 
 # ----------------------------------------------------------------------------------------
+# The tables of the example customers of step 4.3
+# ----------------------------------------------------------------------------------------
+
+# Step 4.3 shows the ranked lists of a few example customers, with the products by name. A
+# row of such a table is about one customer, so it is the one kind of table that is not a
+# table of totals. It passes only if it says what it is, and then it has rules of its own.
+EXAMPLES = ResultTable(
+    "made_up_examples", "Made-up examples", ("example_order",), shows_examples=True
+)
+EXAMPLE_LISTS = ResultTable(
+    "made_up_example_lists",
+    "The made-up lists of the made-up examples",
+    ("example_order", "place"),
+    shows_examples=True,
+    names_products=("product_name",),
+)
+LIST_NAMES = [
+    "example_order",
+    "example_label",
+    "place",
+    "product_name",
+    "source_name",
+    "was_bought",
+]
+LIST_ROWS = [
+    (1, "Customer A", 1, "Made-up jumper", "Bought before", True),
+    (1, "Customer A", 2, "1984", "Best-sellers", False),
+    (2, "Customer B", 1, "Tee (2-pack) + socks!", "Bought together", False),
+    (2, "Customer B", 2, None, "Best-sellers", False),
+]
+
+
+def list_with(change) -> tuple[list[str], list[tuple]]:
+    names, rows = list(LIST_NAMES), [list(row) for row in LIST_ROWS]
+    change(names, rows)
+    return names, [tuple(row) for row in rows]
+
+
+def test_a_table_of_examples_passes_as_what_it_is():
+    check_table(EXAMPLE_LISTS, LIST_NAMES, LIST_ROWS, SMALLEST_GROUP)
+    # A table of examples without names of products passes too.
+    names, rows = list_with(lambda names, rows: names.__setitem__(3, "group_name"))
+    rows = [row for row in rows if row[3] is not None and "(" not in row[3]]
+    check_table(EXAMPLES, names, [(row[0] * 10 + row[2], *row[1:]) for row in rows], SMALLEST_GROUP)
+    # The retailer's names hold characters that a plain label may not have. They are fine.
+    for name in (
+        "Écru T-shirt",
+        "Jeans 5-pkt (1)",
+        "PE - CLARA SCARF",
+        "A|B",
+        "50% wool",
+        "X" * 80,
+    ):
+        names, rows = list_with(lambda names, rows, name=name: rows[0].__setitem__(3, name))
+        check_table(EXAMPLE_LISTS, names, rows, SMALLEST_GROUP)
+
+
+def test_only_a_table_that_says_so_may_show_examples_or_name_products():
+    as_totals = ResultTable("made_up_totals", "Made-up totals", ("example_order", "place"))
+    # The same rows in a table of totals: the name of a product is refused.
+    with pytest.raises(AnswersError, match="product_name would name a single customer or product"):
+        check_table(as_totals, LIST_NAMES, LIST_ROWS, SMALLEST_GROUP)
+    # And in a table of examples that does not say that it names products.
+    only_examples = ResultTable(
+        "made_up_examples", "Made-up examples", ("example_order", "place"), shows_examples=True
+    )
+    with pytest.raises(AnswersError, match="product_name would name a single customer or product"):
+        check_table(only_examples, LIST_NAMES, LIST_ROWS, SMALLEST_GROUP)
+    # A table cannot say that it names products without saying that it shows examples.
+    with pytest.raises(ValueError, match="only a table of examples may name products"):
+        ResultTable("made_up", "Made-up", ("place",), names_products=("product_name",))
+    # Of the real tables, two show examples, and one of them names products.
+    assert [table.name for table in RESULT_TABLES if table.shows_examples] == [
+        "customer_examples",
+        "customer_example_lists",
+    ]
+    assert {
+        table.name: table.names_products for table in RESULT_TABLES if table.names_products
+    } == {"customer_example_lists": ("product_name", "product_type", "colour")}
+    assert MAX_EXAMPLES == 6 and PLACES_OF_A_LIST == 12
+
+
+def no_label(names, rows):
+    names[1] = "label_of_the_example"
+
+
+def a_customer_key(names, rows):
+    names[4] = "customer_key"
+
+
+def the_number_of_a_product(names, rows):
+    names[4] = "article_id"
+
+
+def another_name_of_a_product(names, rows):
+    names[4] = "prod_name"
+
+
+def a_label_with_a_number(names, rows):
+    rows[0][1] = "Customer 4711"
+
+
+def a_label_with_a_name(names, rows):
+    rows[0][1] = "Anna"
+
+
+def a_seventh_letter(names, rows):
+    rows[0][1] = "Customer G"
+
+
+def no_label_at_all(names, rows):
+    rows[0][1] = None
+
+
+def seven_examples(names, rows):
+    rows[:] = [
+        [number, f"Customer {letter}", 1, "Made-up jumper", "Best-sellers", False]
+        for number, letter in enumerate("ABCDEFG", start=1)
+    ]
+
+
+def thirteen_places(names, rows):
+    rows[:] = [
+        [number, f"Customer {letter}", place, "Made-up jumper", "Best-sellers", False]
+        for number, letter in enumerate("ABCDEF", start=1)
+        for place in range(1, PLACES_OF_A_LIST + 2)
+    ]
+
+
+def a_name_with_a_line_break(names, rows):
+    rows[0][3] = "Made-up\njumper"
+
+
+def a_name_with_a_tab(names, rows):
+    rows[0][3] = "Made-up\tjumper"
+
+
+def a_name_with_blanks_at_its_ends(names, rows):
+    rows[0][3] = " Made-up jumper "
+
+
+def an_empty_name(names, rows):
+    rows[0][3] = ""
+
+
+def a_name_that_is_too_long(names, rows):
+    rows[0][3] = "X" * 81
+
+
+def a_name_that_is_an_id(names, rows):
+    rows[0][3] = "0123456789abcdef" * 4
+
+
+def a_name_that_is_a_number(names, rows):
+    rows[0][3] = 1984
+
+
+def a_source_that_is_a_sentence(names, rows):
+    rows[0][4] = "Text with a line\nbreak"
+
+
+def two_rows_at_one_place(names, rows):
+    rows[1][2] = rows[0][2]
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (no_label, "needs the column example_label"),
+        (a_customer_key, "customer_key would name a single customer or product"),
+        (the_number_of_a_product, "article_id would name a single customer or product"),
+        (another_name_of_a_product, "prod_name would name a single customer or product"),
+        (a_label_with_a_number, "a label that is not a neutral one"),
+        (a_label_with_a_name, "a label that is not a neutral one"),
+        (a_seventh_letter, "a label that is not a neutral one"),
+        (no_label_at_all, "a label that is not a neutral one"),
+        (seven_examples, "more than 6 example customers"),
+        (thirteen_places, "more rows than the lists of the example customers can have"),
+        (a_name_with_a_line_break, "holds a name that cannot be shown"),
+        (a_name_with_a_tab, "holds a name that cannot be shown"),
+        (a_name_with_blanks_at_its_ends, "holds a name that cannot be shown"),
+        (an_empty_name, "holds a name that cannot be shown"),
+        (a_name_that_is_too_long, "holds a name that cannot be shown"),
+        (a_name_that_is_an_id, "holds a name that cannot be shown"),
+        (a_name_that_is_a_number, "holds a name that cannot be shown"),
+        # The rules for totals stay in force in a table of examples.
+        (a_source_that_is_a_sentence, "not a plain label"),
+        (two_rows_at_one_place, "same key"),
+        (no_rows, "empty"),
+    ],
+)
+def test_a_table_of_examples_that_breaks_a_rule_is_refused(change, reason):
+    names, rows = list_with(change)
+    with pytest.raises(AnswersError, match=reason):
+        check_table(EXAMPLE_LISTS, names, rows, SMALLEST_GROUP)
+
+
+def test_a_count_of_few_customers_is_refused_in_a_table_of_examples_too():
+    names = ["example_order", "example_label", "customers"]
+    rows = [(1, "Customer A", SMALLEST_GROUP), (2, "Customer B", SMALLEST_GROUP - 1)]
+    check_table(EXAMPLES, names, rows[:1], SMALLEST_GROUP)
+    with pytest.raises(AnswersError, match="fewer than 10 customers"):
+        check_table(EXAMPLES, names, rows, SMALLEST_GROUP)
+
+
+def test_the_name_of_a_product_stays_a_name_on_its_way_through_a_file():
+    names = ["place", "product_name", "pieces"]
+    rows = [
+        (1, "1984", 12),
+        (2, "2020-09-22", 3),
+        (3, "true", 0),
+        (4, "0.5", 7),
+        (5, None, 1),
+        (6, 'Tee "Classic", 2-pack', 4),
+    ]
+    text = as_csv(names, rows)
+    assert from_csv(text, ("product_name",)) == (names, rows)
+    # Read without that word, the names would become a number, a day, a yes and a decimal.
+    plain = [row[1] for row in from_csv(text)[1]]
+    assert plain[:4] == [1984, date(2020, 9, 22), True, 0.5]
+    # The other columns are read as before, and a column that is not there changes nothing.
+    assert [row[2] for row in from_csv(text, ("product_name",))[1]] == [12, 3, 0, 7, 1, 4]
+    assert from_csv(text, ("another_column",)) == from_csv(text)
+
+
+def test_the_closing_line_of_the_check_says_what_the_tables_are():
+    totals = [(A_TABLE, NAMES, ROWS)] * 3
+    assert export_answers.what_they_are(totals) == "All 3 result tables are tables of totals."
+    with_examples = [*totals, (EXAMPLES, [], []), (EXAMPLE_LISTS, [], [])]
+    assert export_answers.what_they_are(with_examples) == (
+        "3 result tables are tables of totals, and 2 show a few example customers under "
+        "neutral labels."
+    )
+
+
+# ----------------------------------------------------------------------------------------
 # Writing a table as text and reading it back
 # ----------------------------------------------------------------------------------------
 
@@ -311,7 +575,8 @@ def test_the_printed_tables_are_saved_as_files(capsys, tmp_path):
             [f"{table.name}.csv" for table in table_set.tables] + ["source.json"]
         )
         for table in table_set.tables:
-            saved = from_csv((folder / f"{table.name}.csv").read_text(encoding="utf-8"))
+            file = (folder / f"{table.name}.csv").read_text(encoding="utf-8")
+            saved = from_csv(file, table.names_products)
             names_made_up, rows_made_up = made_up_rows(table)
             assert saved == (names_made_up, in_order(table, names_made_up, rows_made_up))
 
@@ -324,6 +589,16 @@ def test_the_saved_tables_of_one_set_are_read_back(capsys, tmp_path):
         assert list(tables) == [table.name for table in table_set.tables]
         first = table_set.tables[0]
         assert [row["pieces"] for row in tables[first.name]] == [70, 30]
+    # The name of a product that looks like a number comes back from its file as a name.
+    tables, _ = collect_answers.saved_answers(JUDGED_LISTS, tmp_path / JUDGED_LISTS.name)
+    assert [row["product_name"] for row in tables["customer_example_lists"]] == [
+        "1984",
+        "Made-up word",
+    ]
+    assert [row["example_label"] for row in tables["customer_examples"]] == [
+        "Customer A",
+        "Customer B",
+    ]
     # A file that was changed after it was saved is refused.
     file = tmp_path / MARKDOWN_CHECK.name / f"{MARKDOWN_CHECK.tables[0].name}.csv"
     file.write_text(file.read_text(encoding="utf-8").replace("70", "71"), encoding="utf-8")
@@ -336,6 +611,13 @@ def test_check_only_prints_no_number(capsys):
     out = capsys.readouterr().out
     assert "BEGIN TABLE" not in out and "0.3" not in out
     assert "No number was printed" in out
+    # The last line says how many tables hold totals, and that two show examples.
+    assert out.splitlines()[-1] == (
+        "55 result tables are tables of totals, and 2 show a few example customers under "
+        "neutral labels. No number was printed."
+    )
+    # Nothing of a table of examples is printed in this mode either: no label and no name.
+    assert "Customer A" not in out and "1984" not in out and "Made-up word" not in out
 
 
 def test_nothing_is_printed_when_one_table_breaks_a_rule(capsys):
@@ -362,6 +644,20 @@ def test_the_page_of_the_run_gets_tables_for_people(capsys, tmp_path, monkeypatc
         f"## {table_set.what}" for table_set in TABLE_SETS
     ]
     assert "| 70 | 0.7000 |" in text
+    # The tables of the examples are there too, with the label and the words of a product.
+    assert "| Customer A | 1984 | 1984 | 1984 |" in text
+
+
+def test_a_name_cannot_break_the_table_on_the_page_of_the_run():
+    # A bar would end the cell, and Markdown would read the other marks as bold, as a link
+    # or as a tag. A plain label is shown as it is.
+    assert export_answers.for_people("A|B *new* <b>_x_ [1] `y` ~z~ #1 \\") == (
+        "A/B \\*new\\* \\<b\\>\\_x\\_ \\[1\\] \\`y\\` \\~z\\~ \\#1 \\\\"
+    )
+    assert export_answers.for_people("Garment Upper body") == "Garment Upper body"
+    assert export_answers.for_people("Divided & Kids: 2-pack, 50/50.") == (
+        "Divided & Kids: 2-pack, 50/50."
+    )
 
 
 def damaged(log: str, how: str) -> str:

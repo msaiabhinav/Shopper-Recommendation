@@ -2,8 +2,8 @@
 # seven for the markdown check of step 1.3, two for the target and the features of step 2.1,
 # five for the comparison of the models in step 2.2, two for the replay of the live weeks in
 # step 2.3, four for the customer groups of step 2B.1, two for the moves between the groups
-# in step 2B.2, four for the two simple lists of products of step 4.1, and at the end of this
-# file seven for the ranked list of step 4.2.
+# in step 2B.2, four for the two simple lists of products of step 4.1, seven for the ranked
+# list of step 4.2, and at the end of this file ten for the judgement of step 4.3.
 #
 #   1  How do sales move from week to week?                      kpi_weekly
 #   2  Did the second year sell more than the first?             sales_year_on_year
@@ -99,6 +99,25 @@
 #
 # They are built from the lists that the what-to-show job writes (dbt/models/ml), from the
 # purchases and from the tables of step 4.1. docs/decisions.md has the rules of the lists.
+#
+# Step 4.3 is the judgement: the three lists are made for the buyers of the 12 live weeks,
+# on which no list was tried before. Eight of its tables start with "judged_lists", and two
+# show a few example customers:
+#
+#   Does the ranked list hold up on the live weeks?               judged_lists
+#   Does that hold week by week?                                  judged_lists_weekly
+#   For whom does each list work, by what is known of them?       judged_lists_by_own_products
+#   For which customer groups does each list work?                judged_lists_by_group
+#   Which places of each list are right?                          judged_lists_by_place
+#   What is the ranked list made of, place by place?              judged_lists_by_source
+#   What does the model lean on?                                  judged_lists_inputs
+#   What had the model learned from?                              judged_lists_model
+#   Who are the example customers?                                customer_examples
+#   What does the ranked list of each of them look like?          customer_example_lists
+#
+# The two tables of the examples are the only result tables that are not tables of totals:
+# each is about a few single customers, under neutral labels. Their own files say what they
+# show and what they leave out.
 #
 # The short checks here make sure that every table has one row per key. The longer checks are
 # queries of their own in dbt/tests: each makes sure that a result table adds up to the clean
@@ -1930,3 +1949,499 @@ models:
         description: The version of the library NumPy.
       - name: version_of_lightgbm
         description: The version of the library LightGBM.
+
+  - name: judged_lists_weekly
+    description: >
+      Stage 4, step 4.3. One row per live week and per list, 12 weeks times three: what the
+      best-seller list, "Buy again" and the ranked list found among the customers who bought
+      in the week. No list had been tried on these weeks before. A list is made from
+      purchases before the first day of the week. A figure about 1 to 9 customers is left
+      empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week. It is the cut-off date of the lists.
+        data_tests:
+          - not_null
+      - name: last_day
+        description: The Tuesday that ends the week.
+        data_tests:
+          - not_null
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: buying_customers
+        description: How many customers bought in the week. A list can only be tried on them.
+      - name: customers_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customers_with_a_hit
+        description: customers_with_a_hit divided by buying_customers. The main measure of the step.
+      - name: bought_products
+        description: >
+          The different products that those buyers bought in their week, added up over the
+          buyers. A product counts once for each customer who bought it in a week.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition that the data was published for, "mean
+          average precision at 12". Between 0 and 1. It is higher when more buyers have a hit
+          and when the hits stand near the top of the list.
+
+  - name: judged_lists
+    description: >
+      Stage 4, step 4.3: the judgement. One row per list, three in all: what the
+      best-seller list, "Buy again" and the ranked list found over the 12 live weeks
+      together, which of the two simple lists is the list to beat, and in how many weeks
+      each list was ahead of it. A figure about 1 to 9 customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: weeks
+        description: How many weeks the lists were judged on.
+        data_tests:
+          - not_null
+      - name: customer_weeks
+        description: >
+          The buyers of all those weeks added up. A customer who bought in three of the weeks
+          counts three times.
+      - name: customer_weeks_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customer_weeks_with_a_hit
+        description: customer_weeks_with_a_hit divided by customer_weeks. The main measure of the step.
+      - name: bought_products
+        description: >
+          The different products that those buyers bought in their week, added up over the
+          buyers. A product counts once for each customer who bought it in a week.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition that the data was published for, "mean
+          average precision at 12". Between 0 and 1. It is higher when more buyers have a hit
+          and when the hits stand near the top of the list.
+      - name: is_the_list_to_beat
+        description: >
+          True for the simple list that step 4.1 named as the list to beat, over its 40
+          weeks (simple_lists). It is not chosen anew on the live weeks.
+        data_tests:
+          - not_null
+      - name: weeks_ahead_of_the_list_to_beat
+        description: >
+          In how many of the weeks more buyers had a hit on this list than on the list to
+          beat. Empty for the list to beat itself.
+
+  - name: judged_lists_by_own_products
+    description: >
+      Stage 4, step 4.3. One row per list and number of own products, 3 times 13: the buyers
+      of the 12 live weeks sorted by how many places of their "Buy again" list hold products
+      they bought before, and what each of the three lists found for them. A figure about 1
+      to 9 customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: own_products_on_the_list
+        description: >
+          How many places of the customer's "Buy again" list hold products they bought in the
+          52 weeks before: 0 to 12. 0 is a buyer who did not buy in those weeks. 12 is a buyer
+          with twelve or more own products.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customer_weeks
+        description: The buyers with that number, added up over the weeks.
+      - name: share_of_customer_weeks
+        description: customer_weeks as a share of all buyers of the weeks.
+      - name: customer_weeks_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customer_weeks_with_a_hit
+        description: customer_weeks_with_a_hit divided by customer_weeks.
+      - name: bought_products
+        description: The different products that they bought in their week, added up.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition for these customer-weeks, "mean average
+          precision at 12". Between 0 and 1.
+
+  - name: judged_lists_by_place
+    description: >
+      Stage 4, step 4.3. One row per list and place, 3 times 12: how many of the buyers of
+      the 12 live weeks bought the product that stood at that place of their list. A figure
+      about 1 to 9 customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: place
+        description: The place on the list, 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customer_weeks
+        description: >
+          The buyers of all weeks added up. Each of them has one list of each kind. The same
+          in every row.
+      - name: customer_weeks_that_bought_it
+        description: How many of them bought the product that stood at this place of their list.
+      - name: share_that_bought_it
+        description: customer_weeks_that_bought_it divided by customer_weeks.
+
+  - name: judged_lists_by_source
+    description: >
+      Stage 4, step 4.3. One row per source and place, 3 times 12: on how many ranked lists
+      of the live weeks the place holds a product that the customer bought before, one that
+      was bought together with their products, or a best-seller, and how often it was bought
+      in the week. A figure about 1 to 9 customer-weeks is left empty.
+    columns:
+      - name: source_order
+        description: >
+          Where the product comes from, as the purchases before the week say it. 1 Bought
+          before: the customer bought it in the 52 weeks before the week. 2 Bought together:
+          the customer did not, and it is no best-seller of the week. 3 Best-sellers: the
+          customer did not buy it before, and it is a best-seller of the week.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: source_name
+        description: The name of the source.
+        data_tests:
+          - not_null
+      - name: place
+        description: The place on the list, 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customer_weeks
+        description: >
+          All ranked lists: the buyers of all live weeks added up. The same in every row.
+      - name: customer_weeks_with_the_source
+        description: On how many of the lists this place holds a product of this source.
+      - name: share_of_customer_weeks
+        description: customer_weeks_with_the_source divided by customer_weeks.
+      - name: customer_weeks_that_bought_it
+        description: >
+          On how many of those lists the customer bought the product at this place in the
+          week.
+      - name: share_that_bought_it
+        description: >
+          customer_weeks_that_bought_it divided by customer_weeks_with_the_source: of the
+          products of this source at this place, the share that was bought.
+
+  - name: judged_lists_inputs
+    description: >
+      Stage 4, step 4.3. One row for each input of the model behind the ranked lists of the
+      live weeks: what the model is told about a customer and a product, and how much it
+      uses that input. The inputs are those of step 4.2.
+    columns:
+      - name: input_order
+        description: The place of the input in the list of inputs, from 1.
+        data_tests:
+          - not_null
+          - unique
+      - name: input_name
+        description: The name of the input (src/retail/recommend/pipeline.py explains each).
+        data_tests:
+          - not_null
+          - unique
+      - name: group_order
+        description: The number of the group of inputs that it belongs to, 1 to 5.
+        data_tests:
+          - not_null
+      - name: group_name
+        description: What the inputs of the group are about.
+        data_tests:
+          - not_null
+      - name: splits
+        description: >
+          How often the model split its candidates by this input. The model is many small
+          trees. A tree asks one question after the other, and each question is a split.
+        data_tests:
+          - not_null
+      - name: share_of_splits
+        description: splits as a share of all splits of the model.
+      - name: gain
+        description: >
+          How much better the model fitted what it learned from after the splits on this
+          input, added up and rounded to a whole number. The model's own measure.
+        data_tests:
+          - not_null
+      - name: share_of_gain
+        description: gain as a share of the gain of all inputs.
+
+  - name: judged_lists_model
+    description: >
+      Stage 4, step 4.3. One row about the model behind the ranked lists of the live weeks:
+      the weeks it had learned from before it put the products in order, the weeks it made
+      lists for, how many candidates it looked at, and the day and the libraries of the run.
+    columns:
+      - name: model
+        description: The kind of model that puts the candidates in order.
+        data_tests:
+          - not_null
+          - unique
+      - name: trees
+        description: How many trees the model has.
+      - name: first_training_week
+        description: The first week whose buyers it learned from.
+      - name: last_training_week
+        description: The last week whose buyers it learned from. It lies before the first week of the lists.
+      - name: training_weeks
+        description: How many weeks it learned from.
+      - name: training_customer_weeks
+        description: The buyers of those weeks, added up.
+      - name: training_candidates
+        description: >
+          The candidates of those buyers: pairs of a customer and a product that the three
+          sources gathered and that passed the filter.
+      - name: training_candidates_bought
+        description: >
+          How many of those candidates the customer bought in the week. No list can hold a
+          product that is not a candidate, so this is the most that a list of any length
+          could have found in those weeks.
+      - name: candidates_learned_from
+        description: >
+          How many candidates the model learned from: every one that was bought, and one in
+          ten of the others.
+      - name: first_list_week
+        description: The first week it made lists for, the first live week.
+      - name: last_list_week
+        description: The last week it made lists for, the last live week.
+      - name: list_weeks
+        description: How many weeks it made lists for.
+      - name: customer_weeks_with_a_list
+        description: How many lists it made, one for each buyer of each of those weeks.
+      - name: candidates_of_the_lists
+        description: >
+          The candidates that the lists were picked from. The job did not read which of them
+          were bought.
+      - name: lists_fingerprint
+        description: >
+          A short code worked out from all the lists. Two runs that make the same lists give
+          the same code.
+      - name: run_on
+        description: The day on which the job ran.
+      - name: version_of_numpy
+        description: The version of the library NumPy.
+      - name: version_of_lightgbm
+        description: The version of the library LightGBM.
+
+  - name: judged_lists_by_group
+    description: >
+      Stage 4, step 4.3. One row per list and customer group, 3 times 8: the buyers of the 12
+      live weeks sorted by the group that step 2B.1 gave them on the first day of the first
+      live week, and what each of the three lists found for them. A figure about 1 to 9
+      customer-weeks is left empty.
+    columns:
+      - name: list_order
+        description: The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: list_name
+        description: The name of the list.
+        data_tests:
+          - not_null
+      - name: group_order
+        description: >
+          The customer group of step 2B.1, 1 to 8, from "Frequent" to "No purchase yet". It is
+          the group of the day before the live weeks began, for all 12 weeks.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the group.
+        data_tests:
+          - not_null
+      - name: customer_weeks
+        description: The buyers of that group, added up over the live weeks.
+      - name: share_of_customer_weeks
+        description: customer_weeks as a share of all buyers of the live weeks.
+      - name: customer_weeks_with_a_hit
+        description: How many of them bought at least one product that stood on their list.
+      - name: share_of_customer_weeks_with_a_hit
+        description: customer_weeks_with_a_hit divided by customer_weeks.
+      - name: bought_products
+        description: The different products that they bought in their week, added up.
+      - name: bought_products_on_the_list
+        description: How many of the bought products stood on the buyer's list.
+      - name: share_of_bought_products_on_the_list
+        description: bought_products_on_the_list divided by bought_products.
+      - name: map_at_12
+        description: >
+          The measure of the Kaggle competition for these customer-weeks, "mean average
+          precision at 12". Between 0 and 1.
+
+  - name: customer_examples
+    description: >
+      Stage 4, step 4.3. One row for each example customer: at most one customer from each
+      of six groups of step 2B.1, picked by a fixed draw among the buyers of the first live
+      week, under a neutral label. It says how much the customer bought before and in the
+      week, and how many of the bought products stood on each of the three lists. With
+      customer_example_lists it is the only result table that is not a table of totals. It
+      shows no number or id of a customer, no age, no postal code, no date and no price.
+    columns:
+      - name: example_order
+        description: The number of the example, in the order of the groups.
+        data_tests:
+          - not_null
+          - unique
+      - name: example_label
+        description: The neutral label of the example, such as "Customer A".
+        data_tests:
+          - not_null
+          - unique
+      - name: group_order
+        description: The customer's group of step 2B.1, on the first day of the week of the list.
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_group
+        description: The name of the group.
+        data_tests:
+          - not_null
+      - name: week_start
+        description: The week of the list, the first live week. The same for every example.
+        data_tests:
+          - not_null
+      - name: weeks_with_a_purchase_before
+        description: In how many of the 52 weeks before that week the customer bought.
+        data_tests:
+          - not_null
+      - name: products_bought_before
+        description: How many different products the customer bought in those 52 weeks.
+        data_tests:
+          - not_null
+      - name: products_bought_in_the_week
+        description: How many different products the customer bought in the week of the list.
+        data_tests:
+          - not_null
+      - name: best_seller_hits
+        description: How many of the products bought in the week stood on the best-seller list.
+        data_tests:
+          - not_null
+      - name: buy_again_hits
+        description: How many of them stood on the customer's "Buy again" list.
+        data_tests:
+          - not_null
+      - name: ranked_list_hits
+        description: How many of them stood on the customer's ranked list.
+        data_tests:
+          - not_null
+
+  - name: customer_example_lists
+    description: >
+      Stage 4, step 4.3. One row per example customer and place of their ranked list: the
+      product by name, its type and colour, where it comes from, and whether the customer
+      bought it in the week. The only table of the project that names products, and only
+      for the examples of customer_examples.
+    columns:
+      - name: example_order
+        description: The number of the example, as in customer_examples.
+        data_tests:
+          - not_null
+      - name: example_label
+        description: The neutral label of the example, such as "Customer A".
+        data_tests:
+          - not_null
+      - name: place
+        description: The place on the customer's ranked list, 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: product_name
+        description: The name of the product, as the product table has it.
+        data_tests:
+          - not_null
+      - name: product_type
+        description: What kind of thing the product is.
+        data_tests:
+          - not_null
+      - name: colour
+        description: The colour group of the product.
+        data_tests:
+          - not_null
+      - name: source_order
+        description: >
+          Where the product comes from. 1 Bought before: the customer bought it in the 52
+          weeks before the week. 2 Bought together. 3 Best-sellers.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: source_name
+        description: The name of the source.
+        data_tests:
+          - not_null
+      - name: was_bought
+        description: True if the customer bought the product in the week of the list.
+        data_tests:
+          - not_null

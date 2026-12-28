@@ -113,6 +113,10 @@ told, and `ml.recommendation_run`, one row about the run. In that step a list is
 each customer who bought in one of 12 weeks, so that the list can be tried. A list for every
 customer of the current week comes with the weekly run of step 6.1.
 
+Step 4.3 adds a small job that makes the same kind of list for the buyers of the 12 live
+weeks, with the program of step 4.2 as it is. It writes `ml.replay_recommendations`,
+`ml.replay_recommendation_inputs` and `ml.replay_recommendation_run`.
+
 The load job was first planned to run every month as well. That was for BigQuery without a card,
 where tables delete themselves after 60 days. With billing switched on the tables stay, so the
 job runs only when it is started. [raw_data.md](raw_data.md) explains the job and holds the row
@@ -126,13 +130,16 @@ counts.
 - `staging`: cleaned copies with proper types and short keys.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
   `features_customer_week`, `labels_customer_week`. Since stage 2B also `dim_customer_groups`
-  and `dim_customer_moves`, and since step 4.1 `fct_best_sellers` and `fct_list_hits`.
+  and `dim_customer_moves`, and since step 4.1 `fct_best_sellers` and `fct_list_hits`. Since
+  step 4.3 also `fct_judged_best_sellers`, the best-sellers of the live weeks.
 - `ml`: `propensity_scores`, `recommendations`, `evaluation_weekly`. Since step 2.2 also
   `propensity_scored_weeks`, `propensity_contest`, `propensity_importance` and
   `propensity_run`. The likely-buyer job writes them, and dbt reads and checks them. Since
   step 2.3 also `replay_scores` and `replay_run`, which the replay writes together with
   `evaluation_weekly`. Since step 4.2 also `recommendation_inputs` and `recommendation_run`,
-  which the what-to-show job writes together with `recommendations`.
+  which the what-to-show job writes together with `recommendations`. Since step 4.3 also
+  `replay_recommendations`, `replay_recommendation_inputs` and `replay_recommendation_run`,
+  which the job of the live lists writes.
 - `reporting`: small tables behind the app and the brief, such as `kpi_weekly`,
   `propensity_lift`, `discount_readout`, `discount_policy`, `recommender_quality`,
   `customer_examples`.
@@ -301,7 +308,14 @@ stage 4 first and to take up the discount part later)
   list. It is made for the buyers of the 12 weeks from 8 Apr 2020 and set against "Buy
   again", the better of the two simple lists. [decisions.md](decisions.md) has the rules
   under "Step 4.2", and the owner can change the reading.
-- 4.3 Judged on later weeks against the baselines, with example customers.
+- 4.3 Judged on later weeks against the baselines, with example customers. Read on
+  27 Dec 2026 as: all three lists are made for the buyers of the 12 live weeks, by the
+  unchanged rules of steps 4.1 and 4.2, and the ranked list has to find more buyers than
+  "Buy again" there. Six example customers at most, one from each of six customer groups,
+  are picked by a fixed draw and shown under neutral labels, with the products of their
+  ranked list by name. The owner chose on 27 Dec 2026 that the model learns once more
+  from all 40 weeks before the live weeks. [decisions.md](decisions.md) has the rules
+  under "Step 4.3", and the owner can change the reading.
 
 **Stage 5. Things people can open**
 

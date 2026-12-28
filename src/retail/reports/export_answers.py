@@ -1,9 +1,9 @@
 """Print the result tables, as BigQuery holds them.
 
 These are the answers to the ten business questions, the tables of the markdown check and
-the tables on the target and the features of stage 2 (answers.py lists them). The "Print the
-answers" job on GitHub runs this file after "Build the tables" has built the result tables
-from the full data:
+the tables of every later step (answers.py lists them). The "Print the answers" job on
+GitHub runs this file after "Build the tables" has built the result tables from the full
+data:
 
     uv run python -m retail.reports.export_answers
 
@@ -13,7 +13,9 @@ reads that text out of the log, checks the fingerprint and saves the table in th
 The charts and the pages with the results are made from those saved tables.
 
 The log of a public repository is public. So every table has to pass the rules in answers.py
-first: it must be a small table of totals. If one table fails, nothing at all is printed.
+first: it must be a small table of totals. Two tables of step 4.3 show a few example
+customers under neutral labels instead, with the products of their lists by name, and have
+rules of their own there. If one table fails, nothing at all is printed.
 
 The checks that GitHub runs on every change use the same code on the sample, with
 "--check-only". That reads the tables and applies the rules, but prints no number: a number
@@ -87,6 +89,12 @@ def read_all(read: Reader, smallest_group: int) -> list[tuple[ResultTable, Colum
     return tables
 
 
+# Characters that Markdown reads as a mark and not as text. A plain label has none of them.
+# The name of a product can have one, so each gets a backslash in front, which tells
+# Markdown to show it as it is.
+MARKS_OF_MARKDOWN = str.maketrans({mark: "\\" + mark for mark in "\\`*_[]<>~#"})
+
+
 def for_people(value: object) -> str:
     """One value in the table on the page of the run. Long numbers are shortened here only."""
     if value is None:
@@ -99,7 +107,8 @@ def for_people(value: object) -> str:
         return f"{value:,}"
     if isinstance(value, date):
         return value.isoformat()
-    return str(value).replace("|", "/")
+    # A bar would end the cell of the table.
+    return str(value).replace("|", "/").translate(MARKS_OF_MARKDOWN)
 
 
 def as_markdown(table: ResultTable, names: Columns, rows: Rows) -> str:
@@ -124,13 +133,25 @@ def as_log_text(table: ResultTable, names: Columns, rows: Rows) -> str:
     return f"{begin}\n{text}{END.format(name=table.name)}\n"
 
 
+def what_they_are(tables: list[tuple[ResultTable, Columns, Rows]]) -> str:
+    """One sentence on the tables that passed: how many hold totals, how many examples."""
+    examples = sum(1 for table, _, _ in tables if table.shows_examples)
+    totals = len(tables) - examples
+    if examples == 0:
+        return f"All {totals} result tables are tables of totals."
+    return (
+        f"{totals} result tables are tables of totals, and {examples} show a few example "
+        "customers under neutral labels."
+    )
+
+
 def run(read: Reader, check_only: bool, smallest_group: int = SMALLEST_GROUP) -> int:
     """Read and check every table first. Only then print, so it is all or nothing."""
     tables = read_all(read, smallest_group)
     if check_only:
         for table, names, rows in tables:
             print(f"{table.name}: {len(rows)} rows and {len(names)} columns. Safe to print.")
-        print(f"All {len(tables)} result tables are tables of totals. No number was printed.")
+        print(f"{what_they_are(tables)} No number was printed.")
         return 0
 
     for table, names, rows in tables:

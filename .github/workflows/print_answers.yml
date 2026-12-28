@@ -14,6 +14,12 @@
 # rules in src/retail/reports/answers.py: few rows, no column that names a customer or a
 # product, and no row that speaks of fewer than ten customers. The job saves nothing as an
 # artifact.
+#
+# Two tables are no tables of totals, since step 4.3: they show at most six example
+# customers under the labels "Customer A" to "Customer F", with the products of their ranked
+# list by name. They have rules of their own in the same file: a label and never a customer
+# number, at most six examples, and names that can be shown. docs/decisions.md, "Step 4.3",
+# says what is shown of an example and why.
 name: Print the answers
 
 on:

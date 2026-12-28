@@ -6,15 +6,23 @@ check of step 1.3, two describe the target and the features of step 2.1, five ho
 comparison of the models of step 2.2, two hold the replay of the live weeks of step 2.3,
 four describe the customer groups of step 2B.1, two count how customers moved between the
 groups over a year in step 2B.2, four say what the two simple lists of products of
-step 4.1 found, and seven set the ranked list of step 4.2 next to them. This file names
-those tables and holds the rules that a table must pass before a single number of it is
-printed.
+step 4.1 found, seven set the ranked list of step 4.2 next to them, and ten hold the
+judgement of step 4.3 on the live weeks. This file names those tables and holds the rules
+that a table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
 rules make sure that it really is one: few rows, no column that names a customer or a product,
 no text that looks like an id, and no count of fewer than ten customers. A count of nobody at
 all is fine.
+
+One exception, made on purpose in step 4.3. The design asks for a small fixed set of example
+customers under neutral labels, with the products that the project would show them by name.
+An example is one customer, so a table of examples is no table of totals, and it names
+products. Two tables are marked as tables of examples below, and only they may do that. The
+rules for them: at most six examples, each under a label like "Customer A", at most twelve
+rows for each, and still no column that would name a customer or the number of a product.
+docs/decisions.md says how the examples are picked and why this is shown at all.
 
 The same rules are applied twice: when a GitHub job prints the tables (export_answers.py), and
 when the printed tables are saved in this repository (collect_answers.py).
@@ -46,9 +54,24 @@ LOOKS_LIKE_AN_ID = re.compile(r"[0-9a-f]{40,}")
 PLAIN_LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9 /&:,.\-]{0,59}")
 # A column name as dbt writes it.
 PLAIN_NAME = re.compile(r"[a-z][a-z0-9_]{0,59}")
-# Columns that would name one customer, one product or one home.
+# Columns that would name one customer, one product or one home. "product_name" is on the
+# list since step 4.3: only a table of examples may have it, and only if it says so itself
+# (names_products below).
 FORBIDDEN_ENDINGS = ("_id", "_key", "_code")
-FORBIDDEN_NAMES = frozenset({"age", "postal_code", "customer", "article", "prod_name"})
+FORBIDDEN_NAMES = frozenset(
+    {"age", "postal_code", "customer", "article", "prod_name", "product_name"}
+)
+# Step 4.3 shows a few example customers. So many at most, each with a list of so many
+# products at most, and each under a label that says nothing about the customer.
+MAX_EXAMPLES = 6
+PLACES_OF_A_LIST = 12
+EXAMPLE_LABEL = re.compile(r"Customer [A-F]")
+EXAMPLE_LABEL_COLUMN = "example_label"
+# The name of a product, of its type or of its colour, as the retailer wrote it: 1 to 80
+# characters, none of them a line break, a tab or another character that cannot be printed.
+# The check dbt/tests/product_names_can_be_shown.sql makes sure that every product has such
+# names.
+PRODUCT_NAME = re.compile(r"[^\x00-\x1f\x7f-\x9f]{1,80}")
 
 
 class AnswersError(Exception):
@@ -69,6 +92,18 @@ class ResultTable:
     # Which of the ten business questions the table answers. A table of the markdown check
     # answers none of them and has no number here.
     question: int | None = None
+    # True for a table about the example customers of step 4.3. It is the one kind of result
+    # table that is not a table of totals: a row is about one customer, under a neutral
+    # label. check_table has rules of its own for it.
+    shows_examples: bool = False
+    # The columns that hold words of the product table as the retailer wrote them: the name
+    # of a product, what kind of thing it is, and its colour. Only a table of examples may
+    # have any.
+    names_products: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.names_products and not self.shows_examples:
+            raise ValueError(f"{self.name}: only a table of examples may name products.")
 
 
 @dataclass(frozen=True)
@@ -386,6 +421,76 @@ RANKED_LISTS = TableSet(
     ),
 )
 
+# Step 4.3 is the judgement of stage 4: the three lists are made for the buyers of the 12
+# live weeks, on which no list was tried before. Eight tables hold what the lists found:
+# over all weeks together, week by week, by how much is known of the buyer, by customer
+# group and by the place on the list, and what the ranked list is made of, what its model
+# leans on and what it had learned from. Those eight count customers in a week and name a
+# list, a source, a group or an input of the model, never a customer and never a product.
+#
+# The last two are the tables of the example customers, the one exception to "totals only"
+# (the top of this file explains it). customer_examples has one row for each example, and
+# customer_example_lists the twelve products of their ranked list, by name.
+JUDGED_LISTS = TableSet(
+    "judged_lists",
+    "The judgement: the three lists on the live weeks, and example customers",
+    (
+        ResultTable(
+            "judged_lists",
+            "The three lists over the live weeks together",
+            ("list_order",),
+        ),
+        ResultTable(
+            "judged_lists_weekly",
+            "What the three lists found in the live weeks, week by week",
+            ("week_start", "list_order"),
+        ),
+        ResultTable(
+            "judged_lists_by_own_products",
+            "The three lists in the live weeks by how many own products stand on a buyer's list",
+            ("list_order", "own_products_on_the_list"),
+        ),
+        ResultTable(
+            "judged_lists_by_group",
+            "The three lists in the live weeks by customer group",
+            ("list_order", "group_order"),
+        ),
+        ResultTable(
+            "judged_lists_by_place",
+            "The three lists in the live weeks by the place on the list",
+            ("list_order", "place"),
+        ),
+        ResultTable(
+            "judged_lists_by_source",
+            "What the ranked lists of the live weeks are made of, by source and place",
+            ("source_order", "place"),
+        ),
+        ResultTable(
+            "judged_lists_inputs",
+            "What the model behind the lists of the live weeks is told, and how much it uses it",
+            ("input_order",),
+        ),
+        ResultTable(
+            "judged_lists_model",
+            "The model behind the lists of the live weeks, and what it had learned from",
+            ("model",),
+        ),
+        ResultTable(
+            "customer_examples",
+            "The example customers, under neutral labels",
+            ("example_order",),
+            shows_examples=True,
+        ),
+        ResultTable(
+            "customer_example_lists",
+            "The ranked lists of the example customers, with the products by name",
+            ("example_order", "place"),
+            shows_examples=True,
+            names_products=("product_name", "product_type", "colour"),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -396,6 +501,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     CUSTOMER_MOVES,
     SIMPLE_LISTS,
     RANKED_LISTS,
+    JUDGED_LISTS,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(
@@ -408,7 +514,11 @@ Rows = list[tuple]
 
 
 def check_table(table: ResultTable, names: Columns, rows: Rows, smallest_group: int) -> None:
-    """Stop with an AnswersError unless the table is a table of totals that may be shown."""
+    """Stop with an AnswersError unless the table may be shown.
+
+    A result table has to be a table of totals. A table of the example customers of
+    step 4.3 has to be what it says: a few examples under neutral labels.
+    """
 
     def stop(reason: str) -> AnswersError:
         return AnswersError(f"{table.name}: {reason} It is not printed.")
@@ -420,11 +530,23 @@ def check_table(table: ResultTable, names: Columns, rows: Rows, smallest_group: 
     for name in names:
         if not PLAIN_NAME.fullmatch(name):
             raise stop("a column has a name in an unusual form.")
-        if name.endswith(FORBIDDEN_ENDINGS) or name in FORBIDDEN_NAMES:
+        # A table of examples may have a column with the names of products, if it says so
+        # itself. Nothing else is let through: no id, no key and no code, not even there.
+        names_a_product = name in table.names_products
+        if name.endswith(FORBIDDEN_ENDINGS) or (name in FORBIDDEN_NAMES and not names_a_product):
             raise stop(f"the column {name} would name a single customer or product.")
     missing = [key for key in table.keys if key not in names]
     if missing:
         raise stop(f"the column {missing[0]} is missing.")
+    if table.shows_examples:
+        if EXAMPLE_LABEL_COLUMN not in names:
+            raise stop(f"a table of examples needs the column {EXAMPLE_LABEL_COLUMN}.")
+        place = names.index(EXAMPLE_LABEL_COLUMN)
+        labels = {row[place] for row in rows if len(row) == len(names)}
+        if len(labels) > MAX_EXAMPLES:
+            raise stop(f"more than {MAX_EXAMPLES} example customers.")
+        if len(rows) > MAX_EXAMPLES * PLACES_OF_A_LIST:
+            raise stop("more rows than the lists of the example customers can have.")
 
     key_places = [names.index(key) for key in table.keys]
     seen = set()
@@ -436,6 +558,21 @@ def check_table(table: ResultTable, names: Columns, rows: Rows, smallest_group: 
             raise stop("two rows have the same key, or a key is empty.")
         seen.add(key)
         for name, value in zip(names, row, strict=True):
+            if table.shows_examples and name == EXAMPLE_LABEL_COLUMN:
+                if not isinstance(value, str) or not EXAMPLE_LABEL.fullmatch(value):
+                    raise stop("an example customer has a label that is not a neutral one.")
+                continue
+            if name in table.names_products:
+                if value is None:
+                    continue
+                if (
+                    not isinstance(value, str)
+                    or LOOKS_LIKE_AN_ID.search(value)
+                    or not PRODUCT_NAME.fullmatch(value)
+                    or value != value.strip()
+                ):
+                    raise stop(f"the column {name} holds a name that cannot be shown.")
+                continue
             # bool comes first: Python counts True and False as whole numbers too.
             if value is None or isinstance(value, bool | date):
                 continue
@@ -498,12 +635,26 @@ def as_csv(names: Columns, rows: Rows) -> str:
     return text.getvalue()
 
 
-def from_csv(text: str) -> tuple[Columns, Rows]:
-    """The column names and rows that as_csv wrote."""
+def from_csv(text: str, kept_as_text: tuple[str, ...] = ()) -> tuple[Columns, Rows]:
+    """The column names and rows that as_csv wrote.
+
+    kept_as_text names the columns whose cells are read as the text they are. The name of a
+    product can look like a number or a day, such as "1984", and it is still a name. An
+    empty cell is nothing at all in every column.
+    """
     lines = list(csv.reader(io.StringIO(text)))
     if not lines:
         raise AnswersError("A table has no line of column names.")
-    return lines[0], [tuple(cell_from_text(cell) for cell in line) for line in lines[1:]]
+    names = lines[0]
+    as_text = [name in kept_as_text for name in names]
+
+    def cell(place: int, text_of_cell: str) -> object:
+        if place < len(as_text) and as_text[place]:
+            return text_of_cell if text_of_cell != "" else None
+        return cell_from_text(text_of_cell)
+
+    rows = [tuple(cell(place, one) for place, one in enumerate(line)) for line in lines[1:]]
+    return names, rows
 
 
 def fingerprint(text: str) -> str:

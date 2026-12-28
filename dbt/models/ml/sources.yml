@@ -1,9 +1,9 @@
-# The tables that the three model jobs write. dbt reads them and never changes them.
+# The tables that the four model jobs write. dbt reads them and never changes them.
 #
 # Stage 2 gives every customer a score for a week: how likely they are to buy in it. The
 # design calls this score "propensity". The score comes from a model, and a model is trained
 # in Python, not in SQL. So two jobs on GitHub do that and write their results into the
-# dataset "ml". Stage 4 has a third job of that kind, which picks products for a customer.
+# dataset "ml". Stage 4 has two more jobs of that kind, which pick products for a customer.
 # This file tells dbt what to expect there.
 #
 #   the likely-buyer job   step 2.2 (src/retail/propensity). It compares the models, names the
@@ -18,6 +18,11 @@
 #                          purchases before the week. Its tables are recommendations,
 #                          recommendation_inputs and recommendation_run. Stage 4 has no
 #                          score of a customer. It asks which products to show.
+#   the live lists         step 4.3 (src/retail/replay/live_lists.py). It makes the ranked
+#                          lists for every customer who bought in a live week, with the
+#                          program of the what-to-show job and by its unchanged rules. Its
+#                          tables are replay_recommendations, replay_recommendation_inputs
+#                          and replay_recommendation_run.
 #
 # Which dataset dbt reads depends on the target, as for the raw tables:
 #   bigquery          the tables for all customers, in the dataset `ml`
@@ -25,9 +30,9 @@
 #
 # The jobs run between two parts of the build. First dbt builds the clean tables, the
 # features and the labels. Then the likely-buyer job compares the models on them, and then
-# the replay scores the live weeks with the best one, and the what-to-show job makes its
-# lists. Then dbt builds the result tables that read these tables. .github/workflows has
-# the five steps.
+# the replay scores the live weeks with the best one, the what-to-show job makes its lists,
+# and the job of the live lists makes those of the live weeks. Then dbt builds the result
+# tables that read these tables. .github/workflows has the six steps.
 #
 # The short checks are written next to the columns. The longer ones are in dbt/tests. For
 # step 2.2: every scored customer of a judging week has exactly one score, the job counted
@@ -39,16 +44,19 @@
 # step 4.2: every buyer of a judging week has exactly one ranked list, a list holds
 # different products without a gap, every product on it was still sold in the four weeks
 # before the week, and the model learned only from weeks before the weeks of the lists.
+# For step 4.3: the same four lines for the lists of the live weeks, and every product on a
+# list comes from one of the three sources of step 4.2.
 version: 2
 
 sources:
   - name: ml
     description: >
-      What the three model jobs write. The likely-buyer job of step 2.2: how the models
+      What the four model jobs write. The likely-buyer job of step 2.2: how the models
       compared, the scores of the best one for the judging weeks, and what it leans on. The
       replay of step 2.3: the scores for the live weeks and what happened in them. The
       what-to-show job of step 4.2: a ranked list of twelve products for every buyer of a
-      judging week. Only these three jobs write here.
+      judging week. The job of the live lists of step 4.3: the same for every buyer of a
+      live week. Only these four jobs write here.
     schema: "{{ 'sample_ml' if target.name == 'bigquery_sample' else 'ml' }}"
     tables:
       - name: propensity_scores
@@ -567,6 +575,177 @@ sources:
           decides the lists (the weeks, the products, the purchases before the last week of
           the lists, and who bought in the weeks of the lists), and one from the lists
           themselves. The job runs again only if one of the first two has changed.
+        columns:
+          - name: run_on
+            description: The day on which the job ran.
+            data_tests:
+              - not_null
+          - name: recipe_fingerprint
+            description: The code of the program of the job and of the versions of its libraries.
+            data_tests:
+              - not_null
+          - name: inputs_fingerprint
+            description: The code of everything that decides the lists.
+            data_tests:
+              - not_null
+          - name: model
+            description: The kind of model that puts the candidates in order.
+            data_tests:
+              - not_null
+          - name: trees
+            description: How many trees the model has.
+            data_tests:
+              - not_null
+          - name: first_training_week
+            description: The first week whose buyers the model learned from.
+            data_tests:
+              - not_null
+          - name: last_training_week
+            description: The last week whose buyers the model learned from.
+            data_tests:
+              - not_null
+          - name: training_customer_weeks
+            description: The buyers of the weeks to learn from, added up over the weeks.
+            data_tests:
+              - not_null
+          - name: training_candidates
+            description: >
+              The candidates of those buyers after the filter: pairs of a customer and a
+              product that could have stood on a list.
+            data_tests:
+              - not_null
+          - name: training_candidates_bought
+            description: How many of those candidates the customer bought in the week.
+            data_tests:
+              - not_null
+          - name: candidates_learned_from
+            description: >
+              How many candidates the model learned from: every one that was bought and one
+              in ten of the others.
+            data_tests:
+              - not_null
+          - name: first_list_week
+            description: The first week for which lists were made.
+            data_tests:
+              - not_null
+          - name: last_list_week
+            description: The last week for which lists were made.
+            data_tests:
+              - not_null
+          - name: lists
+            description: How many lists the job made, one for each buyer of each of those weeks.
+            data_tests:
+              - not_null
+          - name: candidates_of_the_lists
+            description: The candidates that the lists were picked from, after the filter.
+            data_tests:
+              - not_null
+          - name: lists_fingerprint
+            description: The code of the lists themselves.
+            data_tests:
+              - not_null
+          - name: version_of_numpy
+            description: The version of the library NumPy.
+          - name: version_of_lightgbm
+            description: The version of the library LightGBM.
+
+      - name: replay_recommendations
+        description: >
+          Step 4.3. The ranked lists of the live weeks. One row for each customer who bought
+          in a live week: the twelve products that the model put first for them, made from
+          purchases before the week by the rules of step 4.2. The job wrote the lists without
+          reading what was bought in that week. dbt compares them with the purchases
+          afterwards. The table is about single customers, so nothing public reads it.
+        columns:
+          - name: week_start
+            description: The Wednesday that starts the week of the list, and its cut-off date.
+            data_tests:
+              - not_null
+          - name: customer_key
+            description: The customer, by the short number of dim_customers.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('dim_customers')
+                    field: customer_key
+          - name: product_01
+            description: >
+              The product at place 1 of the list: the one that the model gives the highest
+              chance of being bought. Empty only if not a single product could be shown.
+          - name: product_02
+            description: The product at place 2 of the list. Empty if the list is shorter.
+          - name: product_03
+            description: The product at place 3 of the list. Empty if the list is shorter.
+          - name: product_04
+            description: The product at place 4 of the list. Empty if the list is shorter.
+          - name: product_05
+            description: The product at place 5 of the list. Empty if the list is shorter.
+          - name: product_06
+            description: The product at place 6 of the list. Empty if the list is shorter.
+          - name: product_07
+            description: The product at place 7 of the list. Empty if the list is shorter.
+          - name: product_08
+            description: The product at place 8 of the list. Empty if the list is shorter.
+          - name: product_09
+            description: The product at place 9 of the list. Empty if the list is shorter.
+          - name: product_10
+            description: The product at place 10 of the list. Empty if the list is shorter.
+          - name: product_11
+            description: The product at place 11 of the list. Empty if the list is shorter.
+          - name: product_12
+            description: The product at place 12 of the list. Empty if the list is shorter.
+
+      - name: replay_recommendation_inputs
+        description: >
+          Step 4.3. One row for each input of the model behind the ranked lists of the live
+          weeks: what the model is told about a candidate, a pair of a customer and a
+          product, and how much it uses that input. The inputs are those of step 4.2.
+        columns:
+          - name: input_order
+            description: The place of the input in the list of inputs, from 1.
+            data_tests:
+              - not_null
+              - unique
+          - name: input_name
+            description: The name of the input (src/retail/recommend/pipeline.py explains each).
+            data_tests:
+              - not_null
+              - unique
+          - name: group_order
+            description: The number of the group of inputs that it belongs to, 1 to 5.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4, 5]
+                    quote: false
+          - name: group_name
+            description: What the inputs of the group are about.
+            data_tests:
+              - not_null
+          - name: splits
+            description: >
+              How often the model split its candidates by this input. A tree of the model
+              asks one question after the other, and each question is a split.
+            data_tests:
+              - not_null
+          - name: gain
+            description: >
+              How much better the model fitted what it learned from after the splits on this
+              input, added up and rounded to a whole number. LightGBM's own measure.
+            data_tests:
+              - not_null
+
+      - name: replay_recommendation_run
+        description: >
+          Step 4.3. One row about the last run of the job of the lists of the live weeks:
+          when it ran, what the model learned from, how many lists it made, and three short
+          codes. One is worked out from the program of the job, the program of the
+          what-to-show job that it uses and the versions of its libraries, one from what
+          decides the lists (the weeks, the products, the purchases before the last live
+          week, and who bought in the live weeks), and one from the lists themselves. The
+          job runs again only if one of the first two has changed.
         columns:
           - name: run_on
             description: The day on which the job ran.
