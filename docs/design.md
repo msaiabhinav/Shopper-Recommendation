@@ -4,16 +4,15 @@ This is the plan the project follows. **The design was frozen on 25 Dec 2026**, 
 step 0.4. Since then the data, the tools and the design do not change. New ideas go in
 [improvements.md](improvements.md) and wait until stage 7 is finished.
 
-One point is still open: the coupon test cannot be used, because its authors withdrew public
-access to it. The agreed replacement, the Hillstrom e-mail test, waits for the owner's
-choice. On 26 Dec 2026 the owner put that question aside until the customers are understood,
-and on 27 Dec 2026 the owner said that the discount part comes later (see below). Until the
-question is answered this page still speaks of the coupon test.
+One point was open at the freeze: the coupon test that the design named cannot be used,
+because its authors withdrew public access to it. The owner closed that point on 28 Dec 2026
+and chose a voucher test in its place (see below). Where this page said "coupon test", it
+now says "voucher test", and each such place is marked.
 [decisions.md](decisions.md) records the freeze, every decision with its reason, and the facts
 the design rests on. [data_card.md](data_card.md) describes the data.
 
-Four points were changed by the owner after the freeze: three on 26 Dec 2026 and one on
-27 Dec 2026. The places they touch are marked on this page.
+Five points were changed by the owner after the freeze: three on 26 Dec 2026, one on
+27 Dec 2026 and one on 28 Dec 2026. The places they touch are marked on this page.
 
 - **Step 2.2 was widened:** more features first, and then a comparison of many kinds of models
   in place of one LightGBM model. [decisions.md](decisions.md) has the rules under "Step 2.2".
@@ -28,9 +27,15 @@ Four points were changed by the owner after the freeze: three on 26 Dec 2026 and
   what is built after stage 2B: stage 4, what to show each customer. The discount part comes
   later. So stage 4 is built before stage 3. Stage 3 stays as it is designed and waits until
   the owner takes it up.
+- **The voucher test takes the place of the coupon test.** On 28 Dec 2026 the owner took up
+  the discount part and chose the real test behind it: an online shop, Lazada, once gave
+  vouchers to some of its customers by chance and published what happened with a research
+  paper in 2022. The project reads those published results and sends nothing to anybody. The
+  Hillstrom file, the replacement that this page had named for this case, is not used. The
+  steps of stage 3 stay as they are designed.
 
-[decisions.md](decisions.md) records the second and the third under "During stage 2B", and
-the fourth under "During stage 4".
+[decisions.md](decisions.md) records the second and the third under "During stage 2B", the
+fourth under "During stage 4" and the fifth under "During stage 3".
 
 ## What the project answers
 
@@ -51,14 +56,14 @@ project on data that H&M published for a competition. H&M has no part in it.
 
 | Topic | Decision |
 | --- | --- |
-| Data | H&M purchases, plus a real random coupon test from Meituan for the discount question. Real data only. |
+| Data | H&M purchases, plus a real random test for the discount question. Real data only. Since 28 Dec 2026, on the owner's word, that test is the voucher test of the online shop Lazada. The frozen design had a coupon test from Meituan here, which can no longer be fetched. |
 | Target | More purchases. Returns are accepted. |
 | Discount answer | Yes or no for each customer: "give a discount" or "no discount needed". Never a percentage or an amount. |
 | Who the app is for | The retailer's marketing team, as an internal tool. It is labelled as a personal project. |
 | What is public | Results only: charts, scores, summaries and recommended products by name. Never raw data. |
 | Warehouse | Google BigQuery, with a payment card and a planned bill of $0. |
 | Deliverables | Dashboard, weekly brief, ask-the-data assistant, customer look-up app, written case study. |
-| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. Since 27 Dec 2026, on the owner's word, what to show (stage 4) is built before the discount question (stage 3), which comes later. |
+| Order | The three answers first, then the things people can open. Since 26 Dec 2026, on the owner's word, the customers are identified and understood (stage 2B) before the discount question. Since 27 Dec 2026, on the owner's word, what to show (stage 4) is built before the discount question (stage 3). The owner took up stage 3 on 28 Dec 2026. |
 | Step size | Small steps. Work stops after each numbered step. |
 | AI model | Chosen at step 6.3 by a test. The model is one setting, so this choice does not change the system. |
 | Cost | Free where possible. Any paid part gets a stated cap first. |
@@ -66,7 +71,7 @@ project on data that H&M published for a competition. H&M has no part in it.
 ## System design
 
 ```
- Kaggle: H&M files                  Google Drive: coupon test files
+ Kaggle: H&M files                  GitHub: voucher test files
         │                                      │
         ▼                                      ▼
  ┌──────────────────── GitHub Actions (runs every job) ────────────────────┐
@@ -83,16 +88,17 @@ project on data that H&M published for a competition. H&M has no part in it.
 ```
 
 The last box was "5 Streamlit app (public link)" until 26 Dec 2026, with the dashboard, the
-customer look-up, the ask-the-data assistant and the weekly briefs as its pages.
+customer look-up, the ask-the-data assistant and the weekly briefs as its pages. The words
+at the top right were "Google Drive: coupon test files" until 28 Dec 2026.
 
 ### Parts and their one job
 
 | Part | Job | Runs on | Writes to |
 | --- | --- | --- | --- |
-| 1 Load job | Brings the raw H&M files into the warehouse and counts them. | GitHub Actions, on demand | `raw`, `raw_sample` |
+| 1 Load job | Brings the raw H&M files into the warehouse and counts them. Since 28 Dec 2026 a second load job does the same for the voucher test. | GitHub Actions, on demand | `raw`, `raw_sample`, and `raw_voucher_test` for the voucher test |
 | 2 SQL build (dbt) | Builds clean tables and checks them. | GitHub Actions, on every change | `staging`, `marts`, `reporting` |
 | 3a Likely-buyer job | Scores each customer's chance to buy next week. | GitHub Actions | `ml.propensity_scores` |
-| 3b Discount job | Reads the coupon test and builds the targeting rule. | GitHub Actions | `reporting.discount_*` |
+| 3b Discount job | Reads the voucher test and builds the targeting rule. Until 28 Dec 2026 this line named the coupon test. | GitHub Actions | `reporting.discount_*` |
 | 3c What-to-show job | Picks 12 products per customer. | GitHub Actions | `ml.recommendations` |
 | 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly` |
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
@@ -127,6 +133,8 @@ counts.
 - `raw`: purchases, customers and products as delivered.
 - `raw_sample`: the same three tables for about one customer in ten. The checks on every change
   use it. No result comes from it.
+- `raw_voucher_test`, since 28 Dec 2026: the voucher test as delivered. It is another
+  company's data, so it has a dataset of its own and is never joined with an H&M table.
 - `staging`: cleaned copies with proper types and short keys.
 - `marts`: `fct_purchases`, `dim_customers`, `dim_articles`, `fct_customer_week`,
   `features_customer_week`, `labels_customer_week`. Since stage 2B also `dim_customer_groups`
@@ -154,8 +162,8 @@ counts.
    it. Models are judged on later weeks.
 4. Replay. The last 12 weeks of the data are treated as live weeks. The weekly job moves forward
    one week of history per real week and starts over when the data ends.
-5. The coupon test is another company's data. It is kept apart from H&M customers and is
-   presented as proof of the method.
+5. The voucher test is another company's data. It is kept apart from H&M customers and is
+   presented as proof of the method. Until 28 Dec 2026 this rule named the coupon test.
 6. Public and private. The repository holds no raw data and no keys. Everything public shows
    results only: charts, scores, summaries and recommended products by name. It never shows
    purchase rows, raw files, customer ids or product pictures, and it offers no download of
@@ -166,7 +174,7 @@ counts.
 8. One command rebuilds everything from the raw files.
 9. Yes or no on discounts. For each customer the tool says "give a discount" or "no discount
    needed". It never proposes a percentage or an amount. The owner picks where the line between
-   yes and no lies, from numbers that show coupons saved against sales kept.
+   yes and no lies, from numbers that show vouchers saved against sales kept.
 10. An internal tool, honestly labelled. The app speaks to the retailer's marketing team. Its
     first page says that it is a personal project on H&M's public competition data and that H&M
     has no part in it. It uses no H&M logo and no H&M brand design.
@@ -221,16 +229,20 @@ Nothing in stages 1 to 7 starts until every line here is done.
 Two lines did not end as planned. Line E: the SQL is tested by the jobs on GitHub, so Claude's
 own machine needs no copy of the data. Line F: which group of the coupon test got no coupon is
 not written down anywhere, so the files had to show it. On 25 Dec 2026 they could not be
-fetched, because the authors have withdrawn public access. Only stage 3 needs this data.
+fetched, because the authors have withdrawn public access. Only stage 3 needs this data, and
+on 28 Dec 2026 the owner chose the voucher test in its place.
 
 Pre-agreed switches, possible only at line F:
 
 - H&M's rules do not allow this use: the main data becomes dunnhumby "The Complete Journey".
   Same design, smaller data. This switch was not needed. The rules allow non-commercial use
   for education, and the owner confirmed on 25 Dec 2026 that the project is exactly that.
-- The coupon test cannot be used: the Hillstrom e-mail test replaces it. This case arrived on
-  25 Dec 2026, when the coupon test's files could not be fetched. The switch waits for the
-  owner's confirmation. It is the one open point of the freeze.
+- The coupon test cannot be used: the Hillstrom file replaces it, the published results of
+  mailings that a shop sent to its own customers in 2008. This case arrived on 25 Dec 2026,
+  when the coupon test's files could not be fetched. The owner did not take this switch. On
+  28 Dec 2026 the owner chose another real test in place of the coupon test: the voucher test
+  of the online shop Lazada, which is about a discount and not about mailings.
+  [decisions.md](decisions.md) has it under "During stage 3".
 - BigQuery without a card is too limited: the owner decides whether to add a card and stay
   inside the free allowance. This switch was used. Without a card, BigQuery stores 10 GiB in
   total, ever, and deletes tables after 60 days. On 24 Dec 2026 the owner decided to add a
@@ -283,12 +295,14 @@ The owner asked for this stage in a few words: first the identification and unde
 the customers, then anything else. The three steps are how those words were read, and the
 owner can change them.
 
-**Stage 3. Who really needs a discount** (on hold: on 27 Dec 2026 the owner chose to build
-stage 4 first and to take up the discount part later)
+**Stage 3. Who really needs a discount** (built after stage 4: the owner chose that order on
+27 Dec 2026 and took up the discount part on 28 Dec 2026. Since that day the steps speak of
+the voucher test and of vouchers, where the frozen design had the coupon test and coupons)
 
-- 3.1 Test read-out on the coupon test: conversion by coupon group with confidence intervals.
-- 3.2 Uplift model, then a yes or no targeting rule against "a coupon for everyone" on held-out
-  test data: conversions kept, coupons saved.
+- 3.1 Test read-out on the voucher test: conversion by voucher group with confidence
+  intervals.
+- 3.2 Uplift model, then a yes or no targeting rule against "a voucher for everyone" on
+  held-out test data: conversions kept, vouchers saved.
 - 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page
   design of the test a retailer should run.
 
@@ -346,7 +360,7 @@ stage 4 first and to take up the discount part later)
 - A test fails the build if any feature uses data from after its cut-off date.
 - Every model is judged on later weeks it never saw and is compared with a simple baseline. A
   model that does not beat the baseline is reported as such.
-- Uplift results come from held-out random-test data. Coupon groups are checked for balance
+- Uplift results come from held-out random-test data. Voucher groups are checked for balance
   first.
 - The app is opened in a clean browser by an automated test, with screenshots. Numbers on screen
   equal the warehouse. This line was written for the Streamlit app. How the numbers on the

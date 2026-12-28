@@ -254,17 +254,20 @@ It holds purchases only: no browsing, discounts, returns or stock. Prices are sc
 a currency, so spend appears as a share or an index, never as money. The
 [data card](docs/data_card.md) lists every known gap.
 
-**The discount question needs a second data set,** from a real random test. The planned one,
-[MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot be used, because its authors withdrew public
-access in November 2026. The proposed replacement is the Hillstrom e-mail test, a public file
-from 2008 about a past test of marketing e-mails. It is not yet confirmed: the owner put the
-choice aside until the customers are understood. Either one comes from another company, so it can
-show that the method works. It says nothing about H&M's customers.
+**The discount question needs a second data set,** from a real random test. It is the voucher test
+of Lazada, an online shop in Southeast Asia: chance decided which customers got a voucher, and the
+results were published in 2022 with the research paper [DESCN](https://arxiv.org/abs/2207.09920).
+The project only reads those published results. They come from another company, so they can show
+that the method works. They say nothing about H&M's customers. The owner chose this test on
+28 Dec 2026. The test that was planned first, [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot
+be used, because its authors withdrew public access in November 2026.
 
 **Privacy and licence of the data.** H&M allows non-commercial use and forbids passing the data on.
 This repository holds no raw data, no customer ids and no keys. Everything public is a chart, a
 score or a table of totals. There is one narrow exception, which the design asked for: six example
-customers under neutral labels, each with the twelve products of their list by name.
+customers under neutral labels, each with the twelve products of their list by name. The voucher
+test comes with an open licence, and it is handled with the same care: only results built from it
+are shown.
 
 ## How the results are kept honest
 
@@ -337,7 +340,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | Planned. The owner put it behind stage 4, and it is on hold until the owner takes it up |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026: the owner chose a real voucher test, and its published results are fetched and checked. The read-out is next |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
@@ -356,7 +359,6 @@ pages and charts.
 
 - H&M Hennes & Mauritz GBC AB, "H&M Personalized Fashion Recommendations", a competition on
   Kaggle. The data is used under the competition's rules.
-- Huang and others, "Entire Chain Uplift Modeling with Context-Enhanced Learning for Intelligent
-  Marketing", Companion Proceedings of the ACM Web Conference 2024,
-  [doi.org/10.1145/3589335.3648320](https://doi.org/10.1145/3589335.3648320). The paper behind
-  MT-LIFT.
+- Zhong, Xiao, Ren, Liang, Yao, Yang and Cen, "DESCN: Deep Entire Space Cross Networks for
+  Individual Treatment Effect Estimation", KDD 2022,
+  [arxiv.org/abs/2207.09920](https://arxiv.org/abs/2207.09920). The paper behind the voucher test.

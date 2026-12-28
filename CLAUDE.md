@@ -34,32 +34,38 @@ shows the tables and how they connect.
   that token. Without it there is no local copy of the H&M files, so SQL is tested on GitHub,
   on the sample.
 - Done: step 0.4 (facts confirmed, data card written, design frozen) on 25 Dec 2026, with one
-  point open. Stage 0 is finished. `docs/decisions.md` records the freeze, each decision and the
+  point open, which the owner closed on 28 Dec 2026. Stage 0 is finished. `docs/decisions.md` records the freeze, each decision and the
   confirmed limits of BigQuery, GitHub and Streamlit. `docs/data_card.md` describes both data
   sets. `docs/walkthroughs/stage_0.md` is the walkthrough.
 - Decided by the owner on 25 Dec 2026: H&M's data stays, because the project is personal
   learning and sells nothing. Everything public shows results only. The discount answer is yes
   or no for each customer. The app is written as an internal tool of the retailer's marketing
   team and says that it is a personal project.
-- The open point: the coupon test (MT-LIFT) cannot be used. On 25 Dec 2026 the owner chose to
-  have its files fetched and checked at once. The job "Check the coupon test" ran twice that
-  day, and Google Drive did not hand out the file: it asks for a signed-in account. A notice on
-  the authors' page, dated 13 Nov 2026, says they withdrew public access because of their
-  company's privacy rules. Nothing was downloaded. Do not start that job again, and do not look
-  for a copy of the files anywhere else.
-- Put aside by the owner on 26 Dec 2026: which real experiment proves the discount method.
-  The owner was asked on 25 Dec and again on 26 Dec 2026 to choose between the Hillstrom
-  e-mail test, with a GitHub job that fetches its file from its author's site, and a search
-  for another real random discount test. The owner answered: no e-mails are sent out, and
-  first comes the identification and understanding of the customers, then anything else. Both
-  cards are taken back. Fetch no file for the discount question before the owner has chosen.
-  The discount part is on hold until the owner takes it up: on 27 Dec 2026 the owner was
-  asked what is built next and answered that the discount part comes later (see the line
-  "Decided by the owner on 27 Dec 2026" of this list). When the owner takes it up, ask which
-  experiment, and in plain words: "e-mail test" can be read as sending e-mails. Say that it
-  is a public file from 2008 about a past test of marketing e-mails and that the project
-  never sends anything to anybody. Until then the pages still speak of the coupon test, and
-  the code of the old check stays in `src/retail/discount/`.
+- The coupon test (MT-LIFT), which the design first named for the discount question, could
+  not be used. On 25 Dec 2026 the owner chose to have its files fetched and checked at once.
+  The job "Check the coupon test" ran twice that day, and Google Drive did not hand out the
+  file: it asks for a signed-in account. A notice on the authors' page, dated 13 Nov 2026,
+  says they withdrew public access because of their company's privacy rules. Nothing was
+  downloaded. The job and its code were removed on 28 Dec 2026. Do not look for a copy of
+  those files anywhere.
+- Decided by the owner on 28 Dec 2026: **the voucher test is the real test behind the
+  discount question.** The online shop Lazada once gave vouchers to some of its customers by
+  chance and published what happened, with the research paper DESCN (KDD 2022). It takes the
+  place of the coupon test. The Hillstrom file, which the design had named as the replacement,
+  is not used. The owner chose it on a card, between "The voucher results (2022)" and "The
+  older results (2008)", after the question had been put aside on 26 Dec 2026. The choice
+  changes the frozen design, which only the owner can do: `docs/design.md` marks each place,
+  and `docs/decisions.md` records it under "During stage 3". `docs/data_card.md` describes the
+  data, what its authors say and what they do not say.
+- The owner's permission of 28 Dec 2026 covers one file: the authors' archive
+  `lzd_data_public.zip`, about 100 MB, from the copy on GitHub that
+  `src/retail/discount/voucher_test.py` names. The job "Load the voucher test" fetches it, on
+  GitHub, to the temporary disk of its run. Fetch nothing else for the discount question
+  without asking the owner, and never fetch that file to another place.
+- Said by the owner on 26 Dec and again on 28 Dec 2026: **nothing is ever sent to anybody.**
+  No e-mails, no messages, no vouchers. The project only reads results that shops published
+  about their own past tests. Word every page, card and message so that it cannot be read as
+  a plan to send something: say "published results", and never "e-mail test" alone.
 - The facts in the data card come from the job "Describe raw data", started by hand. Its
   questions are the SQL files in `dbt/analyses/`. It prints totals only.
 - Known gaps in the H&M data: no browsing, no discounts, no returns, no currency (the price is a
@@ -428,9 +434,8 @@ shows the tables and how they connect.
   discount later" and chose the product suggestions. So stage 4 is built before stage 3.
   That changes the order of the frozen design, which only the owner can do: `docs/design.md`
   marks it, and `docs/decisions.md` records it under "During stage 4". Stage 3 stays as it
-  is designed and is on hold until the owner takes it up. Step 2B.3 was not chosen, and the
-  owner can still ask for it. Until then build nothing for the discount part and fetch no
-  file for the discount question.
+  is designed. It was on hold until the owner took it up on 28 Dec 2026. Step 2B.3 was not
+  chosen, and the owner can still ask for it.
 - Done: step 4.1 (two simple lists of products, the best-sellers and "Buy again") on
   27 Dec 2026, started by the owner's choice of that day. **Buy again finds more buyers than
   the best-sellers**, by the check that was set in advance. Over the 40 weeks together, 9.0%
@@ -804,12 +809,20 @@ shows the tables and how they connect.
   reads them. The job that prints the tables
   lets a product be named only in a table that `answers.py` marks as a table of examples
   (`shows_examples`, `names_products`). It refuses `product_name` everywhere else.
-- Asked on 28 Dec 2026, when step 4.3 was done: what is built next. The owner got a card
-  with three ways. The discount part: stage 3, the next stage of the design. It starts with
-  the owner's choice of a real experiment, which is asked in plain words as the status says
-  above. The dashboard in Power BI: stage 5, with the questions that the status lists to ask
-  first. Or customer groups found by a model: step 2B.3. Build nothing until the owner has
-  answered. If the owner says that less should be shown of the example customers, do that
+- Decided by the owner on 28 Dec 2026: **the discount part (stage 3) is built now.** Asked on
+  a card what is built after stage 4, the owner wrote "who gets discount yes/no". The other
+  two ways on the card were the dashboard in Power BI (stage 5) and customer groups found by a
+  model (step 2B.3). Both can still be asked for.
+- In progress: step 3.1 (the read-out of the voucher test). Done so far, on 28 Dec 2026: the
+  job "Load the voucher test" (`.github/workflows/load_voucher_test.yml`,
+  `src/retail/discount/load_voucher_test.py`). It fetches the archive, checks the fingerprints
+  that are published for it and for its two files, counts the four groups of each file and
+  compares them with the authors' counts, and only then loads: the random part whole and
+  three columns of the targeted part, into the dataset `raw_voucher_test`, every column as
+  text. It prints counts only. Still to do in this step: the rules of the read-out on
+  `docs/decisions.md` before any number of the project's own, then the SQL with its checks,
+  the result tables `discount_*`, the page that code writes, and the pages typed by hand.
+- If the owner says that less should be shown of the example customers of step 4.3, do that
   first.
 
 Update this section with every step.
@@ -851,8 +864,10 @@ Update this section with every step.
   this rule: `docs/decisions.md` has the reason and what the rule does not cover.
 - Every model input uses only data from before its cut-off date. Judge models on later weeks.
 - Compare every model with a simple baseline, and report it plainly when the model does not win.
-- The coupon test is another company's data. Keep it apart from H&M customers and present it as
-  proof of the method.
+- The voucher test is another company's data. Keep it apart from H&M customers and present it as
+  proof of the method. It has a dataset of its own, `raw_voucher_test`, and no table joins it
+  with an H&M table. Nothing of its files goes into the repository, an artifact, a cache or a
+  log, and every page that shows a result built on it names the paper.
 - The two tables of the example customers of step 4.3, `customer_examples` and
   `customer_example_lists`, are the only public tables about single customers, and the only
   ones that may name a product. They show at most six customers, under the labels
@@ -995,6 +1010,15 @@ the print job for a table of examples. A change to a rule of the judgement needs
 whose names start with `judged_` or in `customer_examples_follow_their_rule.sql`, and in the
 second calculation of that test. Another week, read-out, example or rule is a new decision:
 ask the owner first.
+
+The job that loads the voucher test is tested in `tests/test_voucher_files.py` and
+`tests/test_load_voucher_test.py`, on made-up rows with the 86 columns of the real files. One
+stand-in answers in place of the web and one in place of BigQuery, so the tests fetch nothing.
+They make sure that another fingerprint, another count than the authors publish, a row of
+another form or an answer that is not the file stops the job before anything is loaded, that
+an entry of the archive cannot write outside its folder, and that nothing from inside a file
+is printed. A change to what the job expects of the files needs its line in
+`src/retail/discount/voucher_test.py` and in those tests.
 
 A third test writes the findings page once more from the saved result tables and compares it
 with `docs/findings.md`, and draws every chart (`tests/test_findings.py`). After a change to

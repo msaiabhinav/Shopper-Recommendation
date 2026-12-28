@@ -15,24 +15,31 @@ system, the layout of the warehouse, the ten fixed rules and the list of build s
 - Details inside a step are not frozen, for example which facts about a customer a model uses.
   They are settled in their step. A choice that changes a result goes to the owner first.
 
-**One point is open, and it is the only exception.** The coupon test cannot be used. On
-25 Dec 2026 the owner chose to have its files fetched and checked at once. The job that does
-this ran twice that day, and both times Google Drive did not hand out the file: it now asks for
-a signed-in account. A
+**One point was open at the freeze, and the owner closed it on 28 Dec 2026.** The coupon test
+that the design named cannot be used. On 25 Dec 2026 the owner chose to have its files fetched
+and checked at once. The job that did this ran twice that day, and both times Google Drive did
+not hand out the file: it now asks for a signed-in account. A
 [notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5), dated 13 Nov 2026
 and signed as the authors, says that public access to the data was withdrawn because of their
 company's privacy rules. Nothing was downloaded, and the project does not look for a copy
 anywhere else.
 
-For this case the design names the replacement: the Hillstrom e-mail test. That switch was
-agreed before the build started. It changes what the discount part can show, because that test
-was about marketing e-mails and not about coupons. So the owner has been asked to confirm it.
-Nothing else in the design depends on it.
+For this case the design named a replacement: the Hillstrom file, the published results of
+mailings that a shop sent to its own customers in 2008. That switch was agreed before the
+build started. It waited for the owner's confirmation, because that file is about mailings
+and not about discounts.
 
 **On 26 Dec 2026 the owner put this question aside.** Asked which real experiment should prove
 the discount method, the owner answered that the customers are identified and understood
-first, and everything else after that. So nothing is chosen in place of the coupon test, and
-no file is fetched. The question comes back when the stage on discounts is due.
+first, and everything else after that. So nothing was chosen in place of the coupon test then,
+and no file was fetched.
+
+**On 28 Dec 2026 the owner took up the discount part and chose the voucher test.** An online
+shop, Lazada, once gave vouchers to some of its customers by chance, and published what
+happened with a research paper in 2022. These published results take the place of the coupon
+test, and the Hillstrom file is not used. The project only reads them: it sends nothing to
+anybody. This changes the frozen design, which only the owner can do. "During stage 3" below
+has the decision and its reasons, and [data_card.md](data_card.md) describes the data.
 
 **The owner changed the design twice more on that day,** after stage 2: a new stage 2B about
 who the customers are stands in front of the discount question, and the dashboard is built in
@@ -79,28 +86,29 @@ decides only what is easy to undo, and says so.
 | 25 Dec 2026 | **The app is written as an internal tool of the retailer's marketing team.** It tells the team whom to address, what to show and whether a discount is needed. | That is who would use these three answers. | Owner |
 | 25 Dec 2026 | The project speaks of purchases, never of browsing or app activity. | The data holds purchases only. | Owner, agreed in the plan |
 | 25 Dec 2026 | The coupon test's files are fetched and checked at once, not at step 3.1. | A fault in the data should show before anything is built on it. | Owner |
-| 25 Dec 2026 | The coupon test (MT-LIFT) cannot be used. The agreed switch to the Hillstrom e-mail test is due. | Its authors withdrew public access on 13 Nov 2026. See the open point above. | Open. The owner put the question aside on 26 Dec 2026: see "During stage 2B" |
+| 25 Dec 2026 | The coupon test (MT-LIFT) cannot be used. The agreed switch to the Hillstrom e-mail test is due. | Its authors withdrew public access on 13 Nov 2026. See the open point above. | Closed on 28 Dec 2026: the owner chose the voucher test, see "During stage 3". Before that the owner had put the question aside on 26 Dec 2026: see "During stage 2B" |
 
 ### What the two newest rules mean in practice
 
 **Yes or no.**
 
-These lines were written for the coupon test. Once the owner has confirmed what replaces it,
-they are reworded for that test.
+These lines were written for the coupon test. On 28 Dec 2026 they were reworded for the
+voucher test, which takes its place.
 
-- Where the line between yes and no lies is a business choice: how many coupons to save against
-  how many sales to keep. Step 3.2 shows that trade in numbers and the owner picks the line.
-- On the coupon test the answer rests on a real random test. That is the proof.
+- Where the line between yes and no lies is a business choice: how many vouchers to save
+  against how many sales to keep. Step 3.2 shows that trade in numbers and the owner picks the
+  line.
+- On the voucher test the answer rests on a real random test. That is the proof.
 - H&M's data holds no such test, so no yes or no can be proven for H&M's customers. If step 1.3
   shows that markdowns can be read from the prices, each H&M customer gets a yes or no from
   their own markdown habit in step 3.3. It is labelled as a habit, not as proof. If not, the app
-  shows the yes or no on the coupon test only, next to the design of the test a retailer would
+  shows the yes or no on the voucher test only, next to the design of the test a retailer would
   have to run. Step 1.3 did not show it: [markdown_check.md](markdown_check.md) has the answer.
   So the second case holds, unless the owner chooses a second attempt with a narrower label
-  when stage 3 is reached.
-- The coupon test has five groups. For a yes or no they are read as "no coupon" against "a
-  coupon". Whether the four coupon groups are taken together or one of them is used changes the
-  result, so the owner decides it at step 3.1, when the groups are known.
+  before step 3.3.
+- The voucher test has two groups: customers who got a voucher and customers who got none. The
+  coupon test had five, and the owner would have had to decide how to read them. That question
+  no longer comes up.
 
 **An internal tool, honestly labelled.**
 
@@ -872,6 +880,27 @@ the tables of the lists had been printed.
 | 28 Dec 2026 | **What the step cost, set against the estimate.** The one build read 86.81 GiB, where the estimate said about 90: 50.55 GiB for the first part of dbt, 0.67 GiB, 0.69 GiB and 0.85 GiB for the three older model jobs, which had nothing to do, 1.68 GiB for the job of the live lists, and 32.37 GiB for the tables and checks that need the lists. A run on the sample read 13.03 GiB when the lists of the live weeks were made there for the first time, and 12.69 GiB when no job had to run again, where the estimate said about 12.5. The job took 23 minutes on the full data, where the estimate said about half an hour. `replay_recommendations` takes 98.0 MiB, and everything in BigQuery together takes 7.59 GiB of the free 10 GiB. | The estimate was written down before the run, so that a surprise would be noticed. There was none. [result_tables.md](result_tables.md#what-this-costs) has the figures of every step. | Claude |
 | 28 Dec 2026 | **Stage 4 ends here, and what is built next is the owner's choice.** The stage has three lists and a judgement of them: [the walkthrough of stage 4](walkthroughs/stage_4.md) sums up its three steps. The later stages go on with the ranked list: the rules said in advance that with this outcome the stage has a list that is worth its effort by the measure of this project. The live weeks have now been used for lists of products too, so they can no longer serve as weeks that no list has been tried on. | The design ends the stage after step 4.3. Stage 3, the question of who really needs a discount, is on hold by the owner's word of 27 Dec 2026, and the owner has not yet said which real experiment proves its method. Step 2B.3 and stage 5 are open as well. So the owner is asked what comes next, and nothing is built before the answer. | Claude |
 
+### During stage 3
+
+Stage 3 is built after stage 4, on the owner's word of 27 Dec 2026. So this part follows
+"During stage 4" in time.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 28 Dec 2026 | **The discount part is built now.** Asked on a card what is built after stage 4, the owner wrote "who gets discount yes/no". That is stage 3. | The owner's choice. The other two ways on the card were the dashboard (stage 5) and customer groups found by a model (step 2B.3). | Owner |
+| 28 Dec 2026 | **The project never sends anything to anybody.** The owner wrote that no e-mails or anything else are sent, and that this is a personal project. The owner had said the same on 26 Dec 2026. | The project reads results that shops published about their own past tests. It contacts no customer and no shop. The pages say "published results", so that nobody reads them as a plan to send something. | Owner |
+| 28 Dec 2026 | **The voucher test takes the place of the coupon test.** It is the real test behind the discount question: the online shop Lazada gave vouchers to some of its customers by chance and published what happened, with the research paper DESCN (2022). The Hillstrom file, the replacement that the design had named, is not used. | The coupon test cannot be fetched any more. Asked on a card to choose between the voucher results of 2022 and the older results of 2008, the owner chose the voucher results. They are about a discount, which is the question. The file of 2008 is about mailings. This changes the frozen design, which only the owner can do. | Owner |
+| 28 Dec 2026 | **One file is fetched: the authors' archive `lzd_data_public.zip`, about 100 MB, from a copy on GitHub.** A job on GitHub downloads it to the temporary disk of its run. Nothing else is fetched for the discount question. | The card named the file, its size and where it comes from, and the owner agreed by choosing it. The authors link their archive on Google Drive, Baidu and Dropbox. The copy on GitHub can be fetched with one plain request. The job does not have to trust the copy: it checks the fingerprints that the authors publish for their archive and for both files in it. | Owner |
+| 28 Dec 2026 | The voucher test gets a dataset of its own in BigQuery, `raw_voucher_test`. No table ever joins it with an H&M table. | Design rule 5: the test is another company's data and is kept apart from H&M's customers. | Claude, following the design |
+| 28 Dec 2026 | The random part of the test is loaded whole. Of the targeted part three columns are loaded: the number of the row, whether the customer got a voucher, and whether they responded. | The project builds on the random part, in which chance decided who got a voucher. The targeted part serves one comparison, and that needs no fact about a customer. Its 83 facts would take a good part of the storage that is left. If a later step needs them, the owner is asked first. | Claude, can be undone |
+| 28 Dec 2026 | The files are handled like H&M's. Nothing of them is in the repository, in an artifact, in a cache or in a log. A job prints counts only, and no count of 1 to 9. Every page that shows a result built on the test names the paper. | The archive comes with a licence that allows use. But its rows are about the customers of another company, so the same care holds. | Claude |
+| 28 Dec 2026 | The old check of the coupon test is removed: its program, its tests and its job on GitHub. | That job could only fail, and it was not to be started again. What it found stays on record, on this page and in [data_card.md](data_card.md). | Claude, can be undone |
+
+**What the voucher test can and cannot show** is in [data_card.md](data_card.md). In short:
+it can show what a voucher changes on average and for which kinds of customers it changes
+little. It is about the customers of an online shop in Southeast Asia, not about H&M's. So it
+proves the method, and a retailer would have to run such a test on its own customers.
+
 ### Looked at and not chosen
 
 | Option | Why not |
@@ -895,7 +924,13 @@ provider's own page on the day given.
 | H&M's data must not be passed on to people who have not accepted the rules. | The same page, rule 7.B | Results only in everything public. No data in the repository, in logs, artifacts or caches. |
 | The coupon test has no licence file. Its authors say it was released for research and ask for a citation. | [MT-LIFT on GitHub](https://github.com/MTDJDSP/MT-LIFT) and the paper, 25 Dec 2026 | None of its data is copied or shown. The paper is cited with every result built on it. |
 | The coupons were given at random. The group without a coupon is not named in words. | The same sources | The files themselves would have had to show which group it is. |
-| Public access to the coupon test was withdrawn. Google Drive asks for a signed-in account. | [Notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5) dated 13 Nov 2026, read on 25 Dec 2026, and two runs of the job "Check the coupon test" on 25 Dec 2026 | The coupon test cannot be used. No copy from another place is used either. See the open point. |
+| Public access to the coupon test was withdrawn. Google Drive asks for a signed-in account. | [Notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5) dated 13 Nov 2026, read on 25 Dec 2026, and two runs of the job "Check the coupon test" on 25 Dec 2026 | The coupon test cannot be used. No copy from another place is used either. On 28 Dec 2026 the owner chose the voucher test in its place. |
+| The voucher test comes from Lazada, an online shop in Southeast Asia that belongs to Alibaba Group. The authors of the paper "DESCN" (KDD 2022) published it with the paper. One archive holds two files and a licence file. | The authors' [data page](https://github.com/kailiang-zhong/DESCN/tree/main/data/Lazada_dataset) and the [paper](https://arxiv.org/abs/2207.09920), 28 Dec 2026 | The paper is cited with every result built on the test. |
+| In the test file of the voucher test, who got a voucher was decided at random. In the training file the shop chose who got one. | The same page ("randomized" for the test file, "treatment bias" for the training file) and the paper | Results are built on the random part. The targeted part serves one comparison. |
+| The licence file of the archive is a short licence of the kind that open software uses (a BSD licence with two clauses). It carries copyright notices of Alibaba Group among others and allows use and passing on if the notice is kept. | [The licence file](https://github.com/kailiang-zhong/DESCN/blob/main/data/Lazada_dataset/LICENSE) on the authors' page, 28 Dec 2026 | The data may be used. This is the project's reading, not legal advice. The project still copies none of it into the repository and shows results only. |
+| The authors publish a fingerprint (MD5) of their archive and of each of the two files, and four counts for each file: how many customers got a voucher, how many got none, and how many of each responded. | The authors' data page | The job checks every fingerprint and every count before anything is loaded. |
+| A copy of the authors' archive is kept on GitHub by the maintainer of the Python library scikit-uplift. Its page says that the copy equals the original byte for byte, and it publishes a second fingerprint (SHA-256). | [The page of the copy](https://github.com/maks-sh/scikit-uplift-data/releases/tag/lazada-v1), 28 Dec 2026 | The job fetches this copy and checks both fingerprints. |
+| The authors do not say what counts as a response, how large a voucher was, what the 83 facts about a customer mean, or when the test ran. | The same pages and the paper | The project calls the outcome "responded", names no size of a discount, and uses the facts as numbers without a meaning. |
 
 [data_card.md](data_card.md) has the details and what was measured in the data.
 
@@ -952,8 +987,6 @@ These follow from what was measured in [data_card.md](data_card.md). They are no
 
 | What | Who | When |
 | --- | --- | --- |
-| Choose the real experiment that proves the discount method: the Hillstrom e-mail test, with a job on GitHub that fetches its file from its author's site, or another real random discount test that is looked for first. The owner put the question aside on 26 Dec 2026, and said on 27 Dec 2026 that the discount part comes later. | Owner decides | When the owner takes up stage 3, before step 3.1 |
-| What is built after stage 4: the discount part (stage 3), the dashboard in Power BI (stage 5), or customer groups found by a model (step 2B.3). The owner was asked on 28 Dec 2026, when step 4.3 was done. | Owner decides | Before anything else is built |
 | Whether less should be shown of the six example customers of step 4.3. The owner was told on 27 Dec 2026 what is shown of them, and the two tables were printed as the rules describe them. | Owner, optional | Any time |
 | Where the customer look-up, the ask-the-data assistant and the weekly briefs live, now that the dashboard is built in Power BI. How the dashboard is shown in public, and how it signs in to BigQuery. | Owner decides | Before stage 5 |
 | Confirm that the billing overview says "Free Trial account" | Owner | Any time |

@@ -1,0 +1,73 @@
+# Fetches the results of the voucher test, checks them against what their authors published
+# and loads them into BigQuery. It is started by hand: Actions tab, "Load the voucher test",
+# "Run workflow".
+#
+# The voucher test is the real test behind the discount question (stage 3): the online shop
+# Lazada once gave vouchers to some of its customers by chance, and published what happened
+# with a research paper in 2022. The project only reads those published results. It sends
+# nothing to anybody. docs/data_card.md has the source and its terms.
+#
+# The files are another company's data. They exist only on the temporary disk of the run,
+# which GitHub wipes afterwards. This job saves nothing as an artifact or in a cache, and its
+# log shows counts, never a value from inside a file. In BigQuery the test has a dataset of
+# its own, `raw_voucher_test`, apart from the H&M tables.
+#
+# The owner chose this test on 28 Dec 2026 and agreed to fetch its one archive of about
+# 100 MB. docs/decisions.md records it.
+name: Load the voucher test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two loads at the same time would write the same tables. The second one waits for the first.
+concurrency:
+  group: load-voucher-test
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line of the job in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  load:
+    name: The voucher test, from its archive to BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          # The other jobs keep the downloaded Python tools in GitHub's cache to start faster.
+          # This job handles data files, so it uses no cache at all.
+          enable-cache: false
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Fetch, check, count and load
+        # src/retail/discount/load_voucher_test.py. The archive needs no key: it is a public
+        # file on GitHub. The job checks its fingerprints against the ones that are
+        # published for it, counts both files, compares the groups with the authors'
+        # figures, and only then loads. It removes the files when it ends.
+        run: |
+          mkdir -p "$RUNNER_TEMP/voucher_test"
+          uv run python -m retail.discount.load_voucher_test --folder "$RUNNER_TEMP/voucher_test"

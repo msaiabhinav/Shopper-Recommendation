@@ -5,16 +5,21 @@ allows, what is in it and what is not. Read it before trusting any result.
 
 This project uses two sets of real data. Nothing in it is made up.
 
-| | H&M purchases | Coupon test (MT-LIFT) |
+| | H&M purchases | Voucher test (Lazada) |
 | --- | --- | --- |
-| Published by | H&M Hennes & Mauritz GBC AB, for a competition on Kaggle | Researchers at Meituan, a Chinese company whose app delivers food, with a research paper |
+| Published by | H&M Hennes & Mauritz GBC AB, for a competition on Kaggle | The authors of the research paper "DESCN" (2022). The data comes from Lazada, an online shop in Southeast Asia that belongs to Alibaba Group |
 | Answers | Who is likely to buy, and what to show them | Who really needs a discount |
-| Holds | 31,788,324 purchases by 1,362,281 customers of 104,547 products, on 734 days from 20 Sep 2018 to 22 Sep 2020 | 5,541,842 rows from a two-month random coupon test, by the authors' own figures |
-| Allowed use | Non-commercial use, including education and research. The data must not be passed on. | No licence is stated. The authors released it for research and ask for a citation. |
-| Where it is now | In BigQuery, in the owner's private Google Cloud project | Nowhere in this project. Its authors withdrew public access in November 2026. See [what is still open](#what-is-still-open). |
+| Holds | 31,788,324 purchases by 1,362,281 customers of 104,547 products, on 734 days from 20 Sep 2018 to 22 Sep 2020 | 181,669 rows of a random test, in which chance decided who got a voucher, and 926,669 rows in which the shop chose. Both by the authors' own figures |
+| Allowed use | Non-commercial use, including education and research. The data must not be passed on. | A short open licence comes with the files. It allows use if its notice is kept. |
+| Where it is now | In BigQuery, in the owner's private Google Cloud project | In BigQuery too, in a dataset of its own. The job "Load the voucher test" puts it there. |
 
-The two sets are never mixed. The coupon test shows that the method works. It says nothing about
-H&M's customers.
+The two sets are never mixed. The voucher test shows that the method works. It says nothing
+about H&M's customers. The project only reads what the shop published about its own test. It
+sends nothing to anybody.
+
+Until 28 Dec 2026 the second set was a coupon test from Meituan (MT-LIFT). Its authors
+withdrew public access to it, so the owner chose the voucher test in its place. Section 3
+keeps the record.
 
 ## 1. H&M purchases
 
@@ -261,7 +266,115 @@ clothes at all, such as "Furniture" with 13 products and "Stationery" with 5.
 | The time of day, the shop and the country | No answers by hour, by shop or by market. |
 | Stock | A product that sold out looks the same as a product nobody wanted. |
 
-## 2. The coupon test (MT-LIFT)
+## 2. The voucher test (Lazada)
+
+### Where it comes from
+
+Lazada is an online shop in Southeast Asia that belongs to Alibaba Group. It once gave
+vouchers to some of its customers and recorded who responded. The data was published with the
+paper "DESCN: Deep Entire Space Cross Networks for Individual Treatment Effect Estimation" by
+Kailiang Zhong, Fengtong Xiao, Yan Ren, Yaorong Liang, Wenqing Yao, Xiaofeng Yang and Ling
+Cen, at the conference KDD 2022 ([arXiv](https://arxiv.org/abs/2207.09920)). The authors keep
+it on [their page on GitHub](https://github.com/kailiang-zhong/DESCN/tree/main/data/Lazada_dataset),
+as one archive, `lzd_data_public.zip`, of about 100 MB.
+
+The owner chose this test on 28 Dec 2026 and agreed to fetch that one archive.
+[decisions.md](decisions.md) records it under "During stage 3".
+
+### What the authors say about it
+
+Read on their page and in the paper on 28 Dec 2026:
+
+- The archive holds two files and a licence file.
+- **`full_testset.csv` is the random part.** The authors call it randomized: chance decided
+  who got a voucher. This is what makes it a real test. The two groups differ only by chance,
+  so a difference in responses is caused by the voucher. It has 181,669 rows.
+- **`full_trainset.csv` is the targeted part.** Here the shop chose who got a voucher, by its
+  own way of targeting. The authors say that it has "treatment bias": the customers with a
+  voucher differ from the others before any voucher is given. It has 926,669 rows.
+- Both files have the same 86 columns. `data_id` numbers the rows. `is_treat` says whether
+  the customer got a voucher. `label` says whether the customer responded. `f0` to `f82` are
+  83 facts about the customer, as numbers without names.
+- The authors publish four counts for each file:
+
+| File | Group | Customers | Of them responded | Share |
+| --- | --- | ---: | ---: | ---: |
+| Random part | With a voucher | 94,682 | 3,503 | 3.70% |
+| Random part | Without a voucher | 86,987 | 2,893 | 3.33% |
+| Targeted part | With a voucher | 205,480 | 11,638 | 5.66% |
+| Targeted part | Without a voucher | 721,189 | 6,810 | 0.94% |
+
+- They publish a fingerprint (MD5) of the archive and of each of the two files. A fingerprint
+  is a short code worked out from every byte of a file. If one byte differs, the code differs.
+
+### What they do not say
+
+- **What counts as a response.** `label` is 1 or 0. It is something the shop wanted to happen.
+  The project calls it "responded" and does not guess further.
+- **How large a voucher was,** and what it could be used for.
+- **What the 83 facts mean,** and when each was measured. If a fact was measured after the
+  vouchers went out, the voucher itself could have changed it. Step 3.1 looks at whether the
+  two random groups are alike in every fact.
+- **When and where the test ran.** The shop sells in several countries.
+- **Whether one customer stands in more than one row.** The files have a row number and no
+  customer number. If the same customer is in many rows, the results are less certain than
+  the row count suggests.
+- **How the customers of the random part were chosen.** The paper says they were not touched
+  by the shop's own targeting. It also says that the published files are a part of a larger
+  set.
+
+### What the published figures already tell
+
+The four shares in the table above are the authors' own. So the main figures of the random
+part are known before this project counts anything: 3.70% of the customers with a voucher
+responded, and 3.33% of those without. Step 3.1 counts them again in the files, and adds what
+the authors do not give: how sure the difference is, and whether the two groups were alike.
+
+The targeted part shows why a random test is needed. There, 5.66% of the customers with a
+voucher responded and 0.94% of those without. Much of that gap was there before any voucher:
+the shop gave vouchers to customers it expected to respond.
+
+### What it can and cannot prove
+
+- It can show how much a voucher changes what customers do on average. A model can then
+  estimate for which kinds of customers it changes little. That is the method behind "who
+  really needs a discount".
+- It cannot say how large a discount should be. The size of the vouchers is not published.
+  The project's answer is therefore yes or no: give a discount, or no discount needed.
+- It cannot say in words what kind of customer needs a discount. The facts have no names, so
+  a result reads "customers for whom the model expects little change", never "customers who
+  buy often".
+- It is about an online shop in Southeast Asia, not about fashion and not about H&M. It
+  proves the method. A retailer would have to run the same kind of test on its own customers,
+  and step 3.3 writes down how.
+
+### How the project handles it
+
+The files are another company's data. Their licence allows use, and this is the project's
+reading of it, not legal advice. The rows are about the customers of that company all the
+same, so the project treats them as it treats H&M's:
+
+- **One job fetches the archive.** "Load the voucher test"
+  (`.github/workflows/load_voucher_test.yml`, with its code in
+  `src/retail/discount/load_voucher_test.py`) downloads it to the temporary disk of its run,
+  from [a copy on GitHub](https://github.com/maks-sh/scikit-uplift-data/releases/tag/lazada-v1)
+  that the maintainer of the Python library scikit-uplift keeps. The authors themselves link
+  Google Drive, Baidu and Dropbox.
+- **The job does not have to trust the copy.** It checks the authors' fingerprint of the
+  archive, a second fingerprint that the page of the copy publishes, and the authors'
+  fingerprint of each file. Then it counts the four groups of each file and compares them
+  with the authors' counts. Nothing is loaded unless all of it fits.
+- **It has a dataset of its own in BigQuery,** `raw_voucher_test`, and no table joins it with
+  an H&M table. The random part is loaded whole. Of the targeted part only three columns are
+  loaded: the row number, the voucher and the response.
+- **Nothing of it is in this repository,** in an artifact, in a cache or in a log. A job
+  prints counts only, and no count of 1 to 9.
+- **Only results are shown,** and the paper is named wherever a result built on the test
+  appears.
+
+## 3. The coupon test (MT-LIFT), which could not be used
+
+The design first named another test for the discount question. This section keeps the record.
 
 **This data set cannot be used any more.** A
 [notice on the authors' page](https://github.com/MTDJDSP/MT-LIFT/issues/5), dated 13 Nov 2026
@@ -269,7 +382,8 @@ and signed as the authors, says that public access was withdrawn because of thei
 data privacy rules, and that requests for the data cannot be answered. The project found this
 out on 25 Dec 2026, when its job tried to fetch the files and Google Drive asked for a
 signed-in account. Nothing was downloaded. The rest of this section is kept as a record of what
-the authors published. [What is still open](#what-is-still-open) says what happens next.
+the authors published. On 28 Dec 2026 the owner chose the voucher test of section 2 in its
+place.
 
 ### Where it comes from
 
@@ -320,39 +434,21 @@ from their figures, not a count in the file:
 | Share of all rows | about 28% | about 72% |
 
 So the file itself could have settled the first open point: only one of the five groups can
-have these shares. The job "Check the coupon test" was written for this
-(`.github/workflows/check_coupon_test.yml`, with its code in
-`src/retail/discount/coupon_test.py`). It downloads the files to the temporary disk of the run,
-counts rows, clicks and orders for each group, tries each group as "no coupon" and says which
-one gives the authors' figures. It prints totals only. **It ran twice on 25 Dec 2026, and both
-runs stopped at the download**, because Google Drive did not hand out the file. So nothing in
-this section has been confirmed in the files.
+have these shares. The job "Check the coupon test" was written for this. It was to download
+the files to the temporary disk of the run, count rows, clicks and orders for each group, try
+each group as "no coupon" and say which one gives the authors' figures, in totals only. **It
+ran twice on 25 Dec 2026, and both runs stopped at the download**, because Google Drive did
+not hand out the file. So nothing in this section has been confirmed in the files. The job
+and its code were removed on 28 Dec 2026, when the voucher test took the place of this one.
 
-### What it can and cannot prove
+### What it could have proved
 
-- It can show how much a coupon changes what customers do on average. A model can then
-  estimate for which kinds of customers it changes little. That is the method behind "who really
-  needs a discount".
-- It cannot say how large a discount should be. The size of the coupons is not published. The
-  project's answer is therefore yes or no: give a discount, or no discount needed.
-- It is about food delivery in China, not about fashion and not about H&M. It proves the method.
-  A retailer would have to run the same kind of test on its own customers, and step 3.3 writes
-  down how.
-
-### How the project handles it
-
-The files are another company's data without a stated licence. So the project copies none of it
-into this repository, keeps it out of artifacts, caches and logs, shows only results built from
-it, and cites the paper wherever those results appear.
+The same as the voucher test: how much a discount changes what customers do on average, and
+for which kinds of customers it changes little. It was about food delivery in China, and the
+size of its coupons was not published either.
 
 ## What is still open
 
-- **What takes the place of the coupon test.** Its files cannot be fetched any more, so
-  nothing in section 2 could be confirmed and no result can be built on it. For this case the
-  [design](design.md) names the replacement: the Hillstrom e-mail test. It tested marketing
-  e-mails, not coupons, so it answers the discount question less directly. The owner was
-  asked to confirm the switch and put the question aside on 26 Dec 2026, until the customers
-  are understood (stage 2B). No file is fetched before the owner has chosen.
 - **The meaning of the two sales channels.** See point 3 above. The competition's Data page and
   its forum on Kaggle may say it. They did not open for the automated reader, so someone who is
   signed in to Kaggle has to look.
@@ -362,7 +458,9 @@ it, and cites the paper wherever those results appear.
 | Data | Why it was looked at | Result |
 | --- | --- | --- |
 | dunnhumby "The Complete Journey" | The agreed replacement if H&M's rules had not allowed this use. About 2,500 households that shop often at one retailer, with every purchase over two years ([dunnhumby](https://www.dunnhumby.com/source-files/)). | Not needed. H&M's data stays. |
-| Hillstrom e-mail test | The agreed replacement if the coupon test cannot be used. 64,000 customers in a random test of marketing e-mails ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | Due, because the coupon test cannot be used. It waits for the owner's choice, which the owner put aside on 26 Dec 2026 until stage 2B is finished. It tested e-mails, not coupons, so it answers the discount question less directly. |
+| The Hillstrom file | The replacement that the design named in case the coupon test could not be used. The published results of a test from 2008, in which a shop sent mailings to some of 64,000 of its own customers, chosen by chance ([description](https://www.tensorflow.org/datasets/catalog/hillstrom)). | Not used. On 28 Dec 2026 the owner chose the voucher test: it is about a discount, and this file is about mailings. Nothing of it was fetched. |
+| The coupon test (MT-LIFT) | The design's first choice for the discount question. | Cannot be used: its authors withdrew public access in November 2026. Section 3 has the record. |
+| Other public random tests | Looked at on 28 Dec 2026 through their public descriptions, before the owner was asked. | Not used. Each of them tests something other than a discount in a shop, such as advertising or messages to customers, or its data is made up. |
 
 ## How the facts were measured
 

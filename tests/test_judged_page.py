@@ -4023,7 +4023,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 4.3", "- The rules of step 4.3"),
         "docs/decisions.md": piece_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### Looked at and not chosen"
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", "### During stage 3"
         ),
         # The parts before it tell steps 4.1 and 4.2. The part after it draws on all three.
         WALKTHROUGH: steps_in_the_walkthrough()["docs/judged_lists.md"],
@@ -4127,7 +4127,7 @@ def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
     # Every line of that list is dated by the owner's day after the build.
     lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
     start = next(n for n, line in enumerate(lines) if line.startswith(f"**{WHAT_HAPPENED}.**"))
-    end = lines.index("### Looked at and not chosen")
+    end = lines.index("### During stage 3")
     dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
     assert len(dated) == 15
     assert all(line.startswith("| 28 Dec 2026 | **") for line in dated)

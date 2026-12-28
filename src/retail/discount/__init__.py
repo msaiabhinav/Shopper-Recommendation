@@ -1,1 +1,1 @@
-"""Read the coupon test and build the targeting rule (stage 3)."""
+"""Read the voucher test and build the yes-or-no rule on discounts (stage 3)."""
