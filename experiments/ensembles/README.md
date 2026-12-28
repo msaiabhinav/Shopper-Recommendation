@@ -206,6 +206,35 @@ the real page. None of them changes a rule, a count or the verdict.
 - In the last chart the words "The best on the selection weeks" lay on the dots. They stand
   above the two plots now.
 
+## What was decided afterwards
+
+On 28 Dec 2026 the owner asked whether this is enough modelling and whether the model can
+still get better, and left the answer to Claude. The answer: the work on the model that says
+who is likely to buy ends here, and "Neural network, 3 layers" stays the model of the
+product. The owner can overturn that at any time. It is a decision and not a result, so it
+stands here and not on the page of the results.
+
+- **The product uses only the order of the customers.** The discount score, as it was
+  designed on 28 Dec 2026, takes a customer's place in the model's order as its first part.
+  The final list shows the chance of buying as "high" or "low". Nothing reads a score as a
+  chance. Setting the chances right leaves the order as it is, so it would change nothing
+  in the product.
+- **More models add next to nothing.** The 13 models of step 2.2 lie within a point of each
+  other, and no combination of this experiment earned its place. "XGBoost, 500 trees" found
+  303 more buyers than the network on the judging weeks and 1,324 more on the live weeks,
+  of more than 800,000 buyers each time. On the selection weeks it found fewer than the
+  network.
+- **No week is left that nothing has looked at.** A new model could only be compared on
+  weeks that were already seen. A change of the model would also mean building the discount
+  score again, which is being built on the network's order.
+
+Two ideas could still help. Both stood in `docs/improvements.md` before this experiment, and
+that list is looked at after stage 7: telling the model which kinds of products a customer
+buys, and setting the chances right. This experiment shows a catch in the second one. The
+network's forecast for its top tenth was 6.4% too high on the selection weeks, 23.6% too low
+on the judging weeks and 15.6% too low on the live weeks. So a fixed correction that is
+learned on one stretch of weeks need not fit the next.
+
 ## The files
 
 | File | What it holds |
