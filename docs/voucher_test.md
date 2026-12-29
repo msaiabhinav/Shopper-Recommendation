@@ -341,7 +341,7 @@ written down before its results, as on this page. The owner of the project start
   papers that introduced them ([tests/test_voucher_readout.py](../tests/test_voucher_readout.py)).
 - The job "Build the discount tables" builds the three tables from the files of the test. The job
   "Print the answers" then prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360612711). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52408924653). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/voucher_test](../reports/voucher_test), each with a
   fingerprint, so a number changed by hand is noticed.

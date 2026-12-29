@@ -979,6 +979,17 @@ rule of the score, its test with the two pass lines, and what the score is not. 
 pushed on 28 Dec 2026, before a discount score was worked out for any customer of the real
 data. The first pass line was foreseeable, and the rules say so.
 
+**Built once from the full data.** The job "Build the discount score" built the two stored
+tables and the six result tables on 28 Dec 2026, on the commit with the rules, in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52405535478).
+All 63 lines of that build passed. [discount_score.md](discount_score.md) is the page of the
+step: code writes it from the printed tables.
+
+**The discount score does not pass its test.** It passed one of its two pass lines and missed
+the other. `discount_score_lines` says that "Bought anyway" holds in 12 of the 12 weeks and
+"Reduced share later" in 8, where each needs at least 10. Every place that shows the score, its
+yes or no or a note has to say so.
+
 **No job stands behind them, and no model learns.** dbt builds them from two stored tables
 in `marts`. `fct_discount_scores` has one row for each scored customer and live week, with
 the two parts and the pieces behind the second part. `fct_discount_outcomes` has one row for
@@ -1021,11 +1032,22 @@ count that is a difference as well: what the no customers paid is shown only if 
 of no customers who bought may be shown. A week in which a count that a pass line needs is
 left empty cannot be judged, and it does not count as a week in which the line holds.
 
-**What the rule on small groups does not do here.** As in steps 2B.1 and 2B.2, it looks at
-each count by itself. A count that is left empty can sometimes be worked out from the rows
-around it, for example one band of the score from the other nine and the total. No page ever
-does that. The stricter rule that would close the gap is in
-[improvements.md](improvements.md) and waits for the owner.
+**Three counts are left empty by the rule on small groups**, each with the shares that rest on
+it: the Regular customers with a yes in the week from 1 Jul 2020, in `discount_score_by_group`,
+and the customers of the bands "80 to 89" and "90 to 100" who bought in their week, in
+`discount_score_by_band`. Every other count of customers in the six tables is nobody or at
+least 75, whether it counts the customers of one week or of all weeks together. Some cells are
+empty because there is nothing to count. The last four live weeks have no week four weeks later
+in the data, so their four columns on "steady" are empty. And the groups Gone and "No purchase
+yet" have no scored customer, so they have no share with a yes.
+
+**What the rule on small groups does not do here.** As in steps 2B.1 and 2B.2, it looks at each
+count by itself. Two numbers that the tables leave empty can be worked out from the rows around
+them. The Regular customers with a yes follow from the customers with a yes of that week, which
+the weekly table shows, and the other seven groups. And the buyers of the two highest bands
+together, though neither band alone, follow from the buyers with a yes over all weeks and the
+three other bands of a yes. No page writes either number. The stricter rule that would close
+the gap is in [improvements.md](improvements.md) and waits for the owner.
 
 **A small build of their own.** The job "Build the discount score" builds only the two
 stored tables, the six result tables and their checks. What they read, the purchases, the
@@ -1147,10 +1169,10 @@ data on. So a number takes a guarded way onto the page.
    [customer_moves.md](customer_moves.md), `lists_page.py` for
    [simple_lists.md](simple_lists.md), `ranked_page.py` for
    [ranked_lists.md](ranked_lists.md), `judged_page.py` for
-   [judged_lists.md](judged_lists.md), and `voucher_page.py` for `voucher_test.md`. No
-   result is typed by hand. A claim in words,
-   such as "fewer" or "in both years", is tested against the tables first, and the page is not
-   written if one fails.
+   [judged_lists.md](judged_lists.md), `voucher_page.py` for `voucher_test.md`, and
+   `score_page.py` for [discount_score.md](discount_score.md). No result is typed by hand. A
+   claim in words, such as "fewer" or "in both years", is tested against the tables first, and
+   the page is not written if one fails.
 
 Tests compare each page in the repository with the page that the code writes, and the saved
 files with their fingerprints. So a number that someone changes by hand is noticed.
@@ -1203,7 +1225,7 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the eleven pages:
+4. Draw the charts and write the twelve pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
@@ -1216,6 +1238,7 @@ without printing a number. A number from the sample is not a result.
        uv run python -m retail.reports.ranked_page
        uv run python -m retail.reports.judged_page
        uv run python -m retail.reports.voucher_page
+       uv run python -m retail.reports.score_page
 
 5. Run the checks and commit what changed in `reports` and `docs`.
 
@@ -1223,7 +1246,7 @@ If the numbers have changed so much that a sentence of a page is no longer true,
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
 `markdown_page.py`, in `target_page.py`, in `model_page.py`, in `replay_page.py`, in
 `groups_page.py`, in `moves_page.py`, in `lists_page.py`, in `ranked_page.py`, in
-`judged_page.py` or in `voucher_page.py`.
+`judged_page.py`, in `voucher_page.py` or in `score_page.py`.
 
 ### The same on every build
 
@@ -1356,14 +1379,27 @@ decimal numbers, which can differ in their last digits from build to build. So t
 rounds them, to six and to four places, and nothing is sorted, ranked or cut by them. In
 `reporting` the three tables were built once.
 
+Step 3.3 built only the tables of the discount score, on 28 Dec 2026, and then all 66 tables
+were printed (print run
+[52408924653](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52408924653)).
+The 60 older tables were compared with their saved copies in the same way, and all 60 were the
+same in every digit. No full build had run, so even the twelve tables with sums of decimal
+numbers could not differ. The six tables of the discount score were saved for the first time,
+so there was nothing to compare them with. They hold counts and shares of counts. Both parts of
+the score are worked out in whole numbers, and so are the score and the answer, so nothing in
+them depends on the order in which BigQuery adds numbers up. From the full data the tables were
+built once.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 60 result tables are too small to show in BigQuery's figures. Everything
-  together takes 7.71 GiB, which is 77% of the 10 GiB that BigQuery stores for free. It
-  was 7.59 GiB before step 3.1: the two raw tables of the voucher test take 125.7 MiB, and its
-  two views store nothing. It was
+- **Storage.** The 66 result tables are too small to show in BigQuery's figures. Everything
+  together takes 8.33 GiB, which is 83% of the 10 GiB that BigQuery stores for free. It was
+  7.71 GiB before step 3.3: the table of the discount scores takes 541.6 MiB and the table of
+  what the buyers paid 35.0 MiB, and those of the sample take 55.1 MiB and 3.6 MiB. It was 7.59
+  GiB before step 3.1: the two raw tables of the voucher test take 125.7 MiB, and its two views
+  store nothing. It was
   7.48 GiB before step 4.3: the ranked lists of the live weeks take 98.0 MiB, and those of the
   sample 10.0 MiB. The table of the best-sellers of the live weeks is too small to show. The
   lists "Buy again" of the live weeks, the candidates and the hits are not stored at all. It was
@@ -1381,11 +1417,12 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** No full build has run since step 3.1. With its 581 checks one would read about
-  87.5 GiB: the 86.81 GiB of the last full build, and 0.65 GiB for the tables and checks of
-  the voucher test. That is what the job "Build the discount tables" read when it built them
-  alone
-  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360269532)).
+- **Reading.** No full build has run since step 4.3. With all 635 checks one would now read
+  about 97.6 GiB: the 86.81 GiB of the last full build, 0.65 GiB for the tables and checks of
+  the voucher test, and 10.11 GiB for those of the discount score. That is what the jobs "Build
+  the discount tables" and "Build the discount score" read when each built its tables alone
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360269532)
+  and [this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52405535478)).
   A build of the full tables with all 541 checks read 86.81 GiB in the run that
   was started late on 27 Dec 2026
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52227527376)):
@@ -1441,7 +1478,11 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  13.34 GiB since step 3.1
+  14.73 GiB since step 3.3
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52402627360)):
+  about 1.4 GiB of that are the tables and checks of the discount score. Since 28 Dec 2026 a
+  change that touches only pages, saved tables, tests or the code that writes a page skips
+  the checks in BigQuery and reads nothing. In step 3.1 they read 13.34 GiB
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52354938488)):
   0.65 GiB of that are the tables and checks of the voucher test, which has no tenth of its
   own. Before that they read
@@ -1465,9 +1506,9 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   4.72 GiB in step 2.1, 4.13 GiB and 4.16 GiB in step 1.3 and about 2.9 GiB in step 1.2. These
   figures move a little with what BigQuery still remembers from the last 24 hours:
   [clean_tables.md](clean_tables.md#what-this-costs) explains that. BigQuery reads the first
-  1,024 GiB of a month for free. A month with 100 changes and 10 full builds would read about
-  2,210 GiB, which is more than twice that. So changes are pushed together, and a full build
-  is started only when a result needs it.
+  1,024 GiB of a month for free. A month with 100 changes to the SQL and 10 full builds would
+  read about 2,450 GiB, which is more than twice that. So changes are pushed together, and a
+  full build is started only when a result needs it.
 - **Printing.** The job "Print the answers" reads each small table as a whole and sends no
   query. BigQuery counts no data for that: Google lists this way of reading a table among the
   ones that cost nothing

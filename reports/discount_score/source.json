@@ -1,0 +1,30 @@
+{
+  "what": "The discount score for H&M's customers, and its test, as BigQuery held them.",
+  "github_run": "52408924653",
+  "tables": {
+    "discount_score_lines": {
+      "rows": 2,
+      "fingerprint": "1813a71e3d017221df4bf7cebb2d87c6"
+    },
+    "discount_score": {
+      "rows": 4,
+      "fingerprint": "a66e68ae27632cc8bd97d1c3f1950d67"
+    },
+    "discount_score_weekly": {
+      "rows": 12,
+      "fingerprint": "0c388910d3874e3ef47ea1b6f08c58be"
+    },
+    "discount_score_by_band": {
+      "rows": 10,
+      "fingerprint": "28cc5a27991c944b1308d790779271d2"
+    },
+    "discount_score_by_group": {
+      "rows": 8,
+      "fingerprint": "4794cf3a337033cccc96ea9b3b614ebf"
+    },
+    "discount_score_by_note": {
+      "rows": 48,
+      "fingerprint": "7952deb2a9d458b5291044f13cf247a9"
+    }
+  }
+}

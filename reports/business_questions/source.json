@@ -1,6 +1,6 @@
 {
   "what": "The answers to the ten business questions, as BigQuery held them.",
-  "github_run": "52360612711",
+  "github_run": "52408924653",
   "tables": {
     "kpi_weekly": {
       "rows": 105,

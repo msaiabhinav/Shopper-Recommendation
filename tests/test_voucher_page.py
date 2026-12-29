@@ -2131,8 +2131,10 @@ def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together()
         < status.index("- The SQL of step 3.1:")
     )
     assert "In progress: step 3.1" not in status
-    # The step is done, and the other steps of the stage are not.
-    assert "Done: step 3.2" not in status and "Done: step 3.3" not in status
+    # The step is done. Of the other steps of the stage, the first half of step 3.3 is
+    # done as well since 28 Dec 2026, and nothing else.
+    assert "Done: step 3.2" not in status
+    assert status.count("Done: step 3.3") == status.count("Done: step 3.3, first half") == 1
 
 
 def test_the_front_page_leads_to_the_page_of_the_step():
@@ -2150,10 +2152,11 @@ def test_the_front_page_leads_to_the_page_of_the_step():
     assert len(stage) == 1
     assert "In progress since 28 Dec 2026." in stage[0]
     assert "with one caution" in stage[0]
-    # What comes next was changed by the owner on 28 Dec 2026: H&M's own customers get a
-    # discount score first, and the yes or no rule on the voucher shop's customers moved
-    # behind the final list.
-    assert "Next: a discount score for each of H&M's own customers" in stage[0]
+    # What came next was changed by the owner on 28 Dec 2026: H&M's own customers got a
+    # discount score first, which is done since that day, and the yes or no rule on the
+    # voucher shop's customers moved behind the final list.
+    assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
+    assert "Next, after the final list of stage 5: the yes or no rule" in stage[0]
     assert "were read out, with one caution." in front_page
     # The project sends nothing, and the front page says so where it tells the result.
     piece = what_the_pages_typed_by_hand_say()["README.md"]

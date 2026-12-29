@@ -325,7 +325,7 @@ owner decided that order.
   ([tests/test_simple_lists.py](../tests/test_simple_lists.py)).
 - The job "Build the tables" runs all of this on the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52360612711). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52408924653). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/simple_lists](../reports/simple_lists), each with a
   fingerprint, so a number changed by hand is noticed.

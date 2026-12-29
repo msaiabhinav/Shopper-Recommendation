@@ -1,0 +1,3 @@
+line_order,line,weeks,weeks_needed,weeks_that_hold,weeks_not_judged,holds
+1,Bought anyway,12,10,12,0,true
+2,Reduced share later,12,10,8,0,false

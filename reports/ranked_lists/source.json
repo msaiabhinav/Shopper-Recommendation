@@ -1,6 +1,6 @@
 {
   "what": "The ranked list: products from three sources, put in order by a model, as BigQuery held them.",
-  "github_run": "52360612711",
+  "github_run": "52408924653",
   "tables": {
     "ranked_lists": {
       "rows": 3,

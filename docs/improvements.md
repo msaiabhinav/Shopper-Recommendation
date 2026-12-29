@@ -130,3 +130,37 @@ Noted in step 4.3, the judgement on the live weeks:
   none of them has a hit, which is the ordinary case. A second fixed draw from another week,
   or two examples for each group, would show more lists. The draw would have to be written
   down before its result is looked at, as this one was.
+
+Noted in step 3.3, the discount score:
+
+- A second version of the score, tested on other weeks. The score did not pass its test: a yes
+  says reliably that a customer seldom buys on their own, and not reliably that they buy at
+  reduced prices when they buy. A second version could ask for a smallest number of pieces
+  behind its second part before it says yes, or pull that part harder towards the average.
+  Either is a changed rule, and it would be made by somebody who knows the results of the 12
+  live weeks, so those weeks cannot test it. The 12 judging weeks of step 2.2, 8 Apr to 30 Jun
+  2020, could. The purchase model has a score for every scored customer of those weeks, and no
+  discount score was ever worked out for them. They lie before the live weeks and not after
+  them, their first three weeks lie in the time without sales through channel 1, and who bought
+  in them is known. The page of a changed score would have to say all of that. It is the
+  owner's to decide.
+- A look at how many pieces stand behind a yes. A guess, and no result: a customer who is
+  unlikely to buy has often bought few pieces, so the second part of their score rests on
+  little and is pulled towards the average of all customers. Nobody looked at it. The look
+  needs a rule of its own, written down before the numbers are seen.
+- A margin of error for the two pass lines. Each line compares two shares in a week and counts
+  the weeks in which it holds. It does not ask whether a difference is larger than chance alone
+  would give, and the second line rests on a few hundred customers with a yes who bought in a
+  week. A range around each share, as step 3.1 works one out for the voucher test, would say
+  that.
+- A pass line for the simple rule. The rule "part 2 alone" stands next to the score without a
+  line of its own. Whether a customer who bought at reduced prices before goes on doing so
+  could be tested by itself, with a line that is written down in advance, on the same judging
+  weeks.
+- The stricter rule on small counts, which is noted under step 2B.1 above, would close two more
+  gaps in the tables of this step. [decisions.md](decisions.md) says where, without the
+  numbers.
+- What a better score cannot do. H&M's data never says who was offered a discount, so no score
+  built on it can show what a discount changes. Only a test in which chance decides can show
+  that. The second half of step 3.3 describes such a test on one page, and the project runs
+  none.
