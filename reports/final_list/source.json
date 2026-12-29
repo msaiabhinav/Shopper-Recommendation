@@ -1,0 +1,30 @@
+{
+  "what": "The final list: the customers of the week after the data ends, in totals, as BigQuery held them.",
+  "github_run": "52549811499",
+  "tables": {
+    "final_list_totals": {
+      "rows": 1,
+      "fingerprint": "10ea32f86f2f42362455023753feb432"
+    },
+    "final_list_by_group": {
+      "rows": 8,
+      "fingerprint": "3a359fde9a98d1e21140b98fe7dacdbc"
+    },
+    "final_list_by_note": {
+      "rows": 4,
+      "fingerprint": "03db30d075b6ee838cb7d383740e7ed1"
+    },
+    "final_list_by_knowledge": {
+      "rows": 3,
+      "fingerprint": "36c95d2438abe79836bc554164e2e807"
+    },
+    "final_list_by_source": {
+      "rows": 36,
+      "fingerprint": "e683f995678413712d7188fd094bf178"
+    },
+    "final_list_models": {
+      "rows": 1,
+      "fingerprint": "602937b9cbbbb23be5ee04fabc3520da"
+    }
+  }
+}

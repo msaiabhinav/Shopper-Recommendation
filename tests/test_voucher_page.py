@@ -2154,9 +2154,9 @@ def test_the_front_page_leads_to_the_page_of_the_step():
     assert "with one caution" in stage[0]
     # What came next was changed by the owner on 28 Dec 2026: H&M's own customers got a
     # discount score first, which is done since that day, and the yes or no rule on the
-    # voucher shop's customers moved behind the final list.
+    # voucher shop's customers moved behind the final list, which is built since 29 Dec 2026.
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
-    assert "Next, after the final list of stage 5: the yes or no rule" in stage[0]
+    assert "Still to come: the yes or no rule on the customers of the voucher shop" in stage[0]
     assert "were read out, with one caution." in front_page
     # The project sends nothing, and the front page says so where it tells the result.
     piece = what_the_pages_typed_by_hand_say()["README.md"]

@@ -1,6 +1,6 @@
 {
   "what": "The discount score for H&M's customers, and its test, as BigQuery held them.",
-  "github_run": "52408924653",
+  "github_run": "52549811499",
   "tables": {
     "discount_score_lines": {
       "rows": 2,

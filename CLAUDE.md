@@ -80,10 +80,10 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 8.33 GiB of its free 10 GiB: raw 3.63, clean 3.04, the scores of steps 2.2
-  and 2.3 with the lists of steps 4.2 and 4.3 0.72, sample 0.82, the voucher test 0.12. About
-  1.7 GiB are left for the tables of the later stages, and the final list of step 5.1 is
-  expected to take about 0.25 GiB of that, with its copy on the sample. It was 7.71 GiB until step 3.3 stored the discount
+- BigQuery stores 8.57 GiB of its free 10 GiB: raw 3.63, the tables of `marts` 3.13, the
+  scores and the lists of `ml` 0.85, sample 0.84, the voucher test 0.12. About 1.4 GiB are
+  left for the tables of the later stages. It was 8.33 GiB until step 5.1 stored the final
+  list with its scores and its products, 7.71 GiB until step 3.3 stored the discount
   scores of the live weeks and what the buyers of those weeks paid, 7.59 GiB until step 3.1
   loaded the two tables of the voucher test, 7.48 GiB until step 4.3 stored the lists of the
   live weeks, 7.37 GiB until step 4.2 stored the ranked lists, 7.35 GiB until step 4.1 stored
@@ -91,7 +91,7 @@ shows the tables and how they connect.
   between the groups, 7.07 GiB until step 2B.1 stored the table of the customer groups, 6.78
   GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the
   scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more
-  columns. The 66 result tables are too small to show in that figure, and views store nothing.
+  columns. The 72 result tables are too small to show in that figure, and views store nothing.
   "Build the tables", "Build the discount tables", "Build the discount score" and "Build the
   final list" print the total and fail above 10 GiB. Ask the owner before anything would go
   above it.
@@ -106,19 +106,21 @@ shows the tables and how they connect.
   `reports/markdown_check`, `reports/target_and_features`, `reports/model_comparison`,
   `reports/replay`, `reports/customer_groups`, `reports/customer_moves`,
   `reports/simple_lists`, `reports/ranked_lists`, `reports/judged_lists`,
-  `reports/voucher_test` and `reports/discount_score`. Then twelve commands draw the charts and
-  write the twelve pages: `python -m retail.reports.findings`, and the same with
-  `markdown_page`, `target_page`, `model_page`, `replay_page`, `groups_page`, `moves_page`,
-  `lists_page`, `ranked_page`, `judged_page`, `voucher_page` and `score_page` in place of
-  `findings`. The three tables of the voucher test can be built alone, by "Build the discount
-  tables", in place of "Build the tables", and the tables of the discount score by "Build the
-  discount score". `docs/result_tables.md` has the steps. Never type a result into
-  `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
+  `reports/voucher_test`, `reports/discount_score` and `reports/final_list`. Then thirteen
+  commands draw the charts and write the thirteen pages: `python -m retail.reports.findings`,
+  and the same with `markdown_page`, `target_page`, `model_page`, `replay_page`,
+  `groups_page`, `moves_page`, `lists_page`, `ranked_page`, `judged_page`, `voucher_page`,
+  `score_page` and `final_page` in place of `findings`. The three tables of the voucher test
+  can be built alone, by "Build the discount tables", in place of "Build the tables", the
+  tables of the discount score by "Build the discount score", and the final list with its six
+  tables by "Build the final list". `docs/result_tables.md` has the steps. Never type a
+  result into `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
   `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
   `docs/customer_moves.md`, `docs/simple_lists.md`, `docs/ranked_lists.md`,
-  `docs/judged_lists.md`, `docs/voucher_test.md` or `docs/discount_score.md`: code writes those
-  pages, and tests compare them with the saved tables. All twelve name the run that printed
-  their tables, so after a new print all twelve are written again.
+  `docs/judged_lists.md`, `docs/voucher_test.md`, `docs/discount_score.md` or
+  `docs/final_list.md`: code writes those pages, and tests compare them with the saved tables.
+  All thirteen name the run that printed their tables, so after a new print all thirteen are
+  written again.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -992,7 +994,7 @@ shows the tables and how they connect.
   and at least 10 were asked for. Over all weeks together, 42.6% of the pieces that customers
   with a yes bought in their week were reduced, against 38.5% of the pieces of the customers
   with a no. `docs/discount_score.md` is the page of the step, with five charts. The final list
-  of step 5.1 comes next. Stage 3 goes on after it, with step 3.2 and the second half of step
+  of step 5.1 was built next. Stage 3 goes on later, with step 3.2 and the second half of step
   3.3.
 - **Say this wherever the discount score, its yes or no or a note is shown: the score passed
   one of its two pass lines and missed the other.** A yes says reliably that a customer seldom
@@ -1132,22 +1134,96 @@ shows the tables and how they connect.
   sentences are in `discount_score.py`. As in steps 2B.1 and 2B.2, a count that is left
   empty can sometimes be worked out from the rows around it: never write such a number on
   a page.
-- In progress: step 5.1 (the final list: one row for each customer for the week from
-  23 Sep 2020, the first week after the data ends), started by the owner's "then continue the
-  build" of 28 Dec 2026. **The rules and the code were pushed on 28 Dec 2026, before a list
-  was made for any customer of the real data**: `docs/decisions.md`, "During stage 5",
-  "Step 5.1". **The step has no test and no verdict**: the data ends on the day before the
-  week of the list, so nothing on the list can ever be set against what customers did. Still
-  to do, in this order. Read GitHub's checks on that push: they try the two new jobs and the
-  SQL on the sample, and nobody looks at the tables of the sample. Start the job "Build the
-  final list" by hand, with no commit between the rules and that build, if the free reading
-  of the month allows it (the Checks section has the figures). Push the code of the page
-  (`src/retail/reports/final_page.py` and `final_charts.py`, with their tests) before any
-  total is printed. Then "Print the answers", `collect_answers`, every page that code writes,
-  the pages typed by hand, and the report to the owner. Until "Build the final list" has run
-  on the full data, "Print the answers" stops: it reads all 72 result tables, and six of
-  them are not in `reporting` yet. The page of the step will be `docs/final_list.md`. Do
-  not link to it before it exists.
+- Done: step 5.1 (the final list: one row for each customer for the week from 23 Sep 2020,
+  the first week after the data ends) on 29 Dec 2026, started by the owner's "then continue
+  the build" of 28 Dec 2026. **The list has no test and no verdict**: the data ends on the
+  day before the week of the list, so nothing on the list can ever be set against what
+  customers did. The list holds 992,532 customers: everybody who bought at least one piece
+  in the 52 weeks before. Each has a place in the order of the purchase model, a discount
+  score with its yes or no and a note, and 12 products. 99,260 customers stand in the top
+  tenth of the order, and 37,400, which is 3.8% of the list, have the answer "give a
+  discount". **The discount score passed one of its two pass lines and missed the other**,
+  so a yes on the list is a hint for a person to look at a customer, and no finding that a
+  discount is needed. What speaks for the list is what steps 2.3, 4.3 and 3.3 found on the
+  12 weeks before it, and neither model of the list was itself judged. `docs/final_list.md`
+  is the page of the step, with five charts. The list was built late on 28 Dec 2026, and
+  its totals were printed on 29 Dec 2026. Step 5.2 comes next, when the owner starts it: the
+  small result tables that the dashboard still lacks, among them one table with every test
+  of the project and its outcome.
+- Found in step 5.1, and to keep in mind later: **who is on the list.** 5.9% of the
+  customers of the list are Frequent, 29.2% Regular, 28.5% Occasional, 7.3% New, 4.1% Back
+  and 25.0% Slipping away, by the groups of 23 Sep 2020. Gone and "No purchase yet" have
+  nobody on the list, by the rules. The other 379,448 customers of the customer file are not
+  on the list: 369,749 are Gone, and 9,699 have no purchase in the data. These sizes were
+  known before the build, from the table of step 2B.2. **The order.** The word "high" goes
+  to 496,267 customers, 50.0% of the list. That is more than half, because customers with
+  the same score of the model share a part 1, and some of them stand at the middle of the
+  line. The two look-up views hold 136,660 customers together, and nobody is in both: a yes
+  needs a part 1 of 50 or more, which is the lower half of the line. **The yes.** On the
+  list 3.8% of the customers have a yes. In the 12 live weeks of the test it was 4.5% over
+  all weeks together, and from 3.6% to 5.5% in a single week, so the list lies within what
+  the single weeks showed. Of the customers with a yes, 89.8% are Slipping away, and 13.5%
+  of the Slipping away customers have a yes. In the week from 1 Jul 2020 of the test it was
+  88.3% and 18.5%. Among the Occasional customers 1.1% have a yes, among the New ones 0.9%
+  and among the Back ones 0.3%. No Frequent customer has a yes. **The notes.** 3.8% of the
+  customers have the first note, 33.5% the second, 31.1% the third and 31.7% the fourth.
+  Over the 12 live weeks it was 4.5%, 34.4%, 29.7% and 31.4%. The share of the third note
+  lies above that of every single live week and the share of the second below that of every
+  single live week. The first and the fourth lie within what the single weeks showed. **How
+  much is known**, the new look: 43.3% of the customers of the list have the level "high",
+  28.6% "medium" and 28.2% "low". Of the customers with a yes it is 15.9%, 46.4% and 37.7%.
+  So a yes rests on few pieces more often than a row of the list in general: one more
+  reason why a yes is a hint. **The products.** Every list is full: the lists hold
+  11,910,384 products, and 23,294 different products stand on at least one list. 16.6% of
+  the products are products that the customer had bought in the 52 weeks before, 33.4% come
+  from "Bought together" and 50.0% are best-sellers that the customer had not bought. On
+  the lists of the live weeks it was 33.8%, 38.4% and 27.8%. The first place holds a product
+  bought before on 50.2% of the lists and the last place on 7.4%, where the lists of the
+  live weeks had 68.1% and 19.4%. The two kinds of lists are not alike: those belonged to
+  the buyers of a week, and these belong to everybody who bought in the 52 weeks before. So
+  draw no conclusion from a difference between them, on a page or anywhere else. **The
+  models.** The purchase model of the list is "Neural network, 3 layers", as the comparison
+  named it. It learned from 39,129,539 scored customers of the 40 weeks from 18 Dec 2019 to
+  22 Sep 2020, counted once for each week, of whom 6.7% bought in their week. The product
+  model learned from 2,944,750 buyers of those weeks and from 13,697,319 of their
+  130,454,641 candidates, of which 0.6% were bought. Its lists were picked from 39,404,775
+  candidates. **One number can be worked out from the public tables, though no table shows
+  it:** how many Regular customers of the list have a yes. The table by customer group
+  leaves that count empty, and it follows from the customers with a yes of the whole list
+  and the other groups. Never write that number on a page. Every other count of customers
+  in the six tables is nobody or at least 137. The stricter rule on small groups still waits
+  for the owner, who was told again in the report of the step. The limits to say wherever
+  the list is presented stand further down, under "What the final list is not".
+- The rules and the code of step 5.1 were pushed on 28 Dec 2026, before a list was made for
+  any customer of the real data: `docs/decisions.md`, "During stage 5", "Step 5.1". GitHub's
+  checks on that commit ran the two new jobs and the SQL on the sample and passed, and
+  nobody looked at the tables of the sample. No commit lies between the rules and the one
+  build from the full data ("Build the final list" of 28 Dec 2026), and all 117 lines of its
+  two runs of dbt passed. The job of the order took 29 minutes and the job of the products
+  23 minutes. The table about the two models dates both runs 29 Dec 2026, because the
+  machine of the build keeps world time: it is the same run. The code that writes the page
+  (`src/retail/reports/final_page.py`, `final_charts.py`) was pushed on 29 Dec 2026, after
+  that build and before any total was printed. The tables were printed right after that
+  push, while GitHub's checks on that commit were still running. Those checks passed. The
+  logs of the build and of the two jobs showed counts and times only, and none of them is a
+  result: this step stores no table of answers, the number of rows of the list and of its
+  scores and products is the number of customers of the list, which saved tables of steps
+  1.2 and 2B.2 already showed, and how much a model learns from is no result. The first
+  reading of the real page showed nothing to mend, and all five charts were left as they
+  were drawn. One paragraph appeared on the page after the totals were known: the one that
+  names the commit with the code of the page, because a commit cannot name itself. The
+  twelve older pages were written again from the new print, and only the run they name
+  changed: all 66 older tables came out the same in every digit. `docs/decisions.md` tells
+  all of this under "What happened when the final list was built", and the page sends its
+  readers there. Change a sentence of the page only to mend a mistake, never to suit a
+  total, and add every such change to that list.
+- The question about the discount score is still open, and the list is built so that every
+  answer fits. The owner was asked in the report of step 3.3 how to go on with a score that
+  passed one pass line and missed the other, and again in the report of step 5.1: keep it
+  and say what it missed, change it and test it again on other weeks, or leave out the yes
+  or no. Until the owner answers, the list uses the score as it was tested. If the owner
+  chooses another way, do that first: the view `final_list` and the tables of totals
+  change, the page is written again, and no list is made again.
 - The rules of step 5.1: the week of the list is the week from 23 Sep 2020, and its first day
   is the cut-off date of everything on the list. On the list is every customer who bought at
   least one piece in the 52 weeks before: 992,532 customers, a number that saved tables of
@@ -1211,11 +1287,21 @@ shows the tables and how they connect.
   examples. The settings are in `dbt/dbt_project.yml` (`final_models_learn_from_weeks` and
   two whose names start with `discount_known_`), in `src/retail/final_list/plan.py` and in
   `src/retail/reports/final_list.py`. 102 new checks, 737 in all, 13 of them longer ones in
-  `dbt/tests`. The job "Build the final list"
+  `dbt/tests`: the first part of a build ends with 360 lines that passed and the last with
+  476. The job "Build the final list"
   (`.github/workflows/build_final_list.yml`) builds the thirteen tables and views of this
   step alone, with the two jobs between its two runs of dbt, so no full build is needed for
-  the list. As in steps 2B.1, 2B.2 and 3.3, a count that is left empty in a table of totals
-  can sometimes be worked out from the rows around it: never write such a number on a page.
+  the list. Its first run of dbt ends with 16 lines that passed and its second with 101.
+  All four were read in the logs of 28 Dec 2026: the first two on the sample, the other two
+  on the full data. That job reads 13.85 GiB. `fct_final_list` has 992,532 rows and takes
+  97.5 MiB, `ml.final_recommendations` 106.0 MiB and `ml.final_scores` 22.7 MiB. The two
+  jobs ran once on the full data, in that build. Change `order_customers.py`,
+  `list_products.py` or `plan.py` in `src/retail/final_list/` only if a fix needs it: after
+  such a change the next build makes the order or the lists again. That is a second run,
+  and the page and `docs/decisions.md` have to name it and say why. A change to a file of
+  the programs of steps 2.2 or 4.2 does the same. As in steps 2B.1, 2B.2 and 3.3, a count
+  that is left empty in a table of totals can sometimes be worked out from the rows around
+  it: never write such a number on a page.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1519,7 +1605,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all twelve pages, so run all twelve.
+to the helpers of `findings.py` can change all thirteen pages, so run all thirteen.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -1694,6 +1780,30 @@ run `uv run python -m retail.reports.score_page` and commit the page and the cha
 code. The code of the page was pushed before any result was printed. Change a sentence of it
 only to mend a mistake, never to suit the result.
 
+The page of step 5.1 is tested in `tests/test_final_page.py`. On made-up tables it writes the
+page for every outcome of the three earlier tests: the model held up in the replay or not, the
+ranked list held up on the live weeks or not, the discount score passed both of its pass lines,
+one of them or none. It writes the page for lists with many, with few and with no customers
+with a yes, for a group and a count too small to be shown, for a group with nobody on the list
+and for lists of products that are not full. It changes 75 figures on purpose, one at a time,
+and the page has to refuse to be written each time, with the sentence that the tables no longer
+support. Nine changes that add up are caught by the sentence that they break. Before the page
+is written, the code compares the six tables with each other, with the weekly sales of step
+1.2, with the groups of step 2B.2, with the replay of step 2.3, with the lists of step 4.3 and
+with the discount score of step 3.3. It never writes a count of 1 to 9 customers and never
+works one out from the figures around it. The same file makes sure that the rules on the page
+are those of `docs/decisions.md`, and draws every chart for every outcome. And it tests the
+real page. The saved tables are complete and unchanged, and the page is exactly what the code
+writes from them. The one cell that the rule on small groups leaves empty is exactly the one
+that the pages typed by hand name, and the test holds in view that one number can be worked out
+from the tables, without writing it. And the pages typed by hand repeat the figures of the
+saved tables and say that the list has no verdict: `README.md`, this file, `docs/decisions.md`
+and `docs/result_tables.md`. After a new build of the final list those four have to be typed
+anew. After a change to `src/retail/reports/final_page.py` or `final_charts.py`, run
+`uv run python -m retail.reports.final_page` and commit the page and the charts with the code.
+The code of the page was pushed before any total of the list was printed. Change a sentence of
+it only to mend a mistake, never to suit a total.
+
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
@@ -1708,8 +1818,10 @@ Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 14.7 GiB and a full build about 97.6 GiB, of the
-1,024 GiB that are free each month. Before step 3.3 it was about 13.3 GiB and 87.5 GiB: the
+does the job. A run on the sample reads about 17.2 GiB and a full build about 111.4 GiB, of
+the 1,024 GiB that are free each month. Before step 5.1 it was about 14.7 GiB and 97.6 GiB: the
+two jobs, the tables and the checks of the final list read about 2.5 GiB on the sample and
+13.85 GiB on the full data. Before step 3.3 it was about 13.3 GiB and 87.5 GiB: the
 tables and checks of the discount score read 1.4 GiB on the sample and 10.1 GiB on the full
 data. Before step 3.1 it was about 12.7 GiB and 86.8 GiB: the tables and checks of the voucher
 test read 0.65 GiB, on the sample as in a full build. Before step 4.3 it was about 9.9 GiB and
@@ -1717,14 +1829,16 @@ test read 0.65 GiB, on the sample as in a full build. Before step 4.3 it was abo
 GiB, before step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB,
 before step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
 December 2026 about 855 GiB had been read when step 4.3 was done, about 890 GiB when the rules
-of step 3.3 were pushed and about 915 GiB when its first half was done, and the count starts
-anew on the first day of a month. What the owner's own dashboard and queries read comes out of
-the same allowance and stands in no log of this repository. A further push in December that
-changes SQL or a job reads about 14.7 GiB more, and a push that changes only pages, tests or
-the code of a page reads nothing. So push changes together, and start a full build only when a
-result needs it. For the tables of the voucher test alone, "Build the discount tables" is
-enough: it reads only the two small tables of the test, 0.65 GiB. For the tables of the
-discount score alone, "Build the discount score" is enough: it reads 10.1 GiB.
+of step 3.3 were pushed, about 915 GiB when its first half was done and about 946 GiB when
+step 5.1 was done, and the count starts anew on the first day of a month. What the owner's own
+dashboard and queries read comes out of the same allowance and stands in no log of this
+repository. A further push in December that changes SQL or a job reads about 17.2 GiB more,
+and a push that changes only pages, tests or the code of a page reads nothing. So push changes
+together, and start a full build only when a result needs it. For the tables of the voucher
+test alone, "Build the discount tables" is enough: it reads only the two small tables of the
+test, 0.65 GiB. For the tables of the discount score alone, "Build the discount score" is
+enough: it reads 10.1 GiB. For the final list alone, "Build the final list" is enough: it
+reads 13.85 GiB.
 
 ## Skills
 

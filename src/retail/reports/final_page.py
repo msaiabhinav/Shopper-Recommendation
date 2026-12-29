@@ -158,7 +158,7 @@ COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The commit that holds the code of this page, with a sentence for every outcome. It was
 # pushed before any total of the list was printed. A commit cannot name itself, so this
 # line is filled in afterwards, and the page says so.
-PAGE_CODE_COMMIT = ""
+PAGE_CODE_COMMIT = "06ba2a0d56e641889dff2b37d5852f68777b3966"
 # The heading under which docs/decisions.md lists what happened in the build and whatever
 # was changed on this page after the totals were known.
 WHAT_HAPPENED = "What happened when the final list was built"

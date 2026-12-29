@@ -27,6 +27,14 @@ replay of step 2.3 and the customer groups of step 2B.2 are made up here.
 
 Every number that is written out in this file is made up or changed on purpose. None is a
 result, and none is kept.
+
+That is true of everything up to the last part of the file. The last part was added after
+the tables had been printed. It tests the real page: the saved tables, the page as the code
+writes it from them, the totals counted a second time from the other saved tables, the
+cells that the rule on small groups leaves empty, and the pages typed by hand that repeat a
+figure of the step. The figures written out there are totals of the list, and each is
+compared with the saved tables. One number that can be worked out from the saved tables is
+never written, there or anywhere else.
 """
 
 from __future__ import annotations
@@ -34,9 +42,11 @@ from __future__ import annotations
 import copy
 import functools
 import re
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -76,7 +86,9 @@ from retail.reports.answers import (
     REPLAY,
     SMALLEST_GROUP,
     AnswersError,
+    check_table,
 )
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
 from retail.reports.customer_groups import GONE, NO_PURCHASE_YET
 from retail.reports.discount_score import (
     DOES_NOT_PASS,
@@ -103,7 +115,7 @@ from retail.reports.final_list import (
     THE_WEEK,
     YES_FROM_SCORE,
 )
-from retail.reports.findings import FindingsError
+from retail.reports.findings import FindingsError, whole
 
 ROOT = Path(__file__).parents[1]
 PNG_START = b"\x89PNG\r\n\x1a\n"
@@ -2382,3 +2394,1103 @@ def test_the_command_writes_the_page_and_draws_the_charts(monkeypatch, tmp_path,
     assert final_page.main() == 1
     assert not (tmp_path / final_page.PAGE).exists()
     assert capsys.readouterr().out.startswith("Stopped: ")
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+#
+# Everything from here on was added after the tables had been printed, so these tests know
+# the totals of the list. They hold three things together: the saved tables, the page that
+# the code writes from them, and the pages typed by hand that repeat a figure of the step.
+
+PAGE = ROOT / final_page.PAGE
+SAVED = ROOT / FINAL_LIST.folder
+CHARTS = ROOT / final_charts.FOLDER
+# The heading on the decisions page under which everything is listed that was noticed
+# about the list, or changed on its page, after its totals were known.
+WHAT_HAPPENED = final_page.WHAT_HAPPENED
+# Where the part of this step ends on the decisions page.
+AFTER_THE_STEP = "### Looked at and not chosen"
+# The run that printed the tables of this step for the first time. A later step prints all
+# tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the final list was built, so it keeps naming this one.
+FIRST_PRINT = "52549811499"
+# The checks that GitHub ran on the commit with the code of the page. The tables were
+# printed while these checks were still running, and the decisions page says how they ended.
+CHECKS_ON_THE_CODE_OF_THE_PAGE = "52549803516"
+ROWS_OF_THE_TABLES = {
+    TOTALS: 1,
+    BY_GROUP: 8,
+    BY_NOTE: 4,
+    BY_KNOWLEDGE: 3,
+    BY_SOURCE: 36,
+    MODELS: 1,
+}
+# The columns of the six saved tables that count customers.
+PEOPLE_COLUMNS = {
+    TOTALS: (
+        "customers",
+        "customers_in_top_tenth",
+        "customers_with_a_high_chance",
+        "customers_with_a_yes",
+        "customers_to_look_up",
+    ),
+    BY_GROUP: ("customers", "customers_with_a_yes"),
+    BY_NOTE: ("customers",),
+    BY_KNOWLEDGE: ("customers", "customers_with_a_yes"),
+    BY_SOURCE: ("customers", "customers_with_the_source"),
+    MODELS: ("scored_customers", "customers_with_a_list"),
+}
+# The one group whose customers with a yes the rule on small groups does not show.
+GROUP_WITH_HIDDEN_YES = REGULAR
+# A percentage, or a count with a comma: the figures that a page typed by hand may repeat
+# only if they stand on the page of the step.
+FIGURE = score_world.FIGURE
+place_of, piece_of, text_of = score_world.place_of, score_world.piece_of, score_world.text_of
+percent, width_and_height = score_world.percent, score_world.width_and_height
+# Two figures of the pages typed by hand are no totals of the list, and each stands where
+# it belongs: how many GiB BigQuery reads for free in a month, and how many customers the
+# job of the products takes at a time, which is a setting of that job.
+FROM_ELSEWHERE = {
+    "docs/decisions.md": {"1,024": "docs/result_tables.md"},
+    "docs/result_tables.md": {"100,000": "docs/decisions.md"},
+}
+# The head of the paragraph on the final list on the front page.
+ON_THE_FRONT_PAGE = "**The final list puts the three answers into one table.**"
+NO_VERDICT = "The list has no test and no verdict"
+PASSED_ONE_AND_MISSED_ONE = "passed one of its two pass lines and missed the other"
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[Tables, str]:
+    """The six sets of saved tables together, as the page reads them, and their run."""
+    tables, runs = {}, set()
+    for table_set in final_page.TABLE_SETS_OF_THE_PAGE:
+        answers, run = saved_answers(table_set, ROOT / table_set.folder)
+        tables.update(answers)
+        runs.add(run)
+    assert len(runs) == 1, "the saved tables come from different runs"
+    return tables, runs.pop()
+
+
+@pytest.fixture(scope="module")
+def real_page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def the_row(tables: Tables, name: str) -> dict:
+    """The one row of a saved table that has one row."""
+    rows = tables[name]
+    assert len(rows) == 1, name
+    return rows[0]
+
+
+def of_the_weeks(tables: Tables) -> SimpleNamespace:
+    """The shares with a yes and the shares of the notes in the 12 live weeks of step 3.3,
+    worked out here from the saved counts of that step."""
+    weeks = tables["discount_score_weekly"]
+    assert len(weeks) == LIVE_WEEKS
+    scored = {week["week_start"]: week["scored_customers"] for week in weeks}
+    yes = [Fraction(week["yes_customers"], week["scored_customers"]) for week in weeks]
+    yes_of_all = Fraction(sum(week["yes_customers"] for week in weeks), sum(scored.values()))
+    notes: dict[int, list[Fraction]] = {number: [] for number in range(1, len(NOTES) + 1)}
+    counts = dict.fromkeys(notes, 0)
+    for row in tables["discount_score_by_note"]:
+        notes[row["note_order"]].append(Fraction(row["customers"], scored[row["week_start"]]))
+        counts[row["note_order"]] += row["customers"]
+    assert all(len(shares) == LIVE_WEEKS for shares in notes.values())
+    assert sum(counts.values()) == sum(scored.values())
+    return SimpleNamespace(
+        yes=yes,
+        yes_of_all=yes_of_all,
+        notes=notes,
+        notes_of_all={
+            number: Fraction(count, sum(scored.values())) for number, count in counts.items()
+        },
+    )
+
+
+def as_percent(value: Fraction) -> str:
+    """A share as the pages write it."""
+    return f"{100 * float(value):.1f}%"
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in FINAL_LIST.tables]
+    assert names == list(ROWS_OF_THE_TABLES)
+    assert set(tables) >= set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+    for name, rows in ROWS_OF_THE_TABLES.items():
+        assert len(tables[name]) == rows, name
+    # The rows carry the names of the project, in their order.
+    assert tuple(row["customer_group"] for row in tables[BY_GROUP]) == GROUPS
+    assert tuple(row["note"] for row in tables[BY_NOTE]) == NOTES
+    assert tuple(row["how_much_we_know"] for row in tables[BY_KNOWLEDGE]) == KNOWLEDGE
+    assert [(row["source_name"], row["place"]) for row in tables[BY_SOURCE]] == [
+        (source, place) for source in SOURCES for place in range(1, LIST_PLACES + 1)
+    ]
+    assert tables[TOTALS][0]["week_start"] == tables[MODELS][0]["week_start"] == THE_WEEK
+    # The tables pass the checks of the page, and their columns are those of the made-up
+    # tables that every other test of this file uses.
+    final_page.check_the_tables(tables)
+    made_up = tables_of()
+    for name in ROWS_OF_THE_TABLES:
+        assert list(tables[name][0]) == list(made_up[name][0]), name
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(saved, tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(FINAL_LIST, folder)[1].isdigit()
+    # One customer more with a yes.
+    yes = saved[0][TOTALS][0]["customers_with_a_yes"]
+    file = folder / f"{TOTALS}.csv"
+    text = file.read_text(encoding="utf-8")
+    assert text.count(f",{yes},") == 1
+    file.write_text(text.replace(f",{yes},", f",{yes + 1},"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=rf"{TOTALS}\.csv was changed"):
+        saved_answers(FINAL_LIST, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, real_page):
+    """If this fails, run: uv run python -m retail.reports.final_page"""
+    tables, run = saved
+    assert final_page.render(tables, run) == real_page
+    # The code reads the same tables by itself, from where they are saved.
+    its_tables, its_run = final_page.saved_tables()
+    assert its_run == run
+    assert {name: its_tables[name] for name in ROWS_OF_THE_TABLES} == {
+        name: tables[name] for name in ROWS_OF_THE_TABLES
+    }
+
+
+def test_who_is_on_the_list_was_known_before_the_list_was_built(saved, real_page):
+    """The number of customers of the list and the size of each group follow from the
+    rules, and saved tables of steps 1.2 and 2B.2 showed them before the build. So they
+    are no results of this step, and the pages say so."""
+    tables, _ = saved
+    totals = the_row(tables, TOTALS)
+    customers = totals["customers"]
+    # Step 1.2, question 6: the customers who bought in year 2 of the data, which is the
+    # 52 weeks before the week of the list.
+    across = {row["customer_group"]: row["customers"] for row in tables["customers_across_years"]}
+    in_year_2 = [count for name, count in across.items() if not name.startswith("Lost")]
+    assert (len(across), len(in_year_2)) == (3, 2)
+    assert sum(in_year_2) == customers
+    # Step 2B.2: the groups of its later day, which is the first day of the week of the list.
+    later = {
+        row["later_group"]: row["customers_of_the_later_group"] for row in tables["customer_moves"]
+    }
+    assert set(later) == set(GROUPS)
+    on_the_list = {row["customer_group"]: row["customers"] for row in tables[BY_GROUP]}
+    for group in GROUPS:
+        if group in (GONE, NO_PURCHASE_YET):
+            assert on_the_list[group] == 0 < later[group], group
+        else:
+            assert on_the_list[group] == later[group] > 0, group
+    assert sum(on_the_list.values()) == customers
+    # The rules named these numbers before the build, and the build gave them.
+    rules = rules_of_the_step()
+    for count in (customers, later[GONE] + later[NO_PURCHASE_YET]):
+        assert whole(count) in rules
+    for group in GROUPS[:6]:
+        assert whole(on_the_list[group]) in rules, group
+    top = totals["customers_in_top_tenth"]
+    assert top == final_page.top_tenth_of(customers)
+    assert f"{whole(top)} of the {whole(customers)} customers" in rules
+    # The page says who is not on the list, with the two groups of step 2B.2.
+    assert (
+        f"The other {whole(later[GONE] + later[NO_PURCHASE_YET])} customers of the customer "
+        f"file are not on the list. On 23 Sep 2020, {whole(later[GONE])} of them are in the "
+        f'group "Gone": their last purchase lies more than 52 weeks back. The other '
+        f'{whole(later[NO_PURCHASE_YET])} are in the group "No purchase yet"'
+    ) in in_one_line(real_page)
+
+
+def test_the_totals_of_the_saved_tables_fit_together(saved, real_page):
+    """Every total of the list, counted here a second time from the other saved tables."""
+    tables, _ = saved
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    top, high = totals["customers_in_top_tenth"], totals["customers_with_a_high_chance"]
+    # The upper half of the line has the word "high": one customer more than half, because
+    # customers with the same score of the model share a part 1.
+    assert customers < 2 * high <= customers + 2
+    # Nobody is both in the top tenth and a customer with a yes.
+    assert totals["customers_to_look_up"] == top + yes
+    # Every customer has exactly one note, and the first note is the note of a yes.
+    notes = [row["customers"] for row in tables[BY_NOTE]]
+    assert sum(notes) == customers and notes[0] == yes
+    # Every customer has exactly one level of "how much we know".
+    levels = tables[BY_KNOWLEDGE]
+    assert sum(row["customers"] for row in levels) == customers
+    assert sum(row["customers_with_a_yes"] for row in levels) == yes
+    # Every list is full: each place of a list has a product for every customer, from
+    # exactly one of the three sources.
+    for place in range(1, LIST_PLACES + 1):
+        rows = [row for row in tables[BY_SOURCE] if row["place"] == place]
+        assert [row["source_name"] for row in rows] == list(SOURCES)
+        assert all(row["customers"] == customers for row in rows), place
+        assert sum(row["customers_with_the_source"] for row in rows) == customers, place
+    assert totals["products_on_the_lists"] == LIST_PLACES * customers
+    assert 0 < totals["different_products"] < totals["products_on_the_lists"]
+    # Both models gave every customer of the list what they were to give.
+    models = the_row(tables, MODELS)
+    assert models["scored_customers"] == models["customers_with_a_list"] == customers
+    assert models["purchase_model_training_weeks"] == LEARNS_FROM_WEEKS
+    assert models["product_model_training_weeks"] == LEARNS_FROM_WEEKS
+    # The page gives the totals in these words.
+    text = in_one_line(real_page)
+    for words in (
+        f"**{whole(customers)} customers are on the list**",
+        f'**{whole(yes)} customers have the answer "give a discount"**, '
+        f"{percent(yes, customers)} of the list.",
+        f"**The top tenth: {whole(top)} customers.**",
+        f'**The word "high": {whole(high)} customers, {percent(high, customers)} of the list.**',
+        f"**The customers to look up: {whole(totals['customers_to_look_up'])}.** ",
+        f"Every list is full: the lists hold {whole(totals['products_on_the_lists'])} products, "
+        f"{LIST_PLACES} for each customer, and {whole(totals['different_products'])} different "
+        "products stand on at least one list.",
+    ):
+        assert words in text, words
+
+
+def test_the_list_stands_next_to_the_tested_weeks_as_the_saved_tables_show(saved, real_page):
+    """The page sets the list next to the 12 live weeks of step 3.3 and says where the list
+    lies. Worked out here a second time, in fractions."""
+    tables, _ = saved
+    totals = the_row(tables, TOTALS)
+    weeks = of_the_weeks(tables)
+    on_the_list = Fraction(totals["customers_with_a_yes"], totals["customers"])
+    assert min(weeks.yes) < on_the_list < max(weeks.yes)
+    text = in_one_line(real_page)
+    assert (
+        f"On the list, {as_percent(on_the_list)} of the customers have a yes. In the 12 live "
+        f"weeks of the test it was {as_percent(weeks.yes_of_all)} of the scored customers over "
+        f"all weeks together, and from {as_percent(min(weeks.yes))} to "
+        f"{as_percent(max(weeks.yes))} in a single week. So the share of the list lies within "
+        "what the single weeks of the test showed."
+    ) in text
+    # The four notes: the second lies below every single week, the third above every
+    # single week, and the other two within what the weeks showed.
+    where = {}
+    for row in tables[BY_NOTE]:
+        share = Fraction(row["customers"], totals["customers"])
+        of_a_week = weeks.notes[row["note_order"]]
+        where[row["note_order"]] = (
+            "below" if share < min(of_a_week) else "above" if share > max(of_a_week) else "within"
+        )
+    assert where == {1: "within", 2: "below", 3: "above", 4: "within"}
+    sentences = dict(zip(range(1, len(NOTES) + 1), NOTES, strict=True))
+    assert (
+        f'The share of the note "{sentences[3]}" on the list lies above that of every single '
+        f'live week of the test. The share of the note "{sentences[2]}" on the list lies below '
+        f'that of every single live week of the test. For the notes "{sentences[1]}" and '
+        f'"{sentences[4]}" it lies within what the single live weeks showed.'
+    ) in text
+    assert "No cause is named for a difference, and none is looked for" in text
+
+
+def test_no_saved_count_is_a_count_of_1_to_9_customers(saved):
+    tables, _ = saved
+    for table in FINAL_LIST.tables:
+        rows = tables[table.name]
+        names = list(rows[0])
+        as_rows = [tuple(row[name] for name in names) for row in rows]
+        check_table(table, names, as_rows, SMALLEST_GROUP)
+    # Every count of customers that is shown is nobody or far from small.
+    shown = [
+        row[column]
+        for name, columns in PEOPLE_COLUMNS.items()
+        for row in tables[name]
+        for column in columns
+        if row[column] is not None
+    ]
+    # All of them: the totals, the groups, the notes, the levels, the sources at each place
+    # and the two models, less the one count that is hidden.
+    assert len(shown) == 5 + 16 + 4 + 6 + 72 + 2 - 1
+    assert all(count == 0 or count >= SMALLEST_GROUP for count in shown)
+    # The page on the result tables gives the smallest of them.
+    smallest = min(count for count in shown if count)
+    assert smallest == 137
+    assert (
+        f"Every other count of customers in the six tables is nobody or at least {smallest}."
+    ) in what_the_pages_typed_by_hand_say()["docs/result_tables.md"]
+    assert (
+        f"Every other count of customers in the six tables is nobody or at least {smallest}."
+    ) in what_the_pages_typed_by_hand_say()["CLAUDE.md"]
+
+
+def empty_cells(tables: Tables) -> set[tuple[str, object, str]]:
+    """Every cell of the six saved tables that holds nothing: table, row and column."""
+    keys = {
+        TOTALS: lambda row: row["week_start"],
+        BY_GROUP: lambda row: row["customer_group"],
+        BY_NOTE: lambda row: row["note_order"],
+        BY_KNOWLEDGE: lambda row: row["how_much_we_know"],
+        BY_SOURCE: lambda row: (row["source_name"], row["place"]),
+        MODELS: lambda row: row["week_start"],
+    }
+    return {
+        (name, keys[name](row), column)
+        for name in ROWS_OF_THE_TABLES
+        for row in tables[name]
+        for column, value in row.items()
+        if value is None
+    }
+
+
+def test_the_empty_cells_are_the_ones_that_the_pages_name(saved):
+    """One count is left empty by the rule on small groups, with the share that rests on
+    it. The other empty cells have nothing to count."""
+    tables, _ = saved
+    # Nothing to take a share of: two groups have nobody on the list.
+    without_a_customer = {
+        (BY_GROUP, row["customer_group"], "share_with_a_yes")
+        for row in tables[BY_GROUP]
+        if row["customers"] == 0
+    }
+    assert {group for _, group, _ in without_a_customer} == {GONE, NO_PURCHASE_YET}
+    # Left empty by the rule on small groups.
+    hidden = {
+        (BY_GROUP, GROUP_WITH_HIDDEN_YES, column)
+        for column in ("customers_with_a_yes", "share_with_a_yes")
+    }
+    assert empty_cells(tables) == without_a_customer | hidden
+    # The pages typed by hand name exactly this count, in words.
+    pieces = what_the_pages_typed_by_hand_say()
+    assert "the Regular customers with a yes" in pieces["docs/decisions.md"]
+    assert (
+        "The rule on small groups hides one count of the six tables, with the share that "
+        "rests on it: the Regular customers with a yes, in `final_list_by_group`."
+    ) in pieces["docs/result_tables.md"]
+    assert "how many Regular customers of the list have a yes" in pieces["CLAUDE.md"]
+
+
+def cells_of_the_tables(page: str) -> list[list[str]]:
+    """The rows of every table of a page, each as its cells."""
+    return [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in page.splitlines()
+        if line.startswith("|") and not line.startswith("| ---")
+    ]
+
+
+def test_one_number_can_be_worked_out_and_no_page_writes_it(saved, real_page):
+    """The rule on small groups looks at each count by itself. One number that the tables
+    leave empty follows from the rows around it. The decisions page and the status say so
+    in words, and the stricter rule that would close the gap waits for the owner. This
+    test holds the gap in view. It does not write the number, and neither does any page."""
+    tables, _ = saved
+    # The Regular customers with a yes: the customers with a yes of the whole list, which
+    # the table of the totals shows, less the seven other groups.
+    groups = tables[BY_GROUP]
+    others = [
+        row["customers_with_a_yes"]
+        for row in groups
+        if row["customer_group"] != GROUP_WITH_HIDDEN_YES
+    ]
+    assert len(others) == len(GROUPS) - 1 and None not in others
+    regular_with_a_yes = the_row(tables, TOTALS)["customers_with_a_yes"] - sum(others)
+    assert 0 < regular_with_a_yes < SMALLEST_GROUP
+    # No table of the page shows a count of 1 to 9. The page says "not shown" in the two
+    # cells of the list that rest on the hidden count, and in the two of the tested week
+    # that step 3.3 left empty for the same group.
+    assert small_counts_in_the_tables(real_page) == []
+    not_shown = [cells for cells in cells_of_the_tables(real_page) if "not shown" in cells]
+    assert len(not_shown) == 1
+    assert not_shown[0][0] == GROUP_WITH_HIDDEN_YES
+    assert not_shown[0].count("not shown") == 4
+    regular = next(row for row in groups if row["customer_group"] == GROUP_WITH_HIDDEN_YES)
+    assert not_shown[0][1] == whole(regular["customers"])
+    assert real_page.count("not shown") == 4 + 1
+    assert 'A figure that is "not shown" rests on a count of 1 to 9 customers.' in real_page
+    # The pages typed by hand say that the gap is there, and leave the number out.
+    pieces = what_the_pages_typed_by_hand_say()
+    assert (
+        "**One number can be worked out from the public tables, though no table shows it.**"
+    ) in pieces["docs/decisions.md"]
+    assert "The number is written on no page" in pieces["docs/decisions.md"]
+    assert (
+        "**One number can be worked out from the public tables, though no table shows it:**"
+    ) in pieces["CLAUDE.md"]
+    assert "Never write that number on a page." in pieces["CLAUDE.md"]
+    assert "it is written on no page" in pieces["docs/result_tables.md"]
+
+
+def test_every_chart_of_the_page_is_in_the_repository(saved, tmp_path, real_page):
+    drawn = final_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    assert len(names) == 5
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    on_the_page = re.findall(r"\(([^)]+\.png)\)", real_page)
+    assert names == sorted(Path(target).name for target in on_the_page)
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_page_leads_somewhere(real_page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", real_page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in FINAL_LIST.tables:
+        assert f"/{table.name}.csv)" in real_page and f"/{table.name}.sql)" in real_page
+    # Every link to the outside is a commit or a run of this project.
+    assert all(target.startswith(f"{final_page.REPOSITORY}/") for target in outside)
+
+
+def test_the_real_page_says_that_the_rules_came_first(saved, real_page):
+    for commit in (final_page.RULES_COMMIT, final_page.PAGE_CODE_COMMIT):
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        assert real_page.count(f"/commit/{commit})") == 1
+    for run in (final_page.FIRST_TRIAL, final_page.FIRST_BUILD, saved[1]):
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in real_page
+    # No commit lies between the rules and the build, so the page names two commits: the
+    # one with the rules and the one with the code of the page.
+    assert final_page.COMMITS_BETWEEN == ()
+    assert real_page.count("/commit/") == 2
+    text = in_one_line(real_page)
+    assert "Their log shows counts only, and nobody looked at the tables of that trial." in text
+    assert "Then the list was built once from the full data" in text
+    assert "No rule, limit, word or note was changed because of a total." in text
+    assert (
+        "The code that writes this page was pushed before any total of the list was printed"
+    ) in text
+    assert "This paragraph was added afterwards, because a commit cannot name itself." in text
+    # The page sends its reader to the list of what happened after the totals were known,
+    # so that list has to exist.
+    assert f'under "{WHAT_HAPPENED}"' in text
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count(f"**{WHAT_HAPPENED}.**") == 1
+
+
+def test_the_real_page_has_its_parts_and_says_what_the_list_is_not(real_page):
+    headings = [line for line in real_page.splitlines() if line.startswith("## ")]
+    assert headings == HEADINGS
+    text = in_one_line(real_page)
+    assert f"**{NO_VERDICT}.**" in text
+    assert "H&M has no part in it. The project sends nothing to anybody" in text
+    assert ONE_LINE_MISSED in text
+    assert "Nothing in H&M's data can show that a discount works." in text
+    assert '"The model holds up in the replay"' in text
+    assert '"The ranked list holds up on the live weeks"' in text
+    assert f'"{DOES_NOT_PASS}"' in text
+    assert "**Neither model of the list was itself judged.**" in text
+    # No customer and no product is named, and no number of either is written.
+    assert "Customer A" not in text
+    assert not re.search(r"\b[0-9a-f]{64}\b", text)
+    # No line is longer than the others of the project, unless it is a picture, one link or
+    # one row of a table that cannot be broken.
+    for line in real_page.splitlines():
+        if len(line) > 100:
+            assert line.startswith(("|", "![")) or " " not in line.strip(), line
+
+
+# The pages typed by hand
+# ----------------------------------------------------------------------------------------
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of four pages that repeat totals of this step, by the name of the page."""
+    return {
+        "README.md": piece_of(text_of("README.md"), ON_THE_FRONT_PAGE, "Read more:"),
+        "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 5.1", "- The rules of step 5.1"),
+        "docs/decisions.md": piece_of(
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", AFTER_THE_STEP
+        ),
+        "docs/result_tables.md": piece_of(
+            text_of("docs/result_tables.md"),
+            "## The tables of the final list",
+            "## How the tables are checked",
+        ),
+    }
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(real_page):
+    on_the_page = set(FIGURE.findall(in_one_line(real_page)))
+    for name, piece in what_the_pages_typed_by_hand_say().items():
+        typed = set(FIGURE.findall(piece))
+        assert typed, f"{name} gives no figure of the step"
+        # A figure that is no total of the list stands on the page where it belongs.
+        from_elsewhere = FROM_ELSEWHERE.get(name, {})
+        assert set(from_elsewhere) <= typed, name
+        for figure, page in from_elsewhere.items():
+            assert place_of(figure, text_of(page)) != -1, f"{figure} is not on {page}"
+        typed -= set(from_elsewhere)
+        assert typed <= on_the_page, (
+            f"{name} gives {sorted(typed - on_the_page)}, which the page of the step does not"
+        )
+    # The row of the front page's table of findings as well.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| The final list holds")]
+    assert len(rows) == 1
+    assert set(FIGURE.findall(rows[0])) <= on_the_page
+
+
+def test_the_pages_typed_by_hand_say_what_the_list_holds_and_that_it_has_no_verdict(saved):
+    """Nobody may type a total that the saved tables do not hold. So these pieces of the
+    front page, of the status, of the decisions page and of the page on the result tables
+    are compared with the tables."""
+    tables, _ = saved
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    share_with_a_yes = percent(yes, customers)
+    for name, piece in what_the_pages_typed_by_hand_say().items():
+        # The list has no verdict, and no page gives it one.
+        assert re.search(r"has no (test and no )?verdict", piece), f"{name} gives a verdict"
+        assert PASSES not in piece, name
+        # How many customers are on the list, and how many of them have a yes.
+        places = [place_of(figure, piece) for figure in (whole(customers), whole(yes))]
+        assert -1 not in places, f"{name} does not give the customers of the list"
+        assert place_of(share_with_a_yes, piece) != -1, name
+        # What the test of the discount score found is said wherever the answer is shown.
+        assert PASSED_ONE_AND_MISSED_ONE in piece, name
+    pieces = what_the_pages_typed_by_hand_say()
+    for name in ("README.md", "CLAUDE.md", "docs/decisions.md"):
+        assert "no finding that a discount is needed" in pieces[name], name
+        assert re.search(r"a hint for a person", pieces[name]), name
+    # The front page says what the list is not.
+    front = pieces["README.md"]
+    assert f"**{NO_VERDICT}.**" in front
+    assert "Nothing in H&M's data can show that a discount works." in front
+    assert "neither model of the list was itself judged" in front
+    assert "so it is not public, and this project shows its totals only" in front
+    assert "Nothing is sent to anybody: the list is a table for a person to read." in front
+    assert "it is no advice for today" in front
+    assert "no conclusion is drawn from the difference" in front
+    # The front page has the list in its table of findings, after the discount score.
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    rows = [line for line in front_page if line.startswith("| The final list holds")]
+    assert len(rows) == 1, "the table of findings has no row about the final list, or several"
+    assert f"**{whole(customers)}**" in rows[0]
+    assert f"{whole(yes)} of them, {share_with_a_yes}, have a yes." in rows[0]
+    assert "So the list has no verdict of its own" in rows[0]
+    assert "passed one of its two tests and missed the other" in rows[0]
+    assert "no finding that a discount is needed" in rows[0]
+    assert (
+        front_page.index(rows[0])
+        == max(
+            number
+            for number, line in enumerate(front_page)
+            if line.startswith("| Over 12 later weeks, a discount")
+        )
+        + 1
+    ), "the row about the final list follows the row about the discount score"
+
+
+def test_what_the_front_page_says_of_the_list_is_true_of_the_saved_tables(saved):
+    tables, _ = saved
+    front = what_the_pages_typed_by_hand_say()["README.md"]
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    weeks = of_the_weeks(tables)
+    groups = {row["customer_group"]: row for row in tables[BY_GROUP]}
+    assert (
+        f"it has one row for each customer who bought at least one piece in the 52 weeks "
+        f"before: {whole(customers)} customers."
+    ) in front
+    assert (
+        f"{whole(totals['customers_in_top_tenth'])} customers stand in the top tenth of the order."
+    ) in front
+    assert (
+        f'{whole(yes)} customers, {percent(yes, customers)} of the list, have the answer "give '
+        f'a discount", and {percent(groups[SLIPPING_AWAY]["customers_with_a_yes"], yes)} of '
+        "them are in the group Slipping away."
+    ) in front
+    assert (
+        f"In the 12 weeks of the test, {as_percent(weeks.yes_of_all)} of the scored customers "
+        f"had a yes, and between {as_percent(min(weeks.yes))} and {as_percent(max(weeks.yes))} "
+        "in a single week."
+    ) in front
+    # How much is known: the level "low", among the customers with a yes and on the list.
+    low = next(row for row in tables[BY_KNOWLEDGE] if row["how_much_we_know"] == "low")
+    assert KNOWN_MEDIUM_FROM_PIECES == 4
+    assert (
+        'The level is "low" where the score rests on one to three pieces: '
+        f"{percent(low['customers_with_a_yes'], yes)} of the customers with a yes have that "
+        f"level, against {percent(low['customers'], customers)} of all customers of the list."
+    ) in front
+    # The best-sellers among the products, on the list and on the lists that were judged.
+    on_the_lists = sum(
+        row["customers_with_the_source"]
+        for row in tables[BY_SOURCE]
+        if row["source_name"] == BEST_SELLERS
+    )
+    judged = [row for row in tables["judged_lists_by_source"] if row["source_name"] == BEST_SELLERS]
+    of_the_judged = Fraction(
+        sum(row["customer_weeks_with_the_source"] for row in judged),
+        sum(row["customer_weeks"] for row in judged),
+    )
+    assert (
+        f"{percent(on_the_lists, totals['products_on_the_lists'])} of all products on the "
+        "lists are best-sellers that the customer had not bought. On the lists of the weeks "
+        f"that were judged it was {as_percent(of_the_judged)}"
+    ) in front
+
+
+def test_the_decisions_page_lists_what_happened_after_the_totals_were_known():
+    """The page of the step sends its readers to that list, so each point has its line."""
+    piece = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    # The runs behind the list, and the two commits that came before its totals.
+    for run in (
+        final_page.FIRST_TRIAL,
+        final_page.FIRST_BUILD,
+        FIRST_PRINT,
+        CHECKS_ON_THE_CODE_OF_THE_PAGE,
+    ):
+        assert f"/actions/runs/{run})" in piece
+    assert "Those checks passed twenty minutes after the push" in piece
+    for commit in (final_page.RULES_COMMIT, final_page.PAGE_CODE_COMMIT):
+        assert f"/commit/{commit})" in piece
+    assert "no commit lies between the rules and the run" in piece
+    assert "No rule, limit, word or note of the list was changed after the first totals" in piece
+    assert "**The list has no verdict.**" in piece
+    leads = (
+        "The logs showed counts only, and none of them is a result.",
+        "What was known before the build came out as it was written down.",
+        'The word "high" goes to 496,267 customers, one more than half of the list.',
+        "The customers with a yes, noticed on the page.",
+        "One number can be worked out from the public tables, though no table shows it.",
+        "The four notes, noticed on the page.",
+        "How much is known about the customers with a yes: the new look.",
+        "What the lists of products are made of, noticed on the page.",
+        "The two models, noticed on the page.",
+        "Nothing on the page was changed after the totals were known, apart from one "
+        "paragraph: the one that names the commit with the code of the page.",
+        "The older pages were written again, and only the run they name changed.",
+        "What the step cost.",
+        "The question about the discount score stays open, and the list is built so that "
+        "every answer fits.",
+        "Step 5.1 ends here, and the tables that the dashboard still lacks come next.",
+    )
+    for words in leads:
+        assert f"**{words}**" in piece, words
+    # Every line of that list is dated by the day on which the tables were printed.
+    lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    start = next(n for n, line in enumerate(lines) if line.startswith(f"**{WHAT_HAPPENED}.**"))
+    end = next(n for n, line in enumerate(lines) if n > start and line.startswith(AFTER_THE_STEP))
+    dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
+    assert len(dated) == len(leads) == 14
+    assert all(line.startswith("| 29 Dec 2026 | **") for line in dated)
+    # What Claude decided, and not the rules, is the owner's to change, and the list says so.
+    for words in (leads[4], leads[12], leads[13]):
+        line = next(line for line in dated if f"**{words}**" in line)
+        assert line.endswith("| Claude, the owner can change it |"), words
+    # The question about the score is open, and the list fits every answer to it.
+    open_question = next(line for line in dated if f"**{leads[12]}**" in line)
+    assert "The question is put once more in the report of this step." in open_question
+    assert "that view and the tables of totals change, and no list is made again" in open_question
+    # The older pages: 72 tables were printed, and the six of this step were new.
+    assert "All 66 older tables came out the same in every digit." in piece
+
+
+def test_what_the_decisions_page_says_of_the_list_is_true_of_the_saved_tables(saved):
+    tables, _ = saved
+    piece = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    high = totals["customers_with_a_high_chance"]
+    # One more than half of the list has the word "high".
+    assert 2 * high == customers + 2
+    assert f'The word "high" goes to {whole(high)} customers, one more than half of the list.' in (
+        piece
+    )
+    # The rows of the stored tables and of the six result tables, which the logs showed.
+    assert (
+        f"`final_scores`, `final_recommendations` and `fct_final_list` have {whole(customers)} "
+        f"rows each, `fct_final_best_sellers` has {LIST_PLACES}, and the six result tables "
+        "have 1, 8, 4, 3, 36 and 1 rows"
+    ) in piece
+    assert list(ROWS_OF_THE_TABLES.values()) == [1, 8, 4, 3, 36, 1]
+    # How much is known: the share of each level whose customers have a yes.
+    within = [
+        percent(row["customers_with_a_yes"], row["customers"]) for row in tables[BY_KNOWLEDGE]
+    ]
+    assert (
+        f'Within a level, {within[0]} of the customers at "high" have a yes, {within[1]} of '
+        f'those at "medium" and {within[2]} of those at "low".'
+    ) in piece
+    of_the_yes = [row["customers_with_a_yes"] for row in tables[BY_KNOWLEDGE]]
+    # "For most customers with a yes, part 2 rests on fewer than 10 pieces."
+    assert KNOWN_HIGH_FROM_PIECES == 10
+    assert 2 * (of_the_yes[1] + of_the_yes[2]) > yes
+    assert "So for most customers with a yes, part 2 rests on fewer than 10 pieces." in piece
+    # The single weeks of the two notes that the list lies outside of.
+    weeks = of_the_weeks(tables)
+    assert (
+        f"lies above that of every single live week, which ran from "
+        f"{as_percent(min(weeks.notes[3]))} to {as_percent(max(weeks.notes[3]))}."
+    ) in piece
+    assert (
+        f"lies below that of every single live week, which ran from "
+        f"{as_percent(min(weeks.notes[2]))} to {as_percent(max(weeks.notes[2]))}."
+    ) in piece
+    # The two models: what each learned from.
+    models = the_row(tables, MODELS)
+    assert (
+        f"It learned from {whole(models['purchase_model_customer_weeks'])} scored customers of "
+        f"{LEARNS_FROM_WEEKS} weeks, counted once for each week, of whom "
+        f"{whole(models['purchase_model_customer_weeks_that_bought'])} bought in their week, "
+        "which is "
+        + percent(
+            models["purchase_model_customer_weeks_that_bought"],
+            models["purchase_model_customer_weeks"],
+        )
+        + "."
+    ) in piece
+    assert (
+        f"The product model learned from {whole(models['product_model_customer_weeks'])} "
+        f"buyers of the same weeks and from "
+        f"{whole(models['product_model_candidates_learned_from'])} of their "
+        f"{whole(models['product_model_candidates'])} candidates, of which "
+        f"{whole(models['product_model_candidates_bought'])} were bought, which is "
+        + percent(models["product_model_candidates_bought"], models["product_model_candidates"])
+        + f". The lists were picked from {whole(models['candidates_of_the_lists'])} candidates."
+    ) in piece
+    # Both runs are dated in world time: the build was started late on 28 Dec 2026.
+    assert models["purchase_model_run_on"] == models["product_model_run_on"] == date(2026, 12, 29)
+    assert "dates both runs 29 Dec 2026, because the machine of the build keeps world time" in piece
+
+
+def test_what_the_status_says_in_words_is_true_of_the_saved_tables(saved):
+    """The status is typed by hand and long. Each of its statements about the list is
+    worked out here from the saved tables."""
+    tables, _ = saved
+    status = text_of("CLAUDE.md")
+    done = piece_of(status, "- Done: step 5.1", "- Found in step 5.1")
+    found = piece_of(status, "- Found in step 5.1", "- The rules and the code of step 5.1")
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    top, high = totals["customers_in_top_tenth"], totals["customers_with_a_high_chance"]
+    assert (
+        f"The list holds {whole(customers)} customers: everybody who bought at least one "
+        "piece in the 52 weeks before."
+    ) in done
+    assert (
+        f"{whole(top)} customers stand in the top tenth of the order, and {whole(yes)}, which "
+        f'is {percent(yes, customers)} of the list, have the answer "give a discount".'
+    ) in done
+    # Who is on the list.
+    groups = {row["customer_group"]: row for row in tables[BY_GROUP]}
+    of_the_list = [percent(groups[group]["customers"], customers) for group in GROUPS[:6]]
+    assert (
+        f"{of_the_list[0]} of the customers of the list are Frequent, {of_the_list[1]} Regular, "
+        f"{of_the_list[2]} Occasional, {of_the_list[3]} New, {of_the_list[4]} Back and "
+        f"{of_the_list[5]} Slipping away, by the groups of 23 Sep 2020."
+    ) in found
+    later = {
+        row["later_group"]: row["customers_of_the_later_group"] for row in tables["customer_moves"]
+    }
+    assert (
+        f"The other {whole(later[GONE] + later[NO_PURCHASE_YET])} customers of the customer "
+        f"file are not on the list: {whole(later[GONE])} are Gone, and "
+        f"{whole(later[NO_PURCHASE_YET])} have no purchase in the data."
+    ) in found
+    # The order.
+    assert 2 * high > customers
+    assert (
+        f'The word "high" goes to {whole(high)} customers, {percent(high, customers)} of the '
+        "list. That is more than half"
+    ) in found
+    assert totals["customers_to_look_up"] == top + yes
+    assert (
+        f"The two look-up views hold {whole(totals['customers_to_look_up'])} customers "
+        "together, and nobody is in both"
+    ) in found
+    # The yes, next to the weeks that were tested.
+    weeks = of_the_weeks(tables)
+    assert min(weeks.yes) < Fraction(yes, customers) < max(weeks.yes)
+    assert (
+        f"On the list {percent(yes, customers)} of the customers have a yes. In the 12 live "
+        f"weeks of the test it was {as_percent(weeks.yes_of_all)} over all weeks together, and "
+        f"from {as_percent(min(weeks.yes))} to {as_percent(max(weeks.yes))} in a single week, "
+        "so the list lies within what the single weeks showed."
+    ) in found
+    slipping = groups[SLIPPING_AWAY]
+    tested = {row["customer_group"]: row for row in tables["discount_score_by_group"]}
+    tested_yes = tables["discount_score_weekly"][0]["yes_customers"]
+    assert (
+        f"Of the customers with a yes, {percent(slipping['customers_with_a_yes'], yes)} are "
+        f"Slipping away, and {percent(slipping['customers_with_a_yes'], slipping['customers'])} "
+        "of the Slipping away customers have a yes. In the week from 1 Jul 2020 of the test "
+        f"it was {percent(tested[SLIPPING_AWAY]['yes_customers'], tested_yes)} and "
+        + percent(tested[SLIPPING_AWAY]["yes_customers"], tested[SLIPPING_AWAY]["scored_customers"])
+        + "."
+    ) in found
+    with_a_yes = [
+        percent(groups[group]["customers_with_a_yes"], groups[group]["customers"])
+        for group in (OCCASIONAL, NEW, BACK)
+    ]
+    assert (
+        f"Among the Occasional customers {with_a_yes[0]} have a yes, among the New ones "
+        f"{with_a_yes[1]} and among the Back ones {with_a_yes[2]}. No Frequent customer has a yes."
+    ) in found
+    assert groups[FREQUENT]["customers_with_a_yes"] == 0
+    # The notes, next to the weeks that were tested.
+    notes = [percent(row["customers"], customers) for row in tables[BY_NOTE]]
+    of_all = [as_percent(weeks.notes_of_all[number]) for number in range(1, len(NOTES) + 1)]
+    assert (
+        f"{notes[0]} of the customers have the first note, {notes[1]} the second, {notes[2]} "
+        f"the third and {notes[3]} the fourth. Over the 12 live weeks it was {of_all[0]}, "
+        f"{of_all[1]}, {of_all[2]} and {of_all[3]}. The share of the third note lies above that "
+        "of every single live week and the share of the second below that of every single "
+        "live week. The first and the fourth lie within what the single weeks showed."
+    ) in found
+    shares = {row["note_order"]: Fraction(row["customers"], customers) for row in tables[BY_NOTE]}
+    assert shares[3] > max(weeks.notes[3]) and shares[2] < min(weeks.notes[2])
+    for number in (1, 4):
+        assert min(weeks.notes[number]) <= shares[number] <= max(weeks.notes[number]), number
+    # How much is known.
+    levels = tables[BY_KNOWLEDGE]
+    assert [row["how_much_we_know"] for row in levels] == ["high", "medium", "low"]
+    of_everybody = [percent(row["customers"], customers) for row in levels]
+    of_the_yes = [percent(row["customers_with_a_yes"], yes) for row in levels]
+    assert (
+        f'{of_everybody[0]} of the customers of the list have the level "high", '
+        f'{of_everybody[1]} "medium" and {of_everybody[2]} "low". Of the customers with a yes '
+        f"it is {of_the_yes[0]}, {of_the_yes[1]} and {of_the_yes[2]}."
+    ) in found
+    # The products and their sources, on the list and on the lists that were judged.
+    products = totals["products_on_the_lists"]
+    by_source = {
+        source: [row for row in tables[BY_SOURCE] if row["source_name"] == source]
+        for source in SOURCES
+    }
+    of_the_products = [
+        percent(sum(row["customers_with_the_source"] for row in by_source[source]), products)
+        for source in SOURCES
+    ]
+    judged = {
+        source: [row for row in tables["judged_lists_by_source"] if row["source_name"] == source]
+        for source in SOURCES
+    }
+    judged_products = sum(row["customer_weeks"] for row in judged[BOUGHT_BEFORE])
+    of_the_judged = [
+        percent(
+            sum(row["customer_weeks_with_the_source"] for row in judged[source]), judged_products
+        )
+        for source in SOURCES
+    ]
+    assert (
+        f"the lists hold {whole(products)} products, and {whole(totals['different_products'])} "
+        "different products stand on at least one list. "
+        f"{of_the_products[0]} of the products are products that the customer had bought in "
+        f'the 52 weeks before, {of_the_products[1]} come from "Bought together" and '
+        f"{of_the_products[2]} are best-sellers that the customer had not bought. On the lists "
+        f"of the live weeks it was {of_the_judged[0]}, {of_the_judged[1]} and {of_the_judged[2]}."
+    ) in found
+    first, last = by_source[BOUGHT_BEFORE][0], by_source[BOUGHT_BEFORE][-1]
+    judged_first, judged_last = judged[BOUGHT_BEFORE][0], judged[BOUGHT_BEFORE][-1]
+    assert (first["place"], last["place"]) == (1, LIST_PLACES)
+    assert (judged_first["place"], judged_last["place"]) == (1, LIST_PLACES)
+    assert (
+        "The first place holds a product bought before on "
+        f"{percent(first['customers_with_the_source'], first['customers'])} of the lists and "
+        f"the last place on {percent(last['customers_with_the_source'], last['customers'])}, "
+        "where the lists of the live weeks had "
+        + percent(judged_first["customer_weeks_with_the_source"], judged_first["customer_weeks"])
+        + " and "
+        + percent(judged_last["customer_weeks_with_the_source"], judged_last["customer_weeks"])
+        + "."
+    ) in found
+    # The two models.
+    models = the_row(tables, MODELS)
+    assert (
+        f'The purchase model of the list is "{models["purchase_model"]}", as the comparison '
+        f"named it. It learned from {whole(models['purchase_model_customer_weeks'])} scored "
+        f"customers of the {LEARNS_FROM_WEEKS} weeks from "
+        + final_page.from_to(
+            models["purchase_model_first_training_week"],
+            models["purchase_model_last_training_week"],
+        )
+        + ", counted once for each week, of whom "
+        + percent(
+            models["purchase_model_customer_weeks_that_bought"],
+            models["purchase_model_customer_weeks"],
+        )
+        + " bought in their week."
+    ) in found
+    assert (
+        f"The product model learned from {whole(models['product_model_customer_weeks'])} "
+        f"buyers of those weeks and from "
+        f"{whole(models['product_model_candidates_learned_from'])} of their "
+        f"{whole(models['product_model_candidates'])} candidates, of which "
+        + percent(models["product_model_candidates_bought"], models["product_model_candidates"])
+        + f" were bought. Its lists were picked from {whole(models['candidates_of_the_lists'])} "
+        "candidates."
+    ) in found
+    assert tables["replay_model"][0]["model"] == models["purchase_model"]
+
+
+def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
+    status = text_of("CLAUDE.md")
+    done = piece_of(status, "- Done: step 5.1", "- Found in step 5.1")
+    assert "`docs/final_list.md` is the page of the step, with five charts." in done
+    assert f"**{NO_VERDICT}**" in done
+    assert "neither model of the list was itself judged" in done
+    assert "Step 5.2 comes next, when the owner starts it" in done
+    assert (
+        status.index("- Done: step 3.3, first half")
+        < status.index("- Done: step 5.1")
+        < status.index("- Found in step 5.1")
+        < status.index("- The rules and the code of step 5.1")
+        < status.index("- The question about the discount score is still open")
+        < status.index("- The rules of step 5.1:")
+        < status.index("- What the final list is not")
+        < status.index("- The jobs and the SQL of step 5.1:")
+    )
+    assert "In progress: step 5.1" not in status
+    assert "Done: step 5.2" not in status
+    # How the step ran: the rules first, then one build, then the code of the page, and
+    # only then the totals.
+    ran = piece_of(status, "- The rules and the code of step 5.1", "- The question about")
+    assert "before a list was made for any customer of the real data" in ran
+    assert "No commit lies between the rules and the one build from the full data" in ran
+    assert "after that build and before any total was printed" in ran
+    assert "The first reading of the real page showed nothing to mend" in ran
+    assert f'under "{WHAT_HAPPENED}"' in ran
+    assert "all 66 older tables came out the same in every digit" in ran
+    # The open question about the discount score: asked twice, and the list fits each answer.
+    asked = piece_of(status, "- The question about the discount score", "- The rules of step 5.1:")
+    assert "and again in the report of step 5.1" in asked
+    assert "If the owner chooses another way, do that first" in asked
+    assert "no list is made again" in asked
+    # What has to be said wherever the list is shown.
+    is_not = piece_of(status, "- What the final list is not", "- The jobs and the SQL of step 5.1")
+    assert "nothing about its week can be checked" in is_not
+    assert "Neither model of the list was itself judged" in is_not
+    assert "passed one of its two pass lines and missed the other" in is_not
+    assert "nothing is sent to anybody" in is_not
+    # The lines of the builds, as the logs showed them.
+    sql = piece_of(status, "- The jobs and the SQL of step 5.1:", "- Since 28 Dec 2026 GitHub")
+    assert (
+        "the first part of a build ends with 360 lines that passed and the last with 476"
+    ) in sql
+    assert ("Its first run of dbt ends with 16 lines that passed and its second with 101.") in sql
+    # The thirteen pages that code writes, and their saved tables.
+    assert "`reports/discount_score` and `reports/final_list`" in status
+    assert "`score_page` and `final_page` in place of `findings`" in status
+    assert "`docs/discount_score.md` or `docs/final_list.md`" in status
+    assert "All thirteen name the run that printed their tables" in status
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, run = saved
+    result_tables = text_of("docs/result_tables.md")
+    piece = what_the_pages_typed_by_hand_say()["docs/result_tables.md"]
+    for name, rows in ROWS_OF_THE_TABLES.items():
+        assert re.search(rf"\| `{name}` \| [^|]+ \| {rows} \|", piece), name
+    assert f"/actions/runs/{final_page.FIRST_BUILD})" in piece
+    assert "(final_list.md)" in piece
+    assert "**The step has no test and no verdict.**" in piece
+    assert "**That score passed one of its two pass lines and missed the other**" in piece
+    totals = the_row(tables, TOTALS)
+    customers, yes = totals["customers"], totals["customers_with_a_yes"]
+    assert (
+        f"It has {whole(customers)} customers. {whole(totals['customers_in_top_tenth'])} of "
+        f"them stand in the top tenth of the model's order, and {whole(yes)} have the answer "
+        f'"give a discount", which is {percent(yes, customers)}. The lists hold '
+        f"{whole(totals['products_on_the_lists'])} products, twelve for each customer."
+    ) in piece
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{run})" in result_tables
+    assert f"/actions/runs/{FIRST_PRINT})" in result_tables
+    assert "then all 72 tables were printed" in result_tables
+    assert "The six tables of the final list were saved for the first time" in result_tables
+    # This part is the last one about tables of a step, after the part of step 3.3.
+    assert result_tables.index("## The tables of the discount score") < result_tables.index(
+        "## The tables of the final list"
+    )
+    # The page that is written by code is one of thirteen, and the page says how to write it.
+    assert "Draw the charts and write the thirteen pages" in result_tables
+    assert "uv run python -m retail.reports.final_page" in result_tables
+    assert "`final_page.py` for [final_list.md](final_list.md)" in result_tables
+    assert "`reports/discount_score` and `reports/final_list`" in result_tables
+    # What the step cost, as the logs of its runs showed it.
+    costs = piece_of(result_tables, "## What this costs", "## What these tables cannot tell")
+    assert "The 72 result tables are too small to show in BigQuery's figures." in costs
+    assert "takes 8.57 GiB, which is 86% of the 10 GiB" in costs
+    assert "With the 737 checks of step 5.1 one would read about 111.4 GiB" in costs
+    assert "17.22 GiB since step 5.1" in costs
+    assert f"/actions/runs/{final_page.FIRST_TRIAL})" in costs
+    assert f"/actions/runs/{final_page.FIRST_BUILD})" in costs
+
+
+def test_the_front_page_leads_to_the_page_of_the_step(real_page):
+    front_page = text_of("README.md")
+    assert front_page.count("(docs/final_list.md)") >= 3
+    # One chart of the page, with the words of the page for readers who cannot see it,
+    # leads to the part of the page on the discount answer.
+    words = re.search(
+        r"!\[([^\]]+)\]\(\.\./reports/final_list/charts/yes_on_the_list_by_group\.png\)", real_page
+    )
+    assert words is not None
+    assert (
+        f"[![{words.group(1)}](reports/final_list/charts/yes_on_the_list_by_group.png)]"
+        "(docs/final_list.md#the-discount-answer)"
+    ) in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "## The discount answer" in HEADINGS
+    # The roadmap says what is done of the stage and what comes next, and the status block
+    # at the top says that the list is built and cannot be checked.
+    lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    stage = [line for line in lines if line.startswith("| 5. Final list and dashboard")]
+    assert len(stage) == 1
+    assert "In progress. Done: the final list for the first week after the data ends" in stage[0]
+    assert "It has no test of its own" in stage[0]
+    assert "[its page](docs/final_list.md)" in stage[0]
+    assert "Next: the small result tables that the dashboard still lacks" in stage[0]
+    at_the_top = in_one_line(" ".join(line[1:] for line in lines if line.startswith(">")))
+    assert "The final list is built as well" in at_the_top
+    assert (
+        "Nothing about that week can be checked, and the page of the list says so."
+    ) in at_the_top
+    assert "The dashboard is still to come." in at_the_top
+    # The list of the pages, and the documentation table.
+    assert "[the final list](docs/final_list.md)" in front_page
+    assert "[The final list](docs/final_list.md)" in front_page
+
+
+def test_the_other_pages_say_that_the_list_is_built(saved):
+    tables, _ = saved
+    customers = the_row(tables, TOTALS)["customers"]
+    clean_tables = text_of("docs/clean_tables.md")
+    assert (
+        f"`fct_final_list` has {whole(customers)} rows, one for each customer who bought in "
+        "the 52 weeks before the week"
+    ) in clean_tables
+    assert "[final_list.md](final_list.md) is the page of the step" in clean_tables
+    assert "had not been built from the full data yet" not in clean_tables
+    # The lines of the builds, as the logs of the runs showed them.
+    raw_data = text_of("docs/raw_data.md")
+    for words in ('"PASS=360"', '"PASS=476"', '"PASS=16"', '"PASS=101"'):
+        assert words in raw_data, words
+    assert "That makes 737 checks." in raw_data
+    # No page says any more that the list is still to be built.
+    for name in ("README.md", "CLAUDE.md", "docs/result_tables.md", "docs/decisions.md"):
+        text = text_of(name)
+        assert "The list is not built from the full data yet" not in text, name
+        assert "The list itself is built next" not in text, name
+
+
+def test_the_list_of_ideas_gives_no_figure_of_the_step():
+    """The list of ideas is typed by hand and no test compares figures on it with the saved
+    tables. So what it says of the final list is said in words."""
+    ideas = text_of("docs/improvements.md")
+    piece = ideas[ideas.index("Noted in step 5.1, the final list:") :]
+    assert FIGURE.findall(piece) == []
+    # A new look needs its rule first, and the gap in the tables is named without its number.
+    assert "The look needs a rule of its own, written down before the numbers are seen." in piece
+    assert "would close one more gap, in the tables of this step" in piece
+    assert "(decisions.md)" in piece

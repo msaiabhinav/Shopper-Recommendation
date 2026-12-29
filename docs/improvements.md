@@ -164,3 +164,26 @@ Noted in step 3.3, the discount score:
   built on it can show what a discount changes. Only a test in which chance decides can show
   that. The second half of step 3.3 describes such a test on one page, and the project runs
   none.
+
+Noted in step 5.1, the final list:
+
+- A look at the lists of products by customer group. On the final list half of the products
+  are best-sellers that the customer had not bought, far more than on the lists of the buyers
+  of the live weeks. A guess, and no result: many customers of the list last bought months
+  ago, few of their products are still sold, and best-sellers fill the rest of their lists.
+  Nobody looked at the lists by group. The look needs a rule of its own, written down before
+  the numbers are seen.
+- A judgement of the lists over all customers of a week. Steps 4.2 and 4.3 judged a list only
+  on the customers who bought in its week, because only for them can a list be set against
+  what was bought. The final list gives a list to everybody, and most customers of a list do
+  not buy in its week. How a list does over all scored customers of a week, the buyers and
+  the others together, could be counted on the live weeks, with a rule that is written down
+  first.
+- Finer words for the chance of buying. The list says "high" for the upper half of the order
+  and "low" for the rest. Anything finer, or the model's own chance, needs the look at the
+  chances that step 2.3 left open: the scores were good as an order and less sure as chances.
+- The stricter rule on small counts, which is noted under step 2B.1 above, would close one
+  more gap, in the tables of this step. [decisions.md](decisions.md) says where, without the
+  number.
+- A newer week. The list is made for the week after the data ends. With newer purchases the
+  same two jobs would make a list for a newer week, and nothing else would have to change.

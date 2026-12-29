@@ -24,9 +24,11 @@ The aim is more sales without wasted discounts.
 > published results of a real voucher test of another shop were read out, with one caution.
 > H&M's own customers now have a discount score with a yes or a no, worked out from their own
 > purchases. Its test had two pass lines that were written down in advance. The score passed one
-> and missed the other, and every place that shows the score says so. The final list with one
-> row for each customer and the dashboard are still to come. The [roadmap](#roadmap) shows each
-> stage.
+> and missed the other, and every place that shows the score says so. The final list is built as
+> well: one row for each customer who bought in the last year of the data, for the first week
+> after the data ends, with a place in the order of likely buyers, the discount score with its
+> yes or no, and twelve products. Nothing about that week can be checked, and the page of the
+> list says so. The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -53,6 +55,7 @@ no part in it.*
 | Judged on 12 later weeks on which no list of products had been tried, the list built with more effort named something that the customer bought in the week for **11.8%** of the buyers. The list of the products bought before did so for 8.4%. | The gain holds on new weeks: the effort finds two fifths more buyers than the simple list. Most buyers still bought nothing that their list named, and nobody was shown a list. So this says how well a list guesses, not what showing it would do. |
 | In a real test that another shop published, **3.70%** of the customers who got a voucher by chance responded, and 3.33% of those who got none. | A voucher brings extra responses, but few: about 90 of 100 customers who responded with a voucher would have responded without one. A voucher for everybody mostly reaches customers for whom it changes nothing, so the next step looks for the customers for whom it makes the difference. One caution about the two groups of the test goes with these figures, and it is told below. The test is another company's: it proves the method and says nothing about H&M's customers. |
 | Over 12 later weeks, a discount score built from H&M's own purchases gives a yes to **4.5%** of the scored customers. Of them 1.3% bought in their week anyway, against 7.0% of all scored customers. But the second of its two tests held in 8 of 12 weeks, and 10 were asked for. | The score passed one of its two tests and missed the other. A yes says reliably that a customer seldom buys on their own. It does not say reliably that the customer buys at reduced prices. So a yes is a hint for a person to look at a customer, and no finding that a discount is needed. Nobody was offered a discount, so nothing here shows what a discount does. |
+| The final list holds **992,532** customers for the first week after the data ends: everybody who bought in the year before. Each has a place in the order of likely buyers, a discount score with a yes or a no, and twelve products. 37,400 of them, 3.8%, have a yes. | The three answers now stand side by side in one table that a person of the marketing team could read. Nothing about its week can be checked, because the data ends the day before. So the list has no verdict of its own: what speaks for it is what the three methods showed on earlier weeks. The discount score on it passed one of its two tests and missed the other, so a yes is a hint for a person to look at a customer, and no finding that a discount is needed. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -239,6 +242,35 @@ before.
 
 [![Two lines over the 12 live weeks: the share of the pieces bought in the week that were reduced, for the customers with a yes and for the customers with a no. The pass line "Reduced share later" holds in 8 of the 12 weeks.](reports/discount_score/charts/reduced_share_by_week.png)](docs/discount_score.md#the-test-week-by-week)
 
+**The final list puts the three answers into one table.** It is made for the week from 23 Sep 2020,
+the first week after the data ends, and it has one row for each customer who bought at least one
+piece in the 52 weeks before: 992,532 customers. A row says where the customer stands in the order
+of the purchase model, gives the discount score with its yes or no and a note, and names twelve
+products to show. It is the table that a person of the retailer's marketing team would read. **The
+list has no test and no verdict.** The data ends on the day before its week, so nothing on the list
+can ever be set against what customers did. What speaks for it is what the three methods showed on
+the 12 weeks before: the order of the purchase model held up there, the ranked list of products held
+up there, judged on buyers only, and the discount score passed one of its two pass lines and missed
+the other. For the list, both models learned once more from the newest 40 weeks, with unchanged
+settings, so that the list knows the newest purchases and products. The price of that: neither model
+of the list was itself judged. 99,260 customers stand in the top tenth of the order. 37,400
+customers, 3.8% of the list, have the answer "give a discount", and 89.8% of them are in the group
+Slipping away. In the 12 weeks of the test, 4.5% of the scored customers had a yes, and between 3.6%
+and 5.5% in a single week. A yes says reliably that a customer seldom buys on their own. It does not
+say reliably that the customer buys at reduced prices when they buy. So a yes is a hint for a person
+of the marketing team to look at a customer, and no finding that a discount is needed. Nothing in
+H&M's data can show that a discount works. The list also says how much is known behind a score.
+The level is "low" where the score rests on one to three pieces: 37.7% of the customers with a yes
+have that level, against 28.2% of all customers of the list. Every customer has twelve products,
+and 50.0% of all products on the lists are best-sellers that the customer had not bought. On the
+lists of the weeks that were judged it was 27.8%, and no conclusion is drawn from the difference:
+those lists belonged to the buyers of a week, and these belong to everybody who bought in the year
+before. The list is about single customers, so it is not public, and this project shows its totals
+only. Nothing is sent to anybody: the list is a table for a person to read. And it is no advice for
+today: the data ends in September 2020, after a year that was no ordinary one.
+
+[![Two panels of bars with one row for each of the eight customer groups: the share of the group's customers whose answer is yes, on the final list and in the week from 1 Jul 2020 of the test of step 3.3.](reports/final_list/charts/yes_on_the_list_by_group.png)](docs/final_list.md#the-discount-answer)
+
 Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
@@ -250,7 +282,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [a ranked list of products](docs/ranked_lists.md) ·
 [the judgement of the three lists](docs/judged_lists.md) ·
 [the voucher test](docs/voucher_test.md) ·
-[the discount score](docs/discount_score.md)
+[the discount score](docs/discount_score.md) ·
+[the final list](docs/final_list.md)
 
 ## How it works
 
@@ -446,9 +479,9 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Next, after the final list of stage 5: the yes or no rule on the customers of the voucher shop, and the design of a test on one page |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Still to come: the yes or no rule on the customers of the voucher shop, and the design of a test on one page |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
-| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. The rules of the final list are written down, and its code is tried on a tenth of the customers. The list itself is built next, then the dashboard |
+| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Next: the small result tables that the dashboard still lacks, then the dashboard |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
 
@@ -456,7 +489,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [The discount score](docs/discount_score.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |

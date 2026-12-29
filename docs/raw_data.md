@@ -247,9 +247,13 @@ Since step 5.1 a build has eight parts. Two jobs of the final list run after the
 live lists: the first gives every customer of the list a score of the purchase model, and
 the second makes twelve products for each of them. The first part also builds the view with
 the features of the week of the list and the table of its best-sellers and runs 13 more
-checks. The last part builds the stored list, four views on it and six more result tables
-and runs 89 more checks. That makes 737 checks. The job "Build the final list" builds those
-thirteen tables and views alone, with the two jobs between its two runs of dbt.
+checks, so it ends with "PASS=360": 8 views, 46 tables, 305 checks and that line. The last
+part builds the stored list, four views on it and six more result tables and runs 89 more
+checks, so it ends with "PASS=476": 4 views, 39 tables, 432 checks and that line. That
+makes 737 checks. The job "Build the final list" builds those thirteen tables and views
+alone, with the two jobs between its two runs of dbt. The first run ends with "PASS=16":
+1 view, 1 table, 13 checks and that line. The second ends with "PASS=101": 4 views,
+7 tables, 89 checks and that line.
 
 ## What this costs
 
@@ -267,7 +271,8 @@ Nothing so far, and the figures below show how far the project is from the free 
   the ranked lists, it was 7.48 GiB. Since step 4.3, with the ranked lists of the live
   weeks, it was 7.59 GiB. Since step 3.1, with the two tables of the voucher test, it was
   7.71 GiB. Since step 3.3, with the discount scores of the live weeks and what their buyers
-  paid, it is 8.33 GiB. BigQuery stores the first 10 GiB of a month for free.
+  paid, it was 8.33 GiB. Since step 5.1, with the final list, its scores and its products,
+  it is 8.57 GiB. BigQuery stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
   full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.

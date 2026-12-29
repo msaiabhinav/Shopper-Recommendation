@@ -1397,6 +1397,13 @@ WHAT_HAPPENED = score_page.WHAT_HAPPENED
 # Where the part of this step ends on the decisions page: the final list of step 5.1 was
 # built next, before the rest of stage 3.
 AFTER_THE_STEP = "### During stage 5"
+# The run that printed the tables of this step for the first time. A later step prints all
+# tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the discount score was built, so it keeps naming this one.
+FIRST_PRINT = "52408924653"
+# Where the paragraph of this step ends on the front page: at the paragraph on the final
+# list of step 5.1, which was built next.
+THE_NEXT_PARAGRAPH = "**The final list puts the three answers into one table.**"
 ROWS_OF_THE_TABLES = {
     "discount_score_lines": 2,
     "discount_score": 4,
@@ -1876,7 +1883,7 @@ def place_of(figure: str, text: str) -> int:
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of three pages that repeat results of this step, by the name of the page."""
     return {
-        "README.md": piece_of(text_of("README.md"), f"**{DOES_NOT_PASS}.**", "Read more:"),
+        "README.md": piece_of(text_of("README.md"), f"**{DOES_NOT_PASS}.**", THE_NEXT_PARAGRAPH),
         "CLAUDE.md": piece_of(
             text_of("CLAUDE.md"),
             "- Done: step 3.3, first half",
@@ -1980,11 +1987,11 @@ def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(real_
         )
 
 
-def test_the_decisions_page_lists_what_happened_after_the_result_was_known(saved):
+def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
     """The page of the step sends its readers to that list, so each point has its line."""
     piece = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
     # The runs behind the result, and the two commits that came before it.
-    for run in (score_page.FIRST_TRIAL, score_page.FIRST_BUILD, saved[1]):
+    for run in (score_page.FIRST_TRIAL, score_page.FIRST_BUILD, FIRST_PRINT):
         assert f"/actions/runs/{run})" in piece
     for commit in (score_page.RULES_COMMIT, score_page.PAGE_CODE_COMMIT):
         assert f"/commit/{commit})" in piece
@@ -2266,7 +2273,7 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
     status = text_of("CLAUDE.md")
     done = piece_of(status, "- Done: step 3.3, first half", "- **Say this wherever")
     assert "`docs/discount_score.md` is the page of the step, with five charts." in done
-    assert "The final list of step 5.1 comes next." in done
+    assert "The final list of step 5.1 was built next." in done
     assert (
         status.index("- Done: step 3.3, first half")
         < status.index("- **Say this wherever the discount score")
@@ -2351,14 +2358,12 @@ def test_the_front_page_leads_to_the_page_of_the_step(real_page):
     assert "In progress since 28 Dec 2026." in stage[0]
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
     assert "It passed one of its two pass lines and missed the other" in stage[0]
-    assert "Next, after the final list of stage 5" in stage[0]
+    assert "Still to come: the yes or no rule on the customers of the voucher shop" in stage[0]
     at_the_top = in_one_line(" ".join(line[1:] for line in lines if line.startswith(">")))
     assert (
         "The score passed one and missed the other, and every place that shows the score says so."
     ) in at_the_top
-    assert "The final list with one row for each customer and the dashboard are still to come." in (
-        at_the_top
-    )
+    assert "The dashboard is still to come." in at_the_top
     assert "**A missed pass line is reported as missed.**" in front_page
 
 

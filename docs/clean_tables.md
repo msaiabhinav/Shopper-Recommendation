@@ -484,8 +484,10 @@ which makes 737. **The week of the list lies after the data, so nothing about it
 checked against what happened.** [decisions.md](decisions.md#during-stage-5) has the rules,
 [result_tables.md](result_tables.md#the-tables-of-the-final-list) describes the tables, and
 [erd.md](erd.md#the-final-list-of-stage-5) shows the columns of the seven and how they hang
-together. When this part was written, the list had not been built from the full data yet,
-so this page gives no number of rows for it.
+together. The list was built from the full data once, late on 28 Dec 2026:
+`fct_final_list` has 992,532 rows, one for each customer who bought in the 52 weeks before
+the week, and takes 97.5 MiB, and `fct_final_best_sellers` has 12 rows.
+[final_list.md](final_list.md) is the page of the step, with the totals of the list.
 
 ## What these tables cannot tell
 

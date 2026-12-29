@@ -1,6 +1,6 @@
 {
   "what": "The voucher test: what the vouchers did, as BigQuery held them.",
-  "github_run": "52408924653",
+  "github_run": "52549811499",
   "tables": {
     "discount_readout": {
       "rows": 4,
