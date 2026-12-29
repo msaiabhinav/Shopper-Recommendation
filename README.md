@@ -28,7 +28,9 @@ The aim is more sales without wasted discounts.
 > well: one row for each customer who bought in the last year of the data, for the first week
 > after the data ends, with a place in the order of likely buyers, the discount score with its
 > yes or no, and twelve products. Nothing about that week can be checked, and the page of the
-> list says so. The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
+> list says so. One page now sets every test of the project side by side: seven passed, one
+> passed with a caution and two failed. The dashboard is still to come. The [roadmap](#roadmap)
+> shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -283,7 +285,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the judgement of the three lists](docs/judged_lists.md) ·
 [the voucher test](docs/voucher_test.md) ·
 [the discount score](docs/discount_score.md) ·
-[the final list](docs/final_list.md)
+[the final list](docs/final_list.md) ·
+[every test and its outcome](docs/project_tests.md)
 
 ## How it works
 
@@ -418,6 +421,12 @@ are shown.
 - **A missed pass line is reported as missed.** The discount score passed one of the two pass lines
   of its test and missed the other. Its page opens its summary with that verdict, the score was not
   changed afterwards to make it pass, and every place that shows the score says what the test found.
+- **Every test in one place, also the ones that failed.** The project put ten questions to a test
+  whose rule was written down before its result. [One page](docs/project_tests.md) sets them side by
+  side: seven passed, one passed with a caution and two failed. Code copies each verdict from the
+  check of its step, so none is typed by hand, and a test that failed is shown like one that
+  passed. The number of tests that passed is no score: the tests ask different things, and a pass
+  is the pass of a rule, not a proof that something works in a shop.
 
 ## Run it yourself
 
@@ -454,6 +463,8 @@ both. Then start these jobs by hand from the Actions tab:
    the tables of the discount score for H&M's customers, and **Build the final list** only the
    final list.
 4. **Print the answers** prints the result tables.
+5. **Load the table of tests** loads the table with every test of the project and its outcome. It
+   reads two small files of this repository, which code writes from the saved result tables.
 
 [result_tables.md](docs/result_tables.md#from-bigquery-to-the-pages) shows how those tables become
 pages and charts.
@@ -462,7 +473,7 @@ pages and charts.
 
 | Folder | What it holds |
 | --- | --- |
-| [`dbt/`](dbt) | SQL models and data checks |
+| [`dbt/`](dbt) | SQL models, data checks, and two small files that are loaded as they are |
 | [`src/retail/`](src/retail) | Python jobs: loading, modelling, result pages and charts |
 | [`tests/`](tests) | Automatic tests |
 | [`reports/`](reports) | Saved result tables and charts |
@@ -481,7 +492,7 @@ pages and charts.
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Still to come: the yes or no rule on the customers of the voucher shop, and the design of a test on one page |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
-| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Next: the small result tables that the dashboard still lacks, then the dashboard |
+| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
 
@@ -489,7 +500,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [Every test and its outcome](docs/project_tests.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |

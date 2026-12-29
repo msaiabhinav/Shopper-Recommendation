@@ -370,6 +370,11 @@ dashboard, a customer look-up page and the deployment. They are steps 5.3 to 5.5
   [decisions.md](decisions.md) has the rules under "Step 5.1", and the owner can change
   them.
 - 5.2 The small result tables that the dashboard still lacks. **Added by the same design.**
+  One was lacking: a table with every test of the project and its outcome, for the page of
+  the dashboard that says what was tested. It decides nothing: code copies each verdict from
+  the check of its step. The voucher test has a small table of its own, because it is the
+  data of another shop. [decisions.md](decisions.md) has the rules under "Step 5.2", and the
+  owner can change them.
 - 5.3 Overview dashboard. **Changed by the owner on 26 Dec 2026:** it is built in Power BI,
   connected to BigQuery. The frozen design had a page of a Streamlit app. It reads only the
   small tables of totals.

@@ -92,6 +92,7 @@ shows the tables and how they connect.
   GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the
   scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more
   columns. The 72 result tables are too small to show in that figure, and views store nothing.
+  The two tables of the tests of step 5.2 hold ten rows together and do not show in it either.
   "Build the tables", "Build the discount tables", "Build the discount score" and "Build the
   final list" print the total and fail above 10 GiB. Ask the owner before anything would go
   above it.
@@ -120,7 +121,12 @@ shows the tables and how they connect.
   `docs/judged_lists.md`, `docs/voucher_test.md`, `docs/discount_score.md` or
   `docs/final_list.md`: code writes those pages, and tests compare them with the saved tables.
   All thirteen name the run that printed their tables, so after a new print all thirteen are
-  written again.
+  written again. **A fourteenth page, `docs/project_tests.md`, and the two files of the table
+  of the tests are written from the saved tables as well, since step 5.2:** `python -m
+  retail.reports.project_tests` writes `dbt/seeds/project_tests.csv` and
+  `dbt/seeds/project_tests_voucher.csv`, and `python -m retail.reports.project_tests_page`
+  writes the page. The page names the run too, so run both after a new print, after the
+  thirteen. Never type into that page or into the two files.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -1147,9 +1153,8 @@ shows the tables and how they connect.
   discount is needed. What speaks for the list is what steps 2.3, 4.3 and 3.3 found on the
   12 weeks before it, and neither model of the list was itself judged. `docs/final_list.md`
   is the page of the step, with five charts. The list was built late on 28 Dec 2026, and
-  its totals were printed on 29 Dec 2026. Step 5.2 comes next, when the owner starts it: the
-  small result tables that the dashboard still lacks, among them one table with every test
-  of the project and its outcome.
+  its totals were printed on 29 Dec 2026. Step 5.2 came next: one table with every test of
+  the project and its outcome, which the dashboard still lacked.
 - Found in step 5.1, and to keep in mind later: **who is on the list.** 5.9% of the
   customers of the list are Frequent, 29.2% Regular, 28.5% Occasional, 7.3% New, 4.1% Back
   and 25.0% Slipping away, by the groups of 23 Sep 2020. Gone and "No purchase yet" have
@@ -1302,6 +1307,63 @@ shows the tables and how they connect.
   the programs of steps 2.2 or 4.2 does the same. As in steps 2B.1, 2B.2 and 3.3, a count
   that is left empty in a table of totals can sometimes be worked out from the rows around
   it: never write such a number on a page.
+- In progress: step 5.2 (one table with every test of the project and its outcome, for the
+  dashboard), since 29 Dec 2026. **Decided by Claude, and the owner can stop it:** the step
+  was started under the owner's "then continue the build" of 28 Dec 2026, without waiting
+  for the owner's "next", because the pages of the dashboard were being built and one of
+  them needs the table. The owner was told at once. The two files of the table, the SQL,
+  the job, the page and the tests are in the repository. Still to do: load the two tables
+  into BigQuery with the job "Load the table of tests", and write down what its log showed.
+- What step 5.2 built: **the project put ten questions to a test, and one table sets them
+  side by side.** Seven tests passed, one passed with a caution and two failed. Failed: the
+  markdown check of step 1.3, where 2 of the 4 pass lines hold, and the discount score of
+  step 3.3, which passed one of its two pass lines and missed the other. Passed with a
+  caution: the voucher test of step 3.1. Passed: the tests of steps 2.2, 2.3, 2B.1, 2B.2,
+  4.1, 4.2 and 4.3. The step brings no result of its own: each row repeats the verdict of
+  the page of its step. `docs/project_tests.md` is the page of the step. It has no chart.
+  The final list of step 5.1 has no row, because it has no test.
+- The rules of step 5.2 (`docs/decisions.md`, "During stage 5", "Step 5.2"): a test is a
+  question whose rule was written down before its result and whose verdict a check in code
+  decides. There are ten, in the order of the steps: 1.3, 2.2, 2.3, 2B.1, 2B.2, 3.1, 3.3,
+  4.1, 4.2 and 4.3. No row: steps 1.2, 2.1 and 5.1, and every read-out that decides
+  nothing. Three outcomes: "passed", "failed" and "passed with a caution", which is a pass
+  whose own page carries a caution that code writes under a condition of its own. Limits
+  that the rules named in advance are no cautions. For the voucher test "passed" means the
+  verdict "The voucher raised the response": that is Claude's reading. A row has 13
+  columns, and its sentences hold shares and numbers of weeks, never a count of customers.
+  **The rules could not be written before the results this time: every verdict was known.**
+  So the table decides nothing: `src/retail/reports/project_tests.py` asks the check of
+  each step for its verdict, on the saved result tables, and stops if its own count of the
+  conditions does not agree. The owner can change what counts as a test, the outcomes and
+  their words, what "passed" means for the voucher test, the order, the names of the five
+  parts, the sentences, and whether the voucher test is shown next to the others. A later
+  step that brings a test gets a row: step 3.2 will.
+- What the table of the tests is not, to say wherever it is shown: a pass is the pass of a
+  rule, and no proof that something works in a shop. Nobody was shown a list and nobody was
+  offered a discount, and nothing is sent to anybody. Each test has limits that only its
+  own page lists. The tests of steps 2.3, 3.3 and 4.3 were judged on the same 12 live
+  weeks, so they are three looks at one stretch of time. The voucher test says nothing
+  about H&M's customers. And the number of tests that passed is no score of the project.
+- The files, the SQL and the job of step 5.2: `python -m retail.reports.project_tests`
+  writes two files from the saved result tables, `dbt/seeds/project_tests.csv` (the nine
+  tests on H&M's data) and `dbt/seeds/project_tests_voucher.csv` (the voucher test). dbt
+  loads each as it is, into `reporting.project_tests` and `reporting.project_tests_voucher`:
+  dbt calls such a file a seed. **They are two tables because the voucher test is another
+  company's data.** No table, view or check reads both, and a test makes sure of it. A page
+  of the dashboard may set the rows of the two below each other. `dbt/dbt_project.yml`
+  names the kind of value of every column (`+column_types`) and holds the two settings
+  `project_tests` (10) and `place_of_the_voucher_test` (6). The two tables are no result
+  tables: they have no line in `answers.py`, no job prints them, and the result tables stay
+  72. On the sample and on the test bench they hold the verdicts of the full data. 36 new
+  checks, 773 in all: 34 short ones in `dbt/seeds/seeds.yml`, and two longer ones,
+  `project_tests_fit_together` and `project_tests_voucher_fit_together`, which share the
+  rules of `dbt/macros/tests_that_do_not_fit.sql`. The first part of a build loads the two
+  files. The job "Load the table of tests" (`.github/workflows/load_project_tests.yml`)
+  loads them alone, with `--select "resource_type:seed"`. After a new print with another
+  verdict a test fails until the two files and the page are written again: then start
+  "Load the table of tests". `project_tests.py` is not on the lists of `which_checks.py`,
+  so a change to it or to a file of `dbt/seeds/` runs the data checks, and a change to
+  `project_tests_page.py` does not.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1377,6 +1439,10 @@ Update this section with every step.
   tables of totals in `reporting`. The two look-up views are for a look-up page that is not
   public. Build nothing public about a single customer of the list, the example customers
   included, without the owner's word.
+- The table of the tests of step 5.2 is written by code, like a result page. Never type a
+  verdict, an outcome or a sentence into `dbt/seeds/project_tests.csv`,
+  `dbt/seeds/project_tests_voucher.csv` or `docs/project_tests.md`. The row of the voucher
+  test stays in a table of its own, and nothing reads the two tables together.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -1395,7 +1461,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 119 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 121 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -1605,7 +1671,8 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all thirteen pages, so run all thirteen.
+to the helpers of `findings.py` can change all thirteen pages, so run all thirteen. The page
+of step 5.2 uses those helpers too, so run `project_tests_page` as well.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -1803,6 +1870,28 @@ anew. After a change to `src/retail/reports/final_page.py` or `final_charts.py`,
 `uv run python -m retail.reports.final_page` and commit the page and the charts with the code.
 The code of the page was pushed before any total of the list was printed. Change a sentence of
 it only to mend a mistake, never to suit a total.
+
+The table of the tests of step 5.2 is tested in `tests/test_project_tests.py`. The two files
+and the page have to be exactly what the code writes from the saved tables. Every outcome is
+compared with the check of its step, asked directly, and every verdict has to stand in bold
+on the page of its step. Every percentage of a row has to stand on that page too, no row may
+hold a count of customers, and every cell is one line of plain characters. For each of the
+ten tests a result is changed on purpose in a copy of the saved tables, and the row has to
+follow the check of its step: fewer conditions hold, the outcome becomes "failed", and the
+verdict becomes the other sentence of the page. A voucher test without a fact that lies far
+from zero passes without a caution, and one whose range holds zero fails. A row that does not
+fit together is refused, and the page is written for every mix of outcomes. dbt loads the two
+files on an empty test bench, the tables have to hold exactly what the files hold, and each
+rule of the two longer checks is broken by itself, twelve faults in all. One test reads dbt's
+own list of what is built from what and makes sure that no table is built from the two
+tables and that no check reads both. And the pages typed by hand repeat what the table
+holds: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After a new
+print with another verdict, run `uv run python -m retail.reports.project_tests` and `uv run
+python -m retail.reports.project_tests_page`, commit the two files and the page, type those
+four pages anew and start "Load the table of tests". A new test of the project needs its
+row in `project_tests.py`, its step in `STEPS`, the new number in `dbt/dbt_project.yml` and
+its case in that test file. Never import a name that starts with `test` from those two
+modules into a test file: pytest would run it as a test.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four

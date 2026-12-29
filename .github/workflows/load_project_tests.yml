@@ -1,0 +1,79 @@
+# Loads the table of every test of the project and its outcome into BigQuery, and nothing
+# else. Stage 5, step 5.2. It is started by hand: Actions tab, "Load the table of tests",
+# "Run workflow".
+#
+# The table is two small files of this repository, dbt/seeds/project_tests.csv and
+# dbt/seeds/project_tests_voucher.csv: nine tests on H&M's data, and the one test on the
+# data of another shop. Code writes both files from the checks of the steps
+# (src/retail/reports/project_tests.py), and a test makes sure that they are what that code
+# writes. This job hands them to BigQuery as they are, as the tables project_tests and
+# project_tests_voucher of the dataset "reporting", and runs the checks on them.
+#
+# Why a job of its own. "Build the tables" loads the two files as well, in its first part,
+# but it builds everything else too and reads about 111 GiB of the 1,024 GiB that BigQuery
+# gives for free in a month. The two files are built from no other table. So loading them
+# alone gives the same two tables as a full build would, and it reads next to nothing: a
+# file is handed over, and only the checks read the few rows that arrived.
+#
+# "resource_type:seed" means the files that dbt loads as they are, and the checks on them.
+# The log shows the names of the checks and how many rows a table has, never a row. Nothing
+# is saved as an artifact.
+name: Load the table of tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# This job and "Build the tables" write the same dataset. One waits for the other.
+concurrency:
+  group: build-tables
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  load:
+    name: The table of tests, in BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Load the two files and run their checks
+        # "dbt build" loads each file into its table and then runs the checks on that table.
+        # The log shows how many rows fail a check, never the rows themselves. Its last line
+        # says how much data BigQuery read.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "resource_type:seed"
+      - name: Say what is stored in BigQuery now
+        # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
+        # every table, and how much of the free 10 GiB of storage they take together. It runs
+        # after a failed check as well, because the tables are stored either way.
+        if: ${{ !cancelled() }}
+        run: uv run python -m retail.ingest.describe_tables

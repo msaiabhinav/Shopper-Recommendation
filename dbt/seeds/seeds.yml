@@ -1,0 +1,108 @@
+# The two tables of step 5.2: every test of the project and its outcome.
+#
+# The project put ten questions to a test whose rules were written down before the result
+# was known. Each test has a page of its own in docs. These two tables set all ten side by
+# side, for the page of the dashboard that shows what was tested and what came out.
+#
+#   project_tests           the nine tests on H&M's data
+#   project_tests_voucher   the one test on the data of another shop, the voucher test
+#
+# They are two tables because the voucher test is another company's data, and it is kept
+# apart from H&M's data everywhere. Both have the same columns, and test_order runs through
+# both, from 1 to 10, so a page can set the rows of the two below each other.
+#
+# Nobody types these tables. src/retail/reports/project_tests.py asks the check of every
+# step for its verdict, on the saved result tables, and writes the two files next to this
+# one. dbt loads them as they are. A test makes sure that the files are what that code
+# writes today (tests/test_project_tests.py). So the tables decide nothing: each row repeats
+# what the page of its step says. docs/decisions.md, "Step 5.2", has the rules.
+#
+# The figures in the sentences are shares and numbers of weeks, never a count of customers.
+version: 2
+
+seeds:
+  - name: project_tests
+    description: >
+      Every test of the project on H&M's data, and its outcome: nine rows, one for each
+      test. Code writes this table from the checks of the steps, so each row repeats the
+      verdict of the page of its step. The tenth test, the voucher test of another shop, is
+      in project_tests_voucher, which has the same columns.
+    columns: &columns_of_a_test
+      - name: test_order
+        description: >
+          The place of the test among all ten, in the order of the steps of the design. The
+          numbers run through both tables. 6 is the voucher test.
+        data_tests:
+          - not_null
+          - unique
+      - name: step
+        description: The step of the design that ran the test, such as 2.3.
+        data_tests:
+          - not_null
+          - unique
+      - name: part
+        description: The part of the project that the step belongs to.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - First findings
+                  - Who is likely to buy
+                  - Who the customers are
+                  - Who needs a discount
+                  - What to show
+      - name: test
+        description: What was tested, in a few words.
+        data_tests:
+          - not_null
+      - name: judged_on
+        description: The weeks, the days or the customers that the test was judged on.
+        data_tests:
+          - not_null
+      - name: what_had_to_hold
+        description: The rule of the test, as it was written down before the result was known.
+        data_tests:
+          - not_null
+      - name: result
+        description: >
+          What came out, in a sentence or two, with the shares and the numbers of weeks that
+          the page of the step shows.
+        data_tests:
+          - not_null
+      - name: conditions
+        description: How many things had to hold for the test to pass.
+        data_tests:
+          - not_null
+      - name: conditions_that_hold
+        description: How many of them hold.
+        data_tests:
+          - not_null
+      - name: outcome
+        description: >
+          "passed" if everything holds that had to hold, and "failed" if not. "passed with a
+          caution" is a pass whose page carries a caution, which the column caution repeats.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["passed", "failed", "passed with a caution"]
+      - name: verdict
+        description: The verdict in the words of the page of the step.
+        data_tests:
+          - not_null
+      - name: caution
+        description: The caution that goes with the verdict. Empty where there is none.
+      - name: page
+        description: The page of the step, in the folder docs of the repository.
+        data_tests:
+          - not_null
+          - unique
+
+  - name: project_tests_voucher
+    description: >
+      The one test of the project on the data of another shop: the read-out of the voucher
+      test that the online shop Lazada published with the paper DESCN (KDD 2022). One row,
+      with the columns of project_tests. It is a table of its own because that test is not
+      H&M's data and says nothing about H&M's customers: it shows that the method works.
+    columns: *columns_of_a_test

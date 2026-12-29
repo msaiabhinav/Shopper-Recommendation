@@ -164,17 +164,20 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("final_list_by_knowledge", "final_list_by_source", "final_list_models"):
         assert statuses[table] == "success"
-    # 116 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    # The two tables of the tests of step 5.2 are loaded from files, and not built by a query.
+    for table in ("project_tests", "project_tests_voucher"):
+        assert statuses[table] == "success"
+    # 118 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
     # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
     # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, 15 on the
     # judgement of step 4.3 with its example customers, 5 on the read-out of the voucher
-    # test of step 3.1, 7 on the discount score of step 3.3, and 13 on the final list of
-    # step 5.1.
+    # test of step 3.1, 7 on the discount score of step 3.3, 13 on the final list of
+    # step 5.1, and 2 on the two tables of the tests of step 5.2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 116
+    assert len(own_checks) == 118
     assert own_checks <= set(statuses)
 
 
@@ -873,6 +876,17 @@ FAULTS = {
         # A list shows the scarf: the customer did not buy it before, nobody bought it
         # together with anything, and it is no best-seller.
         "update ml.final_recommendations set product_03 = 300000001 where customer_key = 3"
+    ),
+    # The two tables of the tests of step 5.2. dbt loads them from two files, so on the test
+    # bench they hold the tests of the project as they are, and no made-up rows.
+    "project_tests_fit_together": (
+        # More conditions of the first test would hold than it has.
+        "update reporting.project_tests set conditions_that_hold = conditions + 1 "
+        "where test_order = 1"
+    ),
+    "project_tests_voucher_fit_together": (
+        # The voucher test would stand at a place that belongs to a test on H&M's data.
+        "update reporting.project_tests_voucher set test_order = test_order + 1"
     ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (

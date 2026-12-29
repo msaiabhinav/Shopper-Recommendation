@@ -8,6 +8,9 @@ macro-paths: ["macros"]
 # The checks that are written as a query of their own. Each one returns the rows that break a
 # rule, so it passes when it returns nothing.
 test-paths: ["tests"]
+# Small tables that dbt loads from a file as it is ("seeds"). There are two, and code writes
+# both: the table of every test of the project and its outcome (step 5.2).
+seed-paths: ["seeds"]
 
 vars:
   # The first and the last day with a purchase. A check fails if the data says otherwise.
@@ -194,6 +197,13 @@ vars:
   # same two numbers.
   discount_known_high_from_pieces: 10
   discount_known_medium_from_pieces: 4
+  # Step 5.2: the table of every test of the project and its outcome. The tests have the
+  # places 1 to this number, in the order of the steps of the design. One of the places
+  # belongs to the voucher test of another shop, which is kept in a table of its own
+  # (seeds/project_tests_voucher.csv). src/retail/reports/project_tests.py holds the same
+  # two numbers, and a test makes sure that the two agree.
+  project_tests: 10
+  place_of_the_voucher_test: 6
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -246,6 +256,34 @@ models:
       +persist_docs:
         relation: true
         columns: true
+
+# The two files in the folder "seeds": the table of every test of the project and its
+# outcome, of step 5.2. dbt loads each file into the dataset of the result tables as it is.
+# No SQL stands behind them: src/retail/reports/project_tests.py writes the files from the
+# checks of the steps, and seeds/seeds.yml says what each column holds.
+seeds:
+  retail:
+    +schema: reporting
+    +persist_docs:
+      relation: true
+      columns: true
+    # dbt would guess the kind of value in a column from what the file holds, and guess
+    # wrongly: the step "3.1" would become a number, and a column in which every cell is
+    # empty would become a column of numbers. So every column is named here.
+    +column_types:
+      test_order: int64
+      step: string
+      part: string
+      test: string
+      judged_on: string
+      what_had_to_hold: string
+      result: string
+      conditions: int64
+      conditions_that_hold: int64
+      outcome: string
+      verdict: string
+      caution: string
+      page: string
 
 # After every run in BigQuery, say how much data the run read (macros/log_bytes_read.sql).
 on-run-end:

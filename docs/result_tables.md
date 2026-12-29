@@ -59,7 +59,13 @@ after that.
 Step 5.1 added six for the final list: one row for each customer for the first week after the
 data ends, with the three answers of the project side by side. Two more jobs stand behind
 them, and the list itself stays in BigQuery: the six tables hold its totals. Its page is
-[the final list](final_list.md). [Their part](#the-tables-of-the-final-list) comes last.
+[the final list](final_list.md). [Their part](#the-tables-of-the-final-list) comes after
+that.
+
+Step 5.2 added no result table. It set the verdicts of the ten tests of the project side by
+side, in two small tables that are made from the saved result tables, for the dashboard. Its
+page is [every test of the project](project_tests.md).
+[The part on them](#the-table-of-the-tests) comes last.
 
 ## What was built
 
@@ -1228,6 +1234,72 @@ with the share that rests on it: the Regular customers with a yes, in
 says, and it is written on no page. Every other count of customers in the six tables is
 nobody or at least 137.
 
+## The table of the tests
+
+Step 5.2 built no result table. It set the verdicts of the earlier steps side by side, for the
+page of the dashboard that says what the project tested and what came out. The project put
+ten questions to a test, each with a rule that was written down before its result. Until this
+step each verdict stood only on the page of its step. Two small tables in `reporting` hold
+them now.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `project_tests` | a test on H&M's data: its place and its step, the part of the project, what was tested and on which weeks, what had to hold, what came out, how many conditions there are and how many of them hold, the outcome, the verdict in the words of the page of the step, and that page | 9 |
+| `project_tests_voucher` | the one test on the data of another shop, the voucher test of step 3.1, with the same columns and with the caution that goes with its verdict | 1 |
+
+**They are no result tables.** A result table is worked out by dbt from the data, printed by a
+job and saved in `reports`. These two go the other way. Every step has a check in its code
+that reads the saved result tables of the step and gives the verdict.
+`src/retail/reports/project_tests.py` asks each of the ten checks for its verdict and writes
+one row for each test into two files, `dbt/seeds/project_tests.csv` and
+`dbt/seeds/project_tests_voucher.csv`. dbt loads a file of that folder into the warehouse as
+it is. So the two tables decide nothing, no job prints them, and the result tables stay 72.
+On a build from a tenth of the customers they hold the same rows as on a full build: the
+verdicts of the full data.
+
+**They are two tables because the voucher test is another company's data**, which the project
+keeps apart from H&M's data everywhere. Both have the same columns, and the numbers of the
+tests run through both, from 1 to 10, so a page of the dashboard can set the rows of the two
+below each other. No table and no check reads both.
+
+**The rules could not come first this time.** Every verdict in the two tables was known
+before, from the page of its step. [decisions.md](decisions.md#during-stage-5), "Step 5.2",
+says what counts as a test, what the three outcomes mean, what a row holds and what the owner
+can change.
+
+**What the two tables hold.** Seven tests passed, one passed with a caution and two failed.
+The two that failed are the markdown check of step 1.3, where two of the four pass lines
+hold, and the discount score of step 3.3, which passed one of its two pass lines and missed
+the other. The one with a caution is the voucher test of another shop. The sentences of a row
+hold shares and numbers of weeks, never a count of customers.
+[The page of the step](project_tests.md) sets the ten tests side by side, and code writes it
+from the same rows.
+
+**Checks in dbt.** 36 checks, which makes 773 in all.
+
+| What is checked | Checks |
+| --- | ---: |
+| Every cell but a caution is filled, in both tables | 24 |
+| No place, step or page stands twice in a table | 6 |
+| The part of the project and the outcome are words that the tables know | 4 |
+| Each table has exactly one row for each of its places, a test has at least one condition and no more conditions hold than there are, the outcome is "failed" if and only if a condition does not hold, and a caution stands next to the outcome "passed with a caution" and next to no other | 2 |
+
+The two longer checks are queries in `dbt/tests`, and both use one set of rules,
+`dbt/macros/tests_that_do_not_fit.sql`. The 34 short ones are written next to their column in
+`dbt/seeds/seeds.yml`.
+
+**Tests.** `tests/test_project_tests.py` makes sure that the two files and the page are
+exactly what the code writes from the saved tables, and that each row repeats the verdict of
+the page of its step. For every test it changes a result on purpose, in a copy of the saved
+tables, and the row has to follow the check of its step. It lets dbt load the two files on the
+test bench and breaks each rule of the two longer checks by itself. The copies with a changed
+result feed no page and no table.
+
+**How the two tables get into BigQuery.** The job "Load the table of tests" loads the two
+files and runs their checks, and nothing else. Every build loads them as well, in its first
+part. After a new print with another verdict, write the two files and the page again
+([the steps](#working-out-the-answers-again) are further down) and start that job.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -1272,12 +1344,12 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 119 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 121 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 116 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+covers all 118 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
 of step 2.1, the seven of step 2.2, the four of step 2.3, the six of step 2B.1, the four of
 step 2B.2, the five of step 4.1, the ten of step 4.2, the fifteen of step 4.3, the five of
-step 3.1, the seven of step 3.3 and the thirteen of step 5.1 among them.
+step 3.1, the seven of step 3.3, the thirteen of step 5.1 and the two of step 5.2 among them.
 
 ## From BigQuery to the pages
 
@@ -1323,6 +1395,10 @@ data on. So a number takes a guarded way onto the page.
    [final_list.md](final_list.md). No result is typed by hand. A
    claim in words, such as "fewer" or "in both years", is tested against the tables first, and
    the page is not written if one fails.
+6. **Set the tests side by side.** `project_tests.py` asks the check of every step for its
+   verdict, on the saved files, and writes the two files of
+   [the table of the tests](#the-table-of-the-tests). `project_tests_page.py` writes
+   [project_tests.md](project_tests.md) from the same rows.
 
 Tests compare each page in the repository with the page that the code writes, and the saved
 files with their fingerprints. So a number that someone changes by hand is noticed.
@@ -1392,7 +1468,15 @@ without printing a number. A number from the sample is not a result.
        uv run python -m retail.reports.score_page
        uv run python -m retail.reports.final_page
 
-5. Run the checks and commit what changed in `reports` and `docs`.
+5. Write the two files of the table of the tests, and its page:
+
+       uv run python -m retail.reports.project_tests
+       uv run python -m retail.reports.project_tests_page
+
+   If a verdict has changed, the two files differ from before. Then start **Load the table of
+   tests** after the push, so that the two tables in BigQuery follow.
+
+6. Run the checks and commit what changed in `reports`, `docs` and `dbt/seeds`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
@@ -1559,7 +1643,8 @@ the order in which BigQuery adds numbers up. From the full data the list was bui
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 72 result tables are too small to show in BigQuery's figures. Everything
+- **Storage.** The 72 result tables are too small to show in BigQuery's figures. So are the
+  two tables of the tests of step 5.2, with ten rows together. Everything
   together takes 8.57 GiB, which is 86% of the 10 GiB that BigQuery stores for free. It was
   8.33 GiB before step 5.1: the stored list takes 97.5 MiB, the table of its products
   106.0 MiB and the table of its scores 22.7 MiB, and those of the sample take 9.9 MiB,

@@ -982,6 +982,11 @@ nothing public reads them.
   with one row for each place, and the regular price of every product as it was known on
   the first day of that week. dbt pastes them into each table that uses them. They are not
   tables in BigQuery, so the second picture has no box for them.
+- **The two tables of the tests.** Step 5.2 put the verdicts of the ten tests of the project
+  into two small tables of `reporting`, `project_tests` and `project_tests_voucher`. dbt loads
+  them from two files of the repository and builds them from no other table. So no arrow leads
+  to them, and nothing is built from them.
+  [result_tables.md](result_tables.md#the-table-of-the-tests) describes them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.

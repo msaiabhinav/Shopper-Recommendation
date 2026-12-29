@@ -2410,8 +2410,11 @@ CHARTS = ROOT / final_charts.FOLDER
 # The heading on the decisions page under which everything is listed that was noticed
 # about the list, or changed on its page, after its totals were known.
 WHAT_HAPPENED = final_page.WHAT_HAPPENED
-# Where the part of this step ends on the decisions page.
-AFTER_THE_STEP = "### Looked at and not chosen"
+# Where the part of this step ends on the decisions page: with the first words of the part
+# on the next step.
+AFTER_THE_STEP = "**Step 5.2: one table with every test of the project and its outcome.**"
+# And where it ends in the status of CLAUDE.md: with the line on that next step.
+AFTER_IN_THE_STATUS = "step 5.2 (one table with every test of the project and its outcome"
 # The run that printed the tables of this step for the first time. A later step prints all
 # tables again, and the saved tables then name that later run. The decisions page tells
 # what happened when the final list was built, so it keeps naming this one.
@@ -2913,7 +2916,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         "docs/result_tables.md": piece_of(
             text_of("docs/result_tables.md"),
             "## The tables of the final list",
-            "## How the tables are checked",
+            "## The table of the tests",
         ),
     }
 
@@ -3340,7 +3343,7 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
     assert "`docs/final_list.md` is the page of the step, with five charts." in done
     assert f"**{NO_VERDICT}**" in done
     assert "neither model of the list was itself judged" in done
-    assert "Step 5.2 comes next, when the owner starts it" in done
+    assert "Step 5.2 came next: one table with every test of the project and its outcome" in done
     assert (
         status.index("- Done: step 3.3, first half")
         < status.index("- Done: step 5.1")
@@ -3352,7 +3355,8 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
         < status.index("- The jobs and the SQL of step 5.1:")
     )
     assert "In progress: step 5.1" not in status
-    assert "Done: step 5.2" not in status
+    # The part on the step after this one follows, and tests/test_project_tests.py reads it.
+    assert status.index("- The jobs and the SQL of step 5.1:") < status.index(AFTER_IN_THE_STATUS)
     # How the step ran: the rules first, then one build, then the code of the page, and
     # only then the totals.
     ran = piece_of(status, "- The rules and the code of step 5.1", "- The question about")
@@ -3374,7 +3378,7 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
     assert "passed one of its two pass lines and missed the other" in is_not
     assert "nothing is sent to anybody" in is_not
     # The lines of the builds, as the logs showed them.
-    sql = piece_of(status, "- The jobs and the SQL of step 5.1:", "- Since 28 Dec 2026 GitHub")
+    sql = piece_of(status, "- The jobs and the SQL of step 5.1:", AFTER_IN_THE_STATUS)
     assert (
         "the first part of a build ends with 360 lines that passed and the last with 476"
     ) in sql
@@ -3409,9 +3413,12 @@ def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     assert f"/actions/runs/{FIRST_PRINT})" in result_tables
     assert "then all 72 tables were printed" in result_tables
     assert "The six tables of the final list were saved for the first time" in result_tables
-    # This part is the last one about tables of a step, after the part of step 3.3.
-    assert result_tables.index("## The tables of the discount score") < result_tables.index(
-        "## The tables of the final list"
+    # This part comes after the part of step 3.3, and the table of the tests of step 5.2
+    # comes after it.
+    assert (
+        result_tables.index("## The tables of the discount score")
+        < result_tables.index("## The tables of the final list")
+        < result_tables.index("## The table of the tests")
     )
     # The page that is written by code is one of thirteen, and the page says how to write it.
     assert "Draw the charts and write the thirteen pages" in result_tables
@@ -3450,7 +3457,8 @@ def test_the_front_page_leads_to_the_page_of_the_step(real_page):
     assert "In progress. Done: the final list for the first week after the data ends" in stage[0]
     assert "It has no test of its own" in stage[0]
     assert "[its page](docs/final_list.md)" in stage[0]
-    assert "Next: the small result tables that the dashboard still lacks" in stage[0]
+    assert "Done as well: one table with every test of the project and its outcome" in stage[0]
+    assert "Next: the dashboard in Power BI" in stage[0]
     at_the_top = in_one_line(" ".join(line[1:] for line in lines if line.startswith(">")))
     assert "The final list is built as well" in at_the_top
     assert (

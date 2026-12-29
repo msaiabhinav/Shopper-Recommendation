@@ -187,3 +187,16 @@ Noted in step 5.1, the final list:
   number.
 - A newer week. The list is made for the week after the data ends. With newer purchases the
   same two jobs would make a list for a newer week, and nothing else would have to change.
+
+Noted in step 5.2, the table of the tests:
+
+- One sentence on what each test cannot say. A row gives the verdict of a test and sends its
+  reader to the page of the step for the limits. A column with the most important limit of
+  each test, in one sentence, would bring that limit onto the dashboard, next to the word
+  "passed". It needs a rule for which limit is the most important one, and sentences that code
+  takes from the pages.
+- The day of the rule and the day of the result. The page of every step names the commit with
+  its rules and the run that built its tables. Two columns with those two days would let a
+  reader of the dashboard see that each rule came before its result.
+- A row for each test that is still to come. The yes or no rule on the customers of the
+  voucher shop will bring a test, and it gets its row then, in the table of the voucher shop.
