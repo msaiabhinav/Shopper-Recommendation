@@ -443,7 +443,7 @@ def raw_rows():
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory, raw_rows):
-    """The test bench after the whole build on the made-up world, in its eight parts.
+    """The test bench after the whole build on the made-up world, in its nine parts.
 
     The rule on small groups is switched off here, so that every figure can be compared.
     """

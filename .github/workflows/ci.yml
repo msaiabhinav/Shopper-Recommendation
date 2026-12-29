@@ -6,9 +6,9 @@
 # middle of that build the likely-buyer job compares the models of step 2.2 on the sample, the
 # replay of step 2.3 scores the live weeks of the sample, the what-to-show job of step 4.2
 # makes its ranked lists of products for the sample, the job of step 4.3 makes the lists of
-# the live weeks of the sample, and the two jobs of step 5.1 make the final list of the
-# sample, to make sure that all six jobs work. Each does that only if its program or its
-# data has changed.
+# the live weeks of the sample, the two jobs of step 5.1 make the final list of the sample,
+# and the job of step 3.2 learns its yes or no rule on the voucher test, to make sure that
+# all seven jobs work. Each does that only if its program or its data has changed.
 #
 # The part in BigQuery reads between 10 and 20 GiB there on every run, of the 1,024 GiB that
 # are free in a month (CLAUDE.md has the figure of the last runs). So it is skipped for a
@@ -41,9 +41,9 @@ jobs:
   checks:
     name: Code style, tests, SQL project
     runs-on: ubuntu-latest
-    # The tests take about a quarter of an hour: they build the whole SQL project many
+    # The tests take between 20 and 25 minutes: they build the whole SQL project many
     # times on a test bench.
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,13 +121,14 @@ jobs:
         # sample_reporting), apart from the real ones. The job "Build the tables" builds the
         # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
-        # A build has eight parts since step 5.1. This first part leaves out everything that
-        # needs a table of the six model jobs: "source:ml+" means the tables of the dataset
+        # A build has nine parts since step 3.2. This first part leaves out everything that
+        # needs a table of the seven model jobs: "source:ml+" means the tables of the dataset
         # ml and whatever is built from them.
         # The voucher test of stage 3 is not H&M's data, and it has no tenth of its own: it
-        # is small, so its two views and three result tables are built here from all of it
-        # (the dataset raw_voucher_test), into the same datasets of the sample. Nobody looks
-        # at them, and nothing prints them. A result comes only from the dataset reporting.
+        # is small, so everything that is built from it is built here from all of it (the
+        # dataset raw_voucher_test), into the same datasets of the sample. Nobody looks at
+        # those tables, and nothing prints them. A result comes only from the dataset
+        # reporting.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --exclude "source:ml+"
@@ -186,10 +187,22 @@ jobs:
         # Its log shows counts and times. It shows nothing about how good a list is: nobody
         # can ever read which products of such a list were bought.
         run: uv run python -m retail.final_list.list_products --target bigquery_sample
+      - name: Learn the yes or no rule on the voucher test
+        # The eighth part: the job of step 3.2 (src/retail/discount/learn_voucher_rule.py).
+        # It reads the customers of the voucher test, which is not H&M's data, and no table
+        # of H&M's. Models learn from three quarters of the test and score the fourth, four
+        # times over, and the job writes two tables into sample_ml.
+        # The voucher test has no tenth of its own, so this is the whole job on the whole
+        # test, as "Build the discount tables" runs it. Nobody looks at what it writes here:
+        # a result comes only from the dataset reporting. If nothing that decides the scores
+        # has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a rule is: the job
+        # counts no response among the customers it scored.
+        run: uv run python -m retail.discount.learn_voucher_rule --target bigquery_sample
       - name: Build and check everything that needs the scores or the lists
-        # The eighth part: dbt checks the tables of the six jobs and builds from them the
-        # result tables of steps 2.2, 2.3, 4.2 and 4.3, the discount score of step 3.3 and
-        # the final list of step 5.1.
+        # The ninth part: dbt checks the tables of the seven jobs and builds from them the
+        # result tables of steps 2.2, 2.3, 4.2 and 4.3, the discount score of step 3.3, the
+        # final list of step 5.1 and the yes or no rule of step 3.2.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --select "source:ml+"

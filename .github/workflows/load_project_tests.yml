@@ -10,10 +10,12 @@
 # project_tests_voucher of the dataset "reporting", and runs the checks on them.
 #
 # Why a job of its own. "Build the tables" loads the two files as well, in its first part,
-# but it builds everything else too and reads about 111 GiB of the 1,024 GiB that BigQuery
-# gives for free in a month. The two files are built from no other table. So loading them
-# alone gives the same two tables as a full build would, and it reads next to nothing: a
-# file is handed over, and only the checks read the few rows that arrived.
+# but it builds everything else too and reads more than 100 GiB of the 1,024 GiB that
+# BigQuery gives for free in a month. The two files are built from no other table. So
+# loading them alone gives the same two tables as a full build would, and it reads about a
+# third of a GiB: a file is handed over, and only the checks read the few rows that
+# arrived. BigQuery counts at least 10 MB for every query that reads a table, however small
+# the table is, and there are 36 checks.
 #
 # "resource_type:seed" means the files that dbt loads as they are, and the checks on them.
 # The log shows the names of the checks and how many rows a table has, never a row. Nothing

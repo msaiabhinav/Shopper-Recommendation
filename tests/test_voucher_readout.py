@@ -26,6 +26,7 @@ import pytest
 import yaml
 from local_bench import (
     DBT_PROJECT,
+    NEEDS_THE_SCORES,
     fill_raw_tables,
     made_up_facts,
     made_up_voucher_test,
@@ -56,7 +57,9 @@ from retail.reports.voucher_readout import (
     the_check,
 )
 
-# Everything of the voucher test that dbt builds, and nothing of H&M's tables.
+# Everything of the voucher test that dbt builds, and nothing of H&M's tables. Since step
+# 3.2 a job gives the customers of the test scores, and four tables are built from those.
+# They are left out here with NEEDS_THE_SCORES: tests/test_voucher_rule.py builds them.
 THE_VOUCHER_TEST = "source:voucher_test+"
 TABLES = ("discount_readout", "discount_effect", "discount_balance")
 Z = Z_OF_95_PERCENT
@@ -128,7 +131,14 @@ def built(folder: Path, world: tuple[list, list], smallest_group: int) -> dict[s
     folder.mkdir(parents=True, exist_ok=True)
     database = folder / "bench.duckdb"
     fill_raw_tables(database, [], [], [], voucher_test=world)
-    statuses = run_dbt("build", database, folder, smallest_group, select=THE_VOUCHER_TEST)
+    statuses = run_dbt(
+        "build",
+        database,
+        folder,
+        smallest_group,
+        select=THE_VOUCHER_TEST,
+        exclude=NEEDS_THE_SCORES,
+    )
     assert {name for name, status in statuses.items() if status not in ("success", "pass")} == set()
     for table in (*TABLES, "stg_voucher_random", "stg_voucher_targeted"):
         assert statuses[table] == "success"
@@ -565,16 +575,37 @@ def test_the_voucher_test_of_every_bench_hides_nothing():
 
 def test_no_table_has_both_the_voucher_test_and_h_and_m_behind_it(tmp_path):
     """The voucher test is another company's data. dbt writes down which table is built
-    from which, and no table may be built from both."""
+    from which, and no table may be built from both.
+
+    Since step 3.2 a job reads the voucher test and writes two tables into the dataset of
+    the model jobs. Those two count as tables of the voucher test here, and every other
+    table of that dataset as one of H&M's.
+    """
     database = tmp_path / "bench.duckdb"
     fill_raw_tables(database, [], [], [])
-    statuses = run_dbt("build", database, tmp_path, select=THE_VOUCHER_TEST)
+    statuses = run_dbt(
+        "build", database, tmp_path, select=THE_VOUCHER_TEST, exclude=NEEDS_THE_SCORES
+    )
     assert statuses
     plan = json.loads((tmp_path / "target" / "manifest.json").read_text(encoding="utf-8"))
-    sources = {name: about["source_name"] for name, about in plan["sources"].items()}
-    assert set(sources.values()) == {"raw", "ml", "voucher_test"}
+    sources = {
+        name: (about["source_name"], about["name"]) for name, about in plan["sources"].items()
+    }
+    assert {dataset for dataset, _ in sources.values()} == {"raw", "ml", "voucher_test"}
 
-    def sources_behind(name: str) -> set[str]:
+    from retail.discount.learn_voucher_rule import TABLES as WRITTEN_BY_THE_VOUCHER_JOB
+
+    assert WRITTEN_BY_THE_VOUCHER_JOB == ("voucher_scores", "voucher_run")
+
+    def is_of_the_voucher_test(source: tuple[str, str]) -> bool:
+        dataset, table = source
+        return dataset == "voucher_test" or (
+            dataset == "ml" and table in WRITTEN_BY_THE_VOUCHER_JOB
+        )
+
+    assert sum(is_of_the_voucher_test(source) for source in sources.values()) == 4
+
+    def sources_behind(name: str) -> set[tuple[str, str]]:
         found = set()
         for parent in plan["parent_map"][name]:
             found |= {sources[parent]} if parent in sources else sources_behind(parent)
@@ -583,13 +614,24 @@ def test_no_table_has_both_the_voucher_test_and_h_and_m_behind_it(tmp_path):
     built_from_the_voucher_test = set()
     for name in plan["nodes"]:
         behind = sources_behind(name)
-        if "voucher_test" in behind:
-            assert behind == {"voucher_test"}, name
+        if any(is_of_the_voucher_test(source) for source in behind):
+            # Nothing of H&M's stands behind it: no raw table, and no table of another job.
+            assert all(is_of_the_voucher_test(source) for source in behind), name
             built_from_the_voucher_test.add(plan["nodes"][name]["name"])
     assert {
         "stg_voucher_random",
         "stg_voucher_targeted",
         *TABLES,
+        # Step 3.2.
+        "stg_voucher_random_as_written",
+        "dim_voucher_customers",
+        "voucher_model_inputs",
+        "voucher_rule",
+        "voucher_rule_check",
+        "voucher_rule_by_tenth",
+        "voucher_rule_model",
+        "voucher_same_facts",
+        "voucher_effect_within_facts",
     } <= built_from_the_voucher_test
     # The voucher test has a dataset of its own.
     datasets = {

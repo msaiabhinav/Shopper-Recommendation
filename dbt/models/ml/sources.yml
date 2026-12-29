@@ -1,4 +1,4 @@
-# The tables that the six model jobs write. dbt reads them and never changes them.
+# The tables that the seven model jobs write. dbt reads them and never changes them.
 #
 # Stage 2 gives every customer a score for a week: how likely they are to buy in it. The
 # design calls this score "propensity". The score comes from a model, and a model is trained
@@ -29,6 +29,12 @@
 #                          and final_score_run. The other makes twelve products for each of
 #                          them with the program of the what-to-show job:
 #                          final_recommendations and final_recommendation_run.
+#   the voucher rule       step 3.2 (src/retail/discount/learn_voucher_rule.py). It is the
+#                          one job that reads nothing of H&M's: it learns a yes or no rule
+#                          for vouchers on the voucher test, which another shop published,
+#                          and gives every customer of that test three scores. Its tables
+#                          are voucher_scores and voucher_run. No table is built from them
+#                          together with another table of this dataset.
 #
 # Which dataset dbt reads depends on the target, as for the raw tables:
 #   bigquery          the tables for all customers, in the dataset `ml`
@@ -38,8 +44,8 @@
 # features and the labels. Then the likely-buyer job compares the models on them, and then
 # the replay scores the live weeks with the best one, the what-to-show job makes its lists,
 # and the job of the live lists makes those of the live weeks. Then the two jobs of the final
-# list run. Then dbt builds the result tables that read these tables. .github/workflows has
-# the eight steps.
+# list run, and then the job of the voucher rule. Then dbt builds the result tables that read
+# these tables. .github/workflows has the nine steps.
 #
 # The short checks are written next to the columns. The longer ones are in dbt/tests. For
 # step 2.2: every scored customer of a judging week has exactly one score, the job counted
@@ -61,14 +67,16 @@ version: 2
 sources:
   - name: ml
     description: >
-      What the six model jobs write. The likely-buyer job of step 2.2: how the models
+      What the seven model jobs write. The likely-buyer job of step 2.2: how the models
       compared, the scores of the best one for the judging weeks, and what it leans on. The
       replay of step 2.3: the scores for the live weeks and what happened in them. The
       what-to-show job of step 4.2: a ranked list of twelve products for every buyer of a
       judging week. The job of the live lists of step 4.3: the same for every buyer of a
       live week. The two jobs of the final list of step 5.1: a score and twelve products
-      for every customer of the list for the week after the data ends. Only these six jobs
-      write here.
+      for every customer of the list for the week after the data ends. The job of the
+      yes or no rule of step 3.2: three scores for every customer of the voucher test, which
+      is another shop's data and is joined with none of the other tables. Only these seven
+      jobs write here.
     schema: "{{ 'sample_ml' if target.name == 'bigquery_sample' else 'ml' }}"
     tables:
       - name: propensity_scores
@@ -1067,3 +1075,134 @@ sources:
             description: The version of the library NumPy.
           - name: version_of_lightgbm
             description: The version of the library LightGBM.
+
+      - name: voucher_scores
+        description: >
+          Step 3.2. The voucher test, which is not H&M's data: the online shop Lazada
+          published it with the paper DESCN (KDD 2022). One row for each customer of the
+          random part of the test, with three scores. Each score comes from models that
+          learned from the other three quarters of the test, so no score comes from a model
+          that saw the customer. A score puts the customers of a quarter in an order. It is
+          never shown as a chance. The table is about single customers of the test, so
+          nothing public reads it.
+        columns:
+          - name: data_id
+            description: The number of the row in the file, as text. Not a customer id.
+            data_tests:
+              - not_null
+              - unique
+              - relationships:
+                  arguments:
+                    to: ref('dim_voucher_customers')
+                    field: data_id
+          - name: test_quarter
+            description: >
+              The quarter of the test that the customer belongs to, 1 to 4. The models that
+              gave the scores learned from the other three quarters.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4]
+                    quote: false
+          - name: two_models_in_billionths
+            description: >
+              The score of the rule of the step, "Two models": the chance of a response that
+              a model of the customers with a voucher gives, minus the chance that a model
+              of the customers without a voucher gives, as a whole number of billionths. It
+              can be below zero.
+            data_tests:
+              - not_null
+          - name: x_learner_in_billionths
+            description: >
+              The score of the X-learner, a second way to learn what a voucher adds, as a
+              whole number of billionths. Shown next to the rule. It decides nothing.
+            data_tests:
+              - not_null
+          - name: likely_to_respond_in_billionths
+            description: >
+              The chance of a response that one model of all customers gives, with or
+              without a voucher, as a whole number of billionths. The plain order that the
+              rule is set against. It decides nothing.
+            data_tests:
+              - not_null
+
+      - name: voucher_run
+        description: >
+          Step 3.2. One row about the last run of the job that learns the yes or no rule on
+          the voucher test: when it ran, how many customers it scored and with which
+          settings, and three short codes. One is worked out from the program of the job and
+          the versions of its libraries, one from every row of the view that the job reads,
+          and one from the scores themselves. The job runs again only if one of the first
+          two has changed.
+        columns:
+          - name: run_on
+            description: The day on which the job ran.
+            data_tests:
+              - not_null
+          - name: recipe_fingerprint
+            description: The code of the program and the libraries.
+            data_tests:
+              - not_null
+          - name: inputs_fingerprint
+            description: The code of everything the job read.
+            data_tests:
+              - not_null
+          - name: customers
+            description: The customers of the random part, all of whom got their scores.
+            data_tests:
+              - not_null
+          - name: quarters
+            description: Into how many parts the customers were cut. Always 4.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [4]
+                    quote: false
+          - name: inputs
+            description: How many facts about a customer a model read.
+            data_tests:
+              - not_null
+          - name: customers_in_the_smallest_quarter
+            description: The customers of the quarter with the fewest customers.
+            data_tests:
+              - not_null
+          - name: customers_in_the_largest_quarter
+            description: The customers of the quarter with the most customers.
+            data_tests:
+              - not_null
+          - name: trees
+            description: How many trees a model has. A setting, fixed in advance.
+            data_tests:
+              - not_null
+          - name: leaves
+            description: How many leaves a tree has at most. A setting, fixed in advance.
+            data_tests:
+              - not_null
+          - name: smallest_leaf
+            description: >
+              How many customers a leaf of a tree holds at least. A setting, fixed in
+              advance.
+            data_tests:
+              - not_null
+          - name: seed
+            description: >
+              The number that fixes which customers and facts each tree leaves out, so that
+              a second run gives the same scores.
+            data_tests:
+              - not_null
+          - name: scores_fingerprint
+            description: The code of the scores that the run wrote.
+            data_tests:
+              - not_null
+          - name: version_of_numpy
+            description: The version of the library NumPy.
+          - name: version_of_scipy
+            description: The version of the library SciPy.
+          - name: version_of_scikit_learn
+            description: The version of the library scikit-learn.
+          - name: version_of_lightgbm
+            description: The version of the library LightGBM.
+          - name: version_of_xgboost_cpu
+            description: The version of the library XGBoost.

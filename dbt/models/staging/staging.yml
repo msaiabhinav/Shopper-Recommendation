@@ -66,3 +66,31 @@ models:
               arguments:
                 values: [0, 1]
                 quote: false
+
+  - name: stg_voucher_random_as_written
+    description: >
+      The random part of the voucher test with its facts as the file writes them, as text,
+      and two codes worked out from that text. One row is one customer of the test. Not
+      H&M's data: the online shop Lazada published it with the paper DESCN (KDD 2022). Step
+      3.2 reads it: the codes cut the customers into quarters and put level scores in an
+      order, and the job that learns the yes or no rule reads the facts from here.
+    columns:
+      - name: data_id
+        description: The number of the row in the file, as text. Not a customer id.
+        data_tests:
+          - not_null
+          - unique
+      - name: facts_code
+        description: >
+          One code for all 83 facts of the customer: the MD5 hash of the facts as the file
+          writes them, with "|" between them. Two customers have the same code exactly if
+          they are written alike in every fact.
+        data_tests:
+          - not_null
+      - name: tie_code
+        description: >
+          The MD5 hash of the words "voucher customer" and the number of the row. It puts
+          customers with the same score in an order that has nothing to do with the file.
+        data_tests:
+          - not_null
+          - unique

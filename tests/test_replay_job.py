@@ -37,6 +37,7 @@ from test_propensity_job import tables_of_the_job as tables_of_the_comparison
 from test_result_tables import Purchase, assert_same, built_table, by, in_billionths
 from test_target_and_features import buyers_of, expected_features, without_the_purchases_from
 
+from retail.discount import learn_voucher_rule
 from retail.final_list import list_products, order_customers
 from retail.propensity import compare_models
 from retail.propensity.candidates import CANDIDATES
@@ -395,14 +396,15 @@ def test_the_replay_stops_if_the_comparison_names_no_single_model(
 # ----------------------------------------------------------------------------------------
 
 
-def test_the_tables_of_all_six_jobs_are_the_ones_dbt_expects(bench):
+def test_the_tables_of_all_seven_jobs_are_the_ones_dbt_expects(bench):
     """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them.
 
-    The file describes the tables of six jobs: the comparison of step 2.2, the replay of
-    step 2.3, the what-to-show job of step 4.2, the job of the live lists of step 4.3 and
-    the two jobs of the final list of step 5.1. tests/test_ranked_lists.py looks at the
-    kinds of the columns of the third, tests/test_judged_lists.py at those of the fourth,
-    and tests/test_final_list.py at those of the last two.
+    The file describes the tables of seven jobs: the comparison of step 2.2, the replay of
+    step 2.3, the what-to-show job of step 4.2, the job of the live lists of step 4.3, the
+    two jobs of the final list of step 5.1 and the job of the voucher rule of step 3.2.
+    tests/test_ranked_lists.py looks at the kinds of the columns of the third,
+    tests/test_judged_lists.py at those of the fourth, tests/test_final_list.py at those of
+    the next two, and tests/test_voucher_rule.py at those of the last.
     """
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
@@ -413,10 +415,12 @@ def test_the_tables_of_all_six_jobs_are_the_ones_dbt_expects(bench):
         **live_lists.COLUMNS,
         **order_customers.COLUMNS,
         **list_products.COLUMNS,
+        **learn_voucher_rule.COLUMNS,
     }
     assert len(COLUMNS_OF_THE_COMPARISON) + len(COLUMNS) == 8
     assert 8 + len(COLUMNS_OF_THE_LISTS) + len(live_lists.COLUMNS) == 14
-    assert len(declared) == 14 + len(order_customers.COLUMNS) + len(list_products.COLUMNS) == 18
+    of_the_final_list = len(order_customers.COLUMNS) + len(list_products.COLUMNS)
+    assert len(declared) == 14 + of_the_final_list + len(learn_voucher_rule.COLUMNS) == 20
     assert {
         table["name"]: [column["name"] for column in table["columns"]] for table in described
     } == {name: list(columns) for name, columns in declared.items()}

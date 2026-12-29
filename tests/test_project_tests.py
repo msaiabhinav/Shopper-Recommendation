@@ -1083,7 +1083,11 @@ SMALLEST_QUERY = 10 * 2**20
 def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, loaded):
     counted = project_tests_page.counted(today)
     result_tables = text_of("docs/result_tables.md")
-    part = piece_of(result_tables, "## The table of the tests", "## How the tables are checked")
+    part = piece_of(
+        result_tables,
+        "## The table of the tests",
+        "## The tables of the yes or no rule for vouchers",
+    )
     assert f"**What the two tables hold.** {counted}" in part
     rows = {TABLE_OF_H_AND_M: NUMBER_OF_TESTS - 1, TABLE_OF_THE_VOUCHER_TEST: 1}
     for name, number in rows.items():
@@ -1102,19 +1106,21 @@ def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, load
         "lines and missed the other. The one with a caution is the voucher test of another "
         "shop."
     ) in part
-    # The checks of dbt, counted in dbt's own list of everything it builds and checks.
+    # The checks of dbt, counted in dbt's own list of everything it builds and checks. The
+    # page gives the number of all checks as it stood when step 5.2 was built. Step 3.2 has
+    # added 82 since, and its own part of the page says so.
     _, work, _, queries = loaded
     plan = json.loads((work / "target" / "manifest.json").read_text(encoding="utf-8"))
     all_checks = [about for about in plan["nodes"].values() if about["resource_type"] == "test"]
-    assert (
-        f"**Checks in dbt.** {len(queries)} checks, which makes {len(all_checks)} in all." in part
-    )
-    assert (len(queries), len(all_checks)) == (36, 773)
+    assert f"**Checks in dbt.** {len(queries)} checks, which makes 773 in all." in part
+    assert (len(queries), len(all_checks)) == (36, 773 + 82)
     # The lines of the two small tables of that part: the rows of the two tables of the
     # tests, and then the checks by what they look at.
     lines = (ROOT / "docs" / "result_tables.md").read_text(encoding="utf-8").splitlines()
     lines = lines[
-        lines.index("## The table of the tests") : lines.index("## How the tables are checked")
+        lines.index("## The table of the tests") : lines.index(
+            "## The tables of the yes or no rule for vouchers"
+        )
     ]
     numbers = [int(line.split("|")[-2]) for line in lines if re.fullmatch(r"\| .+ \| \d+ \|", line)]
     assert numbers == [NUMBER_OF_TESTS - 1, 1, 24, 6, 4, 2]
@@ -1127,7 +1133,7 @@ def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, load
     can_fail = piece_of(result_tables, "### Checks that can fail", "## From BigQuery to the pages")
     own_checks = len(list((DBT_PROJECT / "tests").glob("*.sql")))
     assert f"That covers all {own_checks} longer checks of the project" in can_fail
-    assert "and the two of step 5.2 among them" in can_fail
+    assert "the two of step 5.2 and the five of step 3.2 among them" in can_fail
 
 
 def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today):
@@ -1176,7 +1182,12 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
     ) in files
     assert f"and ends with {LINES_OF_THE_LOAD} lines that passed" in files
     assert "**The 36 checks read 0.35 GiB at every build and at every load**" in files
-    assert 'The comment at the top of the job file says "next to nothing".' in files
+    # The comment was mended with the first push of step 3.2, and the status says so.
+    assert 'The comment at the top of the job file said "next to nothing" until' in files
+    workflow = (ROOT / ".github" / "workflows" / "load_project_tests.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "next to nothing" not in workflow
     # The order of the parts of the status.
     assert (
         status.index("- The jobs and the SQL of step 5.1:")
@@ -1188,7 +1199,7 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
         < status.index("- Since 28 Dec 2026 GitHub")
     )
     # The checks of the project instructions: the faults, and the paragraph on this file.
-    assert "and breaks 121 rules on purpose" in status
+    assert "and breaks 126 rules on purpose" in status
     assert (
         "The table of the tests of step 5.2 is tested in `tests/test_project_tests.py`." in status
     )
@@ -1355,7 +1366,8 @@ def test_the_two_tables_are_no_result_tables(today):
     """They are made from the saved tables, so they are neither printed nor saved."""
     names = {table.name for table in answers.RESULT_TABLES}
     assert not names & {TABLE_OF_H_AND_M, TABLE_OF_THE_VOUCHER_TEST}
-    assert len(names) == 72
+    # Step 5.2 left the result tables at 72, as its pages say. Step 3.2 has added six since.
+    assert len(names) == 72 + 6
     # The print job lets only short labels through, and a row holds whole sentences.
     for row in today:
         assert answers.PLAIN_LABEL.fullmatch(row.result) is None

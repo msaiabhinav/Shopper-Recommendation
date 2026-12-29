@@ -607,6 +607,49 @@ FINAL_LIST = TableSet(
     ),
 )
 
+# Step 3.2 learns a yes or no rule for vouchers on the voucher test, which is another
+# company's data, and judges it on the same test, each customer by models that did not see
+# them. Six tables hold the result: what a voucher did for the customers with a yes and
+# with a no, the figures behind the check, the customers tenth by tenth, the run of the job,
+# and two second looks at what step 3.1 left open. They count customers in a group and name
+# an order, an answer or a tenth, never a customer.
+VOUCHER_RULE = TableSet(
+    "voucher_rule",
+    "The voucher test: a yes or no rule for vouchers",
+    (
+        ResultTable(
+            "voucher_rule",
+            "What a voucher did for the customers with a yes and with a no",
+            ("rule_order", "answer_order"),
+        ),
+        ResultTable(
+            "voucher_rule_check",
+            "The figures behind the check of the rule, and what the rule saves and keeps",
+            ("rule_order",),
+        ),
+        ResultTable(
+            "voucher_rule_by_tenth",
+            "The customers of the test tenth by tenth, for another line between yes and no",
+            ("rule_order", "tenth"),
+        ),
+        ResultTable(
+            "voucher_rule_model",
+            "The run of the job that learned the rule",
+            ("part_order",),
+        ),
+        ResultTable(
+            "voucher_same_facts",
+            "How many customers of the test are written alike in all 83 facts",
+            ("part_order",),
+        ),
+        ResultTable(
+            "voucher_effect_within_facts",
+            "The effect of the voucher among customers who are alike in three facts",
+            ("part_order",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -621,6 +664,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     VOUCHER_TEST,
     DISCOUNT_SCORE,
     FINAL_LIST,
+    VOUCHER_RULE,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

@@ -33,6 +33,7 @@ from retail.reports.answers import (
     SMALLEST_GROUP,
     TABLE_SETS,
     TARGET_AND_FEATURES,
+    VOUCHER_RULE,
     VOUCHER_TEST,
     AnswersError,
     ResultTable,
@@ -163,7 +164,24 @@ def test_every_question_has_a_result_table():
     ]
     assert not any(table.shows_examples for table in FINAL_LIST.tables)
     assert not any(table.names_products for table in FINAL_LIST.tables)
-    assert len(RESULT_TABLES) == 72
+    # Nor do the six tables of step 3.2, on the yes or no rule that is tried on the voucher
+    # test. They read the voucher test and nothing of H&M's, and their names start with
+    # "voucher_", which no other result table does.
+    assert {table.question for table in VOUCHER_RULE.tables} == {None}
+    assert [table.name for table in VOUCHER_RULE.tables] == [
+        "voucher_rule",
+        "voucher_rule_check",
+        "voucher_rule_by_tenth",
+        "voucher_rule_model",
+        "voucher_same_facts",
+        "voucher_effect_within_facts",
+    ]
+    assert not any(table.shows_examples for table in VOUCHER_RULE.tables)
+    assert not any(table.names_products for table in VOUCHER_RULE.tables)
+    assert [table.name for table in RESULT_TABLES if table.name.startswith("voucher_")] == [
+        table.name for table in VOUCHER_RULE.tables
+    ]
+    assert len(RESULT_TABLES) == 78
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -178,6 +196,7 @@ def test_every_question_has_a_result_table():
         VOUCHER_TEST,
         DISCOUNT_SCORE,
         FINAL_LIST,
+        VOUCHER_RULE,
     )
 
 
@@ -658,7 +677,7 @@ def test_check_only_prints_no_number(capsys):
     assert "No number was printed" in out
     # The last line says how many tables hold totals, and that two show examples.
     assert out.splitlines()[-1] == (
-        "70 result tables are tables of totals, and 2 show a few example customers under "
+        "76 result tables are tables of totals, and 2 show a few example customers under "
         "neutral labels. No number was printed."
     )
     # Nothing of a table of examples is printed in this mode either: no label and no name.

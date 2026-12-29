@@ -153,6 +153,25 @@ vars:
   # This is the number that belongs to 95 percent. Under a bell curve, 95 percent of the
   # area lies within so many standard deviations of the middle.
   z_of_95_percent: 1.959963984540054
+  # Step 3.2: the yes or no rule on the customers of the voucher test. The rules were fixed
+  # before the project had learned anything from the test beyond the read-out of step 3.1,
+  # and docs/decisions.md gives the reasons. src/retail/discount/rule_plan.py holds the same
+  # settings for the job that learns the rule, and a test makes sure that the two agree.
+  #
+  # The facts that a model may read, by their numbers: 57 of the 83. Left out are the fact
+  # with one value only (f70) and the 25 facts that differ between the customers with a
+  # voucher and those without by more than 1.96 standard errors in step 3.1.
+  voucher_rule_inputs: [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 25, 27, 29,
+    34, 36, 37, 38, 39, 41, 42, 46, 50, 51, 54, 55, 58, 59, 60, 62, 63, 64, 65, 66, 67, 68,
+    69, 71, 72, 73, 74, 77, 78, 79, 80, 81, 82,
+  ]
+  # Inside each quarter of the test the customers stand in ten tenths, the highest scores
+  # first. The rule says yes to this many tenths: the upper half.
+  voucher_rule_tenths_with_a_yes: 5
+  # The three facts that lay furthest from zero in step 3.1. The effect of the voucher is
+  # worked out a second time among customers who are alike in them.
+  voucher_facts_held_fixed: [43, 44, 57]
   # Step 3.3, first half: a discount score for H&M's own customers, and its test on the 12
   # live weeks. The owner approved the design of the score on 28 Dec 2026. The score has two
   # parts, each a whole number from 0 to 100. Part 1 says how unlikely the customer is to
@@ -209,12 +228,16 @@ vars:
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
 # the datasets.
 #
-# One dataset is not built by dbt: "ml". Four jobs in Python write there. The job that
+# One dataset is not built by dbt: "ml". Seven jobs in Python write there. The job that
 # compares the models and the replay write the scores of the customers (src/retail/propensity
 # and src/retail/replay), the what-to-show job writes its lists of products
-# (src/retail/recommend), and the job of the lists of the live weeks writes the lists that
-# step 4.3 judges (src/retail/replay/live_lists.py). dbt reads those tables as a source
-# (models/ml/sources.yml), checks them, and builds result tables from them.
+# (src/retail/recommend), the job of the lists of the live weeks writes the lists that
+# step 4.3 judges (src/retail/replay/live_lists.py), and the two jobs of the final list
+# write its order and its products (src/retail/final_list). The seventh reads the voucher
+# test and nothing of H&M's: it learns the yes or no rule of step 3.2 and writes the scores
+# of the customers of that test (src/retail/discount/learn_voucher_rule.py). dbt reads
+# those tables as a source (models/ml/sources.yml), checks them, and builds result tables
+# from them.
 models:
   retail:
     intermediate:
@@ -237,7 +260,9 @@ models:
       # fct_discount_outcomes, for the discount score of H&M's customers and its test.
       # Step 5.1 adds the final list: fct_final_best_sellers and fct_final_list are stored,
       # and features_final_week, final_list, final_list_products, look_up_customers and
-      # look_up_products are views.
+      # look_up_products are views. Step 3.2 adds two that hold the voucher test, which is
+      # another company's data: dim_voucher_customers is stored, and voucher_model_inputs is
+      # a view. No table joins them with a table of H&M's.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

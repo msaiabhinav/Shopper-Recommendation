@@ -1108,3 +1108,87 @@ models:
         description: What kind of product it is.
       - name: colour_group
         description: The colour group of the product.
+
+  - name: dim_voucher_customers
+    description: >
+      Stage 3, step 3.2. The customers of the random part of the voucher test, each with
+      the quarter of the test they belong to. Not H&M's data: the online shop Lazada
+      published the test with the paper DESCN (KDD 2022), and no table joins it with an H&M
+      table. One row is one row of the file, which counts as one customer. The table is
+      about single customers of the test, so nothing public reads it.
+    columns:
+      - name: data_id
+        description: The number of the row in the file, as text. Not a customer id.
+        data_tests:
+          - not_null
+          - unique
+      - name: got_voucher
+        description: 1 if the customer got a voucher, 0 if not. Chance decided it.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: responded
+        description: 1 if the customer responded, 0 if not.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: facts_code
+        description: >
+          One code for all 83 facts of the customer. Two customers have the same code
+          exactly if the file writes all their facts alike.
+        data_tests:
+          - not_null
+      - name: customers_with_these_facts
+        description: >
+          How many customers of the random part have this code, this one included. 1 for a
+          customer whose facts no other customer has.
+        data_tests:
+          - not_null
+      - name: test_quarter
+        description: >
+          The quarter of the test that the customer belongs to, 1 to 4, from the first
+          character of facts_code. A quarter is scored by models that learned from the
+          other three.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: tie_code
+        description: >
+          Puts customers with the same score in an order that has nothing to do with the
+          file, the voucher or the response.
+        data_tests:
+          - not_null
+          - unique
+
+  - name: voucher_model_inputs
+    description: >
+      Stage 3, step 3.2. Everything that the job may read which learns the yes or no rule
+      on the voucher test: one row for each customer of the random part, with the quarter
+      of the test, the voucher, the response and the 57 facts that a model may read, as the
+      file writes them. Not H&M's data. A view. It is about single customers of the test,
+      so nothing public reads it.
+    columns:
+      - name: data_id
+        description: The number of the row in the file, as text. Not a customer id.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_voucher_customers')
+                field: data_id
+      - name: test_quarter
+        description: The quarter of the test that the customer belongs to, 1 to 4.
+      - name: got_voucher
+        description: 1 if the customer got a voucher, 0 if not.
+      - name: responded
+        description: 1 if the customer responded, 0 if not.

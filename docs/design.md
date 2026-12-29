@@ -317,7 +317,17 @@ the voucher test and of vouchers, where the frozen design had the coupon test an
   decides nothing. No model is built. [decisions.md](decisions.md) has the rules under
   "Step 3.1", and the owner can change the reading.
 - 3.2 Uplift model, then a yes or no targeting rule against "a voucher for everyone" on
-  held-out test data: conversions kept, vouchers saved.
+  held-out test data: conversions kept, vouchers saved. Read on 29 Dec 2026 as: the part of
+  the test in which chance decided is cut into four quarters, and each quarter is scored by
+  models that learned from the other three, so that every customer is judged and nobody by
+  a model that had seen them. The rule says yes to the upper half of each quarter by the
+  difference of two models, one of who responds with a voucher and one of who responds
+  without. A check with two steps, written down before any result, says whether the voucher
+  did more for the customers with a yes. The X-learner and a plain model of who responds
+  are shown next to the rule and decide nothing. The line between yes and no is the owner's
+  to move, from a table that shows what each line would save and keep.
+  [decisions.md](decisions.md) has the rules under "Step 3.2", and the owner can change the
+  reading.
 - 3.3 Markdown habit per H&M customer as a yes or no (only if step 1.3 passed) and a one-page
   design of the test a retailer should run. **Changed by the owner on 28 Dec 2026:** step 1.3
   did not pass, so the habit is not built. In its place every customer of H&M who has a score

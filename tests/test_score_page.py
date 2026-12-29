@@ -1394,9 +1394,11 @@ TABLE_SETS = (DISCOUNT_SCORE, REPLAY, CUSTOMER_GROUPS)
 # The heading on the decisions page under which everything is listed that was changed on
 # the page of the step, or noticed about it, after its result was known.
 WHAT_HAPPENED = score_page.WHAT_HAPPENED
-# Where the part of this step ends on the decisions page: the final list of step 5.1 was
-# built next, before the rest of stage 3.
-AFTER_THE_STEP = "### During stage 5"
+# Where the part of this step ends on the decisions page: with the rules of step 3.2, which
+# was built after the final list and stands in the part on stage 3 all the same.
+AFTER_THE_STEP = (
+    "**Step 3.2: a yes or no rule for vouchers, tried on the customers of the voucher test.**"
+)
 # The run that printed the tables of this step for the first time. A later step prints all
 # tables again, and the saved tables then name that later run. The decisions page tells
 # what happened when the discount score was built, so it keeps naming this one.

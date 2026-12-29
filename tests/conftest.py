@@ -22,11 +22,12 @@ from retail.reports.answers import SMALLEST_GROUP
 def built_world(tmp_path_factory):
     """The test bench after the whole build on the made-up world, and the raw rows themselves.
 
-    The build has eight parts, as on GitHub: dbt, then the job of step 2.2 that compares
+    The build has nine parts, as on GitHub: dbt, then the job of step 2.2 that compares
     the models on these made-up rows, then the replay of step 2.3 that scores the live
     weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then the job
     of step 4.3 that makes the ranked lists of the live weeks, then the two jobs of step 5.1
-    that make the final list, then dbt again for the tables that need the scores or the
+    that make the final list, then the job of step 3.2 that learns the yes or no rule on
+    the made-up voucher test, then dbt again for the tables that need the scores or the
     lists.
     """
     # Loaded here and not at the top, so that this file does not load a file of tests before

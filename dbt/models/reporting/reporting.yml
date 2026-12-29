@@ -3065,3 +3065,338 @@ models:
         description: How many candidates those lists were picked from, after the filter.
       - name: product_model_run_on
         description: The day on which the job of the products ran, on the clock of its machine.
+
+  - name: voucher_rule
+    description: >
+      Stage 3, step 3.2. The yes or no rule on the voucher test, which is not H&M's data:
+      the online shop Lazada published the test with the paper DESCN (KDD 2022). One row
+      per order of the customers and per answer, six in all: how many customers have the
+      answer, how many of them got a voucher by chance and how many did not, how many of
+      each responded, and the difference, which is what a voucher did for the customers
+      with that answer. A row says nothing if one of its counts is 1 to 9 customers.
+    columns:
+      - name: rule_order
+        description: >
+          The order of the customers that the row is about. 1 Two models, the rule of the
+          step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: rule_name
+        description: The name of that order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Two models", "X-learner", "Likely to respond"]
+      - name: answer_order
+        description: 1 for a yes and 2 for a no.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: answer
+        description: >
+          The answer in the words of the design. A yes is "Give a discount", which is a
+          voucher in this shop, and a no is "No discount needed".
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Give a discount", "No discount needed"]
+      - name: customers
+        description: How many customers of the random part have this answer.
+      - name: customers_with_voucher
+        description: How many of them got a voucher. Chance decided that, not the answer.
+      - name: customers_with_voucher_who_responded
+        description: How many of the customers with this answer and a voucher responded.
+      - name: customers_without_voucher
+        description: How many of the customers with this answer got no voucher.
+      - name: customers_without_voucher_who_responded
+        description: How many of the customers with this answer and no voucher responded.
+      - name: share_with_voucher
+        description: The share who responded among the customers with this answer and a voucher.
+      - name: share_with_voucher_lowest
+        description: >
+          The lower end of the range in which the true share lies with 95 percent
+          confidence (the Wilson score interval, as in step 3.1).
+      - name: share_with_voucher_highest
+        description: The upper end of that range.
+      - name: share_without_voucher
+        description: The share who responded among the customers with this answer and no voucher.
+      - name: share_without_voucher_lowest
+        description: The lower end of the range of that share.
+      - name: share_without_voucher_highest
+        description: The upper end of that range.
+      - name: difference
+        description: >
+          share_with_voucher minus share_without_voucher: what a voucher did for the
+          customers with this answer. 0.01 is one percentage point.
+      - name: difference_lowest
+        description: >
+          The lower end of the range in which the true difference lies with 95 percent
+          confidence (Newcombe's range, as in step 3.1).
+      - name: difference_highest
+        description: The upper end of that range.
+
+  - name: voucher_rule_check
+    description: >
+      Stage 3, step 3.2. The figures behind the check of the yes or no rule on the voucher
+      test, which is not H&M's data. One row per order of the customers, three in all:
+      whether the answer hangs together with who got a voucher, how much more a voucher did
+      for the customers with a yes than for those with a no, and what the rule saves and
+      keeps. A figure is left empty where a figure it needs is left empty in voucher_rule.
+    columns:
+      - name: rule_order
+        description: >
+          The order of the customers that the row is about. 1 Two models, the rule of the
+          step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: rule_name
+        description: The name of that order.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ["Two models", "X-learner", "Likely to respond"]
+      - name: customers
+        description: The customers of the random part, with either answer.
+      - name: customers_with_voucher
+        description: How many of them got a voucher.
+      - name: customers_without_voucher
+        description: How many of them got none.
+      - name: share_with_a_yes_with_voucher
+        description: The share with a yes among the customers who got a voucher.
+      - name: share_with_a_yes_without_voucher
+        description: The share with a yes among the customers who got none.
+      - name: standardised_difference
+        description: >
+          The first of those two shares minus the second, divided by the square root of the
+          mean of their two variances. The measure of step 3.1, for the answer in place of
+          a fact. The answer counts as hanging together with the voucher beyond 0.1.
+      - name: difference_in_standard_errors
+        description: >
+          The first of those two shares minus the second, divided by its standard error.
+          Chance alone puts it beyond 1.96 in 5 of 100 draws.
+      - name: difference_with_a_yes
+        description: What a voucher did for the customers with a yes (voucher_rule).
+      - name: difference_with_a_no
+        description: What a voucher did for the customers with a no.
+      - name: difference_of_differences
+        description: >
+          difference_with_a_yes minus difference_with_a_no: how much more a voucher did for
+          the customers with a yes. 0.01 is one percentage point.
+      - name: difference_of_differences_lowest
+        description: >
+          The lower end of its 95 percent range: the two ranges of voucher_rule put
+          together by squaring and adding.
+      - name: difference_of_differences_highest
+        description: The upper end of that range.
+      - name: share_of_vouchers_saved
+        description: The customers with a no as a share of all customers. They get no voucher.
+      - name: share_responding_with_vouchers_for_all
+        description: >
+          The share of all customers who respond if everybody gets a voucher: each answer
+          group responds as those of its customers did who got one.
+      - name: share_responding_with_the_rule
+        description: >
+          The share who respond if only the customers with a yes get a voucher: the
+          customers with a no respond as those of them did who got none.
+      - name: share_responding_with_no_vouchers
+        description: The share who respond if nobody gets a voucher.
+      - name: share_of_responses_kept
+        description: >
+          share_responding_with_the_rule divided by share_responding_with_vouchers_for_all.
+
+  - name: voucher_rule_by_tenth
+    description: >
+      Stage 3, step 3.2. The customers of the voucher test, which is not H&M's data, tenth
+      by tenth. One row per order of the customers and per tenth, 30 in all. The first
+      tenth holds the customers with the highest scores of each quarter of the test. The
+      rule says yes to the first five tenths, and this table shows what another line would
+      have meant. A row says nothing if one of its counts is 1 to 9 customers.
+    columns:
+      - name: rule_order
+        description: >
+          The order of the customers that the row is about. 1 Two models, the rule of the
+          step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: rule_name
+        description: The name of that order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Two models", "X-learner", "Likely to respond"]
+      - name: tenth
+        description: The tenth, 1 to 10. 1 holds the highest scores.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                quote: false
+      - name: customers
+        description: How many customers stand in this tenth, all quarters of the test together.
+      - name: customers_with_voucher
+        description: How many of them got a voucher.
+      - name: customers_with_voucher_who_responded
+        description: How many of the customers of this tenth with a voucher responded.
+      - name: customers_without_voucher
+        description: How many customers of this tenth got no voucher.
+      - name: customers_without_voucher_who_responded
+        description: How many of the customers of this tenth without a voucher responded.
+      - name: share_with_voucher
+        description: The share who responded among the customers of this tenth with a voucher.
+      - name: share_without_voucher
+        description: The share who responded among the customers of this tenth without one.
+      - name: difference
+        description: >
+          share_with_voucher minus share_without_voucher: what a voucher did for the
+          customers of this tenth.
+
+  - name: voucher_rule_model
+    description: >
+      Stage 3, step 3.2. One row about the run of the job that learned the yes or no rule
+      on the voucher test, which is not H&M's data: how many customers it scored, in how
+      many quarters, from how many facts and with which settings.
+    columns:
+      - name: part_order
+        description: The part of the test that the row is about. Always 1, the random part.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+      - name: part
+        description: The name of that part.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Random part"]
+      - name: run_on
+        description: The day on which the job ran, on the clock of its machine.
+      - name: customers
+        description: The customers of the random part. All of them got their scores.
+      - name: quarters
+        description: Into how many parts the customers were cut.
+      - name: inputs
+        description: How many facts about a customer a model read.
+      - name: customers_in_the_smallest_quarter
+        description: The customers of the quarter with the fewest customers.
+      - name: customers_in_the_largest_quarter
+        description: >
+          The customers of the quarter with the most customers. A model learned from all
+          customers but those of the quarter it scored.
+      - name: trees
+        description: How many trees a model has. A setting, fixed in advance.
+      - name: leaves
+        description: How many leaves a tree has at most. A setting, fixed in advance.
+
+  - name: voucher_same_facts
+    description: >
+      Stage 3, step 3.2. How many customers of the random part of the voucher test, which
+      is not H&M's data, are written alike in all 83 facts. One row. Step 3.1 left open
+      whether one customer of the shop can stand in several rows. This count says something
+      about that, and it decides nothing. A figure that would give away a count of 1 to 9
+      customers is left empty.
+    columns:
+      - name: part_order
+        description: The part of the test that the row is about. Always 1, the random part.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+      - name: part
+        description: The name of that part.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Random part"]
+      - name: customers
+        description: The rows of the random part. One row counts as one customer.
+      - name: sets_of_facts
+        description: How many different sets of 83 facts those rows hold.
+      - name: sets_of_facts_shared
+        description: How many of those sets stand in two or more rows.
+      - name: customers_sharing_their_facts
+        description: The rows of the shared sets.
+      - name: share_of_customers_sharing_their_facts
+        description: customers_sharing_their_facts as a share of customers.
+      - name: customers_in_sets_with_both_groups
+        description: >
+          Of the rows of the shared sets, those whose set holds both a customer with a
+          voucher and a customer without.
+      - name: customers_in_sets_of_ten_or_more
+        description: Of the rows of the shared sets, those whose set has ten rows or more.
+
+  - name: voucher_effect_within_facts
+    description: >
+      Stage 3, step 3.2. The effect of the voucher in the voucher test, which is not H&M's
+      data, worked out a second time: among customers who are alike in the three facts
+      that differed most between the two groups in step 3.1. One row. It decides nothing,
+      and it is right only if those facts were known before the vouchers went out.
+    columns:
+      - name: part_order
+        description: The part of the test that the row is about. Always 1, the random part.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+      - name: part
+        description: The name of that part.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Random part"]
+      - name: facts_held_fixed
+        description: How many facts make the cells.
+      - name: cells
+        description: How many combinations of the values of those facts there are.
+      - name: cells_compared
+        description: >
+          How many of them hold both customers with a voucher and customers without. Only
+          those can be compared.
+      - name: customers
+        description: The customers of the random part.
+      - name: customers_left_out
+        description: The customers of the cells that cannot be compared.
+      - name: difference
+        description: >
+          The share who responded with a voucher minus the share without, inside the cells,
+          weighted by the customers of each cell. Rounded to eight places. 0.01 is one
+          percentage point.
+      - name: difference_lowest
+        description: >
+          The lower end of its 95 percent range: Newcombe's range of each cell, and the
+          cells put together by squaring and adding.
+      - name: difference_highest
+        description: The upper end of that range.

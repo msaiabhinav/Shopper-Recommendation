@@ -178,3 +178,9 @@ models:
       price of the product as it was known on the first day of that week, found from
       earlier prices only. The second part of the discount score calls a piece reduced by
       it.
+  - name: int_voucher_rule_places
+    description: >
+      Step 3.2, the voucher test, which is not H&M's data. One row for each of the three
+      orders and each customer of the random part: the place of the customer among the
+      customers of their quarter of the test, by the score of that order, and the tenth
+      that the place falls in. The tables of the yes or no rule count from it.

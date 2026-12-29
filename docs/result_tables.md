@@ -65,7 +65,14 @@ that.
 Step 5.2 added no result table. It set the verdicts of the ten tests of the project side by
 side, in two small tables that are made from the saved result tables, for the dashboard. Its
 page is [every test of the project](project_tests.md).
-[The part on them](#the-table-of-the-tests) comes last.
+[The part on them](#the-table-of-the-tests) comes after that.
+
+Step 3.2 added six for a yes or no rule for vouchers, tried on the voucher test. A seventh job
+stands behind them: it lets models learn on the test which customers respond more with a
+voucher than without, and it gives every customer of the test three scores. dbt turns the
+scores into a yes or a no and counts what the customers with each answer did. Like the three
+tables of step 3.1 they are built from another shop's data, and from nothing of H&M's.
+[Their part](#the-tables-of-the-yes-or-no-rule-for-vouchers) comes last.
 
 ## What was built
 
@@ -1300,6 +1307,142 @@ files and runs their checks, and nothing else. Every build loads them as well, i
 part. After a new print with another verdict, write the two files and the page again
 ([the steps](#working-out-the-answers-again) are further down) and start that job.
 
+## The tables of the yes or no rule for vouchers
+
+Step 3.2 goes on where step 3.1 stopped. The voucher of the test raised the response a
+little, for all customers taken together, and most customers who responded with a voucher
+would have responded without one. So the next question is whether a rule can tell in advance
+for which customers a voucher does more. The step tries such a rule on the same test: the
+voucher test that the online shop Lazada published with the research paper DESCN (KDD 2022,
+[arxiv.org/abs/2207.09920](https://arxiv.org/abs/2207.09920)). It is another company's data
+and not H&M's, and [data_card.md](data_card.md#2-the-voucher-test-lazada) describes it. The
+project only reads those published results. It sends nothing to anybody.
+
+Six tables in `reporting` hold the totals. Their names start with `voucher_`.
+
+| Table | One row is | Rows |
+| --- | --- | ---: |
+| `voucher_rule` | one of the three orders of the customers with one of the two answers, "Give a discount" and "No discount needed": the customers with that answer, how many of them got a voucher and how many did not, how many of each responded, the two shares, their difference, and the 95 percent range of each of the three | 6 |
+| `voucher_rule_check` | one order: the figures of the two steps of the check, and what the rule saves and keeps | 3 |
+| `voucher_rule_by_tenth` | one order and one tenth of the customers, the highest scores first: the same counts, the two shares and their difference | 30 |
+| `voucher_rule_model` | the random part of the test: the day of the run, the customers, the quarters, the facts that a model may read, the smallest and the largest quarter, and the trees and leaves of a model | 1 |
+| `voucher_same_facts` | the random part: how many different sets of 83 facts it holds, how many of them stand in two or more rows, and how many customers share their facts with another | 1 |
+| `voucher_effect_within_facts` | the random part: the effect of the voucher worked out a second time, among customers who are alike in three facts, with its range | 1 |
+
+**The tables are not built from the real test yet.** The rules and the code of the step were
+pushed on 29 Dec 2026. The job "Build the discount tables" builds the tables next, and this
+part then says what they hold.
+
+**A job stands behind four of them.** The job of the step is
+`python -m retail.discount.learn_voucher_rule --target ...`. It reads one view,
+`marts.voucher_model_inputs`: for every customer of the random part the quarter of the test
+they belong to, whether they got a voucher, whether they responded, and the 57 facts that a
+model may read. The test is cut into four quarters, and each quarter is scored by models that
+learned from the other three, so no score comes from a model that had seen the customer. The
+job writes two tables into `ml`: `voucher_scores`, with three scores for each customer, and
+`voucher_run`, one row about the run. It turns no score into an answer and counts no
+response among the customers it scored: dbt does that. Its log shows counts and times, and
+nothing about how good an order is. The first four tables above are built from the scores.
+The last two need no job.
+
+**The three orders.** "Two models" is the rule of the step. One model learns who responds
+among the customers with a voucher and one among those without, and the score is the first
+chance minus the second: what a voucher adds, as far as the two models can tell. "X-learner"
+is a second way to learn the same thing, which the design names. "Likely to respond" is the
+simple thing to set them against: one model of who responds at all. The verdict of the step
+comes from "Two models" alone.
+
+**The answer.** Inside each quarter the customers stand in the order of their score, the
+highest first, and are cut into ten tenths by place. The answer is yes, "Give a discount", in
+the first five tenths and no, "No discount needed", in the other five. The answer is never a
+percentage and never an amount, and a score is an order and no chance.
+
+**The rules came first.** [decisions.md](decisions.md#during-stage-3), "Step 3.2", has the
+quarters, the facts that a model may read, the three orders, the line at the half, the two
+steps of the check and what the other figures show. They were written down before a model had
+learned from the test and before any customer of the test had a score.
+
+**The two steps of the check, in `voucher_rule_check`.** Step one asks whether the answer
+hangs together with who got a voucher. It should not: chance decided who got a voucher, and
+the answer comes from facts about the customer alone. `share_with_a_yes_with_voucher` and
+`share_with_a_yes_without_voucher` are the two shares, `standardised_difference` is their
+difference on the scale of step 3.1, whose line of 0.1 holds here too, and
+`difference_in_standard_errors` divides the same difference by what chance alone would make
+of it. Step two asks whether a voucher did more for the customers with a yes.
+`difference_with_a_yes` and `difference_with_a_no` are what the voucher did in each group,
+and `difference_of_differences` is the first minus the second, with the two ends of its 95
+percent range. The rule finds the customers for whom a voucher does more only if that whole
+range lies above zero.
+
+**What the rule saves and keeps, in the same table.** Three ways of handing out vouchers are
+set next to each other, each as the share of all customers who respond: a voucher for
+everybody, a voucher only for the customers with a yes, and no vouchers.
+`share_of_vouchers_saved` is the customers with a no as a share of all, and
+`share_of_responses_kept` is the second of the three shares divided by the first.
+
+**The ranges.** The range of a share is the Wilson score interval and the range of a
+difference of two shares is Newcombe's, as in step 3.1. The range of the difference of two
+differences puts the two ranges together by squaring and adding. The formulas are in the SQL
+files of the tables and in `dbt/macros/voucher_rule.sql`, and the comments there explain
+them.
+
+**The two second looks.** Step 3.1 ended with a caution: a few facts differ between the
+customers with a voucher and those without by more than chance explains. This step takes two
+looks at that, and neither decides anything. `voucher_effect_within_facts` works the effect
+of the voucher out among customers who are alike in the three facts that lay furthest out.
+`voucher_same_facts` counts the customers who are written alike in all 83 facts, which says
+something about whether one customer of the shop can stand in several rows. The three figures
+of the first are rounded to eight places, because a sum of decimal numbers can differ in its
+last digits from build to build. Nothing is sorted, ranked or cut by them.
+
+**The rule on small groups.** A row of `voucher_rule` or of `voucher_rule_by_tenth` says
+nothing if one of six counts is 1 to 9 customers: the customers with a voucher, those of them
+who responded, those of them who did not, and the same three for the customers without a
+voucher. A figure of `voucher_rule_check` that needs such a row is left empty too.
+`voucher_same_facts` leaves everything about the customers who share their facts empty if 1
+to 9 customers share them, or if all but 1 to 9 do. A count of nobody is shown.
+
+**A small build of their own.** The job "Build the discount tables" builds only what reads
+the voucher test: the tables of step 3.1 and of this step, with their checks. It has three
+parts since this step: dbt, then the job, then dbt again for the four tables that need the
+scores. The tables read none of H&M's tables, so building them alone gives the same tables as
+a full build would. "Build the tables" builds them as well: the job of this step is the
+eighth of its nine parts.
+
+**The voucher test has no tenth of its own.** The checks that GitHub runs on every change let
+the job learn from all of the test and build these six tables from all of it, into the
+datasets of the sample. Nothing prints them: the log of the job shows counts and times, and
+the check of the result tables prints no number. A result comes only from `reporting`.
+
+**82 new checks**, 855 in all.
+
+| What is checked | Checks |
+| --- | ---: |
+| The view of the facts as the file writes them: every customer stands in it once, with both codes | 5 |
+| The table of the customers of the test: every customer stands in it once, every column is filled, the voucher and the response are a 0 or a 1, and the quarter is one of the four | 12 |
+| The view that the job reads holds every customer of that table once, and nobody else | 3 |
+| The table of the scores: every customer of the test has three scores and a quarter, and nobody else has | 8 |
+| The row about the run is filled, and it names four quarters | 14 |
+| The keys of the six result tables are filled, an order, an answer and a tenth stand in their tables as often as they should, and each is one that exists | 35 |
+| The table of the customers, gone through by its rule: the voucher and the response of the file, the two codes, the quarter by a second route, how many customers are written alike, and the view that the job reads | 1 |
+| The scores fit the customers: nobody is missing, nobody is added, and the scores name the quarter that the customer is in | 1 |
+| The answers and the tenths, counted a second time straight from the scores and without dividing, and the rule on small groups | 1 |
+| Every share, range and difference, worked out a second time from the counts, and the figures of the check from the rows of the answers | 1 |
+| The two second looks, counted again by another route | 1 |
+
+The five longer checks are queries in `dbt/tests`. 32 of the 82 run in the first part of a
+build and 50 in the last, after the job.
+
+**The same tables, worked out twice.** `tests/test_voucher_rule.py` builds seven made-up
+voucher tests on the test bench, with the 86 columns of the real files, and two of them a
+second time with the rule on small groups switched on. The largest has 2,459 made-up
+customers, of whom some are written alike in pairs, in threes and in a set of twelve. The
+smallest has nobody. The job runs on each. Every score is worked out a second time in plain
+Python with a second set of models, and all six tables are worked out a second time from the
+made-up rows. One test turns round the voucher and the answer of every customer of one
+quarter, and not one score of that quarter may change. The check of the step is tried on
+made-up tables for every verdict. The made-up rows feed no result.
+
 ## How the tables are checked
 
 A result table is easy to get wrong without anyone noticing. A join that loses a few customers
@@ -1344,12 +1487,13 @@ by hand. It is not part of the automatic tests.
 
 ### Checks that can fail
 
-A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 121 rules on
+A check that cannot fail proves nothing. `tests/test_clean_tables.py` breaks 126 rules on
 purpose in a copy of the made-up tables and makes sure that the check for each rule fails. That
-covers all 118 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
+covers all 123 longer checks of the project: the 12 of step 1.2, the six of step 1.3, the eight
 of step 2.1, the seven of step 2.2, the four of step 2.3, the six of step 2B.1, the four of
 step 2B.2, the five of step 4.1, the ten of step 4.2, the fifteen of step 4.3, the five of
-step 3.1, the seven of step 3.3, the thirteen of step 5.1 and the two of step 5.2 among them.
+step 3.1, the seven of step 3.3, the thirteen of step 5.1, the two of step 5.2 and the five of
+step 3.2 among them.
 
 ## From BigQuery to the pages
 
@@ -1360,12 +1504,13 @@ data on. So a number takes a guarded way onto the page.
    all checks. Since step 2.2 the likely-buyer job runs in the middle of it, between two runs
    of dbt, since step 2.3 the replay runs right after that job, since step 4.2 the
    what-to-show job runs after the replay, since step 4.3 the job of the live lists runs
-   after the what-to-show job, and since step 5.1 the two jobs of the final list run after
-   that one. The job "Build the discount tables" builds only the three tables of the voucher
-   test, which read none of H&M's tables. The job "Build the discount score" builds only the
-   tables of the discount score of step 3.3, and the job "Build the final list" only the
-   final list of step 5.1.
-2. **Print.** The job "Print the answers" reads all 72 result tables and prints them into its
+   after the what-to-show job, since step 5.1 the two jobs of the final list run after
+   that one, and since step 3.2 the job of the yes or no rule for vouchers runs after those
+   two. The job "Build the discount tables" builds only the tables of the voucher test, those
+   of step 3.1 and of step 3.2, which read none of H&M's tables. The job "Build the discount
+   score" builds only the tables of the discount score of step 3.3, and the job "Build the
+   final list" only the final list of step 5.1.
+2. **Print.** The job "Print the answers" reads all 78 result tables and prints them into its
    log and onto the page of the run. Before it prints, every table has to pass the rules below.
    If one table fails, nothing at all is printed.
 3. **Save.** `collect_answers.py` reads the tables out of a saved copy of that log and writes

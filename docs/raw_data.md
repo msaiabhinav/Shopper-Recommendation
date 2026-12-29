@@ -261,6 +261,13 @@ every test of the project, and runs 36 more checks, so it ends with "PASS=398": 
 "PASS=476". That makes 773 checks. The job "Load the table of tests" loads those two files
 alone and ends with "PASS=39": 2 loaded files, 36 checks and that line.
 
+Since step 3.2 a build has nine parts. The job of the yes or no rule for vouchers runs after
+the two jobs of the final list: it learns on the voucher test and gives every customer of
+that test three scores. The first part also builds two views and three tables of that step
+and runs 32 more checks, and the last part builds four more result tables and runs 50 more.
+That makes 855 checks. The lines that those runs end with are added here once the logs of
+the runs have shown them.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

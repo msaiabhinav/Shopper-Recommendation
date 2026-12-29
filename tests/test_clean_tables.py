@@ -99,12 +99,13 @@ def made_up_purchases() -> list[tuple]:
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after the whole build: every table built and every check run, once.
 
-    The build has eight parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    The build has nine parts, as on GitHub: dbt, then the job of step 2.2 that compares the
     models and gives the customers a score, then the replay of step 2.3 that scores the live
     weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then the job
     of step 4.3 that makes the ranked lists of the live weeks, then the two jobs of step 5.1
-    that put the customers of the final list in order and make their lists, then dbt again
-    for what needs the tables of the six jobs.
+    that put the customers of the final list in order and make their lists, then the job of
+    step 3.2 that learns the yes or no rule on the made-up voucher test, then dbt again for
+    what needs the tables of the seven jobs.
     """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
@@ -164,10 +165,18 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("final_list_by_knowledge", "final_list_by_source", "final_list_models"):
         assert statuses[table] == "success"
+    # The yes or no rule of step 3.2, on the made-up voucher test.
+    for table in ("stg_voucher_random_as_written", "dim_voucher_customers"):
+        assert statuses[table] == "success"
+    for table in ("voucher_model_inputs", "voucher_rule", "voucher_rule_check"):
+        assert statuses[table] == "success"
+    for table in ("voucher_rule_by_tenth", "voucher_rule_model", "voucher_same_facts"):
+        assert statuses[table] == "success"
+    assert statuses["voucher_effect_within_facts"] == "success"
     # The two tables of the tests of step 5.2 are loaded from files, and not built by a query.
     for table in ("project_tests", "project_tests_voucher"):
         assert statuses[table] == "success"
-    # 118 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    # 123 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
@@ -175,9 +184,10 @@ def test_everything_builds_and_every_check_passes(built):
     # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, 15 on the
     # judgement of step 4.3 with its example customers, 5 on the read-out of the voucher
     # test of step 3.1, 7 on the discount score of step 3.3, 13 on the final list of
-    # step 5.1, and 2 on the two tables of the tests of step 5.2.
+    # step 5.1, 2 on the two tables of the tests of step 5.2, and 5 on the yes or no rule
+    # of step 3.2.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 118
+    assert len(own_checks) == 123
     assert own_checks <= set(statuses)
 
 
@@ -774,6 +784,31 @@ FAULTS = {
         "update reporting.discount_balance set standardised_difference = "
         "standardised_difference + 0.5 where fact_order = 2"
     ),
+    # The yes or no rule of step 3.2, on the same made-up voucher test.
+    "voucher_customers_follow_their_rule": (
+        # A customer stands in another quarter of the test than their facts put them in.
+        "update marts.dim_voucher_customers set test_quarter = test_quarter % 4 + 1 "
+        "where data_id = '0'"
+    ),
+    "voucher_scores_fit_the_customers": (
+        # A customer of the test has no scores.
+        "delete from ml.voucher_scores where data_id = '1'"
+    ),
+    "voucher_rule_counts_every_customer": (
+        # One customer more with a voucher in a tenth than the scores put there.
+        "update reporting.voucher_rule_by_tenth "
+        "set customers_with_voucher = customers_with_voucher + 1 "
+        "where rule_order = 3 and tenth = 10"
+    ),
+    "voucher_rule_figures_follow_their_rule": (
+        # The rule would save more vouchers than it has customers with a no.
+        "update reporting.voucher_rule_check "
+        "set share_of_vouchers_saved = share_of_vouchers_saved + 0.01 where rule_order = 2"
+    ),
+    "voucher_second_looks_hold_a_second_count": (
+        # One set of facts more than the customers of the test have between them.
+        "update reporting.voucher_same_facts set sets_of_facts = sets_of_facts + 1"
+    ),
     # The discount score of step 3.3. Customer 1 buys a blue shirt every day at one price,
     # so no piece is reduced: they have a score in every live week, with both parts 0, and
     # the answer is no. Customer 3 has a score in the last live week only.
@@ -1009,14 +1044,18 @@ TWO_COLUMN_LINKS = {
 }
 # A link through one column: one row on the left, many rows or none on the right.
 ONE_TO_MANY = "||--o{"
-# Two links through one column have exactly one row on each side: every customer has one row
-# in the table of the customer groups, and one in the table of the moves between them. The
+# Three links through one column have exactly one row on each side: every customer has one row
+# in the table of the customer groups, and one in the table of the moves between them, and
+# every customer of the voucher test has one in the view of what a model may read. The
 # short check makes sure that a row there belongs to a customer that exists, and the longer
 # check named here that no customer is missing.
 ONE_TO_ONE = "||--||"
 ONE_TO_ONE_LINKS = {
     ("dim_customers", "dim_customer_groups"): "customer_groups_cover_every_customer",
     ("dim_customers", "dim_customer_moves"): "customer_moves_cover_every_customer",
+    # The voucher test of step 3.2, which is not H&M's data: every customer of that test
+    # has one row in the view that the job of the step reads.
+    ("dim_voucher_customers", "voucher_model_inputs"): "voucher_customers_follow_their_rule",
 }
 # A link through one column that also names a row of the table on the right: one row on
 # the left, one row or none on the right. Two short checks stand behind such a line: the
@@ -1095,6 +1134,10 @@ THE_FINAL_ORDER_JOB_READS = (
 )
 FINAL_PRODUCTS_BOX = "final_products_job"
 THE_FINAL_PRODUCTS_JOB_READS = THE_WHAT_TO_SHOW_JOB_READS
+# The job of the yes or no rule of step 3.2 is the seventh. It reads one view of the
+# voucher test, which is another company's data, and no table of H&M's.
+VOUCHER_RULE_BOX = "voucher_rule_job"
+THE_VOUCHER_RULE_JOB_READS = ("voucher_model_inputs",)
 
 
 def pictures() -> tuple[str, str]:
@@ -1243,7 +1286,9 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     # dbt knows the tables of the dataset "ml" only as tables that are already there. The
     # job of step 2.2 writes five of them, from the features and the labels. The replay of
     # step 2.3 writes three more, the what-to-show job of step 4.2 three, the job of the
-    # live lists of step 4.3 three, and the two jobs of the final list of step 5.1 two each.
+    # live lists of step 4.3 three, the two jobs of the final list of step 5.1 two each,
+    # and the job of the yes or no rule of step 3.2 two.
+    from retail.discount.learn_voucher_rule import TABLES as TABLES_OF_THE_VOUCHER_RULE
     from retail.final_list.list_products import TABLES as TABLES_OF_THE_FINAL_PRODUCTS
     from retail.final_list.order_customers import TABLES as TABLES_OF_THE_FINAL_ORDER
     from retail.propensity.compare_models import TABLES
@@ -1258,9 +1303,10 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
         TABLES_OF_THE_LIVE_LISTS,
         TABLES_OF_THE_FINAL_ORDER,
         TABLES_OF_THE_FINAL_PRODUCTS,
+        TABLES_OF_THE_VOUCHER_RULE,
     )
     assert datasets["ml"] == {table for tables in of_the_jobs for table in tables}
-    assert len(datasets["ml"]) == sum(len(tables) for tables in of_the_jobs) == 18
+    assert len(datasets["ml"]) == sum(len(tables) for tables in of_the_jobs) == 20
     arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
     arrows |= {(JOB_BOX, table) for table in TABLES}
     arrows |= {(table, REPLAY_BOX) for table in THE_REPLAY_READS}
@@ -1273,6 +1319,8 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     arrows |= {(FINAL_ORDER_BOX, table) for table in TABLES_OF_THE_FINAL_ORDER}
     arrows |= {(table, FINAL_PRODUCTS_BOX) for table in THE_FINAL_PRODUCTS_JOB_READS}
     arrows |= {(FINAL_PRODUCTS_BOX, table) for table in TABLES_OF_THE_FINAL_PRODUCTS}
+    arrows |= {(table, VOUCHER_RULE_BOX) for table in THE_VOUCHER_RULE_JOB_READS}
+    arrows |= {(VOUCHER_RULE_BOX, table) for table in TABLES_OF_THE_VOUCHER_RULE}
 
     _, way = pictures()
     drawn_datasets = {
@@ -1284,7 +1332,7 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
-    # Each of the six jobs is drawn once, outside every dataset.
+    # Each of the seven jobs is drawn once, outside every dataset.
     for job in (
         JOB_BOX,
         REPLAY_BOX,
@@ -1292,5 +1340,6 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
         LIVE_LISTS_BOX,
         FINAL_ORDER_BOX,
         FINAL_PRODUCTS_BOX,
+        VOUCHER_RULE_BOX,
     ):
         assert len(re.findall(rf"^    {job}\(\[", way, flags=re.M)) == 1

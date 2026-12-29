@@ -1,22 +1,34 @@
-# Builds the tables of the voucher test, and nothing else, in BigQuery. Stage 3, step 3.1.
-# It is started by hand: Actions tab, "Build the discount tables", "Run workflow".
+# Builds the tables of the voucher test, and nothing else, in BigQuery. Stage 3, steps 3.1
+# and 3.2. It is started by hand: Actions tab, "Build the discount tables", "Run workflow".
 #
 # The voucher test is not H&M's data. The online shop Lazada published it with the research
 # paper DESCN (KDD 2022), and docs/data_card.md has the source. The job "Load the voucher
 # test" has put its two files into the dataset raw_voucher_test. This job reads them and
-# builds two cleaned views in "staging" and three small result tables in "reporting":
-# discount_readout, discount_effect and discount_balance. It runs every check on them.
+# nothing else. It has three parts.
 #
-# Why a job of its own. "Build the tables" builds everything, and it reads about 87 GiB of
-# the 1,024 GiB that BigQuery gives for free in a month. The tables of the voucher test read
-# none of H&M's tables. So building them alone gives the same tables as a full build would,
-# and it reads only the two small tables of the voucher test. "Build the tables" builds them
-# as well, in its first part.
+# 1. dbt builds what needs no score: three cleaned views in "staging", the customers of the
+#    test with the quarter each belongs to and the view of what a model may read, in
+#    "marts", and five small result tables in "reporting": discount_readout, discount_effect
+#    and discount_balance of step 3.1, and voucher_same_facts and
+#    voucher_effect_within_facts of step 3.2.
+# 2. The job of step 3.2 learns the yes or no rule on the test and gives each of its
+#    customers three scores, in the dataset "ml".
+# 3. dbt checks those scores and builds the four result tables that need them:
+#    voucher_rule, voucher_rule_check, voucher_rule_by_tenth and voucher_rule_model.
+#
+# Why a job of its own. "Build the tables" builds everything, and it reads more than 100 GiB
+# of the 1,024 GiB that BigQuery gives for free in a month. The tables of the voucher test
+# read none of H&M's tables. So building them alone gives the same tables as a full build
+# would, and it reads only the two small tables of the voucher test and what is built from
+# them. "Build the tables" builds them as well.
 #
 # "source:voucher_test+" means the two raw tables of the voucher test and whatever is built
-# from them. dbt writes only to the datasets staging and reporting. The raw tables are read
-# and never changed. The log shows counts, never rows of data, and nothing is saved as an
-# artifact. The job "Print the answers" prints the three result tables.
+# from them. "source:ml+" means the tables of the model jobs and whatever is built from
+# them, and the third part names the two tables of this job among them. dbt writes only to
+# the datasets staging, marts and reporting, and the job only to the dataset ml. The raw
+# tables are read and never changed. The log shows counts and times, never rows of data and
+# nothing about how good a rule is, and nothing is saved as an artifact. The job "Print the
+# answers" prints the result tables.
 name: Build the discount tables
 
 on:
@@ -63,7 +75,7 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
-      - name: Build the tables of the voucher test and run their checks
+      - name: Build the tables of the voucher test that need no score, and run their checks
         # "dbt build" goes through the tables in the order in which they depend on each other.
         # After each table it runs the checks on it. If a check fails, the tables that would
         # be built from the faulty one are skipped.
@@ -71,7 +83,24 @@ jobs:
         # says how much data BigQuery read.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
-          --select "source:voucher_test+"
+          --select "source:voucher_test+" --exclude "source:ml+"
+      - name: Learn the yes or no rule on the voucher test
+        # The job of step 3.2 (src/retail/discount/learn_voucher_rule.py). The test is cut
+        # into four quarters. Models learn from three of them who responds with a voucher
+        # and who without, and score the customers of the fourth, four times over. So every
+        # customer gets scores, and none from a model that saw them. If nothing that decides
+        # the scores has changed since the last run, the job keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a rule is: the job
+        # turns no score into a yes or a no and counts no response among the customers it
+        # scored.
+        run: uv run python -m retail.discount.learn_voucher_rule --target bigquery
+      - name: Build the tables that need the scores, and run their checks
+        # dbt checks the two tables of the job and builds the four result tables of the rule
+        # from them. What the voucher did for the customers with a yes and for those with a
+        # no is counted here, in SQL.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "source:ml.voucher_scores+ source:ml.voucher_run+"
       - name: Say what is stored in BigQuery now
         # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
         # every table, and how much of the free 10 GiB of storage they take together. It runs

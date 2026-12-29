@@ -205,3 +205,40 @@ Noted in step 5.2, the table of the tests:
   every build, though the two tables hold ten rows. One check for each table that looks at
   every column at once would read 0.02 GiB. The log would then no longer name each thing
   that is checked.
+
+Noted in step 3.2, the yes or no rule for vouchers:
+
+- Learning from the targeted part as well. The files of the voucher test hold a second,
+  larger part, in which the shop chose who got a voucher. The paper behind the test is about
+  that very question: how to learn from such data what a voucher adds. The step uses the
+  random part alone, because only there did chance decide. A model that also learns from the
+  targeted part would have about five times as many customers to learn from, and it would
+  still be judged on the random part. It needs the facts of the targeted part, which are not
+  loaded, so the owner is asked first, and it needs a rule for how the shop's choice is
+  taken into account.
+- A larger test. The step says in advance that the test may be too small to tell a good rule
+  from a random choice, because the whole effect of the voucher is small. Only the shop
+  could run a larger test. A second published test of the same kind would be the nearest
+  thing, and it would be a new data set, which the owner decides.
+- Other ways of learning what a voucher adds. The step names one rule in advance and shows
+  two more orders next to it. Other learners exist, for example one model that reads the
+  voucher as an input, or a model that is fitted to the difference directly. Each would be a
+  candidate that is named before its result, and a choice among candidates would need
+  customers that are held back for the choice alone.
+- Settings that are searched for. The models of the step have settings that were fixed in
+  advance and never tried against others. A search would need a second cut inside the
+  customers to learn from, so that no setting is picked on the customers it is judged on.
+- A line that is picked on other customers than it is shown on. The owner picks the line
+  between yes and no from the table by tenths, and that table is counted on the same
+  customers on whom the line is then shown. A cut into customers for picking the line and
+  customers for showing it would make the figures at a picked line fair.
+- Money. A voucher costs something and a response is worth something, and the data holds
+  neither. With the two numbers of a real shop, the line could be put where one more voucher
+  stops paying for itself.
+- Names for the facts. Nobody outside the shop knows what the facts of the test mean, so the
+  rule can be judged and not explained. With a shop's own data the page could say which
+  kinds of customers get a yes.
+- A count of the customers who share their facts, taken further. The step counts the
+  customers who are written alike in every fact. If there are many, the ranges of steps 3.1
+  and 3.2 could be worked out a second time with each set of facts as one unit. That would
+  be a new rule, written down before the look.

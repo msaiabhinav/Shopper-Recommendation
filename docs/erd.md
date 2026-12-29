@@ -4,8 +4,8 @@ An ERD is a picture of a database. The letters stand for "entity relationship di
 one box for each table, with the columns of the table in it, and a line wherever two tables
 share a column.
 
-This page has that picture for the twenty tables and views in the dataset `marts`. Four of
-them are the clean tables, and every answer of the project is worked out from these four. Two
+This page has that picture for the twenty-two tables and views in the dataset `marts`. Four of
+them are the clean tables, and every answer about H&M's customers is worked out from these four. Two
 belong to stage 2, which predicts who buys in the next week: `features_customer_week` and
 `labels_customer_week`. Two belong to stage 2B, which asks who the customers are:
 `dim_customer_groups` and `dim_customer_moves`. Three belong to stage 4, which asks what to
@@ -13,8 +13,10 @@ show each customer: `fct_best_sellers`, `fct_list_hits` and `fct_judged_best_sel
 belong to stage 3, which asks who really needs a discount: `fct_discount_scores` and
 `fct_discount_outcomes`. The last seven belong to stage 5, which puts the three answers into
 one list with a row for each customer: `features_final_week`, `fct_final_best_sellers`,
-`fct_final_list`, and four views that read the list. A second picture shows where all of them
-sit between the files from Kaggle and the results.
+`fct_final_list`, and four views that read the list. The last two hold nothing of H&M's:
+`dim_voucher_customers` and `voucher_model_inputs` hold the customers of the voucher test of
+stage 3, which another shop published. No line joins them with any other box. A second
+picture shows where all of them sit between the files and the results.
 
 Both pictures are written as text on this page, and GitHub draws them. So they are kept in the
 repository like the code, and they change together with the tables. Four tests compare them
@@ -54,6 +56,7 @@ erDiagram
     dim_articles ||--o{ final_list_products : "article_id"
     final_list ||--o| look_up_customers : "customer_key"
     dim_articles ||--o| look_up_products : "article_id"
+    dim_voucher_customers ||--|| voucher_model_inputs : "data_id"
 
     dim_customers {
         number customer_key PK
@@ -336,6 +339,78 @@ erDiagram
         text product_type
         text colour_group
     }
+    dim_voucher_customers {
+        text data_id PK
+        number got_voucher
+        number responded
+        text facts_code
+        number customers_with_these_facts
+        number test_quarter
+        text tie_code
+    }
+    voucher_model_inputs {
+        text data_id PK
+        number test_quarter
+        number got_voucher
+        number responded
+        text f1
+        text f2
+        text f3
+        text f4
+        text f5
+        text f6
+        text f7
+        text f8
+        text f9
+        text f11
+        text f12
+        text f13
+        text f14
+        text f15
+        text f16
+        text f17
+        text f20
+        text f21
+        text f22
+        text f23
+        text f24
+        text f25
+        text f27
+        text f29
+        text f34
+        text f36
+        text f37
+        text f38
+        text f39
+        text f41
+        text f42
+        text f46
+        text f50
+        text f51
+        text f54
+        text f55
+        text f58
+        text f59
+        text f60
+        text f62
+        text f63
+        text f64
+        text f65
+        text f66
+        text f67
+        text f68
+        text f69
+        text f71
+        text f72
+        text f73
+        text f74
+        text f77
+        text f78
+        text f79
+        text f80
+        text f81
+        text f82
+    }
 ```
 
 ### How to read it
@@ -351,8 +426,9 @@ erDiagram
   the place name a row, and in `fct_list_hits` it takes four columns: the week, the
   customer, the product and the list. The three stored tables of the final list hold one
   week only, so one column is enough there: the customer in `features_final_week` and in
-  `fct_final_list`, and the place in `fct_final_best_sellers`. The letters stand for
-  "primary key".
+  `fct_final_list`, and the place in `fct_final_best_sellers`. In the two boxes of the
+  voucher test it is `data_id`, the number of a row in the published file. The letters
+  stand for "primary key".
 - **FK** marks a column that points to a row of another table. The letters stand for "foreign
   key".
 - **The four views of the final list carry no marks.** A view stores nothing. dbt's short
@@ -595,22 +671,56 @@ come from them, for the same reason as above: a row of the list adds up the purc
 52 weeks. A check counts them a second time, day by day, and looks at no day from
 23 Sep 2020 on (`final_list_counts_only_earlier_purchases`).
 
+### The voucher test of stage 3
+
+Two boxes stand apart from all the others. They hold no customer of H&M's. The online shop
+Lazada once gave vouchers to some of its customers by chance and published what happened,
+with the research paper DESCN (KDD 2022). Step 3.2 tries a yes or no rule for vouchers on
+those published results. The project only reads them, and nothing is sent to anybody.
+
+- `dim_voucher_customers` is a stored table with one row for each row of the random part
+  of the published file, which counts as one customer of that shop. It says whether the
+  customer got a voucher and whether they responded, and it puts the customer in one of
+  four quarters of the test. The quarter comes from `facts_code`, a code worked out from
+  all 83 facts that the file holds about the customer. So customers who are written alike
+  in every fact are always in the same quarter. `tie_code` puts customers with the same
+  score in an order that has nothing to do with the file.
+- `voucher_model_inputs` is a view with the same customers. It is everything that the job
+  of step 3.2 may read: the quarter, the voucher, the response, and 57 of the 83 facts, as
+  the file writes them. The facts have no names in the file, only numbers. The other 26
+  are left out by a rule that [decisions.md](decisions.md#during-stage-3) gives.
+
+`data_id` is the number of a row in the file and no customer id: the file holds none.
+Both are still about single customers of that shop, so nothing public reads them. The six
+result tables of the step hold totals only.
+
+| Link | In words | What a check makes sure of |
+| --- | --- | --- |
+| `dim_voucher_customers` to `voucher_model_inputs`, through `data_id` | Every customer of the test has exactly one row in the view, and the other way round. | Every row of the view belongs to a customer of the table and no customer has two rows. A longer check makes sure that no customer is missing from the view, and that the view says the same quarter, voucher and response as the table (`voucher_customers_follow_their_rule`) |
+
+No line joins the two boxes with a box that holds H&M's data, and none ever may: a test
+reads dbt's own list of what is built from what and makes sure of it
+(`tests/test_voucher_readout.py`).
+
 ## Where the tables sit
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
 each stage of the way from the files to the results. An arrow leads from a table to the
-table that is built from it. The six rounded boxes are not tables. They are Python
+table that is built from it. The seven rounded boxes are not tables. They are Python
 programs: the job of step 2.2, which compares the models and gives the customers a score, the
 replay of step 2.3, which scores the 12 live weeks with the best model and then counts who
 bought, the what-to-show job of step 4.2, which makes a ranked list of twelve products
 for every customer who bought in a judging week, the job of the live lists of step 4.3,
-which makes the same kind of list for every customer who bought in a live week, and the two
-jobs of the final list of step 5.1: the first puts the customers of the list in the order of
-the purchase model, and the second makes twelve products for each of them.
+which makes the same kind of list for every customer who bought in a live week, the two
+jobs of the final list of step 5.1, of which the first puts the customers of the list in
+the order of the purchase model and the second makes twelve products for each of them, and
+the job of step 3.2, which learns a yes or no rule for vouchers on the voucher test.
 
 One dataset stands apart: `raw_voucher_test`. It holds the voucher test of stage 3, which
-is another company's data and not H&M's. Its two tables lead to two views and from there
-straight to the result tables. No arrow joins them with a table that holds H&M's data.
+is another company's data and not H&M's. Its two tables lead to three views. From there
+one way leads straight to the result tables, and a second way leads through the customers
+of the test and the job of step 3.2 to the scores of those customers, and then to the
+result tables. No arrow joins anything on these ways with a table that holds H&M's data.
 
 ```mermaid
 flowchart LR
@@ -629,8 +739,9 @@ flowchart LR
         stg_articles
         stg_voucher_random
         stg_voucher_targeted
+        stg_voucher_random_as_written
     end
-    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists, the discount score, the final list"]
+    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists, the discount score, the final list, the customers of the voucher test"]
         fct_purchases
         fct_customer_week
         dim_customers
@@ -651,8 +762,10 @@ flowchart LR
         final_list_products
         look_up_customers
         look_up_products
+        dim_voucher_customers
+        voucher_model_inputs
     end
-    subgraph ml["ml: what the six model jobs write"]
+    subgraph ml["ml: what the seven model jobs write"]
         propensity_scores
         propensity_scored_weeks
         propensity_contest
@@ -671,6 +784,8 @@ flowchart LR
         final_score_run
         final_recommendations
         final_recommendation_run
+        voucher_scores
+        voucher_run
     end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
@@ -681,6 +796,7 @@ flowchart LR
     live_lists_job(["the job of the live lists, in Python"])
     final_order_job(["the job that puts the final list in order, in Python"])
     final_products_job(["the job of the products of the final list, in Python"])
+    voucher_rule_job(["the job of the yes or no rule on the voucher test, in Python"])
 
     raw_transactions_train --> stg_purchases
     raw_customers --> stg_customers
@@ -758,6 +874,17 @@ flowchart LR
     targeted_part --> stg_voucher_targeted
     stg_voucher_random --> result_tables
     stg_voucher_targeted --> result_tables
+    random_part --> stg_voucher_random_as_written
+    stg_voucher_random --> dim_voucher_customers
+    stg_voucher_random_as_written --> dim_voucher_customers
+    dim_voucher_customers --> voucher_model_inputs
+    stg_voucher_random_as_written --> voucher_model_inputs
+    voucher_model_inputs --> voucher_rule_job
+    voucher_rule_job --> voucher_scores
+    voucher_rule_job --> voucher_run
+    dim_voucher_customers --> result_tables
+    voucher_scores --> result_tables
+    voucher_run --> result_tables
     fct_purchases --> fct_discount_outcomes
     fct_purchases --> fct_discount_scores
     replay_scores --> fct_discount_scores
@@ -803,9 +930,9 @@ flowchart LR
 | --- | --- | --- |
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `raw_voucher_test` | The two files of the voucher test of stage 3, every column as text: the random part whole, and three columns of the targeted part. It is another company's data, so it has a dataset of its own | The job "Load the voucher test" |
-| `staging` | The same three tables with proper types and short keys, and the two tables of the voucher test with proper types. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
-| `marts` | The twenty tables and views of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, the three tables of the lists of stage 4, which are stored, the two tables of the discount score of stage 3, which are stored, and the seven of the final list of stage 5: two stored tables and five views | dbt |
-| `ml` | What the six model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week. Step 5.1: a score of the purchase model and twelve products for every customer of the final list | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products`, `retail.replay.live_lists`, `retail.final_list.order_customers` and `retail.final_list.list_products`, between two runs of dbt |
+| `staging` | The same three tables with proper types and short keys, and the two tables of the voucher test with proper types. The random part of the voucher test has a second view, which keeps every fact as the file writes it. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
+| `marts` | The twenty-two tables and views of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, the three tables of the lists of stage 4, which are stored, the two tables of the discount score of stage 3, which are stored, the seven of the final list of stage 5: two stored tables and five views, and the two of the voucher test of step 3.2, which hold nothing of H&M's: a stored table and a view | dbt |
+| `ml` | What the seven model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week. Step 5.1: a score of the purchase model and twelve products for every customer of the final list. Step 3.2: three scores for every customer of the voucher test, which is not H&M's data | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products`, `retail.replay.live_lists`, `retail.final_list.order_customers`, `retail.final_list.list_products` and `retail.discount.learn_voucher_rule`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
@@ -847,10 +974,17 @@ that the second job wrote, and the products table for the names. The six result 
 the step read the views, the products of the lists and the two rows about the runs of the
 jobs.
 
-The two views of the voucher test read their raw tables and nothing else, and the three
-result tables of step 3.1, whose names start with `discount`, read those two views and
-nothing else. A test reads dbt's own list of what is built from what and makes sure that no
-table has both the voucher test and an H&M table behind it
+The three views of the voucher test read their raw tables and nothing else, and the three
+result tables of step 3.1, whose names start with `discount`, read two of those views and
+nothing else. Step 3.2 goes on from there. The table of the customers of the test reads two
+views of the random part: one for the voucher and the response, and one for the facts as
+the file writes them, from which the quarter of each customer follows. The view of the
+inputs reads that table and the facts. The job of the step reads this one view and writes
+the scores. Two of the six result tables of the step, whose names start with `voucher`, need
+no score: one counts the customers who share all their facts, and one works the effect of
+the voucher out among customers who are alike in three facts. The other four read the
+scores and the table of the customers. A test reads dbt's own list of what is built from
+what and makes sure that no table has both the voucher test and an H&M table behind it
 (`tests/test_voucher_readout.py`).
 
 ### The dataset `ml`
@@ -858,8 +992,9 @@ table has both the voucher test and an H&M table behind it
 A model is trained in Python, not in SQL. So one dataset is not built by dbt. The likely-buyer
 job reads the features and the labels, compares the models, and writes five tables into `ml`.
 The replay writes three more, the what-to-show job another three, the job of the live lists
-three, and the two jobs of the final list two each. dbt then reads all of them like the raw
-tables, checks them, and builds tables from them.
+three, the two jobs of the final list two each, and the job of the yes or no rule on the
+voucher test two. dbt then reads all of them like the raw tables, checks them, and builds
+tables from them.
 
 | Table | One row is | Columns |
 | --- | --- | --- |
@@ -958,12 +1093,32 @@ the three sources. The score is used as an order and never shown as a chance: db
 into a place, and the list shows the place. Both tables are about single customers, so
 nothing public reads them.
 
+The job of step 3.2 is the one job that reads nothing of H&M's. It reads the view
+`voucher_model_inputs`: the customers of the voucher test, which the online shop Lazada
+published with the research paper DESCN (KDD 2022). The test is cut into four quarters. For
+each quarter, models learn from the customers of the other three who responds with a
+voucher and who responds without, and then score the customers of this quarter. So every
+customer gets scores, and none from a model that saw them. The job turns no score into a
+yes or a no and counts no response among the customers it scored: dbt does that.
+
+| Table | One row is | Columns |
+| --- | --- | --- |
+| `voucher_scores` | a customer of the random part of the voucher test | `data_id`, `test_quarter`, and three scores in billionths, one for each order that the step tries: `two_models_in_billionths`, `x_learner_in_billionths` and `likely_to_respond_in_billionths` |
+| `voucher_run` | the last run of the job | the day, how many customers it scored and in how many quarters, the settings of the models, and three codes: two say whether anything has changed, and one stands for all the scores |
+
+`voucher_scores` has one row for each customer of the test. Its `data_id` points to
+`dim_voucher_customers`, and a check follows that link. A longer check makes sure that
+every customer has scores and nobody else has, and that the scores name the quarter that
+the customer is in: a wrong quarter would mean that a model had seen the customer it
+scored. A score is an order of the customers of a quarter and never a chance. The table is
+about single customers of that shop, so nothing public reads it.
+
 ## What the pictures do not show
 
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Thirty-four steps of SQL that are not stored.** The tables of the markdown check share three
+- **Thirty-five steps of SQL that are not stored.** The tables of the markdown check share three
   steps, in `dbt/models/intermediate`. The tables of stage 2 share the list of the weeks that
   are predicted. Two tables of step 2.2 share the lines of customers that are cut into
   parts, and the tables of step 2.3 share the same lines for the live weeks. The tables of
@@ -980,8 +1135,10 @@ nothing public reads them.
   the week. The tables of step 5.1 share five: the week of the final list, the customers of
   the list, what each of them bought in the 52 weeks before, the products of the lists
   with one row for each place, and the regular price of every product as it was known on
-  the first day of that week. dbt pastes them into each table that uses them. They are not
-  tables in BigQuery, so the second picture has no box for them.
+  the first day of that week. Three tables of step 3.2 share one: every customer of the
+  voucher test with their place and their tenth in each of the three orders. dbt pastes
+  them into each table that uses them. They are not tables in BigQuery, so the second
+  picture has no box for them.
 - **The two tables of the tests.** Step 5.2 put the verdicts of the ten tests of the project
   into two small tables of `reporting`, `project_tests` and `project_tests_voucher`. dbt loads
   them from two files of the repository and builds them from no other table. So no arrow leads
@@ -997,5 +1154,6 @@ nothing public reads them.
 - **The sample.** The checks that GitHub runs on every change build the same tables from about
   one customer in ten, in datasets of their own: `sample_staging`, `sample_marts`, `sample_ml`
   and `sample_reporting`. They are linked exactly as shown here. The voucher test has no
-  tenth of its own: it is small, so those checks build its views and its three result
-  tables from all of it, into the datasets of the sample.
+  tenth of its own: it is small, so those checks build everything that belongs to it from
+  all of it, into the datasets of the sample, and the job of step 3.2 runs there on the
+  whole test as well. Nobody looks at those tables.

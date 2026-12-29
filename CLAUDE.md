@@ -1367,13 +1367,122 @@ shows the tables and how they connect.
   three were read in the logs of 29 Dec 2026: the first two on the sample, the third on
   the full data. **The 36 checks read 0.35 GiB at every build and at every load**:
   BigQuery counts at least 10 MB for every query that reads a table, however small the
-  table is. The comment at the top of the job file says "next to nothing". Mend it with
-  the next change to SQL or to a job, and not by itself: a change to a job file alone
-  lets GitHub's checks read about 17 GiB. After a new print with another
+  table is. The comment at the top of the job file said "next to nothing" until the
+  first push of step 3.2 mended it, together with that step's changes to SQL and to jobs:
+  a change to a job file alone lets GitHub's checks read about 17 GiB. After a new print
+  with another
   verdict a test fails until the two files and the page are written again: then start
   "Load the table of tests". `project_tests.py` is not on the lists of `which_checks.py`,
   so a change to it or to a file of `dbt/seeds/` runs the data checks, and a change to
   `project_tests_page.py` does not.
+- Started by the owner on 29 Dec 2026, with "next" after the report of step 5.2: **step 3.2
+  (a yes or no rule for vouchers, tried on the customers of the voucher test).** The rules
+  and the code were pushed on that day, before a model had learned from the test and before
+  any customer of the test had a score: `docs/decisions.md`, "During stage 3", "Step 3.2".
+  **The tables are not built from the real test yet.** What comes next, in this order: read
+  GitHub's checks on the commit with the rules, start "Build the discount tables" on that
+  commit, push the code that writes the page (`src/retail/reports/voucher_rule_page.py` and
+  `voucher_rule_charts.py`) before anything is printed, then "Print the answers". The page
+  will be `docs/voucher_rule.md`. Nothing about the outcome was foreseeable, and the rules
+  say in advance that "The test cannot tell the rule from a random choice" is a likely
+  verdict: the whole effect of the voucher is 0.37 percentage points, and the check can
+  only be passed if the half with a yes carries roughly three quarters of it or more.
+- The rules of step 3.2: every customer of the random part of the voucher test is judged,
+  181,669 in all, and nothing new is fetched. The test is cut into four quarters by a fixed
+  draw from the 83 facts as the file writes them (the first character of the MD5 of the
+  facts, joined by "|"), so that customers who are written alike share a quarter. Each
+  quarter is scored by models that learned from the other three. A model may read 57 of
+  the 83 facts: not `f70`, which has one value only, and not the 25 facts that differ
+  between the two groups by more than 1.96 standard errors in the saved table of step 3.1,
+  because such a fact may have been measured after the vouchers went out. The rule of the
+  step is "Two models": one LightGBM model of who responds among the customers with a
+  voucher, one among those without, and the score is the first chance minus the second,
+  in billionths. The settings were fixed in advance (200 trees, 15 leaves, a learning rate
+  of 0.05, at least 200 customers in a leaf, 0.8 of the rows and of the inputs for each
+  tree, the seed 20261229), and nothing is tuned or chosen among candidates. Shown next to
+  it, deciding nothing: "X-learner", the second way that the design names, and "Likely to
+  respond", one model of who responds at all. Inside each quarter the customers stand in
+  the order of their score, level scores by a second fixed code, and are cut into ten
+  tenths by place. The answer is yes, "Give a discount", in the tenths 1 to 5 and no, "No
+  discount needed", in the others. **The check has two steps, and the balance comes
+  first.** Step one: the share with a yes among the customers with a voucher and among
+  those without may not differ by more than 0.1, measured as in step 3.1, or the verdict
+  is "The answer of the rule hangs together with who got a voucher". Code writes a caution
+  if the two shares differ by more than 1.96 standard errors while the line holds. Step
+  two: the effect of the voucher among the customers with a yes, minus the effect among
+  those with a no, with a 95 percent range that puts the two Newcombe ranges together by
+  squaring and adding. The whole range above zero: "The rule finds the customers for whom
+  a voucher does more". Below zero: "The rule picks the customers for whom a voucher does
+  less". Holding zero: "The test cannot tell the rule from a random choice", which is not
+  the same as "the rule does not work". For the table of the tests only the first counts
+  as passed. Shown without a line: the vouchers saved, the share who respond with a
+  voucher for everybody, with the rule and with no vouchers, the responses kept and the
+  extra responses kept, of which a random half keeps half. The table by tenths, from which
+  the page works out what each of the nine possible lines would save and keep. The effect
+  of the voucher among customers who are alike in `f43`, `f44` and `f57`. And how many
+  customers are written alike in all 83 facts. **The half is a line for the check. Design
+  rule 9 gives the line to the owner**, and a line that is picked from the table by tenths
+  was chosen on the customers on whom it is shown: the page has to say so, and the verdict
+  stays the one of the half. Do not change a quarter, an input, a setting, the rule of the
+  step, the line, a read-out, the check or a verdict after a result is known, unless the
+  owner decides it and the page says so. The owner can change the quarters and how they
+  are cut, which facts a model may read, the learner and its settings, which order is the
+  rule, the line at the half, the line of step one and whether it comes first, the 95
+  percent, what counts as passed, what the other read-outs show, and whether the targeted
+  part is used. That the step is built in this way is Claude's reading of the design's
+  words. One thing differs from the plan that the owner saw on 28 Dec 2026: that plan
+  spoke of one cut into customers to learn from and customers to judge on, and the step
+  uses four quarters, so that every customer is judged. The report of the step has to say
+  that.
+- What the yes or no rule for vouchers is not, to say wherever it is shown: it is about
+  the customers of an online shop in Southeast Asia, so it proves a method and says
+  nothing about H&M's customers. The 57 facts have no names, so nobody can say what kind
+  of customer gets a yes. A yes or no is judged for groups, never for a single customer.
+  A score is an order and never a chance. The caution of step 3.1 goes with every effect.
+  What is judged is a way of making a rule, on four quarters: no single model for new
+  customers is built. Nothing is counted in money. And nothing is sent to anybody.
+- The job and the SQL of step 3.2: the job is `python -m
+  retail.discount.learn_voucher_rule --target ...`. Its whole program is
+  `learn_voucher_rule.py` and `rule_plan.py` in `src/retail/discount/`. It reads one view,
+  `marts.voucher_model_inputs`, and nothing of H&M's, and writes two tables into `ml`:
+  `voucher_scores` (one row for each customer of the test, with the quarter and three
+  scores) and `voucher_run` (one row). It turns no score into an answer and counts no
+  response among the customers it scored. It does nothing if neither its program nor what
+  it reads has changed. Its log shows counts and times, and nothing about how good an
+  order is. Change one of its two files only if a fix needs it: after such a change the
+  next build lets the models learn again. That is a second run, and the page and
+  `docs/decisions.md` have to name it and say why. **A build has nine parts since this
+  step**: the job runs after the two jobs of the final list and before the last part of
+  dbt. In `staging`: the view `stg_voucher_random_as_written`. In `marts`: the stored
+  table `dim_voucher_customers` (one row for each customer of the random part) and the
+  view `voucher_model_inputs`. One step is not stored: `int_voucher_rule_places`. Six
+  result tables in `reporting`: `voucher_rule` (6 rows), `voucher_rule_check` (3),
+  `voucher_rule_by_tenth` (30), `voucher_rule_model` (1), `voucher_same_facts` (1) and
+  `voucher_effect_within_facts` (1), which makes 78 result tables, 76 of totals and the
+  two of the examples. The settings are in `dbt/dbt_project.yml` (`voucher_rule_inputs`,
+  `voucher_rule_tenths_with_a_yes` and `voucher_facts_held_fixed`), in
+  `src/retail/discount/rule_plan.py` and in `src/retail/reports/voucher_rule.py`, which
+  also holds the check, and `dbt/macros/voucher_rule.sql` has the codes, the names and the
+  ranges. 82 new checks, 855 in all, five of them longer ones in `dbt/tests`: 32 run in
+  the first part of a build and 50 in the last. The job "Build the discount tables" builds
+  the tables of steps 3.1 and 3.2 alone, in three parts: dbt with `--select
+  "source:voucher_test+" --exclude "source:ml+"`, then the job, then dbt with `--select
+  "source:ml.voucher_scores+ source:ml.voucher_run+"`. **The voucher test has no tenth of
+  its own**: GitHub's checks let the job learn from all of it and write the tables of the
+  sample, and nobody looks at those trial tables. The tables and views about single
+  customers of the test are read by nothing public. No table has both the voucher test
+  and an H&M table behind it. The two tables of the job count as tables of the voucher
+  test, and a test reads dbt's own list of what is built from what to make sure. If a row
+  of an answer or of a tenth is left empty by the rule on small groups, its counts could
+  be worked out from the other rows and from the totals of step 3.1: never write such a
+  number anywhere.
+- Still to do for step 3.2 after its results: the row of the step in the table of the
+  tests of the voucher shop (`dbt/seeds/project_tests_voucher.csv`, the setting
+  `project_tests`, `src/retail/reports/project_tests.py` and its tests). Code writes that
+  row. It changes files that the data checks read, so that push reads about 17 GiB in
+  BigQuery. About 963 GiB of the 1,024 GiB that are free in a month had been read in
+  December 2026 before step 3.2. So make that push in December only if the month's free
+  reading allows it, and otherwise on or after 1 Jan 2027, and tell the owner either way.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1433,14 +1542,20 @@ Update this section with every step.
   proof of the method. It has a dataset of its own, `raw_voucher_test`, and no table joins it
   with an H&M table. Nothing of its files goes into the repository, an artifact, a cache or a
   log, and every page that shows a result built on it names the paper.
+- The customers of the voucher test are single customers too. Since step 3.2 nothing public
+  reads `stg_voucher_random_as_written`, `dim_voucher_customers`, `voucher_model_inputs` or
+  `ml.voucher_scores`, and the dashboard never loads them. Public are only the tables of
+  totals in `reporting`. The yes or no of that step is judged for groups of customers:
+  build nothing that shows the answer or the score of a single customer of the test.
 - The two tables of the example customers of step 4.3, `customer_examples` and
   `customer_example_lists`, are the only public tables about single customers, and the only
   ones that may name a product. They show at most six customers, under the labels
   "Customer A" to "Customer F". Add no column to them and build no other table of that kind
   without the owner's word.
 - dbt builds `staging`, `marts` and `reporting`. The likely-buyer job, the replay, the
-  what-to-show job, the job of the live lists and the two jobs of the final list write `ml`
-  and nothing else, and dbt checks what they wrote. Nobody edits a warehouse table by hand.
+  what-to-show job, the job of the live lists, the two jobs of the final list and the job
+  of the yes or no rule for vouchers write `ml` and nothing else, and dbt checks what they
+  wrote. Nobody edits a warehouse table by hand.
   The dashboard and the brief read only `reporting` and `ml`.
 - The final list of step 5.1 is about single customers. Nothing public reads
   `fct_final_list`, its four views (`final_list`, `final_list_products`, `look_up_customers`
@@ -1471,7 +1586,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 121 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 126 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -1497,7 +1612,7 @@ inputs, the measure, the neural network and every candidate. `tests/test_propens
 runs the whole job on the test bench, works out every table of the job and every result table
 `propensity_*` a second time in plain Python, takes away everything the job may not read and
 expects the same tables, and makes sure that the log names no result. On the test bench a
-build has the same parts as on GitHub, eight since step 5.1 (`build_with_scores` in
+build has the same parts as on GitHub, nine since step 3.2 (`build_with_scores` in
 `tests/local_bench.py`). A new input needs its line in `inputs.py` and in the second
 calculation of that test. A new candidate or another setting is a new rule: ask the owner
 first.
@@ -1660,7 +1775,7 @@ The rule that lets a push skip the checks in BigQuery is tested in
 `tests/test_which_checks.py`, with a stand-in for GitHub and a real git repository in a
 temporary folder. Anything unclear makes the data checks run: no earlier run that passed, no
 answer from GitHub, a setting that is missing. One test follows what the data checks run,
-dbt, the six model jobs and the job that checks the printed tables, and makes sure that
+dbt, the seven model jobs and the job that checks the printed tables, and makes sure that
 none of their files may be skipped. A new job or tool in the part "Data checks" of
 `.github/workflows/ci.yml` needs its line in that test.
 
@@ -1903,6 +2018,29 @@ row in `project_tests.py`, its step in `STEPS`, the new number in `dbt/dbt_proje
 its case in that test file. Never import a name that starts with `test` from those two
 modules into a test file: pytest would run it as a test.
 
+The yes or no rule for vouchers of step 3.2 is tested in `tests/test_voucher_rule.py`.
+Seven made-up voucher tests with the 86 columns of the real files are built on the test
+bench, two of them a second time with the rule on small groups switched on. The largest has
+2,459 made-up customers, of whom some are written alike in pairs, in threes and in a set of
+twelve, and the smallest has nobody. One has a small group, one has nobody without a
+voucher, and two sit on each side of the rule on small groups for the customers who share
+their facts. The job runs on each. The codes and the quarters are worked out a second time
+with Python's own MD5, every score a second time with a second set of models, and all six
+result tables a second time in plain Python from the made-up rows. The list of the 57
+facts is compared with the saved table of step 3.1. One test turns round the voucher and
+the answer of every customer of one quarter, and not one score of that quarter may change,
+in the second calculation and in the job itself. A second calculation that lets the models
+learn from the customers they score, on purpose, has to give other scores. The job has to
+stop on a customer whose quarter is none of the four, to run again only when something has
+changed, and to name no result in its log. The lines between yes and no are worked out a
+second time from the tenths, and the check of the step is tried on made-up figures for
+every verdict. A change to a rule of the step needs its line in `rule_plan.py` or
+`learn_voucher_rule.py`, in `dbt/dbt_project.yml`, in `dbt/macros/voucher_rule.sql` or the
+SQL of the table, in `voucher_rule.py`, in the checks of `dbt/tests` whose names start with
+`voucher_customers`, `voucher_scores`, `voucher_rule` or `voucher_second`, and in the second
+calculation of that test. Another quarter, input, setting, line or rule is a new decision:
+ask the owner first.
+
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
@@ -1910,10 +2048,11 @@ key, link, table or dataset has to be drawn on that page as well, or those tests
 
 After these, GitHub runs more checks on a change to `main`, unless the change touches only
 pages, saved tables, tests or the code that writes a page (the Status section says how that
-is decided). First the eight parts of a build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
-`sample_marts` and `sample_reporting`, and the six model jobs write `sample_ml`. The tables
-of the voucher test are built from all of `raw_voucher_test`, which has no tenth of its own.
-Then it
+is decided). First the nine parts of a build on the target `bigquery_sample`: dbt reads
+`raw_sample` and writes `sample_staging`, `sample_marts` and `sample_reporting`, and the
+seven model jobs write `sample_ml`. The tables of the voucher test are built from all of
+`raw_voucher_test`, which has no tenth of its own, and the job of the yes or no rule of
+step 3.2 learns from all of it. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so

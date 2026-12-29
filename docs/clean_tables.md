@@ -495,6 +495,18 @@ of `reporting` that dbt loads from two files of the repository. dbt runs 36 chec
 which makes 773. [result_tables.md](result_tables.md#the-table-of-the-tests) describes the two
 tables, and [project_tests.md](project_tests.md) is the page of the step.
 
+**Step 3.2: a yes or no rule for vouchers, on the voucher test.** This step built nothing on
+the clean tables either. It goes on with the voucher test of step 3.1, which another shop
+published and which is not H&M's data. Two things of it stand in `marts`, apart from the
+tables on this page: the table `dim_voucher_customers`, with one row for each customer of
+the random part of that test, and the view `voucher_model_inputs`, which is all that the job
+of the step reads. No table joins them with one of the tables on this page. A job gives
+every customer of the test three scores, dbt builds six small result tables, and 82 more
+checks run, which makes 855.
+[result_tables.md](result_tables.md#the-tables-of-the-yes-or-no-rule-for-vouchers) describes
+the tables, [erd.md](erd.md) shows the columns of the two in `marts`, and
+[decisions.md](decisions.md#during-stage-3) has the rules under "Step 3.2".
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

@@ -781,7 +781,7 @@ def numbers_of(customers: list[tuple]) -> list[int]:
 
 @pytest.fixture(scope="module")
 def rich(tmp_path_factory) -> dict:
-    """The first world after the whole build, in its eight parts.
+    """The first world after the whole build, in its nine parts.
 
     The rule on small groups is switched off here, so that every figure can be compared.
     """
