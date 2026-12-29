@@ -968,7 +968,8 @@ class Second:
 
     # The candidates of the buyers of every week of the step, after the filter.
     candidates: dict[date, Found]
-    # Who bought in each of those weeks, and which different products.
+    # Who bought in each of those weeks, and which different products. If the second
+    # calculation was told who gets a list, a week of the lists holds those customers.
     bought: dict[date, dict[int, frozenset[int]]]
     # The candidates the model learned from, in the order of the weeks: week, customer and
     # product, and whether the customer bought the product in the week.
@@ -1021,18 +1022,33 @@ class Second:
 
 
 def second_calculation(
-    purchases: list[Purchase], products: list[tuple], of_the_step: Weeks = WEEKS
+    purchases: list[Purchase],
+    products: list[tuple],
+    of_the_step: Weeks = WEEKS,
+    with_a_list: list[int] | None = None,
 ) -> Second:
     """The whole job once more: candidates, a model, and the lists.
 
     of_the_step names the weeks that the model learns from and the weeks of the lists.
     Without it they are those of step 4.2.
+
+    with_a_list names the customers that a list is made for in every week of the lists.
+    Without it they are the buyers of the week, as in steps 4.2 and 4.3. Step 5.1 makes its
+    lists for a week after the data, in which nobody can have bought, and for everybody who
+    bought in the 52 weeks before it (tests/test_final_list.py).
     """
     raw = RawRows(purchases, products)
     to_learn_from, list_weeks = list(of_the_step.to_learn_from), list(of_the_step.of_the_lists)
     # A week can be both: one that a model learned from and one that a list is made for.
     weeks = sorted({*to_learn_from, *list_weeks})
     bought = {week: raw.bought_in(week) for week in weeks}
+    if with_a_list is not None:
+        assert not set(to_learn_from) & set(list_weeks), "a week of both kinds needs its buyers"
+        for week in list_weeks:
+            bought[week] = {
+                customer: bought[week].get(customer, frozenset())
+                for customer in sorted(with_a_list)
+            }
     candidates = {week: candidates_of(raw, week, list(bought[week])) for week in weeks}
 
     # Stage 4. The model learns from every candidate of the weeks to learn from that was
@@ -1585,7 +1601,7 @@ def tried_from(purchases: list[Purchase], second: Second, run_on: date) -> Tried
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory, raw_rows, second):
-    """The test bench after the whole build on the made-up world, in its six parts.
+    """The test bench after the whole build on the made-up world, in its eight parts.
 
     The rule on small groups is switched off here, so that every figure can be compared.
     """

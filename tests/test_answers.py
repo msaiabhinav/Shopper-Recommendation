@@ -19,6 +19,7 @@ from retail.reports.answers import (
     CUSTOMER_GROUPS,
     CUSTOMER_MOVES,
     DISCOUNT_SCORE,
+    FINAL_LIST,
     JUDGED_LISTS,
     MARKDOWN_CHECK,
     MAX_EXAMPLES,
@@ -148,7 +149,21 @@ def test_every_question_has_a_result_table():
     # No table of the voucher test has a name that starts like the tables of the score:
     # the two are different data, and their tables are told apart by their names.
     assert not any(table.name.startswith("discount_score") for table in VOUCHER_TEST.tables)
-    assert len(RESULT_TABLES) == 66
+    # Nor do the six tables of step 5.1, on the final list. They hold totals of the list:
+    # the list itself, with a row for each customer, is no result table and is never
+    # printed.
+    assert {table.question for table in FINAL_LIST.tables} == {None}
+    assert [table.name for table in FINAL_LIST.tables] == [
+        "final_list_totals",
+        "final_list_by_group",
+        "final_list_by_note",
+        "final_list_by_knowledge",
+        "final_list_by_source",
+        "final_list_models",
+    ]
+    assert not any(table.shows_examples for table in FINAL_LIST.tables)
+    assert not any(table.names_products for table in FINAL_LIST.tables)
+    assert len(RESULT_TABLES) == 72
     assert TABLE_SETS == (
         BUSINESS_QUESTIONS,
         MARKDOWN_CHECK,
@@ -162,6 +177,7 @@ def test_every_question_has_a_result_table():
         JUDGED_LISTS,
         VOUCHER_TEST,
         DISCOUNT_SCORE,
+        FINAL_LIST,
     )
 
 
@@ -642,7 +658,7 @@ def test_check_only_prints_no_number(capsys):
     assert "No number was printed" in out
     # The last line says how many tables hold totals, and that two show examples.
     assert out.splitlines()[-1] == (
-        "64 result tables are tables of totals, and 2 show a few example customers under "
+        "70 result tables are tables of totals, and 2 show a few example customers under "
         "neutral labels. No number was printed."
     )
     # Nothing of a table of examples is printed in this mode either: no label and no name.

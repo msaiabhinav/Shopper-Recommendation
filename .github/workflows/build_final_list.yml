@@ -1,0 +1,126 @@
+# Builds the final list, and nothing else, in BigQuery. Stage 5, step 5.1. It is started
+# by hand: Actions tab, "Build the final list", "Run workflow".
+#
+# The final list has one row for every customer who bought in the 52 weeks before the week
+# from 23 Sep 2020, the first week after the data ends. A row says where the customer
+# stands in the order of the purchase model, what their discount score is, and which twelve
+# products their list holds. docs/decisions.md has the rules under "Step 5.1". Nobody can
+# ever read who bought in that week, so nothing about the list can be judged: the two
+# models and the score were judged on earlier weeks, in steps 2.3, 4.3 and 3.3.
+#
+# The job has four parts:
+#
+#   1. dbt builds what the two jobs read and what needs none of their tables: the features
+#      of that week (features_final_week) and its best-sellers (fct_final_best_sellers).
+#   2. The first job gives every customer of the list a score of the purchase model.
+#   3. The second job makes twelve products for every customer of the list.
+#   4. dbt checks what the two jobs wrote and builds everything that reads it: the stored
+#      list (fct_final_list), four views on it, and six small tables of totals in
+#      "reporting" (final_list_*).
+#
+# Why a job of its own. "Build the tables" builds everything, and it reads about 100 GiB of
+# the 1,024 GiB that BigQuery gives for free in a month. The final list reads tables that
+# are stored already: the purchases, the customer groups and the tables of the comparison
+# of step 2.2. So building it alone gives the same tables as a full build would, and it
+# reads far less. "Build the tables" builds it as well, in its first part, its sixth, its
+# seventh and its last.
+#
+# dbt writes only to the datasets marts and reporting, and the two jobs only to the dataset
+# ml. Everything they read stays as it is. The log shows counts and times, never rows of
+# data and nothing about a customer, and nothing is saved as an artifact. The job "Print
+# the answers" prints the six tables of totals. The list itself is printed by nobody.
+name: Build the final list
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# This job and "Build the tables" write the same datasets. One waits for the other.
+concurrency:
+  group: build-tables
+  cancel-in-progress: false
+
+env:
+  # Fail instead of quietly changing uv.lock when it is out of date.
+  UV_LOCKED: "1"
+  # Show each line in the log as soon as it is printed.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    name: The final list, in BigQuery
+    runs-on: ubuntu-latest
+    # The two jobs take about an hour together when their models have to learn.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Build what the two jobs read, and run its checks
+        # The first part. "dbt build" builds the two tables that are named here and runs the
+        # checks on them. The third name is a check that stands on its own: it makes sure
+        # that the features of the final week are counted exactly like the features of
+        # every other week.
+        # --exclude "source:ml+" leaves out the checks that need a table of the two jobs.
+        # They run in the last part.
+        # The log shows how many rows fail a check, never the rows themselves. Its last line
+        # says how much data BigQuery read.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "features_final_week fct_final_best_sellers final_week_features_are_counted_like_the_others"
+          --exclude "source:ml+"
+      - name: Put the customers of the final list in order
+        # The second part: the first job of the final list
+        # (src/retail/final_list/order_customers.py). The best model of the comparison of
+        # step 2.2 learns once more, from the 40 weeks before the week from 23 Sep 2020.
+        # Then it gives a score to every customer who bought in the 52 weeks before that
+        # week, and stores the scores in the dataset ml. If nothing that decides the scores
+        # has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about the model, and it does not
+        # name it.
+        run: uv run python -m retail.final_list.order_customers --target bigquery
+      - name: Make the products of the final list
+        # The third part: the second job of the final list
+        # (src/retail/final_list/list_products.py). It uses the program of the what-to-show
+        # job of step 4.2 and changes none of its rules. The model learns once, from the
+        # buyers of the same 40 weeks, and then the job makes a list of twelve products for
+        # every customer of the final list, from purchases before 23 Sep 2020, in the
+        # dataset ml. If nothing that decides the lists has changed since the last run, it
+        # keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a list is.
+        run: uv run python -m retail.final_list.list_products --target bigquery
+      - name: Build the final list and run its checks
+        # The fourth part. "source:ml.final_scores+" means the table final_scores of the
+        # dataset ml and whatever is built from it. The four names are the four tables
+        # that the two jobs wrote.
+        # dbt puts the scores, the discount score and the products together into one row
+        # for each customer, counts the six tables of totals, and runs every check on them.
+        run: >-
+          uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery
+          --select "source:ml.final_scores+ source:ml.final_score_run+ source:ml.final_recommendations+ source:ml.final_recommendation_run+"
+      - name: Say what is stored in BigQuery now
+        # src/retail/ingest/describe_tables.py: the name, the number of rows and the size of
+        # every table, and how much of the free 10 GiB of storage they take together. It runs
+        # after a failed check as well, because the tables are stored either way.
+        if: ${{ !cancelled() }}
+        run: uv run python -m retail.ingest.describe_tables

@@ -179,6 +179,21 @@ vars:
   # One result table shows the customers by bands of the discount score. A band is this
   # many points wide. The last band also holds a score of exactly 100.
   discount_band_width: 10
+  # Step 5.1: the final list, one row for each customer for the week from 23 Sep 2020, the
+  # first week after the data ends. docs/decisions.md has the rules under "Step 5.1". They
+  # were written down before a list was made from the real data.
+  #
+  # Both models of the list learn once more before it is made, from this many weeks before
+  # the week of the list: the purchase model of stage 2 and the model of the ranked list of
+  # stage 4. src/retail/final_list/plan.py holds the same number, and a test makes sure that
+  # the two agree.
+  final_models_learn_from_weeks: 40
+  # "How much we know" about a customer of the list: on how many pieces of the 52 weeks
+  # before the week the second part of the discount score rests. High from this many pieces,
+  # medium from this many, and low below. src/retail/reports/discount_score.py holds the
+  # same two numbers.
+  discount_known_high_from_pieces: 10
+  discount_known_medium_from_pieces: 4
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of
@@ -210,6 +225,9 @@ models:
       # two stored tables. Stage 4 adds fct_best_sellers, fct_list_hits and
       # fct_judged_best_sellers, also stored. Step 3.3 adds fct_discount_scores and
       # fct_discount_outcomes, for the discount score of H&M's customers and its test.
+      # Step 5.1 adds the final list: fct_final_best_sellers and fct_final_list are stored,
+      # and features_final_week, final_list, final_list_products, look_up_customers and
+      # look_up_products are views.
       +schema: marts
       +materialized: table
       # Write the description of every table and column into the warehouse as well, so that

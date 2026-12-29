@@ -8,9 +8,9 @@ four describe the customer groups of step 2B.1, two count how customers moved be
 groups over a year in step 2B.2, four say what the two simple lists of products of
 step 4.1 found, seven set the ranked list of step 4.2 next to them, ten hold the
 judgement of step 4.3 on the live weeks, three read out the voucher test of step 3.1,
-which is another company's data, and six test the discount score of step 3.3. This file
-names those tables and holds the rules that a table must pass before a single number of it
-is printed.
+which is another company's data, six test the discount score of step 3.3, and six hold the
+totals of the final list of step 5.1. This file names those tables and holds the rules that
+a table must pass before a single number of it is printed.
 
 Why rules. This repository and the logs of its GitHub jobs are public, and H&M's rules do not
 allow passing the data on. A result table is a table of totals, and totals may be shown. The
@@ -563,6 +563,50 @@ DISCOUNT_SCORE = TableSet(
     ),
 )
 
+# Step 5.1 makes the final list: one row for each customer for the week after the data
+# ends, with the order of the purchase model, the discount score with its yes or no, a
+# note and 12 products. The list itself is about single customers and is never printed.
+# These six tables are its totals: the list in a few numbers, the customers by group, by
+# note and by how much is known about them, what the lists of products are made of, and one
+# row about the two models. They count customers and name a group, a note, a level or a
+# source, never a customer and never a product.
+FINAL_LIST = TableSet(
+    "final_list",
+    "The final list: the customers of the week after the data ends, in totals",
+    (
+        ResultTable(
+            "final_list_totals",
+            "The final list in a few numbers",
+            ("week_start",),
+        ),
+        ResultTable(
+            "final_list_by_group",
+            "The customers of the final list by customer group",
+            ("group_order",),
+        ),
+        ResultTable(
+            "final_list_by_note",
+            "How many customers of the final list get each note",
+            ("note_order",),
+        ),
+        ResultTable(
+            "final_list_by_knowledge",
+            "The customers of the final list by how much is known about them",
+            ("knowledge_order",),
+        ),
+        ResultTable(
+            "final_list_by_source",
+            "What the lists of products of the final list are made of, by source and place",
+            ("source_order", "place"),
+        ),
+        ResultTable(
+            "final_list_models",
+            "The two models behind the final list, and what they learned from",
+            ("week_start",),
+        ),
+    ),
+)
+
 TABLE_SETS: tuple[TableSet, ...] = (
     BUSINESS_QUESTIONS,
     MARKDOWN_CHECK,
@@ -576,6 +620,7 @@ TABLE_SETS: tuple[TableSet, ...] = (
     JUDGED_LISTS,
     VOUCHER_TEST,
     DISCOUNT_SCORE,
+    FINAL_LIST,
 )
 # Every result table, in the order in which the job prints them.
 RESULT_TABLES: tuple[ResultTable, ...] = tuple(

@@ -99,11 +99,12 @@ def made_up_purchases() -> list[tuple]:
 def built(tmp_path_factory) -> tuple[Path, dict[str, str]]:
     """The test bench after the whole build: every table built and every check run, once.
 
-    The build has six parts, as on GitHub: dbt, then the job of step 2.2 that compares the
+    The build has eight parts, as on GitHub: dbt, then the job of step 2.2 that compares the
     models and gives the customers a score, then the replay of step 2.3 that scores the live
     weeks, then the what-to-show job of step 4.2 that makes the ranked lists, then the job
-    of step 4.3 that makes the ranked lists of the live weeks, then dbt again for what needs
-    the tables of the four jobs.
+    of step 4.3 that makes the ranked lists of the live weeks, then the two jobs of step 5.1
+    that put the customers of the final list in order and make their lists, then dbt again
+    for what needs the tables of the six jobs.
     """
     work = tmp_path_factory.mktemp("bench")
     database = work / "bench.duckdb"
@@ -155,16 +156,25 @@ def test_everything_builds_and_every_check_passes(built):
         assert statuses[table] == "success"
     for table in ("discount_score_by_band", "discount_score_by_group", "discount_score_by_note"):
         assert statuses[table] == "success"
-    # 103 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
+    for table in ("features_final_week", "fct_final_best_sellers", "fct_final_list"):
+        assert statuses[table] == "success"
+    for table in ("final_list", "final_list_products", "look_up_customers", "look_up_products"):
+        assert statuses[table] == "success"
+    for table in ("final_list_totals", "final_list_by_group", "final_list_by_note"):
+        assert statuses[table] == "success"
+    for table in ("final_list_by_knowledge", "final_list_by_source", "final_list_models"):
+        assert statuses[table] == "success"
+    # 116 checks are queries of their own, in dbt/tests: 14 on the clean tables, 12 on the
     # result tables of the business questions, 6 on those of the markdown check, 8 on the
     # features, the labels and the two result tables of step 2.1, 7 on the scores and the
     # comparison of the models of step 2.2, 4 on the replay of step 2.3, 6 on the customer
     # groups of step 2B.1, 4 on the moves between the groups of step 2B.2, 5 on the two
     # simple lists of products of step 4.1, 10 on the ranked list of step 4.2, 15 on the
     # judgement of step 4.3 with its example customers, 5 on the read-out of the voucher
-    # test of step 3.1, and 7 on the discount score of step 3.3.
+    # test of step 3.1, 7 on the discount score of step 3.3, and 13 on the final list of
+    # step 5.1.
     own_checks = {path.stem for path in (DBT_PROJECT / "tests").glob("*.sql")}
-    assert len(own_checks) == 103
+    assert len(own_checks) == 116
     assert own_checks <= set(statuses)
 
 
@@ -800,6 +810,70 @@ FAULTS = {
         "update reporting.discount_score_lines set weeks_that_hold = weeks_that_hold + 1 "
         "where line_order = 1"
     ),
+    # The final list of step 5.1, for the week from 23 Sep 2020. Three customers bought in
+    # the 52 weeks before it and are on the list. Customer 1 stands first: a blue shirt on
+    # every day. Customer 2 bought a red shirt and three pairs of trousers in the last week
+    # of the data, and customer 3 a red shirt the day before that week. All three products
+    # are best-sellers of that last week, so every list holds the three of them.
+    "final_week_features_are_counted_like_the_others": (
+        # In the week before the final one, the stored features count one piece more for a
+        # customer than the copy of the query does that counts the features of the final week.
+        "update marts.features_customer_week set pieces_last_52 = pieces_last_52 + 1 "
+        "where customer_key = 3 and week_start = date '2020-09-16'"
+    ),
+    "final_list_counts_only_earlier_purchases": (
+        # The list counts one piece more than the customer bought in the 52 weeks before.
+        "update marts.fct_final_list set pieces_last_52 = pieces_last_52 + 1 where customer_key = 3"
+    ),
+    "final_list_follows_the_order_of_the_model": (
+        # The model gives customer 2 the lowest score of all, and the list still has them at
+        # the second place.
+        "update ml.final_scores set score_in_millionths = 5 where customer_key = 2"
+    ),
+    "final_list_parts_follow_their_rule": (
+        # Part 2 of a customer is one point higher than the pieces of the customer give.
+        "update marts.fct_final_list set part_2 = part_2 + 1 where customer_key = 1"
+    ),
+    "final_list_sources_follow_their_rule": (
+        # The list says that customer 1 bought the red shirt at its second place before. The
+        # purchases say that they never did: it is there as a best-seller.
+        "update marts.fct_final_list set sources = '113' where customer_key = 1"
+    ),
+    "final_list_answers_follow_the_parts": (
+        # The words of the answer say yes for a customer whose two parts give a no.
+        "update marts.final_list set discount_answer = 'give a discount' where customer_key = 1"
+    ),
+    "final_list_tables_add_up": (
+        # Ten customers more have a yes than the answers of the list give.
+        "update reporting.final_list_totals set customers_with_a_yes = customers_with_a_yes + 10"
+    ),
+    "the_final_models_learned_only_from_earlier_weeks": (
+        # The purchase model would have learned from the week of the list itself.
+        "update ml.final_score_run set last_training_week = date '2020-09-23'"
+    ),
+    "final_best_sellers_follow_their_rule": (
+        # The first best-seller sold one piece more than the purchases of the week before say.
+        "update marts.fct_final_best_sellers set pieces_in_the_week_before = "
+        "pieces_in_the_week_before + 1 where place = 1"
+    ),
+    "final_lists_are_made_for_the_list": (
+        # A list for customer 4, who never bought anything.
+        "insert into ml.final_recommendations (week_start, customer_key, product_01) "
+        "values (date '2020-09-23', 4, 100000001)"
+    ),
+    "final_lists_hold_different_products": (
+        # The blue shirt stands on a list twice.
+        "update ml.final_recommendations set product_02 = product_01 where customer_key = 1"
+    ),
+    "final_lists_show_only_products_on_sale": (
+        # A list shows the product that nobody ever bought.
+        "update ml.final_recommendations set product_03 = 300000001 where customer_key = 2"
+    ),
+    "final_lists_come_from_their_sources": (
+        # A list shows the scarf: the customer did not buy it before, nobody bought it
+        # together with anything, and it is no best-seller.
+        "update ml.final_recommendations set product_03 = 300000001 where customer_key = 3"
+    ),
     # Three of the short checks that are written next to a column.
     "source_accepted_values_raw_customers_FN__1_0": (
         f"update raw.customers set \"FN\" = '0.0' where customer_id = '{made_up_id(3)}'"
@@ -823,10 +897,11 @@ def test_every_check_fails_when_its_rule_is_broken(built, tmp_path):
     broken = tmp_path / "broken.duckdb"
     shutil.copy(database, broken)
     with duckdb.connect(str(broken)) as bench:
-        # A view holds no rows of its own, so none of them can be changed. Each view of the
-        # clean tables becomes a table with the same rows first. The labels come before the
-        # features, because the view of the labels reads the features.
-        for view in ("labels_customer_week", "features_customer_week"):
+        # A view holds no rows of its own, so none of them can be changed. Each view that a
+        # fault changes becomes a table with the same rows first. The labels come before the
+        # features, because the view of the labels reads the features. The view of the final
+        # list adds the answers to the stored list.
+        for view in ("labels_customer_week", "features_customer_week", "final_list"):
             bench.execute(f"create table marts.as_a_table as select * from marts.{view}")
             bench.execute(f"drop view marts.{view}")
             bench.execute(f"alter table marts.as_a_table rename to {view}")
@@ -854,6 +929,9 @@ KIND_IN_THE_PICTURE = {
     "DATE": "date",
     "VARCHAR": "text",
     "BOOLEAN": "true_or_false",
+    # The views of the final list write some numbers down themselves, such as the order of
+    # a note. The test bench keeps such a number in a smaller kind of whole number.
+    "INTEGER": "number",
 }
 # In eight tables a row is named by several columns together. dbt's short checks take one
 # column, so each of these keys has a longer check, named here. In five tables the customer
@@ -926,6 +1004,41 @@ ONE_TO_ONE_LINKS = {
     ("dim_customers", "dim_customer_groups"): "customer_groups_cover_every_customer",
     ("dim_customers", "dim_customer_moves"): "customer_moves_cover_every_customer",
 }
+# A link through one column that also names a row of the table on the right: one row on
+# the left, one row or none on the right. Two short checks stand behind such a line: the
+# one that follows the link, and "unique" on the same column. The features of the week of
+# the final list and the stored final list are such tables: a customer is on the list
+# once, or not at all.
+ONE_TO_ONE_OR_NONE = "||--o|"
+# Links that no short check follows, each with the longer check that does. dbt's short
+# checks stand next to a column of a stored table. The four views of the final list store
+# nothing, so one longer check compares each of them with the table that it reads. And two
+# links of the stored list take more than a pointer: the list has exactly the customers of
+# the features of its week, in the order of their scores, and it copies the customer group
+# from the table of the moves.
+LINKS_WITH_A_LONGER_CHECK = {
+    ("features_final_week", "||--||", "fct_final_list", "customer_key"): (
+        "final_list_follows_the_order_of_the_model"
+    ),
+    ("dim_customer_moves", "||--o|", "fct_final_list", "customer_key"): (
+        "final_list_parts_follow_their_rule"
+    ),
+    ("fct_final_list", "||--||", "final_list", "customer_key"): (
+        "final_list_answers_follow_the_parts"
+    ),
+    ("fct_final_list", "||--o{", "final_list_products", "customer_key"): (
+        "final_list_sources_follow_their_rule"
+    ),
+    ("dim_articles", "||--o{", "final_list_products", "article_id"): (
+        "final_list_answers_follow_the_parts"
+    ),
+    ("final_list", "||--o|", "look_up_customers", "customer_key"): (
+        "final_list_answers_follow_the_parts"
+    ),
+    ("dim_articles", "||--o|", "look_up_products", "article_id"): (
+        "final_list_answers_follow_the_parts"
+    ),
+}
 # In the second picture all result tables are one box.
 RESULT_TABLES_BOX = "result_tables"
 # The job of step 2.2 is not a table and dbt does not run it. The second picture draws it as
@@ -952,6 +1065,22 @@ THE_WHAT_TO_SHOW_JOB_READS = ("fct_purchases", "fct_customer_week", "dim_article
 # three tables.
 LIVE_LISTS_BOX = "live_lists_job"
 THE_LIVE_LISTS_JOB_READS = THE_WHAT_TO_SHOW_JOB_READS
+# The two jobs of the final list of step 5.1 are the fifth and the sixth. The first puts
+# the customers of the list in the order of the purchase model. It reads the features and
+# the labels of the weeks that the model learns from, the features of the week of the
+# list, and the two tables in which the comparison names its best model. The second makes
+# the products of the list with the program of the third job, and reads the same three
+# tables as that one.
+FINAL_ORDER_BOX = "final_order_job"
+THE_FINAL_ORDER_JOB_READS = (
+    "features_customer_week",
+    "labels_customer_week",
+    "features_final_week",
+    "propensity_contest",
+    "propensity_run",
+)
+FINAL_PRODUCTS_BOX = "final_products_job"
+THE_FINAL_PRODUCTS_JOB_READS = THE_WHAT_TO_SHOW_JOB_READS
 
 
 def pictures() -> tuple[str, str]:
@@ -1035,13 +1164,28 @@ def test_the_erd_draws_a_line_for_every_link_that_is_checked():
     for (left, how_many, right), check in TWO_COLUMN_LINKS.items():
         assert (DBT_PROJECT / "tests" / f"{check}.sql").exists()
         checked.add((left, how_many, right, BY_CUSTOMER_AND_WEEK))
+    never_twice = set(short_checks("unique"))
     for (table, column), settings in short_checks("relationships").items():
         assert settings["field"] == column, "the picture names a link by one shared column"
         points_to = re.fullmatch(r"ref\('(\w+)'\)", settings["to"])[1]
-        how_many = ONE_TO_ONE if (points_to, table) in ONE_TO_ONE_LINKS else ONE_TO_MANY
+        if (points_to, table) in ONE_TO_ONE_LINKS:
+            # Both checks, and a longer one that makes sure that no row is missing.
+            assert (table, column) in never_twice
+            how_many = ONE_TO_ONE
+        elif (table, column) in never_twice:
+            how_many = ONE_TO_ONE_OR_NONE
+        else:
+            how_many = ONE_TO_MANY
         checked.add((points_to, how_many, table, column))
     for check in ONE_TO_ONE_LINKS.values():
         assert (DBT_PROJECT / "tests" / f"{check}.sql").exists()
+    for link, check in LINKS_WITH_A_LONGER_CHECK.items():
+        # The longer check reads both tables of its link, or it could not compare them.
+        left, _, right, _ = link
+        query = (DBT_PROJECT / "tests" / f"{check}.sql").read_text(encoding="utf-8")
+        assert f"ref('{left}')" in query and f"ref('{right}')" in query, link
+        assert link not in checked
+        checked.add(link)
     assert drawn == checked
     # Every line in the picture is one of these, so the picture has no line of another kind.
     assert len(re.findall(r"^    \w+ \S+ \w+ : ", tables, flags=re.M)) == len(checked)
@@ -1084,16 +1228,25 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     arrows.discard((RESULT_TABLES_BOX, RESULT_TABLES_BOX))
     # dbt knows the tables of the dataset "ml" only as tables that are already there. The
     # job of step 2.2 writes five of them, from the features and the labels. The replay of
-    # step 2.3 writes three more, the what-to-show job of step 4.2 three, and the job of
-    # the live lists of step 4.3 the last three.
+    # step 2.3 writes three more, the what-to-show job of step 4.2 three, the job of the
+    # live lists of step 4.3 three, and the two jobs of the final list of step 5.1 two each.
+    from retail.final_list.list_products import TABLES as TABLES_OF_THE_FINAL_PRODUCTS
+    from retail.final_list.order_customers import TABLES as TABLES_OF_THE_FINAL_ORDER
     from retail.propensity.compare_models import TABLES
     from retail.recommend.rank_products import TABLES as TABLES_OF_THE_LISTS
     from retail.replay.live_lists import TABLES as TABLES_OF_THE_LIVE_LISTS
     from retail.replay.live_weeks import TABLES as TABLES_OF_THE_REPLAY
 
-    of_the_jobs = (TABLES, TABLES_OF_THE_REPLAY, TABLES_OF_THE_LISTS, TABLES_OF_THE_LIVE_LISTS)
+    of_the_jobs = (
+        TABLES,
+        TABLES_OF_THE_REPLAY,
+        TABLES_OF_THE_LISTS,
+        TABLES_OF_THE_LIVE_LISTS,
+        TABLES_OF_THE_FINAL_ORDER,
+        TABLES_OF_THE_FINAL_PRODUCTS,
+    )
     assert datasets["ml"] == {table for tables in of_the_jobs for table in tables}
-    assert len(datasets["ml"]) == sum(len(tables) for tables in of_the_jobs) == 14
+    assert len(datasets["ml"]) == sum(len(tables) for tables in of_the_jobs) == 18
     arrows |= {(table, JOB_BOX) for table in THE_JOB_READS}
     arrows |= {(JOB_BOX, table) for table in TABLES}
     arrows |= {(table, REPLAY_BOX) for table in THE_REPLAY_READS}
@@ -1102,6 +1255,10 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     arrows |= {(WHAT_TO_SHOW_BOX, table) for table in TABLES_OF_THE_LISTS}
     arrows |= {(table, LIVE_LISTS_BOX) for table in THE_LIVE_LISTS_JOB_READS}
     arrows |= {(LIVE_LISTS_BOX, table) for table in TABLES_OF_THE_LIVE_LISTS}
+    arrows |= {(table, FINAL_ORDER_BOX) for table in THE_FINAL_ORDER_JOB_READS}
+    arrows |= {(FINAL_ORDER_BOX, table) for table in TABLES_OF_THE_FINAL_ORDER}
+    arrows |= {(table, FINAL_PRODUCTS_BOX) for table in THE_FINAL_PRODUCTS_JOB_READS}
+    arrows |= {(FINAL_PRODUCTS_BOX, table) for table in TABLES_OF_THE_FINAL_PRODUCTS}
 
     _, way = pictures()
     drawn_datasets = {
@@ -1113,6 +1270,13 @@ def test_the_way_of_the_data_in_the_erd_is_the_one_dbt_follows(built):
     assert drawn_datasets == datasets
     assert set(re.findall(r"^    (\w+) --> (\w+)$", way, flags=re.M)) == arrows
     assert len(re.findall("-->", way)) == len(arrows)
-    # Each of the four jobs is drawn once, outside every dataset.
-    for job in (JOB_BOX, REPLAY_BOX, WHAT_TO_SHOW_BOX, LIVE_LISTS_BOX):
+    # Each of the six jobs is drawn once, outside every dataset.
+    for job in (
+        JOB_BOX,
+        REPLAY_BOX,
+        WHAT_TO_SHOW_BOX,
+        LIVE_LISTS_BOX,
+        FINAL_ORDER_BOX,
+        FINAL_PRODUCTS_BOX,
+    ):
         assert len(re.findall(rf"^    {job}\(\[", way, flags=re.M)) == 1

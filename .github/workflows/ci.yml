@@ -5,12 +5,14 @@
 # one customer in ten (the dataset raw_sample, which the "Load raw data" job fills). In the
 # middle of that build the likely-buyer job compares the models of step 2.2 on the sample, the
 # replay of step 2.3 scores the live weeks of the sample, the what-to-show job of step 4.2
-# makes its ranked lists of products for the sample, and the job of step 4.3 makes the lists
-# of the live weeks of the sample, to make sure that all four jobs work. Each does that only
-# if its program or its data has changed.
+# makes its ranked lists of products for the sample, the job of step 4.3 makes the lists of
+# the live weeks of the sample, and the two jobs of step 5.1 make the final list of the
+# sample, to make sure that all six jobs work. Each does that only if its program or its
+# data has changed.
 #
-# The part in BigQuery reads about 13 GiB there on every run, of the 1,024 GiB that are free
-# in a month. So it is skipped for a change that touches nothing it reads: a page, a chart,
+# The part in BigQuery reads between 10 and 20 GiB there on every run, of the 1,024 GiB that
+# are free in a month (CLAUDE.md has the figure of the last runs). So it is skipped for a
+# change that touches nothing it reads: a page, a chart,
 # a saved table, a test, or the code that writes a page. The job "changes" decides that
 # (src/retail/which_checks.py). Started by hand, on the "Actions" page, the checks run
 # whole.
@@ -119,8 +121,8 @@ jobs:
         # sample_reporting), apart from the real ones. The job "Build the tables" builds the
         # real ones.
         # The log shows how many rows fail a check, never the rows themselves.
-        # A build has six parts since step 4.3. This first part leaves out everything that
-        # needs a table of the four model jobs: "source:ml+" means the tables of the dataset
+        # A build has eight parts since step 5.1. This first part leaves out everything that
+        # needs a table of the six model jobs: "source:ml+" means the tables of the dataset
         # ml and whatever is built from them.
         # The voucher test of stage 3 is not H&M's data, and it has no tenth of its own: it
         # is small, so its two views and three result tables are built here from all of it
@@ -164,9 +166,30 @@ jobs:
         # Its log shows counts and times. It shows nothing about how good a list is: the job
         # never reads which products of a list were bought.
         run: uv run python -m retail.replay.live_lists --target bigquery_sample
+      - name: Put the customers of the final list in order on the sample
+        # The sixth part: the first job of the final list, step 5.1
+        # (src/retail/final_list/order_customers.py). The best model of the comparison learns
+        # from the 40 weeks before the week after the data ends. Then it gives a score to
+        # every customer of the sample who bought in the 52 weeks before that week. The job
+        # writes two tables into sample_ml.
+        # This is a trial of the job: nobody looks at what the sample says. If nothing that
+        # decides the scores has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about the model.
+        run: uv run python -m retail.final_list.order_customers --target bigquery_sample
+      - name: Make the products of the final list on the sample
+        # The seventh part: the second job of the final list, step 5.1
+        # (src/retail/final_list/list_products.py). It makes a list of twelve products for
+        # every customer of the final list of the sample, with the program of the
+        # what-to-show job and by its unchanged rules. It writes two tables into sample_ml.
+        # This is a trial of the job: nobody looks at what the sample says. If nothing that
+        # decides the lists has changed since the last run, it keeps the stored tables.
+        # Its log shows counts and times. It shows nothing about how good a list is: nobody
+        # can ever read which products of such a list were bought.
+        run: uv run python -m retail.final_list.list_products --target bigquery_sample
       - name: Build and check everything that needs the scores or the lists
-        # The sixth part: dbt checks the tables of the four jobs and builds the result tables
-        # of steps 2.2, 2.3, 4.2 and 4.3 from them.
+        # The eighth part: dbt checks the tables of the six jobs and builds from them the
+        # result tables of steps 2.2, 2.3, 4.2 and 4.3, the discount score of step 3.3 and
+        # the final list of step 5.1.
         run: >-
           uv run dbt build --project-dir dbt --profiles-dir dbt --target bigquery_sample
           --select "source:ml+"

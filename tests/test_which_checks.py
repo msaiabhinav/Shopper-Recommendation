@@ -58,6 +58,7 @@ CHECKED, THIS = "a" * 40, "b" * 40
         "reports/discount_score/discount_score_weekly.csv",
         "reports/discount_score/source.json",
         "tests/test_discount_score.py",
+        "tests/test_final_list.py",
         "tests/local_bench.py",
         ".claude/skills/recsys-pipeline-architect/SKILL.md",
         "src/retail/reports/voucher_page.py",
@@ -76,19 +77,25 @@ def test_a_page_a_chart_a_saved_table_or_a_test_may_be_skipped(path):
     [
         # The SQL project.
         "dbt/models/marts/fct_discount_scores.sql",
+        "dbt/models/marts/fct_final_list.sql",
         "dbt/models/reporting/reporting.yml",
         "dbt/tests/discount_scores_follow_their_rule.sql",
         "dbt/macros/discount_score.sql",
+        "dbt/macros/final_list.sql",
         "dbt/dbt_project.yml",
         "dbt/profiles.yml",
         # The jobs, the rules of the tables that may be printed, and the settings of a step.
         "src/retail/replay/live_lists.py",
+        "src/retail/final_list/order_customers.py",
+        "src/retail/final_list/list_products.py",
+        "src/retail/final_list/plan.py",
         "src/retail/propensity/plan.py",
         "src/retail/recommend/pipeline.py",
         "src/retail/ingest/load_raw.py",
         "src/retail/reports/answers.py",
         "src/retail/reports/export_answers.py",
         "src/retail/reports/discount_score.py",
+        "src/retail/reports/final_list.py",
         "src/retail/reports/voucher_readout.py",
         "src/retail/which_checks.py",
         "src/retail/__init__.py",
@@ -97,6 +104,7 @@ def test_a_page_a_chart_a_saved_table_or_a_test_may_be_skipped(path):
         "uv.lock",
         ".github/workflows/ci.yml",
         ".github/workflows/build_tables.yml",
+        ".github/workflows/build_final_list.yml",
         ".gitignore",
         # Names that only look like something that may be skipped.
         "src/retail/replay/some_page.py",
@@ -552,6 +560,8 @@ def test_nothing_that_the_data_checks_run_may_be_skipped():
         "retail.replay.live_weeks",
         "retail.recommend.rank_products",
         "retail.replay.live_lists",
+        "retail.final_list.order_customers",
+        "retail.final_list.list_products",
         "retail.reports.export_answers",
     }
     read = set()

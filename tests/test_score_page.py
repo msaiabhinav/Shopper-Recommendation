@@ -409,7 +409,7 @@ def test_the_limits_are_said_where_the_result_is_said(plain_page):
 def test_the_rules_of_the_page_are_those_of_the_decisions_page(plain_page):
     decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
     start = decisions.index("**Step 3.3, first half: the discount score for H&M's customers")
-    rules = decisions[start : decisions.index("### Looked at and not chosen", start)]
+    rules = decisions[start : decisions.index("### During stage 5", start)]
     page = in_one_line(plain_page)
     # Written down before any score of a real customer.
     assert "before a discount score was worked out for any customer of the real data" in rules
@@ -1394,8 +1394,9 @@ TABLE_SETS = (DISCOUNT_SCORE, REPLAY, CUSTOMER_GROUPS)
 # The heading on the decisions page under which everything is listed that was changed on
 # the page of the step, or noticed about it, after its result was known.
 WHAT_HAPPENED = score_page.WHAT_HAPPENED
-# Where the part of this step ends on the decisions page.
-AFTER_THE_STEP = "### Looked at and not chosen"
+# Where the part of this step ends on the decisions page: the final list of step 5.1 was
+# built next, before the rest of stage 3.
+AFTER_THE_STEP = "### During stage 5"
 ROWS_OF_THE_TABLES = {
     "discount_score_lines": 2,
     "discount_score": 4,

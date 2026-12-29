@@ -83,7 +83,7 @@ shows the tables and how they connect.
 - BigQuery stores 8.33 GiB of its free 10 GiB: raw 3.63, clean 3.04, the scores of steps 2.2
   and 2.3 with the lists of steps 4.2 and 4.3 0.72, sample 0.82, the voucher test 0.12. About
   1.7 GiB are left for the tables of the later stages, and the final list of step 5.1 is
-  expected to take about 0.4 GiB of that. It was 7.71 GiB until step 3.3 stored the discount
+  expected to take about 0.25 GiB of that, with its copy on the sample. It was 7.71 GiB until step 3.3 stored the discount
   scores of the live weeks and what the buyers of those weeks paid, 7.59 GiB until step 3.1
   loaded the two tables of the voucher test, 7.48 GiB until step 4.3 stored the lists of the
   live weeks, 7.37 GiB until step 4.2 stored the ranked lists, 7.35 GiB until step 4.1 stored
@@ -92,8 +92,9 @@ shows the tables and how they connect.
   GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the
   scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more
   columns. The 66 result tables are too small to show in that figure, and views store nothing.
-  "Build the tables", "Build the discount tables" and "Build the discount score" print the
-  total and fail above 10 GiB. Ask the owner before anything would go above it.
+  "Build the tables", "Build the discount tables", "Build the discount score" and "Build the
+  final list" print the total and fail above 10 GiB. Ask the owner before anything would go
+  above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
   dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
   checks: 86 in all, and they pass on the full tables and on the sample. `docs/findings.md` has
@@ -1131,6 +1132,90 @@ shows the tables and how they connect.
   sentences are in `discount_score.py`. As in steps 2B.1 and 2B.2, a count that is left
   empty can sometimes be worked out from the rows around it: never write such a number on
   a page.
+- In progress: step 5.1 (the final list: one row for each customer for the week from
+  23 Sep 2020, the first week after the data ends), started by the owner's "then continue the
+  build" of 28 Dec 2026. **The rules and the code were pushed on 28 Dec 2026, before a list
+  was made for any customer of the real data**: `docs/decisions.md`, "During stage 5",
+  "Step 5.1". **The step has no test and no verdict**: the data ends on the day before the
+  week of the list, so nothing on the list can ever be set against what customers did. Still
+  to do, in this order. Read GitHub's checks on that push: they try the two new jobs and the
+  SQL on the sample, and nobody looks at the tables of the sample. Start the job "Build the
+  final list" by hand, with no commit between the rules and that build, if the free reading
+  of the month allows it (the Checks section has the figures). Push the code of the page
+  (`src/retail/reports/final_page.py` and `final_charts.py`, with their tests) before any
+  total is printed. Then "Print the answers", `collect_answers`, every page that code writes,
+  the pages typed by hand, and the report to the owner. Until "Build the final list" has run
+  on the full data, "Print the answers" stops: it reads all 72 result tables, and six of
+  them are not in `reporting` yet. The page of the step will be `docs/final_list.md`. Do
+  not link to it before it exists.
+- The rules of step 5.1: the week of the list is the week from 23 Sep 2020, and its first day
+  is the cut-off date of everything on the list. On the list is every customer who bought at
+  least one piece in the 52 weeks before: 992,532 customers, a number that saved tables of
+  steps 1.2 and 2B.2 already show. Both models learn once more before the list is made, from
+  the 40 weeks before the week of the list (18 Dec 2019 to 22 Sep 2020), with the settings of
+  steps 2.2 and 4.2, and neither is tuned, compared or changed. The purchase model is the one
+  that the comparison of step 2.2 named: the job reads its name and compares nothing. The
+  order, the place and the top tenth (99,260 customers) are those of step 2.2. The chance of
+  buying is a word, never a percentage: "high" for a part 1 below 50 and otherwise "low". The
+  discount score, the yes or no and the four notes follow the unchanged rules of step 3.3,
+  with the regular prices as they were known on the first morning of the week. "How much we
+  know" is high from 10 pieces in the 52 weeks, medium from 4 to 9 and low from 1 to 3. Every
+  customer of the list gets up to twelve products by the unchanged rules of step 4.2. One
+  thing is new in that: a list is made for everybody on the list, and not only for the
+  customers who buy in the week. The source of a product is said by the rule of steps 4.2
+  and 4.3, and the customer group is the one of 23 Sep 2020, the later day of step 2B.2. Two
+  look-up views hold the customers of the top tenth and the customers with a yes. The page
+  sets the totals of the list next to the same totals of the weeks that were tested and
+  draws no conclusion from a difference. Do not change a rule after a total of the list is
+  known, unless the owner decides it and the page says so. The owner can change the week,
+  who is on the list, what the two models learn from and whether they learn once more at
+  all, which customers the look-up views hold, the two limits of "how much we know", the
+  words of the list, what the tables of totals show, and the discount score itself. That the
+  step is built in this way is Claude's reading of the design that the owner approved.
+- What the final list is not, to say wherever it is shown: nothing about its week can be
+  checked. Neither model of the list was itself judged: each is made by a recipe that was
+  judged on other weeks. The order is an order and no chance. The ranked list was judged on
+  buyers only, and a hit was never an effect, because nobody was shown a list. The discount
+  score passed one of its two pass lines and missed the other, "reduced" is a guess, and
+  nothing in H&M's data can show that a discount works. The data ends in September 2020,
+  after a year that was no ordinary one, so the list shows a method and is no advice for
+  today. Customers without a purchase in the 52 weeks before are not on it. And nothing is
+  sent to anybody: the list is a table for a person to read, and a note is a suggestion to
+  that person.
+- The jobs and the SQL of step 5.1: two jobs in `src/retail/final_list/`. `python -m
+  retail.final_list.order_customers --target ...` reads `features_customer_week`,
+  `labels_customer_week`, `features_final_week` and the tables `propensity_contest` and
+  `propensity_run` of the comparison. It lets the model that the comparison named learn and
+  writes `ml.final_scores` (one row for each customer of the list) and `ml.final_score_run`
+  (one row). `python -m retail.final_list.list_products --target ...` runs the program of
+  step 4.2 for the week of the list, 100,000 customers at a time, and writes
+  `ml.final_recommendations` and `ml.final_recommendation_run`. `plan.py` holds the week and
+  the 40 weeks. The two jobs call the programs of steps 2.2 and 4.2 and change none of their
+  files. Each does nothing if neither its program nor what it reads has changed. Their logs
+  show counts and times, never the name of the model and nothing about how good a list is.
+  **A build has eight parts since this step**: the two jobs run after the job of the live
+  lists and before the last part of dbt. In `marts`: the view `features_final_week`, the
+  stored tables `fct_final_best_sellers` (12 rows) and `fct_final_list` (one row for each
+  customer, facts only), and four views, `final_list`, `final_list_products`,
+  `look_up_customers` and `look_up_products`. **The score, the answer, the note, the word
+  for the chance of buying and "how much we know" are worked out in the view `final_list`
+  and are not stored.** So if the owner chooses another way for the discount score, that
+  view and the tables of totals change, and no list is made again. The view
+  `features_final_week` counts the 30 features by the macro `features_of_weeks`, a copy of
+  the query of `features_customer_week`, which cannot be changed: a dbt check runs the copy
+  on a week that the original holds and compares every customer, and a test compares the
+  two texts. Five steps are not stored, and their names start with `int_final`. Six result
+  tables in `reporting`: `final_list_totals` (1 row), `final_list_by_group` (8),
+  `final_list_by_note` (4), `final_list_by_knowledge` (3), `final_list_by_source` (36) and
+  `final_list_models` (1), which makes 72 result tables, 70 of totals and the two of the
+  examples. The settings are in `dbt/dbt_project.yml` (`final_models_learn_from_weeks` and
+  two whose names start with `discount_known_`), in `src/retail/final_list/plan.py` and in
+  `src/retail/reports/final_list.py`. 102 new checks, 737 in all, 13 of them longer ones in
+  `dbt/tests`. The job "Build the final list"
+  (`.github/workflows/build_final_list.yml`) builds the thirteen tables and views of this
+  step alone, with the two jobs between its two runs of dbt, so no full build is needed for
+  the list. As in steps 2B.1, 2B.2 and 3.3, a count that is left empty in a table of totals
+  can sometimes be worked out from the rows around it: never write such a number on a page.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1196,9 +1281,16 @@ Update this section with every step.
   "Customer A" to "Customer F". Add no column to them and build no other table of that kind
   without the owner's word.
 - dbt builds `staging`, `marts` and `reporting`. The likely-buyer job, the replay, the
-  what-to-show job and the job of the live lists write `ml` and nothing else, and dbt checks
-  what they wrote. Nobody edits a warehouse table by hand. The dashboard and the brief read
-  only `reporting` and `ml`.
+  what-to-show job, the job of the live lists and the two jobs of the final list write `ml`
+  and nothing else, and dbt checks what they wrote. Nobody edits a warehouse table by hand.
+  The dashboard and the brief read only `reporting` and `ml`.
+- The final list of step 5.1 is about single customers. Nothing public reads
+  `fct_final_list`, its four views (`final_list`, `final_list_products`, `look_up_customers`
+  and `look_up_products`), `features_final_week`, `ml.final_scores` or
+  `ml.final_recommendations`, and the dashboard never loads them. Public are only its six
+  tables of totals in `reporting`. The two look-up views are for a look-up page that is not
+  public. Build nothing public about a single customer of the list, the example customers
+  included, without the owner's word.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -1217,7 +1309,7 @@ Run these before every push. GitHub runs the same ones.
     uv run dbt parse --project-dir dbt --profiles-dir dbt
 
 `uv run pytest` also builds the whole dbt project on the DuckDB test bench, from made-up rows,
-and breaks 106 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
+and breaks 119 rules on purpose to see their checks fail (`tests/test_clean_tables.py`). A new
 check in `dbt/tests/` needs its own fault in that test, or the test fails. A second test works
 out every result table once more in plain Python, straight from the made-up raw rows, and
 compares the two (`tests/test_result_tables.py`). A new result table needs its second
@@ -1243,7 +1335,7 @@ inputs, the measure, the neural network and every candidate. `tests/test_propens
 runs the whole job on the test bench, works out every table of the job and every result table
 `propensity_*` a second time in plain Python, takes away everything the job may not read and
 expects the same tables, and makes sure that the log names no result. On the test bench a
-build has the same parts as on GitHub, six since step 4.3 (`build_with_scores` in
+build has the same parts as on GitHub, eight since step 5.1 (`build_with_scores` in
 `tests/local_bench.py`). A new input needs its line in `inputs.py` and in the second
 calculation of that test. A new candidate or another setting is a new rule: ask the owner
 first.
@@ -1378,11 +1470,35 @@ every outcome. A change to a rule of the score needs its line in
 or `discount_outcomes`, and in the second calculation of that test. Another limit, part,
 note, pass line or rule is a new decision: ask the owner first.
 
+The final list of step 5.1 is tested in `tests/test_final_list.py`, on three made-up
+worlds. The first is the world of step 4.2 with its customers at the limits added a second
+time, twenty weeks later, so that they stand at the limits of the three sources for the week
+of the list. The second holds the 21 customers of step 3.3 at the limits of the discount
+score, moved to the week of the list: the rules are unchanged, so the same parts, scores,
+answers and notes have to come out. The third is the world that all tests share. The text of
+the query of the features is compared with the text of the view of year 2, and the features
+are worked out a second time in plain Python. The scores of the first job are found once
+more by another route, and the lists of the second job by the second calculation of step
+4.2, set to the week of the list and to everybody on it. The lists have to stay the same
+when they are made for a few customers at a time. Each job has to run again only when
+something has changed, and its log may name no model and no result. The stored list, the
+four views and the six result tables are worked out a second time in plain Python, with the
+rule on small groups switched off and switched on. The same file adds purchases from the
+first day of the week on, and nothing may change. It makes the SQL of the list, the
+features and the second job look ahead on purpose, and the guards have to notice each time:
+the second calculation, the added purchases, the checks in dbt and the job itself, which
+stops. And it makes sure that the six tables are tables of totals and may be
+printed as they are. A change to a rule of the list needs its line in the SQL of the table
+or in `dbt/macros/final_list.sql`, in `dbt/dbt_project.yml`, in `plan.py` or
+`final_list.py`, in the checks of `dbt/tests` whose names start with `final_` or
+`the_final_`, and in the second calculation of that test. Another week, limit, word or rule
+is a new decision: ask the owner first.
+
 The rule that lets a push skip the checks in BigQuery is tested in
 `tests/test_which_checks.py`, with a stand-in for GitHub and a real git repository in a
 temporary folder. Anything unclear makes the data checks run: no earlier run that passed, no
 answer from GitHub, a setting that is missing. One test follows what the data checks run,
-dbt, the four model jobs and the job that checks the printed tables, and makes sure that
+dbt, the six model jobs and the job that checks the printed tables, and makes sure that
 none of their files may be skipped. A new job or tool in the part "Data checks" of
 `.github/workflows/ci.yml` needs its line in that test.
 
@@ -1585,8 +1701,8 @@ key, link, table or dataset has to be drawn on that page as well, or those tests
 
 After these, GitHub runs more checks on a change to `main`, unless the change touches only
 pages, saved tables, tests or the code that writes a page (the Status section says how that
-is decided). First the six parts of a build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
-`sample_marts` and `sample_reporting`, and the four model jobs write `sample_ml`. The tables
+is decided). First the eight parts of a build on the target `bigquery_sample`: dbt reads `raw_sample` and writes `sample_staging`,
+`sample_marts` and `sample_reporting`, and the six model jobs write `sample_ml`. The tables
 of the voucher test are built from all of `raw_voucher_test`, which has no tenth of its own.
 Then it
 reads the result tables of the sample and applies the rules on what may be printed in a

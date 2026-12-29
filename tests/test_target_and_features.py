@@ -177,10 +177,16 @@ def weeks_before(days_before: int) -> int:
     return (days_before + 6) // 7
 
 
-def expected_features(purchases: list[Purchase]) -> list[dict]:
+def expected_features(purchases: list[Purchase], weeks: list[date] | None = None) -> list[dict]:
+    """The features of every scored customer of every week, worked out in plain Python.
+
+    Without "weeks" these are the 52 weeks of year 2, the weeks of features_customer_week.
+    Step 5.1 asks for one more week, the week after the data ends, whose features are in a
+    view of their own (tests/test_final_list.py).
+    """
     expected = []
     for customer, bought in by(purchases, lambda p: p.customer).items():
-        for week in weeks_that_are_predicted():
+        for week in weeks or weeks_that_are_predicted():
             # Every purchase from 364 days before the cut-off date up to the day before it,
             # with the number of days it lies before the cut-off date.
             before = [

@@ -323,6 +323,14 @@ pieces of the year before that were reduced, pulled towards the average of all c
 little is known of this one. The score is the first times the second, divided by 100, and the answer
 is yes from 50 on. SQL then counts, week by week, what the two pass lines of the test ask for.
 
+The final list brings the three answers together for one week, the first week after the data ends.
+It needs no new method. Two small jobs call the code of the purchase model and of the ranked list
+with other weeks and change none of it: each model learns once more, from the 40 weeks before, and
+then every customer who bought in the year before gets a place in the order of the purchase model
+and twelve products. SQL adds the discount score by its unchanged rules and stores one row for each
+customer. Nobody can ever read who bought in that week, so the list has no test of its own: what
+speaks for it is what the three methods showed on the earlier weeks.
+
 ## Data
 
 The project uses real data only.
@@ -409,8 +417,9 @@ both. Then start these jobs by hand from the Actions tab:
    with their authors' counts and loads them into a dataset of their own. It needs no key of
    Kaggle.
 3. **Build the tables** builds and checks everything on the full data. **Build the discount
-   tables** builds only the small tables of the voucher test, and **Build the discount score**
-   only the tables of the discount score for H&M's customers.
+   tables** builds only the small tables of the voucher test, **Build the discount score** only
+   the tables of the discount score for H&M's customers, and **Build the final list** only the
+   final list.
 4. **Print the answers** prints the result tables.
 
 [result_tables.md](docs/result_tables.md#from-bigquery-to-the-pages) shows how those tables become
@@ -439,7 +448,7 @@ pages and charts.
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
 | 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Next, after the final list of stage 5: the yes or no rule on the customers of the voucher shop, and the design of a test on one page |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
-| 5. Dashboard | Dashboard in Power BI on BigQuery, and a customer look-up | Planned |
+| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. The rules of the final list are written down, and its code is tried on a tenth of the customers. The list itself is built next, then the dashboard |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
 | 7. Case study | The full story with final results | Planned |
 

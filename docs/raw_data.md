@@ -243,6 +243,14 @@ and runs 47 more checks, so it ends with "PASS=376": 32 tables, 343 checks and t
 That makes 635 checks. The job "Build the discount score" builds those eight tables alone
 and ends with "PASS=63": 8 tables, 54 checks and that line.
 
+Since step 5.1 a build has eight parts. Two jobs of the final list run after the job of the
+live lists: the first gives every customer of the list a score of the purchase model, and
+the second makes twelve products for each of them. The first part also builds the view with
+the features of the week of the list and the table of its best-sellers and runs 13 more
+checks. The last part builds the stored list, four views on it and six more result tables
+and runs 89 more checks. That makes 737 checks. The job "Build the final list" builds those
+thirteen tables and views alone, with the two jobs between its two runs of dbt.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

@@ -21,7 +21,7 @@ Six points were changed by the owner after the freeze: three on 26 Dec 2026, one
   is the new stage 2B, and stage 3 waits behind it.
 - **The dashboard is built in Power BI,** connected to BigQuery. It takes the place of the
   Streamlit app as the thing people open. What that means for the other parts of the app is
-  decided with the owner before stage 5.
+  decided with the owner before the dashboard is built (step 5.3).
 
 - **Product suggestions come before the discount question.** On 27 Dec 2026 the owner chose
   what is built after stage 2B: stage 4, what to show each customer. The discount part comes
@@ -92,7 +92,7 @@ project on data that H&M published for a competition. H&M has no part in it.
                                         ▼ read-only
                     5 Power BI dashboard, connected to BigQuery
                customer look-up · ask the data · weekly briefs:
-                    their place is decided before stage 5
+             their place is decided before the dashboard is built
 ```
 
 The last box was "5 Streamlit app (public link)" until 26 Dec 2026, with the dashboard, the
@@ -110,7 +110,7 @@ at the top right were "Google Drive: coupon test files" until 28 Dec 2026.
 | 3c What-to-show job | Picks 12 products per customer. | GitHub Actions | `ml.recommendations` |
 | 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly` |
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
-| 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before stage 5. | Power BI | Nothing |
+| 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before the dashboard is built. | Power BI | Nothing |
 
 Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `propensity_`:
 the scores, and four small tables about the comparison of the models and about the run. The
@@ -208,10 +208,10 @@ loads the small tables of totals and never the purchases.
 
 - **Keys.** GitHub Actions secrets hold the Kaggle token and a Google service-account key.
   The frozen design kept a second, read-only Google key in Streamlit's secrets. How the
-  Power BI dashboard signs in to BigQuery is settled before stage 5, and only the owner enters
-  a key. The model key is added at step 6.3. No key is stored in the repository or typed in
-  chat. [setup.md](setup.md) says where each key is stored, how billing is set up and how to
-  check that it all works.
+  Power BI dashboard signs in to BigQuery is settled before the dashboard is built, and
+  only the owner enters a key. The model key is added at step 6.3. No key is stored in the
+  repository or typed in chat. [setup.md](setup.md) says where each key is stored, how
+  billing is set up and how to check that it all works.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
   with DuckDB. This is a test bench, not part of the system. BigQuery's result is the reference.
 - **How each step is delivered.** Each step is pushed straight to the `main` branch once the
@@ -357,15 +357,25 @@ the voucher test and of vouchers, where the frozen design had the coupon test an
 
 **Stage 5. Things people can open** (on 28 Dec 2026 the owner approved a design for this
 stage: a final list with one row for each customer, a Power BI dashboard that reads only
-small tables of totals, and a customer look-up page. The steps below are brought in line
-with it when the stage is built)
+small tables of totals, and a customer look-up page. The steps below are in line with it
+since 28 Dec 2026, when the stage was begun. The frozen design had three steps: an overview
+dashboard, a customer look-up page and the deployment. They are steps 5.3 to 5.5 now)
 
-- 5.1 Overview dashboard. **Changed by the owner on 26 Dec 2026:** it is built in Power BI,
-  connected to BigQuery. The frozen design had a page of a Streamlit app.
-- 5.2 Customer look-up page, for the fixed set of example customers. Whether it becomes a page
-  of the Power BI dashboard is decided before stage 5.
-- 5.3 Deployment. The owner clicks deploy. How a Power BI dashboard is shown in public is
-  confirmed before stage 5.
+- 5.1 The final list. **Added by the owner's approved design of 28 Dec 2026:** one row for
+  each customer for the week from 23 Sep 2020, the first week after the data ends. A row
+  holds where the customer stands in the order of the purchase model, the discount score of
+  step 3.3 with its yes or no and a note, and 12 products by the rules of step 4.2. Nothing
+  about that week can be checked, so the step has no test. The list is about single
+  customers and is never public: only small tables of totals are.
+  [decisions.md](decisions.md) has the rules under "Step 5.1", and the owner can change
+  them.
+- 5.2 The small result tables that the dashboard still lacks. **Added by the same design.**
+- 5.3 Overview dashboard. **Changed by the owner on 26 Dec 2026:** it is built in Power BI,
+  connected to BigQuery. The frozen design had a page of a Streamlit app. It reads only the
+  small tables of totals.
+- 5.4 Customer look-up page. What its public version may show is the owner's decision.
+- 5.5 Deployment, and the check of the figures on screen. The owner clicks deploy. How a
+  Power BI dashboard is shown in public is confirmed before that.
 
 **Stage 6. Automation and AI**
 
@@ -374,7 +384,7 @@ with it when the stage is built)
 - 6.3 Ask-the-data assistant: question, then SQL, then safety checks (read-only, `reporting`
   tables only, size limit), then the answer with the SQL shown. Model chosen here by a test on
   questions with known answers. The frozen design had the assistant as a page of the Streamlit
-  app. Where it lives now is decided before stage 5.
+  app. Where it lives now is decided before the dashboard is built.
 
 **Stage 7. Case study**
 
@@ -391,7 +401,7 @@ with it when the stage is built)
   first.
 - The app is opened in a clean browser by an automated test, with screenshots. Numbers on screen
   equal the warehouse. This line was written for the Streamlit app. How the numbers on the
-  Power BI dashboard are checked is settled before stage 5.
+  Power BI dashboard are checked is settled before the dashboard is built.
 - Every number in a weekly brief is checked by code against the data. If the check fails, the
   brief is published with numbers only.
 - The assistant is scored on a question set with known answers.

@@ -4,15 +4,17 @@ An ERD is a picture of a database. The letters stand for "entity relationship di
 one box for each table, with the columns of the table in it, and a line wherever two tables
 share a column.
 
-This page has that picture for the thirteen tables in the dataset `marts`. Four of them are
-the clean tables, and every answer of the project is worked out from these four. Two belong
-to stage 2, which predicts who buys in the next week: `features_customer_week` and
+This page has that picture for the twenty tables and views in the dataset `marts`. Four of
+them are the clean tables, and every answer of the project is worked out from these four. Two
+belong to stage 2, which predicts who buys in the next week: `features_customer_week` and
 `labels_customer_week`. Two belong to stage 2B, which asks who the customers are:
 `dim_customer_groups` and `dim_customer_moves`. Three belong to stage 4, which asks what to
-show each customer: `fct_best_sellers`, `fct_list_hits` and `fct_judged_best_sellers`. The
-last two belong to stage 3, which asks who really needs a discount: `fct_discount_scores`
-and `fct_discount_outcomes`. A second picture shows where all of them sit between the files
-from Kaggle and the results.
+show each customer: `fct_best_sellers`, `fct_list_hits` and `fct_judged_best_sellers`. Two
+belong to stage 3, which asks who really needs a discount: `fct_discount_scores` and
+`fct_discount_outcomes`. The last seven belong to stage 5, which puts the three answers into
+one list with a row for each customer: `features_final_week`, `fct_final_best_sellers`,
+`fct_final_list`, and four views that read the list. A second picture shows where all of them
+sit between the files from Kaggle and the results.
 
 Both pictures are written as text on this page, and GitHub draws them. So they are kept in the
 repository like the code, and they change together with the tables. Four tests compare them
@@ -42,6 +44,16 @@ erDiagram
     dim_customers ||--o{ fct_discount_outcomes : "customer_key"
     fct_customer_week ||--o| fct_discount_outcomes : "customer_key and week_start"
     fct_discount_scores |o--o| fct_discount_outcomes : "customer_key and week_start"
+    dim_customers ||--o| features_final_week : "customer_key"
+    dim_articles ||--o{ fct_final_best_sellers : "article_id"
+    dim_customers ||--o| fct_final_list : "customer_key"
+    features_final_week ||--|| fct_final_list : "customer_key"
+    dim_customer_moves ||--o| fct_final_list : "customer_key"
+    fct_final_list ||--|| final_list : "customer_key"
+    fct_final_list ||--o{ final_list_products : "customer_key"
+    dim_articles ||--o{ final_list_products : "article_id"
+    final_list ||--o| look_up_customers : "customer_key"
+    dim_articles ||--o| look_up_products : "article_id"
 
     dim_customers {
         number customer_key PK
@@ -203,6 +215,127 @@ erDiagram
         number pieces_with_regular_price
         number reduced_pieces
     }
+    features_final_week {
+        number customer_key PK
+        date week_start
+        number days_since_last_purchase
+        number weeks_since_first_purchase
+        number weeks_with_purchase_last_4
+        number shopping_days_last_4
+        number pieces_last_4
+        number spend_in_billionths_last_4
+        number weeks_with_purchase_last_13
+        number shopping_days_last_13
+        number pieces_last_13
+        number spend_in_billionths_last_13
+        number weeks_with_purchase_last_52
+        number shopping_days_last_52
+        number pieces_last_52
+        number spend_in_billionths_last_52
+        number pieces_channel_2_last_52
+        number weeks_with_purchase_a_year_ago
+        number weeks_with_purchase_last_26
+        number shopping_days_last_26
+        number pieces_last_26
+        number spend_in_billionths_last_26
+        number pieces_channel_2_last_4
+        number pieces_channel_2_last_13
+        number weeks_with_channel_1_last_52
+        number weeks_with_channel_2_last_52
+        number different_articles_by_week_last_52
+        number most_pieces_in_a_week_last_52
+        number pieces_in_last_purchase_week
+        number spend_in_billionths_in_last_purchase_week
+        number pieces_channel_2_in_last_purchase_week
+        number purchase_weeks_as_bits
+    }
+    fct_final_best_sellers {
+        date week_start
+        number place PK
+        number article_id FK
+        number pieces_in_the_week_before
+    }
+    fct_final_list {
+        date week_start
+        number customer_key PK
+        number group_order
+        number weeks_with_purchase_last_52
+        number different_products_last_52
+        number pieces_last_52
+        number reduced_pieces_last_52
+        number place_by_the_model
+        true_or_false in_top_tenth
+        number part_1
+        number part_2
+        number products_on_the_list
+        text sources
+    }
+    final_list {
+        date week_start
+        number customer_key
+        number group_order
+        text customer_group
+        number weeks_with_purchase_last_52
+        number different_products_last_52
+        number pieces_last_52
+        number reduced_pieces_last_52
+        number place_by_the_model
+        true_or_false in_top_tenth
+        text chance_of_buying
+        number part_1
+        number part_2
+        number discount_score
+        true_or_false is_yes
+        text discount_answer
+        number note_order
+        text note
+        number knowledge_order
+        text how_much_we_know
+        number products_on_the_list
+        text sources
+    }
+    final_list_products {
+        date week_start
+        number customer_key
+        number place
+        number article_id
+        text product_name
+        text product_type
+        text colour_group
+        number source_order
+        text source_name
+    }
+    look_up_customers {
+        date week_start
+        number customer_key
+        number group_order
+        text customer_group
+        number weeks_with_purchase_last_52
+        number different_products_last_52
+        number pieces_last_52
+        number reduced_pieces_last_52
+        number place_by_the_model
+        true_or_false in_top_tenth
+        text chance_of_buying
+        number part_1
+        number part_2
+        number discount_score
+        true_or_false is_yes
+        text discount_answer
+        number note_order
+        text note
+        number knowledge_order
+        text how_much_we_know
+        number products_on_the_list
+        text sources
+        text products
+    }
+    look_up_products {
+        number article_id
+        text product_name
+        text product_type
+        text colour_group
+    }
 ```
 
 ### How to read it
@@ -216,9 +349,16 @@ erDiagram
   two name a row of the features and of the labels, and a row of each of the two tables of
   the discount score. In `fct_best_sellers` and in `fct_judged_best_sellers` the week and
   the place name a row, and in `fct_list_hits` it takes four columns: the week, the
-  customer, the product and the list. The letters stand for "primary key".
+  customer, the product and the list. The three stored tables of the final list hold one
+  week only, so one column is enough there: the customer in `features_final_week` and in
+  `fct_final_list`, and the place in `fct_final_best_sellers`. The letters stand for
+  "primary key".
 - **FK** marks a column that points to a row of another table. The letters stand for "foreign
   key".
+- **The four views of the final list carry no marks.** A view stores nothing. dbt's short
+  checks stand next to the columns of the table that a view reads, and one longer check
+  compares each view with that table. Their lines are drawn all the same, and the table
+  further down names the check behind each.
 - **A line joins two tables that share a column.** The words on the line name the column.
 - **The ends of a line say how many.** The end with two short strokes is the "one" side. The
   end that splits into three is the "many" side: one customer has many purchases, and one
@@ -398,16 +538,75 @@ the scored customers of a live week are the same in all three. The table takes t
 the scores that the replay wrote (`replay_scores` in the dataset `ml`), and a check makes
 sure that it has exactly those rows.
 
+### The final list of stage 5
+
+Stage 5 puts the three answers of the project into one list: who is likely to buy, who gets
+a discount yes or no, and what to show. The list is made for one week, the week from
+23 Sep 2020, which is the first week after the data ends. Its first day is the **cut-off
+date**: everything on the list comes from purchases before that day. Nobody can ever read
+who bought in that week, so nothing on the list can be set against what happened. The two
+models and the discount score were judged on earlier weeks, in steps 2.3, 4.3 and 3.3.
+
+- `features_final_week` holds the thirty features of stage 2 for that one week: one row for
+  every customer who bought in the 52 weeks before it. These customers are the customers of
+  the list. It is a view. `features_customer_week` has rows for the weeks of year 2 only,
+  and its query is not changed any more, so this view is counted by a copy of that query.
+  A check runs the copy on a week that both hold and compares every customer.
+- `fct_final_best_sellers` holds the twelve best-sellers of the week before, by the rule of
+  step 4.1.
+- `fct_final_list` is the list itself: a stored table with one row for each customer of the
+  list. It holds facts only: the customer group on 23 Sep 2020, four counts of what the
+  customer bought in the 52 weeks before, the place in the order of the purchase model and
+  whether that place lies in the top tenth, the two parts of the discount score, and where
+  the products of the customer's list come from, one digit for each place.
+- `final_list` is a view on that table, with one row for each of its rows. It adds what
+  follows from the facts: the name of the group, a word for the chance of buying, the
+  discount score with its yes or no and a note, and how much is known about the customer.
+  So a rule of the score can be changed without making the list again.
+- `final_list_products` is a view with one row for each product of a customer's list: the
+  place, the product with its name, its type and its colour group, and where it comes
+  from. The products themselves are in `final_recommendations` in the dataset `ml`.
+- `look_up_customers` and `look_up_products` are two views for a page on which a person
+  looks up single customers. The first has the rows of `final_list` for the customers who
+  stand in the top tenth or have a yes, each with their products in one column. The second
+  names the products on the lists of those customers.
+
+A customer is a number in all seven, never a name or an id. They are still tables and views
+about single customers, so nothing public reads them: the six result tables that are built
+from them hold totals only. The discount score passed one of its two pass lines in step 3.3
+and missed the other. So a yes on the list is a hint for a person to look at a customer, and
+no finding that a discount is needed. [decisions.md](decisions.md#during-stage-5) has every
+rule of the list.
+
+| Link | In words | What a check makes sure of |
+| --- | --- | --- |
+| `dim_customers` to `features_final_week` and to `fct_final_list`, through `customer_key` | A customer has one row, or none: a customer who did not buy in the 52 weeks before the week is not on the list. A row belongs to exactly one customer. | Every row belongs to a customer that exists, and no customer has two rows |
+| `features_final_week` to `fct_final_list`, through `customer_key` | Every customer with features for the week has exactly one row on the list, and the other way round. | No customer is in one of the two only, each has exactly one score of the model, and the places on the list follow those scores (`final_list_follows_the_order_of_the_model`) |
+| `dim_customer_moves` to `fct_final_list`, through `customer_key` | A customer of the customer file has one row on the list, or none. Every row of the list has the customer's row in the table of the moves, whose later day is the first day of the week of the list. | The group on the list is the group that the table of the moves gives the customer on its later day (`final_list_parts_follow_their_rule`) |
+| `dim_articles` to `fct_final_best_sellers`, through `article_id` | A product stands at one place of the best-seller list, or at none. A place holds exactly one product. | Every product on the list is a product that exists |
+| `fct_final_list` to `final_list`, through `customer_key` | Every row of the stored list has exactly one row in the view, and the other way round. | No customer is in one of the two only, and everything that the view adds follows from its rule (`final_list_answers_follow_the_parts`) |
+| `fct_final_list` to `final_list_products`, through `customer_key` | A customer of the list has up to twelve rows, one for each product of their list. | The rows are the places of the customer's list, and each source is what the purchases before the week say (`final_list_sources_follow_their_rule`) |
+| `dim_articles` to `final_list_products`, through `article_id` | A product stands on the lists of many customers, or of none. A row holds exactly one product. | Every product of a list is named as the products table names it (`final_list_answers_follow_the_parts`) |
+| `final_list` to `look_up_customers`, through `customer_key` | A customer of the list has one row in the look-up view if they stand in the top tenth or have a yes, and none if not. | The view holds exactly those customers, and it shows of each what the list shows (`final_list_answers_follow_the_parts`) |
+| `dim_articles` to `look_up_products`, through `article_id` | A product has one row if it stands on the list of a customer of the look-up view, and none if not. | The view holds exactly those products, each once and under its name (`final_list_answers_follow_the_parts`) |
+
+No line joins the list with `fct_customer_week` or with `fct_purchases`, although its counts
+come from them, for the same reason as above: a row of the list adds up the purchases of
+52 weeks. A check counts them a second time, day by day, and looks at no day from
+23 Sep 2020 on (`final_list_counts_only_earlier_purchases`).
+
 ## Where the tables sit
 
 BigQuery keeps its tables in groups that it calls datasets. This project has one dataset for
 each stage of the way from the files to the results. An arrow leads from a table to the
-table that is built from it. The four rounded boxes are not tables. They are Python
+table that is built from it. The six rounded boxes are not tables. They are Python
 programs: the job of step 2.2, which compares the models and gives the customers a score, the
 replay of step 2.3, which scores the 12 live weeks with the best model and then counts who
 bought, the what-to-show job of step 4.2, which makes a ranked list of twelve products
-for every customer who bought in a judging week, and the job of the live lists of step 4.3,
-which makes the same kind of list for every customer who bought in a live week.
+for every customer who bought in a judging week, the job of the live lists of step 4.3,
+which makes the same kind of list for every customer who bought in a live week, and the two
+jobs of the final list of step 5.1: the first puts the customers of the list in the order of
+the purchase model, and the second makes twelve products for each of them.
 
 One dataset stands apart: `raw_voucher_test`. It holds the voucher test of stage 3, which
 is another company's data and not H&M's. Its two tables lead to two views and from there
@@ -431,7 +630,7 @@ flowchart LR
         stg_voucher_random
         stg_voucher_targeted
     end
-    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists, the discount score"]
+    subgraph marts["marts: the four clean tables, the features and labels, the customer groups, the lists, the discount score, the final list"]
         fct_purchases
         fct_customer_week
         dim_customers
@@ -445,8 +644,15 @@ flowchart LR
         fct_judged_best_sellers
         fct_discount_scores
         fct_discount_outcomes
+        features_final_week
+        fct_final_best_sellers
+        fct_final_list
+        final_list
+        final_list_products
+        look_up_customers
+        look_up_products
     end
-    subgraph ml["ml: what the four model jobs write"]
+    subgraph ml["ml: what the six model jobs write"]
         propensity_scores
         propensity_scored_weeks
         propensity_contest
@@ -461,6 +667,10 @@ flowchart LR
         replay_recommendations
         replay_recommendation_inputs
         replay_recommendation_run
+        final_scores
+        final_score_run
+        final_recommendations
+        final_recommendation_run
     end
     subgraph reporting["reporting: small tables of totals"]
         result_tables["one or more tables for each answer"]
@@ -469,6 +679,8 @@ flowchart LR
     replay_job(["the replay of the live weeks, in Python"])
     what_to_show_job(["the what-to-show job, in Python"])
     live_lists_job(["the job of the live lists, in Python"])
+    final_order_job(["the job that puts the final list in order, in Python"])
+    final_products_job(["the job of the products of the final list, in Python"])
 
     raw_transactions_train --> stg_purchases
     raw_customers --> stg_customers
@@ -551,6 +763,40 @@ flowchart LR
     replay_scores --> fct_discount_scores
     fct_discount_scores --> result_tables
     fct_discount_outcomes --> result_tables
+    fct_customer_week --> features_final_week
+    fct_purchases --> fct_final_best_sellers
+    features_customer_week --> final_order_job
+    labels_customer_week --> final_order_job
+    features_final_week --> final_order_job
+    propensity_contest --> final_order_job
+    propensity_run --> final_order_job
+    final_order_job --> final_scores
+    final_order_job --> final_score_run
+    fct_purchases --> final_products_job
+    fct_customer_week --> final_products_job
+    dim_articles --> final_products_job
+    final_products_job --> final_recommendations
+    final_products_job --> final_recommendation_run
+    fct_customer_week --> fct_final_list
+    fct_purchases --> fct_final_list
+    dim_customer_moves --> fct_final_list
+    fct_final_best_sellers --> fct_final_list
+    final_scores --> fct_final_list
+    final_recommendations --> fct_final_list
+    fct_final_list --> final_list
+    fct_final_list --> final_list_products
+    final_recommendations --> final_list_products
+    dim_articles --> final_list_products
+    final_list --> look_up_customers
+    final_recommendations --> look_up_customers
+    final_list --> look_up_products
+    final_list_products --> look_up_products
+    dim_articles --> look_up_products
+    final_list --> result_tables
+    final_list_products --> result_tables
+    final_recommendations --> result_tables
+    final_score_run --> result_tables
+    final_recommendation_run --> result_tables
 ```
 
 | Dataset | What it holds | Who builds it |
@@ -558,8 +804,8 @@ flowchart LR
 | `raw` | The three files from Kaggle as they are, every column as text | The job "Load raw data" |
 | `raw_voucher_test` | The two files of the voucher test of stage 3, every column as text: the random part whole, and three columns of the targeted part. It is another company's data, so it has a dataset of its own | The job "Load the voucher test" |
 | `staging` | The same three tables with proper types and short keys, and the two tables of the voucher test with proper types. They are views: a view stores nothing and reads its raw table whenever it is used | dbt |
-| `marts` | The thirteen tables of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, the three tables of the lists of stage 4, which are stored, and the two tables of the discount score of stage 3, which are stored | dbt |
-| `ml` | What the four model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products` and `retail.replay.live_lists`, between two runs of dbt |
+| `marts` | The twenty tables and views of the first picture: the four clean tables, which are stored, the features and labels of stage 2, which are views, the two tables of the customer groups of stage 2B, which are stored, the three tables of the lists of stage 4, which are stored, the two tables of the discount score of stage 3, which are stored, and the seven of the final list of stage 5: two stored tables and five views | dbt |
+| `ml` | What the six model jobs write. Step 2.2: how the models compared, the scores that the best model gives the customers in the judging weeks, and what it leans on. Step 2.3: the scores for the live weeks and what happened in them. Step 4.2: a ranked list of twelve products for every buyer of a judging week, and what the model of the list leans on. Step 4.3: the same for every buyer of a live week. Step 5.1: a score of the purchase model and twelve products for every customer of the final list | The jobs `retail.propensity.compare_models`, `retail.replay.live_weeks`, `retail.recommend.rank_products`, `retail.replay.live_lists`, `retail.final_list.order_customers` and `retail.final_list.list_products`, between two runs of dbt |
 | `reporting` | Small tables of totals, such as one row per week. The pages with results are written from them | dbt |
 
 `stg_purchases` is built from two tables. It takes the purchases from the file and looks up
@@ -587,6 +833,20 @@ build, after the replay. The table of the outcomes reads the purchases only. The
 tables of the discount score read both, and the customer groups of step 2B.1 for the table
 by group.
 
+The final list of step 5.1 is built from five sides. The view of the features of its
+week reads `fct_customer_week`, as the features of every other week do, and the best-sellers
+of the week before are counted from the purchases. The first of the two jobs reads the
+features and the labels of the 40 weeks that the purchase model learns from, the two tables
+in which the comparison names its best model, and the features of the week of the list. The
+second reads what the what-to-show job reads. The stored list then reads the scores and the
+products that the two jobs wrote, `fct_customer_week` for who is on the list, the purchases
+twice, for what a customer bought in the 52 weeks before and for the prices that every
+product was sold at, the table of the moves for the customer group, and the best-sellers
+for where a product of a list comes from. The four views read the stored list, the products
+that the second job wrote, and the products table for the names. The six result tables of
+the step read the views, the products of the lists and the two rows about the runs of the
+jobs.
+
 The two views of the voucher test read their raw tables and nothing else, and the three
 result tables of step 3.1, whose names start with `discount`, read those two views and
 nothing else. A test reads dbt's own list of what is built from what and makes sure that no
@@ -597,9 +857,9 @@ table has both the voucher test and an H&M table behind it
 
 A model is trained in Python, not in SQL. So one dataset is not built by dbt. The likely-buyer
 job reads the features and the labels, compares the models, and writes five tables into `ml`.
-The replay writes three more, the what-to-show job another three, and the job of the live
-lists the last three. dbt then reads all of them like the raw tables, checks them, and
-builds result tables from them.
+The replay writes three more, the what-to-show job another three, the job of the live lists
+three, and the two jobs of the final list two each. dbt then reads all of them like the raw
+tables, checks them, and builds tables from them.
 
 | Table | One row is | Columns |
 | --- | --- | --- |
@@ -673,12 +933,37 @@ public reads it, with one exception that the design asks for: the lists of six e
 customers are shown under neutral labels, with the products by name
 ([decisions.md](decisions.md#during-stage-4) says how they are picked and what is shown).
 
+The two jobs of the final list of step 5.1 have no rule of their own for a model either.
+The first takes the model that the comparison named, lets it learn once more from the
+40 weeks before the week from 23 Sep 2020, and gives a score to every customer who bought
+in the 52 weeks before that week. It calls the program of the comparison as it is. There
+are no answers for that week, so the job reads none and counts nothing. The second runs the
+program of the what-to-show job for that one week. Its model learns once, from the buyers
+of the same 40 weeks, and then it makes a list for every customer of the final list, and
+not only for the buyers of a week: nobody can know who buys in the week after the data.
+
+| Table | One row is | Columns |
+| --- | --- | --- |
+| `final_scores` | a customer of the final list | `customer_key`, `week_start`, `score_in_millionths` |
+| `final_score_run` | the last run of the first job | the day, the model, the weeks and the rows it learned from, how many customers it scored, and three codes: two say whether anything has changed, and one stands for all the scores |
+| `final_recommendations` | a customer of the final list | the columns of `recommendations` |
+| `final_recommendation_run` | the last run of the second job | the columns of `recommendation_run` |
+
+`final_scores` and `final_recommendations` have one row for each customer of the list. The
+`customer_key` of each points to `dim_customers`, and a check follows that link. More
+checks make sure that every customer of the list has exactly one score and exactly one
+list and nobody else has one, that a list holds different products without a gap, that
+each of them was sold in the four weeks before the week, and that each comes from one of
+the three sources. The score is used as an order and never shown as a chance: dbt turns it
+into a place, and the list shows the place. Both tables are about single customers, so
+nothing public reads them.
+
 ## What the pictures do not show
 
 - **The result tables have no links.** A table in `reporting` holds totals. No row of it is a
   customer, a product or a purchase, so none of its columns points to another table.
   [result_tables.md](result_tables.md) lists these tables.
-- **Twenty-nine steps of SQL that are not stored.** The tables of the markdown check share three
+- **Thirty-four steps of SQL that are not stored.** The tables of the markdown check share three
   steps, in `dbt/models/intermediate`. The tables of stage 2 share the list of the weeks that
   are predicted. Two tables of step 2.2 share the lines of customers that are cut into
   parts, and the tables of step 2.3 share the same lines for the live weeks. The tables of
@@ -692,8 +977,11 @@ customers are shown under neutral labels, with the products by name
   purchase, and one draws the example customers. The tables of step 3.3 share two: the
   regular price of every product as it was known on the first day of each live week, and
   every scored customer of a live week with their score, their answer and what happened in
-  the week. dbt pastes them into each table that uses them. They are not tables in
-  BigQuery, so the second picture has no box for them.
+  the week. The tables of step 5.1 share five: the week of the final list, the customers of
+  the list, what each of them bought in the 52 weeks before, the products of the lists
+  with one row for each place, and the regular price of every product as it was known on
+  the first day of that week. dbt pastes them into each table that uses them. They are not
+  tables in BigQuery, so the second picture has no box for them.
 - **The raw tables are linked in the same way**, by the ids of the files. There a purchase
   names its customer by a code of 64 characters and its product by an id of ten digits. The
   clean tables use numbers in their place, which are smaller and quicker to compare.

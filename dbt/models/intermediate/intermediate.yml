@@ -154,3 +154,27 @@ models:
       One row for each scored customer of a live week: the two parts of the discount score,
       the score, the answer, the note, whether the simple rule "part 2 alone" would pick
       the customer, and what the customer bought in the week.
+  - name: int_final_list_weeks
+    description: >
+      One row: the week of the final list of step 5.1, the week from 23 Sep 2020, which is
+      the first week after the data ends.
+  - name: int_final_list_customers
+    description: >
+      One row for each customer of the final list: everybody who bought in the 52 weeks
+      before the week of the list, with the number of weeks with a purchase and the pieces.
+  - name: int_final_own_products
+    description: >
+      One row for each customer of the final list and each different product that the
+      customer bought in the 52 weeks before the week of the list, in the order of "Buy
+      again".
+  - name: int_final_list_places
+    description: >
+      One row for each customer of the final list and each place of the customer's list
+      that holds a product. It turns the twelve columns of ml.final_recommendations into
+      rows.
+  - name: int_final_regular_prices
+    description: >
+      One row for each product that was sold before the week of the final list: the regular
+      price of the product as it was known on the first day of that week, found from
+      earlier prices only. The second part of the discount score calls a piece reduced by
+      it.

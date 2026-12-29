@@ -37,6 +37,7 @@ from test_propensity_job import tables_of_the_job as tables_of_the_comparison
 from test_result_tables import Purchase, assert_same, built_table, by, in_billionths
 from test_target_and_features import buyers_of, expected_features, without_the_purchases_from
 
+from retail.final_list import list_products, order_customers
 from retail.propensity import compare_models
 from retail.propensity.candidates import CANDIDATES
 from retail.propensity.compare_models import COLUMNS as COLUMNS_OF_THE_COMPARISON
@@ -394,13 +395,14 @@ def test_the_replay_stops_if_the_comparison_names_no_single_model(
 # ----------------------------------------------------------------------------------------
 
 
-def test_the_tables_of_all_four_jobs_are_the_ones_dbt_expects(bench):
+def test_the_tables_of_all_six_jobs_are_the_ones_dbt_expects(bench):
     """dbt/models/ml/sources.yml describes the tables in words. COLUMNS declares them.
 
-    The file describes the tables of four jobs: the comparison of step 2.2, the replay of
-    step 2.3, the what-to-show job of step 4.2 and the job of the live lists of step 4.3.
-    tests/test_ranked_lists.py looks at the kinds of the columns of the third, and
-    tests/test_judged_lists.py at those of the fourth.
+    The file describes the tables of six jobs: the comparison of step 2.2, the replay of
+    step 2.3, the what-to-show job of step 4.2, the job of the live lists of step 4.3 and
+    the two jobs of the final list of step 5.1. tests/test_ranked_lists.py looks at the
+    kinds of the columns of the third, tests/test_judged_lists.py at those of the fourth,
+    and tests/test_final_list.py at those of the last two.
     """
     file = DBT_PROJECT / "models" / "ml" / "sources.yml"
     described = yaml.safe_load(file.read_text(encoding="utf-8"))["sources"][0]["tables"]
@@ -409,9 +411,12 @@ def test_the_tables_of_all_four_jobs_are_the_ones_dbt_expects(bench):
         **COLUMNS,
         **COLUMNS_OF_THE_LISTS,
         **live_lists.COLUMNS,
+        **order_customers.COLUMNS,
+        **list_products.COLUMNS,
     }
     assert len(COLUMNS_OF_THE_COMPARISON) + len(COLUMNS) == 8
-    assert len(declared) == 8 + len(COLUMNS_OF_THE_LISTS) + len(live_lists.COLUMNS) == 14
+    assert 8 + len(COLUMNS_OF_THE_LISTS) + len(live_lists.COLUMNS) == 14
+    assert len(declared) == 14 + len(order_customers.COLUMNS) + len(list_products.COLUMNS) == 18
     assert {
         table["name"]: [column["name"] for column in table["columns"]] for table in described
     } == {name: list(columns) for name, columns in declared.items()}

@@ -456,6 +456,37 @@ two stored tables and runs 54 more checks, which makes 635.
 [result_tables.md](result_tables.md#the-tables-of-the-discount-score) describes the tables,
 and [erd.md](erd.md) shows the columns of the two new tables.
 
+Step 5.1 puts the answers of the project into one list, for the week from 23 Sep 2020, the
+first week after the data ends. Two more jobs write four tables into the dataset `ml`: a
+score of the purchase model for every customer who bought in the 52 weeks before that week,
+twelve products for each of them, and one row about each of the two runs. Seven tables and
+views are new in `marts`:
+
+| Table | One row is |
+| --- | --- |
+| `marts.features_final_week`, a view | one customer of the list: the 30 features of the purchase model for the week of the list, counted like the features of every other week |
+| `marts.fct_final_best_sellers` | one place of the best-seller list of that week: the product, and the pieces it sold in the seven days before |
+| `marts.fct_final_list` | one customer of the list, with facts only: the customer group, four counts of what the customer bought in the 52 weeks before, the place in the order of the purchase model and whether it lies in the top tenth, the two parts of the discount score, and how many products the customer's list holds and where they come from |
+| `marts.final_list`, a view | the same customer as a person reads it: the facts, and what follows from them by the rules of step 3.3: the discount score, the yes or no, the note, a word for the chance of buying, and how much is known |
+| `marts.final_list_products`, a view | one product of a customer's list: its place, its name, type and colour group, and its source |
+| `marts.look_up_customers`, a view | one customer who stands in the top tenth or has a yes: the row of `final_list`, and the numbers of the products in one more column |
+| `marts.look_up_products`, a view | one product that stands on the list of at least one of those customers, with its name, type and colour group |
+
+Only two of the seven are stored: the best-sellers and the list. The list stores facts, and
+the four views work out the rest whenever they are read. So a rule of the discount score can
+be changed in the view without making the list again. Six of the seven are about single
+customers, so nothing public reads them, and the two look-up views are there for a look-up
+page that is not public. Five more steps are worked out inside the queries and are not
+stored: the week of the list, its customers, their own products, the places of their lists,
+and the regular price of every product as it was known on the first morning of that week.
+dbt builds six small result tables with the totals of the list and runs 102 more checks,
+which makes 737. **The week of the list lies after the data, so nothing about it can ever be
+checked against what happened.** [decisions.md](decisions.md#during-stage-5) has the rules,
+[result_tables.md](result_tables.md#the-tables-of-the-final-list) describes the tables, and
+[erd.md](erd.md#the-final-list-of-stage-5) shows the columns of the seven and how they hang
+together. When this part was written, the list had not been built from the full data yet,
+so this page gives no number of rows for it.
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

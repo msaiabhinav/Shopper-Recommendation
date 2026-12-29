@@ -104,16 +104,19 @@ NOTE_SENTENCES = (
     "Show their 12 products.",
     "Show something new. Price may not be the reason.",
 )
-# Who gets each note, by the first rule that fits.
+# Who gets each note, by the first rule that fits. A customer with the second note can stand
+# anywhere in the order of the model, as long as their score stays below the line of a yes:
+# so the sentence does not call them a likely buyer. Mended with step 5.1, to the words that
+# the page of step 3.3 had used from the start (docs/decisions.md, "Step 5.1").
 NOTE_RULES = (
     "The answer is yes.",
-    f"The answer is no, and part 2 is {PART_IS_HIGH_FROM} or more: the customer buys at "
-    "reduced prices and is likely to buy anyway.",
-    f"The answer is no, and both parts are below {PART_IS_HIGH_FROM}: the customer is "
-    "likely to buy, at regular prices.",
+    f"The answer is no, and part 2 is {PART_IS_HIGH_FROM} or more: the customer bought much "
+    "at reduced prices, and is too likely to buy for a yes.",
+    f"The answer is no, and both parts are below {PART_IS_HIGH_FROM}: the customer is among "
+    "the likelier buyers, and bought little at reduced prices.",
     f"The answer is no, part 2 is below {PART_IS_HIGH_FROM} and part 1 is "
-    f"{PART_IS_HIGH_FROM} or more: the customer is unlikely to buy, and bought little at "
-    "reduced prices.",
+    f"{PART_IS_HIGH_FROM} or more: the customer is among the less likely buyers, and bought "
+    "little at reduced prices.",
 )
 
 # Each rule of the score and of its test in plain words. "The week" is the week a score is

@@ -702,3 +702,409 @@ models:
           week as if the customer had bought ten pieces more at that share, rounded down.
         data_tests:
           - not_null
+
+  - name: features_final_week
+    description: >
+      Step 5.1, the features of the final list. One row for each customer who bought in the
+      52 weeks before the week from 23 Sep 2020, the first week after the data ends: the
+      same 30 features as features_customer_week, counted by the same query for that one
+      week. There are no answers for it, and there never will be. A view: it stores nothing.
+      A customer is a number here, never a name or an id, and nothing public reads it.
+    columns:
+      - name: customer_key
+        description: The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: week_start
+        description: >
+          The Wednesday that starts the week of the final list, 23 Sep 2020. It is also the
+          cut-off date: every other column uses purchases from before this day only.
+        data_tests:
+          - not_null
+      - name: days_since_last_purchase
+        description: Days from the last day with a purchase to the cut-off date. 1 to 364.
+      - name: weeks_since_first_purchase
+        description: >
+          How many weeks before the cut-off date the first purchase of the 52 weeks was.
+          1 to 52.
+      - name: weeks_with_purchase_last_4
+        description: In how many of the 4 weeks before the cut-off date the customer bought.
+      - name: shopping_days_last_4
+        description: On how many different days of those 4 weeks.
+      - name: pieces_last_4
+        description: How many pieces in those 4 weeks.
+      - name: spend_in_billionths_last_4
+        description: The spend of those 4 weeks, in billionths of a price unit. Not a currency.
+      - name: weeks_with_purchase_last_13
+        description: In how many of the 13 weeks before the cut-off date the customer bought.
+      - name: shopping_days_last_13
+        description: On how many different days of those 13 weeks.
+      - name: pieces_last_13
+        description: How many pieces in those 13 weeks.
+      - name: spend_in_billionths_last_13
+        description: The spend of those 13 weeks, in billionths of a price unit. Not a currency.
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the cut-off date the customer bought. At least 1.
+      - name: shopping_days_last_52
+        description: On how many different days of those 52 weeks.
+      - name: pieces_last_52
+        description: How many pieces in those 52 weeks.
+      - name: spend_in_billionths_last_52
+        description: The spend of those 52 weeks, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_last_52
+        description: How many of the pieces of the 52 weeks came through sales channel 2.
+      - name: weeks_with_purchase_a_year_ago
+        description: >
+          In how many of the four weeks that began a year before the week that is predicted
+          the customer bought. 0 to 4.
+      - name: weeks_with_purchase_last_26
+        description: >
+          In how many of the 26 weeks before the cut-off date the customer bought. This and
+          the columns below were added in step 2.2.
+      - name: shopping_days_last_26
+        description: On how many different days of those 26 weeks.
+      - name: pieces_last_26
+        description: How many pieces in those 26 weeks.
+      - name: spend_in_billionths_last_26
+        description: The spend of those 26 weeks, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_last_4
+        description: How many of the pieces of the last 4 weeks came through sales channel 2.
+      - name: pieces_channel_2_last_13
+        description: How many of the pieces of the last 13 weeks came through sales channel 2.
+      - name: weeks_with_channel_1_last_52
+        description: In how many of the 52 weeks the customer bought through sales channel 1.
+      - name: weeks_with_channel_2_last_52
+        description: In how many of the 52 weeks the customer bought through sales channel 2.
+      - name: different_articles_by_week_last_52
+        description: >
+          How many different products the customer bought in the 52 weeks, counted week by
+          week and added up. A product bought in two weeks counts twice.
+      - name: most_pieces_in_a_week_last_52
+        description: The pieces of the week of the 52 in which the customer bought the most.
+      - name: pieces_in_last_purchase_week
+        description: How many pieces the customer bought in the last week in which they bought.
+      - name: spend_in_billionths_in_last_purchase_week
+        description: The spend of that week, in billionths of a price unit. Not a currency.
+      - name: pieces_channel_2_in_last_purchase_week
+        description: How many of the pieces of that week came through sales channel 2.
+      - name: purchase_weeks_as_bits
+        description: >
+          Which of the 52 weeks had a purchase, as one whole number. Each week is one binary
+          digit, and the week before the cut-off date is the lowest. Not a feature by itself:
+          the customer's rhythm is worked out from it.
+
+  - name: fct_final_best_sellers
+    description: >
+      Step 5.1, the final list. One row per place: the twelve products that sold the most
+      pieces in the seven days before the week from 23 Sep 2020. It is the best-seller list
+      of that week, by the rule of fct_best_sellers. The first day of the week is the
+      cut-off date: the list uses purchases before it, and the data holds nothing after.
+    columns:
+      - name: week_start
+        description: >
+          The Wednesday that starts the week of the final list. It is the cut-off date of
+          the list.
+        data_tests:
+          - not_null
+      - name: place
+        description: >
+          The place on the list. 1 is the product that sold the most pieces in the week
+          before. Among products with equally many pieces, the lower product number comes
+          first.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: article_id
+        description: The product at that place. The product's id from dim_articles.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: pieces_in_the_week_before
+        description: >
+          How many pieces of the product were sold in the seven days before the first day of
+          the week.
+        data_tests:
+          - not_null
+
+  - name: fct_final_list
+    description: >
+      Step 5.1, the final list. One row for each customer who bought in the 52 weeks before
+      the week from 23 Sep 2020, the first week after the data ends: the customer group,
+      what the customer bought, the place in the order of the purchase model, the two parts
+      of the discount score, and where each product of the customer's list comes from.
+      Everything in a row is known before the first day of the week, and nothing about that
+      week can ever be checked. The table stores facts only. The discount score, the yes or
+      no and the note follow from the two parts in the view final_list. A customer is a
+      number here, never a name or an id, and nothing public reads this table.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list, and its cut-off date.
+        data_tests:
+          - not_null
+      - name: customer_key
+        description: The customer. The customer's short number from dim_customers.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: group_order
+        description: >
+          The customer group on the first day of the week, by the rules of step 2B.1:
+          1 Frequent, 2 Regular, 3 Occasional, 4 New, 5 Back, 6 Slipping away. Nobody on
+          the list is Gone or in "No purchase yet": everybody on it bought in the 52 weeks
+          before.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+                quote: false
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the week the customer bought. At least 1.
+        data_tests:
+          - not_null
+      - name: different_products_last_52
+        description: How many different products the customer bought in those 52 weeks.
+        data_tests:
+          - not_null
+      - name: pieces_last_52
+        description: How many pieces the customer bought in those 52 weeks.
+        data_tests:
+          - not_null
+      - name: reduced_pieces_last_52
+        description: >
+          How many of them cost 95 percent or less of the regular price that their product
+          had on the first day of the week.
+        data_tests:
+          - not_null
+      - name: place_by_the_model
+        description: >
+          The place in the order of the purchase model. 1 is the customer who is most likely
+          to buy in the week. Customers with the same score stand in the order of their
+          customer numbers. An order, never a chance.
+        data_tests:
+          - not_null
+          - unique
+      - name: in_top_tenth
+        description: >
+          True if the customer stands in the first ten of 100 equal parts of that order, the
+          top tenth of steps 2.2 and 2.3.
+        data_tests:
+          - not_null
+      - name: part_1
+        description: >
+          How unlikely the customer is to buy in the week on their own, 0 to 100. 100 times
+          the number of customers of the list whom the purchase model puts above this one,
+          divided by the number of all others, rounded down.
+        data_tests:
+          - not_null
+      - name: part_2
+        description: >
+          How much of what the customer bought was bought at a reduced price, 0 to 100. The
+          share of reduced pieces, pulled towards the share of all customers of the list as
+          if the customer had bought ten pieces more at that share, rounded down.
+        data_tests:
+          - not_null
+      - name: products_on_the_list
+        description: How many products the customer's list holds. 12 as a rule.
+        data_tests:
+          - not_null
+      - name: sources
+        description: >
+          Where each product of the list comes from: one digit for each place, in the order
+          of the places. 1 bought before, 2 bought together, 3 best-sellers.
+        data_tests:
+          - not_null
+
+  - name: final_list
+    description: >
+      Step 5.1, the final list as a person reads it. One row for each customer of
+      fct_final_list, with its facts and with what follows from them: the name of the
+      group, the word for the chance of buying, the discount score, the yes or no, the note
+      and how much is known about the customer. Wherever a row is shown, say that the
+      discount score passed one of the two pass lines of its test and missed the other. A
+      view: it stores nothing. Nothing public reads it.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list, and its cut-off date.
+      - name: customer_key
+        description: The customer. The customer's short number from dim_customers.
+      - name: group_order
+        description: The number of the customer group on the first day of the week.
+      - name: customer_group
+        description: The name of that group, as step 2B.1 names it.
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the week the customer bought.
+      - name: different_products_last_52
+        description: How many different products the customer bought in those 52 weeks.
+      - name: pieces_last_52
+        description: How many pieces the customer bought in those 52 weeks.
+      - name: reduced_pieces_last_52
+        description: How many of them were bought at a reduced price.
+      - name: place_by_the_model
+        description: The place in the order of the purchase model. 1 is the most likely buyer.
+      - name: in_top_tenth
+        description: True if the customer stands in the top tenth of that order.
+      - name: chance_of_buying
+        description: >
+          "high" for a part 1 below 50, the upper half of the order, and "low" otherwise. A
+          word and never a percentage.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['high', 'low']
+      - name: part_1
+        description: The first part of the discount score, 0 to 100.
+      - name: part_2
+        description: The second part of the discount score, 0 to 100.
+      - name: discount_score
+        description: >
+          Part 1 times part 2, divided by 100 and rounded down. 0 to 100. No percentage of
+          anything, and never the chance that a discount works.
+      - name: is_yes
+        description: True from a discount score of 50 on.
+      - name: discount_answer
+        description: >
+          "give a discount" or "no discount needed". Never a percentage or an amount.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['give a discount', 'no discount needed']
+      - name: note_order
+        description: >
+          The number of the note. 1 the answer is yes. 2 no, and part 2 is 50 or more.
+          3 no, and both parts are below 50. 4 no, part 2 is below 50 and part 1 is 50 or
+          more.
+      - name: note
+        description: The short name of the note.
+      - name: knowledge_order
+        description: 1 high, 2 medium, 3 low.
+      - name: how_much_we_know
+        description: >
+          On how many pieces part 2 rests: "high" from 10 pieces in the 52 weeks before the
+          week, "medium" from 4 to 9, "low" from 1 to 3.
+      - name: products_on_the_list
+        description: How many products the customer's list holds.
+      - name: sources
+        description: >
+          Where each product of the list comes from: one digit for each place. 1 bought
+          before, 2 bought together, 3 best-sellers.
+
+  - name: final_list_products
+    description: >
+      Step 5.1, the products of the final list by name. One row for each customer and place
+      of the customer's list: the product with its name, its type and its colour group, and
+      where it comes from. A view: it stores nothing. It is about single customers, so
+      nothing public reads it.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list.
+      - name: customer_key
+        description: The customer. The customer's short number from dim_customers.
+      - name: place
+        description: The place on the customer's list. 1 is the product the model put first.
+      - name: article_id
+        description: The product at that place. The product's id from dim_articles.
+      - name: product_name
+        description: The name of the product.
+      - name: product_type
+        description: What kind of product it is.
+      - name: colour_group
+        description: The colour group of the product.
+      - name: source_order
+        description: 1 bought before, 2 bought together, 3 best-sellers.
+      - name: source_name
+        description: The name of the source.
+
+  - name: look_up_customers
+    description: >
+      Step 5.1, the customers of the look-up page. The rows of final_list for the customers
+      in the top tenth of the order of the purchase model and for the customers with the
+      discount answer yes, with the numbers of their products in one more column. The
+      look-up page reads one extract of it. A view: it stores nothing. It is about single
+      customers, so nothing public reads it.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list, and its cut-off date.
+      - name: customer_key
+        description: The customer. The customer's short number from dim_customers.
+      - name: group_order
+        description: The number of the customer group on the first day of the week.
+      - name: customer_group
+        description: The name of that group, as step 2B.1 names it.
+      - name: weeks_with_purchase_last_52
+        description: In how many of the 52 weeks before the week the customer bought.
+      - name: different_products_last_52
+        description: How many different products the customer bought in those 52 weeks.
+      - name: pieces_last_52
+        description: How many pieces the customer bought in those 52 weeks.
+      - name: reduced_pieces_last_52
+        description: How many of them were bought at a reduced price.
+      - name: place_by_the_model
+        description: The place in the order of the purchase model. 1 is the most likely buyer.
+      - name: in_top_tenth
+        description: True if the customer stands in the top tenth of that order.
+      - name: chance_of_buying
+        description: >
+          "high" for a part 1 below 50 and "low" otherwise. A word and never a percentage.
+      - name: part_1
+        description: The first part of the discount score, 0 to 100.
+      - name: part_2
+        description: The second part of the discount score, 0 to 100.
+      - name: discount_score
+        description: >
+          Part 1 times part 2, divided by 100 and rounded down. No percentage of anything,
+          and never the chance that a discount works.
+      - name: is_yes
+        description: True from a discount score of 50 on.
+      - name: discount_answer
+        description: >
+          "give a discount" or "no discount needed". Never a percentage or an amount.
+      - name: note_order
+        description: The number of the note, 1 to 4.
+      - name: note
+        description: The short name of the note.
+      - name: knowledge_order
+        description: 1 high, 2 medium, 3 low.
+      - name: how_much_we_know
+        description: On how many pieces part 2 rests, as "high", "medium" or "low".
+      - name: products_on_the_list
+        description: How many products the customer's list holds.
+      - name: sources
+        description: >
+          Where each product of the list comes from: one digit for each place. 1 bought
+          before, 2 bought together, 3 best-sellers.
+      - name: products
+        description: >
+          The numbers of the customer's products in the order of the places, with a comma
+          between two of them.
+
+  - name: look_up_products
+    description: >
+      Step 5.1, the products of the look-up page. One row for each product that stands on
+      the list of at least one customer of look_up_customers, with its name, its type and
+      its colour group. It names products and no customer. A view: it stores nothing.
+    columns:
+      - name: article_id
+        description: The product. The product's id from dim_articles.
+      - name: product_name
+        description: The name of the product.
+      - name: product_type
+        description: What kind of product it is.
+      - name: colour_group
+        description: The colour group of the product.

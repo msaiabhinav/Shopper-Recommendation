@@ -2858,3 +2858,210 @@ models:
         description: How many scored customers of the week get the note.
       - name: share_of_scored_customers
         description: customers as a share of the scored customers of the week.
+
+  - name: final_list_totals
+    description: >
+      Step 5.1. The final list for the week from 23 Sep 2020 in one row: how many customers
+      stand on it, how many are in the top tenth of the order of the purchase model, how
+      many have a high chance of buying, how many have the discount answer yes, how many
+      the look-up page shows, and how many products the lists hold. Nothing here can be
+      checked against what happened, because the week lies after the data. A count of 1 to
+      9 customers is left empty.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list.
+        data_tests:
+          - not_null
+          - unique
+      - name: customers
+        description: How many customers are on the list.
+      - name: customers_in_top_tenth
+        description: How many of them stand in the top tenth of the order of the purchase model.
+      - name: customers_with_a_high_chance
+        description: How many have the word "high" for their chance of buying, a part 1 below 50.
+      - name: share_with_a_high_chance
+        description: customers_with_a_high_chance as a share of the customers of the list.
+      - name: customers_with_a_yes
+        description: How many have the discount answer "give a discount".
+      - name: share_with_a_yes
+        description: customers_with_a_yes as a share of the customers of the list.
+      - name: customers_to_look_up
+        description: >
+          How many customers the look-up page shows: the top tenth and the customers with a
+          yes.
+      - name: products_on_the_lists
+        description: How many places of all lists hold a product.
+      - name: different_products
+        description: How many different products stand on at least one list.
+
+  - name: final_list_by_group
+    description: >
+      Step 5.1. The final list by customer group, one row for each of the eight groups of
+      step 2B.1 as they stand on 23 Sep 2020: how many customers of the group are on the
+      list, and how many of them have the discount answer yes. A count of 1 to 9 customers
+      is left empty.
+    columns:
+      - name: group_order
+        description: The number of the group, in the order in which a page shows the groups.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: customer_group
+        description: The name of the group.
+        data_tests:
+          - not_null
+      - name: customers
+        description: How many customers of the group are on the list.
+      - name: share_of_customers
+        description: customers as a share of all customers of the list.
+      - name: customers_with_a_yes
+        description: How many of them have the discount answer "give a discount".
+      - name: share_with_a_yes
+        description: customers_with_a_yes as a share of the customers of the group.
+
+  - name: final_list_by_note
+    description: >
+      Step 5.1. How many customers of the final list carry each of the four notes, one row
+      per note. A note is a hint for the marketing team that follows from the two parts of
+      the discount score. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: note_order
+        description: >
+          The number of the note. 1 the answer is yes. 2 no, and part 2 is 50 or more.
+          3 no, and both parts are below 50. 4 no, part 2 is below 50 and part 1 is 50 or
+          more.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: note
+        description: The short name of the note.
+        data_tests:
+          - not_null
+      - name: customers
+        description: How many customers of the list carry the note.
+      - name: share_of_customers
+        description: customers as a share of all customers of the list.
+
+  - name: final_list_by_knowledge
+    description: >
+      Step 5.1. The final list by "how much we know", one row per level: on how many pieces
+      of the 52 weeks before the week the second part of a customer's discount score rests.
+      High from 10 pieces, medium from 4 to 9, low from 1 to 3. A count of 1 to 9 customers
+      is left empty.
+    columns:
+      - name: knowledge_order
+        description: 1 high, 2 medium, 3 low.
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: how_much_we_know
+        description: The level in a word.
+        data_tests:
+          - not_null
+      - name: customers
+        description: How many customers of the list are at that level.
+      - name: share_of_customers
+        description: customers as a share of all customers of the list.
+      - name: customers_with_a_yes
+        description: How many of them have the discount answer "give a discount".
+      - name: share_with_a_yes
+        description: customers_with_a_yes as a share of the customers of the level.
+
+  - name: final_list_by_source
+    description: >
+      Step 5.1. What the lists of the final list are made of, one row per source and place:
+      how many customers have a product of that source at that place of their list. The
+      three sources are those of step 4.2. A count of 1 to 9 customers is left empty.
+    columns:
+      - name: source_order
+        description: 1 bought before, 2 bought together, 3 best-sellers.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: source_name
+        description: The name of the source.
+        data_tests:
+          - not_null
+      - name: place
+        description: The place on the list. 1 is the product the model put first.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: customers
+        description: How many customers have a list.
+      - name: customers_with_the_source
+        description: How many of them have a product of this source at this place.
+      - name: share_of_customers
+        description: customers_with_the_source as a share of the customers with a list.
+
+  - name: final_list_models
+    description: >
+      Step 5.1. One row about the two models behind the final list: which weeks each of
+      them learned from before the list was made, how much that was, and how many customers
+      got a score and a list. Neither of these two fits was ever judged, because the week
+      of the list lies after the data.
+    columns:
+      - name: week_start
+        description: The Wednesday that starts the week of the list.
+        data_tests:
+          - not_null
+      - name: purchase_model
+        description: The name of the purchase model, the best model of the comparison of step 2.2.
+        data_tests:
+          - not_null
+      - name: purchase_model_first_training_week
+        description: The first week the purchase model learned from.
+      - name: purchase_model_last_training_week
+        description: The last week the purchase model learned from.
+      - name: purchase_model_training_weeks
+        description: How many weeks the purchase model learned from.
+      - name: purchase_model_customer_weeks
+        description: The scored customers of those weeks, added up.
+      - name: purchase_model_customer_weeks_that_bought
+        description: How many of them bought in their week.
+      - name: scored_customers
+        description: How many customers got a score for the week of the list.
+      - name: purchase_model_run_on
+        description: The day on which the job of the order ran, on the clock of its machine.
+      - name: product_model
+        description: The kind of model that puts the candidates of a customer in order.
+        data_tests:
+          - not_null
+      - name: product_model_first_training_week
+        description: The first week the product model learned from.
+      - name: product_model_last_training_week
+        description: The last week the product model learned from.
+      - name: product_model_training_weeks
+        description: How many weeks the product model learned from.
+      - name: product_model_customer_weeks
+        description: The buyers of those weeks, added up.
+      - name: product_model_candidates
+        description: How many candidates the lists of those buyers had.
+      - name: product_model_candidates_bought
+        description: How many of those candidates were bought in their week.
+      - name: product_model_candidates_learned_from
+        description: How many candidates the product model learned from.
+      - name: customers_with_a_list
+        description: How many customers got a list for the week of the list.
+      - name: candidates_of_the_lists
+        description: How many candidates those lists were picked from, after the filter.
+      - name: product_model_run_on
+        description: The day on which the job of the products ran, on the clock of its machine.
