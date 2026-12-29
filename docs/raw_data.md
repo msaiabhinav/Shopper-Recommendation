@@ -255,6 +255,12 @@ alone, with the two jobs between its two runs of dbt. The first run ends with "P
 1 view, 1 table, 13 checks and that line. The second ends with "PASS=101": 4 views,
 7 tables, 89 checks and that line.
 
+Since step 5.2 the first part also loads two small files of the repository, the table of
+every test of the project, and runs 36 more checks, so it ends with "PASS=398": 8 views,
+46 tables, 2 loaded files, 341 checks and that line. The last part still ends with
+"PASS=476". That makes 773 checks. The job "Load the table of tests" loads those two files
+alone and ends with "PASS=39": 2 loaded files, 36 checks and that line.
+
 ## What this costs
 
 Nothing so far, and the figures below show how far the project is from the free limits.

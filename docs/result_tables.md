@@ -1670,7 +1670,14 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** No full build has run since step 4.3. With the 737 checks of step 5.1 one
+- **Reading.** No full build has run since step 4.3. With the 773 checks of step 5.2 one
+  would read about 111.8 GiB: the 111.4 GiB that the next sentence adds up, and 0.35 GiB for
+  the 36 checks of the two tables of the tests. That is what the job "Load the table of
+  tests" read when it loaded the two tables alone
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52580122273)).
+  Loading a file is free, and the two tables hold ten rows together. But BigQuery counts at
+  least 10 MB for every query that reads a table, however small the table is, and the 36
+  checks are 36 queries. With the 737 checks of step 5.1 one
   would read
   about 111.4 GiB: the 86.81 GiB of the last full build, 0.65 GiB for the tables and checks of
   the voucher test, 10.11 GiB for those of the discount score, and 13.85 GiB for the final
@@ -1738,7 +1745,15 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  17.22 GiB since step 5.1
+  17.03 GiB since step 5.2
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52579713731)):
+  8.82 GiB in the first part, 0.66 GiB in the six model jobs, which all found nothing
+  changed, and 7.55 GiB in the last part. 0.35 GiB of the first part are the 36 checks of
+  the two tables of the tests: before the step that part had read 8.47 GiB. The whole run
+  read less than the one before it all the same. In that one the two jobs of the final list
+  made the order and the products on the sample for the first time, so the six jobs read
+  0.86 GiB, and the last part read 7.89 GiB. In step 5.1 they read
+  17.22 GiB
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52437583855)):
   about 2.5 GiB of that are the two jobs, the tables and the checks of the final list. Since
   28 Dec 2026 a change that touches only pages, saved tables, tests or the code that writes a

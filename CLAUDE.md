@@ -1307,13 +1307,16 @@ shows the tables and how they connect.
   the programs of steps 2.2 or 4.2 does the same. As in steps 2B.1, 2B.2 and 3.3, a count
   that is left empty in a table of totals can sometimes be worked out from the rows around
   it: never write such a number on a page.
-- In progress: step 5.2 (one table with every test of the project and its outcome, for the
-  dashboard), since 29 Dec 2026. **Decided by Claude, and the owner can stop it:** the step
+- Done: step 5.2 (one table with every test of the project and its outcome, for the
+  dashboard) on 29 Dec 2026. **Decided by Claude, and the owner can stop it:** the step
   was started under the owner's "then continue the build" of 28 Dec 2026, without waiting
   for the owner's "next", because the pages of the dashboard were being built and one of
-  them needs the table. The owner was told at once. The two files of the table, the SQL,
-  the job, the page and the tests are in the repository. Still to do: load the two tables
-  into BigQuery with the job "Load the table of tests", and write down what its log showed.
+  them needs the table. The owner was told at once. The two tables are in BigQuery since
+  that day: the job "Load the table of tests" ran once, `reporting.project_tests` has 9
+  rows and `reporting.project_tests_voucher` has 1, and all 36 checks on them passed.
+  `docs/decisions.md` tells it under "What happened when the table of tests was built".
+  The owner starts the next step. By the order further up, the pages of the dashboard,
+  the look-up page and the check of the figures on screen come before step 3.2.
 - What step 5.2 built: **the project put ten questions to a test, and one table sets them
   side by side.** Seven tests passed, one passed with a caution and two failed. Failed: the
   markdown check of step 1.3, where 2 of the 4 pass lines hold, and the discount score of
@@ -1358,8 +1361,15 @@ shows the tables and how they connect.
   checks, 773 in all: 34 short ones in `dbt/seeds/seeds.yml`, and two longer ones,
   `project_tests_fit_together` and `project_tests_voucher_fit_together`, which share the
   rules of `dbt/macros/tests_that_do_not_fit.sql`. The first part of a build loads the two
-  files. The job "Load the table of tests" (`.github/workflows/load_project_tests.yml`)
-  loads them alone, with `--select "resource_type:seed"`. After a new print with another
+  files and ends with 398 lines that passed, and the last part with 476, as before.
+  The job "Load the table of tests" (`.github/workflows/load_project_tests.yml`) loads
+  them alone, with `--select "resource_type:seed"`, and ends with 39 lines that passed. All
+  three were read in the logs of 29 Dec 2026: the first two on the sample, the third on
+  the full data. **The 36 checks read 0.35 GiB at every build and at every load**:
+  BigQuery counts at least 10 MB for every query that reads a table, however small the
+  table is. The comment at the top of the job file says "next to nothing". Mend it with
+  the next change to SQL or to a job, and not by itself: a change to a job file alone
+  lets GitHub's checks read about 17 GiB. After a new print with another
   verdict a test fails until the two files and the page are written again: then start
   "Load the table of tests". `project_tests.py` is not on the lists of `which_checks.py`,
   so a change to it or to a file of `dbt/seeds/` runs the data checks, and a change to
@@ -1907,8 +1917,13 @@ Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 17.2 GiB and a full build about 111.4 GiB, of
-the 1,024 GiB that are free each month. Before step 5.1 it was about 14.7 GiB and 97.6 GiB: the
+does the job. A run on the sample reads about 17.0 GiB and a full build about 111.8 GiB, of
+the 1,024 GiB that are free each month. The 36 checks of the table of the tests of step 5.2
+read 0.35 GiB of that, on the sample as in a full build. Before step 5.2 the run on the
+sample had read about 17.2 GiB, which is more than now, though it had 36 checks fewer: in
+that run the two jobs of the final list did their work for the first time. In the run of
+step 5.2 no model job had work to do. A full build would have read about 111.4 GiB before
+step 5.2. Before step 5.1 it was about 14.7 GiB and 97.6 GiB: the
 two jobs, the tables and the checks of the final list read about 2.5 GiB on the sample and
 13.85 GiB on the full data. Before step 3.3 it was about 13.3 GiB and 87.5 GiB: the
 tables and checks of the discount score read 1.4 GiB on the sample and 10.1 GiB on the full
@@ -1918,16 +1933,18 @@ test read 0.65 GiB, on the sample as in a full build. Before step 4.3 it was abo
 GiB, before step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB and 43.2 GiB,
 before step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
 December 2026 about 855 GiB had been read when step 4.3 was done, about 890 GiB when the rules
-of step 3.3 were pushed, about 915 GiB when its first half was done and about 946 GiB when
-step 5.1 was done, and the count starts anew on the first day of a month. What the owner's own
+of step 3.3 were pushed, about 915 GiB when its first half was done, about 946 GiB when
+step 5.1 was done and about 963 GiB when step 5.2 was done, and the count starts anew on the
+first day of a month. What the owner's own
 dashboard and queries read comes out of the same allowance and stands in no log of this
-repository. A further push in December that changes SQL or a job reads about 17.2 GiB more,
+repository. A further push in December that changes SQL or a job reads about 17.0 GiB more,
 and a push that changes only pages, tests or the code of a page reads nothing. So push changes
 together, and start a full build only when a result needs it. For the tables of the voucher
 test alone, "Build the discount tables" is enough: it reads only the two small tables of the
 test, 0.65 GiB. For the tables of the discount score alone, "Build the discount score" is
 enough: it reads 10.1 GiB. For the final list alone, "Build the final list" is enough: it
-reads 13.85 GiB.
+reads 13.85 GiB. For the table of the tests alone, "Load the table of tests" is enough: it
+reads 0.35 GiB.
 
 ## Skills
 

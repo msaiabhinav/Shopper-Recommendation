@@ -489,6 +489,12 @@ together. The list was built from the full data once, late on 28 Dec 2026:
 the week, and takes 97.5 MiB, and `fct_final_best_sellers` has 12 rows.
 [final_list.md](final_list.md) is the page of the step, with the totals of the list.
 
+**Step 5.2: every test of the project in one table.** This step built nothing on the clean
+tables. It set the verdicts of the ten tests of the project side by side, in two small tables
+of `reporting` that dbt loads from two files of the repository. dbt runs 36 checks on them,
+which makes 773. [result_tables.md](result_tables.md#the-table-of-the-tests) describes the two
+tables, and [project_tests.md](project_tests.md) is the page of the step.
+
 ## What these tables cannot tell
 
 They hold what the files hold, in a cleaner form. The gaps of the data are still there: no

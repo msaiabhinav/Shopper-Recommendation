@@ -1064,6 +1064,20 @@ THE_STEP_ON_THE_DECISIONS_PAGE = (
     "**Step 5.2: one table with every test of the project and its outcome.**"
 )
 AFTER_THE_STEP = "### Looked at and not chosen"
+# The commit with the rules of the step, GitHub's checks on it, and the run of the job "Load
+# the table of tests" that put the two tables into BigQuery.
+THE_PUSH = "f48996344371f1601bc75390dd55b1423feb1d7d"
+CHECKS_ON_THE_PUSH = "52579713731"
+THE_LOAD = "52580122273"
+# What the logs of those two runs showed. dbt ends a run with the number of lines that
+# passed: what it built, the checks, and one line about the data read.
+LINES_OF_THE_LOAD = 39
+FIRST_PART_ON_THE_SAMPLE = 398
+LAST_PART_ON_THE_SAMPLE = 476
+# The same line of the first part before this step, as the page on the raw data has it.
+FIRST_PART_BEFORE_THE_STEP = 360
+# BigQuery counts at least this much for every query that reads a table.
+SMALLEST_QUERY = 10 * 2**20
 
 
 def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, loaded):
@@ -1118,8 +1132,17 @@ def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, load
 
 def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today):
     status = text_of("CLAUDE.md")
+    # The step is done, and the status says what arrived in BigQuery.
+    assert "- Done: step 5.2 (one table with every test of the project and its outcome" in status
+    assert "In progress: step 5.2" not in status
     # The step was started by Claude and not by the owner, and the status says so.
     started = piece_of(status, "step 5.2 (one table with every test", "- What step 5.2 built")
+    assert 'the job "Load the table of tests" ran once' in started
+    assert (
+        f"`reporting.{TABLE_OF_H_AND_M}` has {NUMBER_OF_TESTS - 1} rows and "
+        f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}` has 1"
+    ) in started
+    assert '"What happened when the table of tests was built"' in started
     assert "**Decided by Claude, and the owner can stop it:**" in started
     assert 'without waiting for the owner\'s "next"' in started
     assert "The owner was told at once." in started
@@ -1146,6 +1169,14 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
     assert "`project_tests` (10) and `place_of_the_voucher_test` (6)" in files
     assert "the result tables stay 72" in files
     assert "No table, view or check reads both" in files
+    # The lines of the runs, as their logs showed them, and what the checks read.
+    assert (
+        f"ends with {FIRST_PART_ON_THE_SAMPLE} lines that passed, and the last part with "
+        f"{LAST_PART_ON_THE_SAMPLE}, as before"
+    ) in files
+    assert f"and ends with {LINES_OF_THE_LOAD} lines that passed" in files
+    assert "**The 36 checks read 0.35 GiB at every build and at every load**" in files
+    assert 'The comment at the top of the job file says "next to nothing".' in files
     # The order of the parts of the status.
     assert (
         status.index("- The jobs and the SQL of step 5.1:")
@@ -1250,6 +1281,74 @@ def test_the_decisions_page_has_the_rules_of_the_table():
         "design.** One was lacking: a table with every test of the project and its outcome"
     ) in design
     assert 'has the rules under "Step 5.2"' in design
+
+
+def test_the_pages_tell_what_happened_when_the_table_was_built(loaded):
+    """The step has no build whose result was waited for. What its two runs showed is typed
+    by hand on four pages, and this test holds it to what can be counted here."""
+    decisions = text_of("docs/decisions.md")
+    piece = piece_of(
+        decisions, "**What happened when the table of tests was built.**", AFTER_THE_STEP
+    )
+    assert f"/commit/{THE_PUSH})" in piece
+    assert f"/actions/runs/{THE_LOAD})" in piece
+    assert f"/actions/runs/{CHECKS_ON_THE_PUSH})" in piece
+    # The lines of the load: the two tables, their checks, and the line about the data read.
+    _, _, statuses, queries = loaded
+    assert LINES_OF_THE_LOAD == 2 + len(queries) + 1 == len(statuses)
+    assert f"All {LINES_OF_THE_LOAD} lines of its run of dbt passed" in piece
+    # The first part of a build has the two tables and their checks more than before.
+    assert FIRST_PART_ON_THE_SAMPLE == FIRST_PART_BEFORE_THE_STEP + 2 + len(queries)
+    assert (
+        f"ended with {FIRST_PART_ON_THE_SAMPLE} lines that passed, where it had ended with "
+        f"{FIRST_PART_BEFORE_THE_STEP} before the step"
+    ) in piece
+    assert f"The last part ended with {LAST_PART_ON_THE_SAMPLE}, as before." in piece
+    assert (
+        f"`{TABLE_OF_H_AND_M}` has {NUMBER_OF_TESTS - 1} rows and "
+        f"`{TABLE_OF_THE_VOUCHER_TEST}` has 1"
+    ) in piece
+    # What the load read: every check is a query, and BigQuery counts no query as less.
+    read = f"{len(queries) * SMALLEST_QUERY / 2**30:.2f}"
+    assert read == "0.35"
+    assert (
+        f'**The load read {read} GiB, where the rule above had said "next to nothing".**' in piece
+    )
+    assert f"the {len(queries)} checks are {len(queries)} queries" in piece
+    assert "**The two tables were loaded into `reporting` before the trial on the sample" in piece
+    assert "**Nothing was mended on the page after the push.**" in piece
+    assert "**Step 5.2 ends here.**" in piece
+    assert "Everything in BigQuery together takes 8.57 GiB of the free 10 GiB" in piece
+    # The same lines on the page about the raw data, where every step adds its own.
+    raw_data = text_of("docs/raw_data.md")
+    checks_before = 305
+    assert (
+        f'so it ends with "PASS={FIRST_PART_ON_THE_SAMPLE}": 8 views, 46 tables, 2 loaded files, '
+        f"{checks_before + len(queries)} checks and that line"
+    ) in raw_data
+    assert 8 + 46 + 2 + checks_before + len(queries) + 1 == FIRST_PART_ON_THE_SAMPLE
+    assert f'The last part still ends with "PASS={LAST_PART_ON_THE_SAMPLE}".' in raw_data
+    assert "That makes 773 checks." in raw_data
+    assert (
+        f'ends with "PASS={LINES_OF_THE_LOAD}": 2 loaded files, {len(queries)} checks and that line'
+    ) in raw_data
+    # The page on the clean tables counts the checks of every step.
+    clean_tables = text_of("docs/clean_tables.md")
+    assert f"dbt runs {len(queries)} checks on them, which makes 773." in clean_tables
+    assert "(result_tables.md#the-table-of-the-tests)" in clean_tables
+    # What it costs, on the page on the result tables.
+    result_tables = text_of("docs/result_tables.md")
+    costs = piece_of(result_tables, "## What this costs", "## What these tables cannot tell")
+    assert "With the 773 checks of step 5.2 one would read about 111.8 GiB" in costs
+    assert f"{read} GiB for the {len(queries)} checks of the two tables of the tests" in costs
+    assert f"/actions/runs/{THE_LOAD})" in costs
+    assert f"/actions/runs/{CHECKS_ON_THE_PUSH})" in costs
+    assert "GiB since step 5.2" in costs
+    # The idea that would bring the figure down waits on the list of ideas.
+    ideas = text_of("docs/improvements.md")
+    noted = ideas[ideas.index("Noted in step 5.2, the table of the tests:") :]
+    assert "Fewer checks on the two tables." in noted
+    assert f"{2 * SMALLEST_QUERY / 2**30:.2f} GiB" in noted
 
 
 def test_the_two_tables_are_no_result_tables(today):

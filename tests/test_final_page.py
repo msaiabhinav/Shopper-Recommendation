@@ -3430,7 +3430,7 @@ def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
     assert "The 72 result tables are too small to show in BigQuery's figures." in costs
     assert "takes 8.57 GiB, which is 86% of the 10 GiB" in costs
     assert "With the 737 checks of step 5.1 one would read about 111.4 GiB" in costs
-    assert "17.22 GiB since step 5.1" in costs
+    assert "In step 5.1 they read 17.22 GiB" in costs
     assert f"/actions/runs/{final_page.FIRST_TRIAL})" in costs
     assert f"/actions/runs/{final_page.FIRST_BUILD})" in costs
 

@@ -200,3 +200,8 @@ Noted in step 5.2, the table of the tests:
   reader of the dashboard see that each rule came before its result.
 - A row for each test that is still to come. The yes or no rule on the customers of the
   voucher shop will bring a test, and it gets its row then, in the table of the voucher shop.
+- Fewer checks on the two tables. Each of their 36 checks is a query of its own, and BigQuery
+  counts at least 10 MB for every query that reads a table. So the checks read 0.35 GiB at
+  every build, though the two tables hold ten rows. One check for each table that looks at
+  every column at once would read 0.02 GiB. The log would then no longer name each thing
+  that is checked.
