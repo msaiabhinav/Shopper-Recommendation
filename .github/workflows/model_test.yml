@@ -13,12 +13,12 @@
 # For now the job lives on a side branch and starts when this file changes there. The
 # line "--sets" below says which questions are asked.
 #
-# Practice run 5: the 14 questions for trying things out, for the last time. Practice run
-# 4 had put one more line after every question, which says once more how to answer. It
-# helped the one model that explains itself where a name was asked for, and it cost the
-# other three. So that line is now said only to a model whose answer names no table, as
-# one second try. A model that answers with a name or with "none" is asked exactly as in
-# practice runs 2 and 3. A practice run decides nothing.
+# This is the test itself: the 36 selection questions and the 36 judging questions, in
+# three rounds. Every model answers every question three times, in three jobs, because
+# the same question can get another answer on another machine. All answers count
+# together. The rules are on docs/decisions.md, "Step 6.3: the test of the models", and
+# they were pushed before this file asked for the test. The five practice runs before it
+# asked the 14 questions for trying things out, and decided nothing.
 name: Test the models
 
 on:
@@ -40,7 +40,7 @@ env:
 
 jobs:
   answer:
-    name: ${{ matrix.model }} answers the questions
+    name: ${{ matrix.model }} answers the questions, round ${{ matrix.round }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -51,6 +51,7 @@ jobs:
           - qwen3-4b
           - granite-4.2-3b
           - qwen2.5-coder-7b
+        round: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,9 +64,11 @@ jobs:
       - name: Fetch the model, start it and let it answer the questions
         env:
           MODEL: ${{ matrix.model }}
+          ROUND: ${{ matrix.round }}
         run: >
           uv run python -m retail.assistant.model_test
           --model "$MODEL"
-          --sets development
+          --sets selection judging
+          --round "$ROUND"
           --folder "$RUNNER_TEMP/model"
           --out "$RUNNER_TEMP/records.txt"
