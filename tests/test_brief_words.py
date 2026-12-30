@@ -72,12 +72,13 @@ def test_the_model_is_told_the_rules_that_the_checks_apply():
     assert f"at most {words.WORDS_TO_ASK_FOR} words" in told
     assert words.FEWEST_WORDS < words.WORDS_TO_ASK_FOR < words.MOST_WORDS
     for part in (
-        "sentences of your own",
-        "Do not copy a line as it stands",
-        "do not begin a sentence with a number",
-        "Use only numbers from the lines below",
-        'the sentence says "last week" too',
-        "right next to the thing that it counts",
+        "Build your sentences from the facts",
+        "You may join two facts in one sentence",
+        "Do not begin a sentence with a number",
+        "Use only numbers from the facts, written exactly as they stand there",
+        "Keep each number next to the words that it stands with in its fact",
+        "A fact of last week stays a sentence about last week",
+        "Write about reduced prices in a sentence of its own",
         "name the larger of the two first",
         "Do not say why",
         "rose or fell",
@@ -102,8 +103,8 @@ def test_the_model_is_shown_how_a_sentence_reads_with_letters_and_no_number():
     pattern = f"{words.PATTERN_OF_THIS_WEEK} {words.PATTERN_OF_LAST_WEEK}"
 
     assert pattern in told
-    assert "The letters A to D stand for numbers of the lines" in told
-    assert "If the lines hold no figure of last week, write about this week only." in told
+    assert "The letters A to D stand for numbers of the facts" in told
+    assert "If there is no fact of last week, write about this week only." in told
     assert not any(one.isdigit() for one in pattern)
     assert list(words.LETTERS_OF_THE_PATTERN) == ["A", "B", "C", "D"]
     # Every letter stands in the pattern once, as a word of its own.
@@ -111,7 +112,7 @@ def test_the_model_is_shown_how_a_sentence_reads_with_letters_and_no_number():
     assert [word for word in said if word in words.LETTERS_OF_THE_PATTERN] == ["A", "B", "C", "D"]
     # Apart from the rules and the pattern, the only digits are the 2 or 3 sentences and
     # the words to ask for.
-    without = told.replace("2 or 3 short sentences", "").replace(
+    without = told.replace("2 or 3 sentences", "").replace(
         f"at most {words.WORDS_TO_ASK_FOR} words", ""
     )
     assert not any(one.isdigit() for one in without)
@@ -154,8 +155,15 @@ def test_the_model_is_shown_every_figure_and_every_comparison_and_nothing_else(o
     assert system["content"] == words.INSTRUCTIONS
     lines = user["content"].split("\n")
     assert lines[0] == f"The brief of the week from {figures.day(found.this_week.week)}."
-    figure_lines = lines[lines.index("Figures:") + 1 : lines.index("Side by side:") - 1]
-    assert figure_lines == [f"- {one.label}: {one.shown}" for one in found.for_the_model]
+    facts = lines[lines.index("Facts:") + 1 : lines.index("Side by side:") - 1]
+    assert facts == [f"- {one.fact}" for one in found.for_the_model]
+    # A fact is one sentence, and it holds its own figure and no other number.
+    plain = words.plain_phrases(found)
+    for one in found.for_the_model:
+        assert words.sentences_of(one.fact) == [one.fact]
+        assert [number for number, _, _ in words.numbers_in(one.fact, plain)] == [
+            words.as_written(one.shown)
+        ]
     side_by_side = lines[lines.index("Side by side:") + 1 :]
     if position == 1:
         assert side_by_side == [
@@ -167,33 +175,71 @@ def test_the_model_is_shown_every_figure_and_every_comparison_and_nothing_else(o
 
 
 @pytest.mark.parametrize("position", PLACES)
-def test_the_words_of_a_line_pass_with_its_number_and_not_with_another(of_place, position):
-    """Every line that the model is shown says what its number counts, so a sentence made
-    of the words of a line passes the checks. With the number of another line of the same
-    kind, a count or a share, it does not."""
+def test_a_fact_passes_the_checks_as_it_stands_and_not_with_another_number(of_place, position):
+    """The model is handed every figure in a plain sentence. A model that repeats facts
+    says nothing wrong, so every fact passes the checks as it stands. With the number of
+    another fact of the same kind, a count or a share, it does not."""
     found = of_place[position]
+    first, second = found.for_the_model[:2]
 
     for one in found.for_the_model:
-        assert not words.check(f"{one.label} is {one.shown}.", found), one.key
+        # One fact alone can be too short for a paragraph, so another one stands with it.
+        other_fact = second if one is first else first
+        assert words.check(f"{other_fact.fact} {one.fact}", found) == (), one.key
         for other in found.for_the_model:
             if other.shown != one.shown and other.is_a_share == one.is_a_share:
-                assert words.check(f"{one.label} is {other.shown}.", found), (one.key, other.key)
+                swapped = one.fact.replace(one.shown, other.shown)
+                assert swapped != one.fact
+                assert words.check(f"{other_fact.fact} {swapped}", found), (one.key, other.key)
 
 
 @pytest.mark.parametrize("position", PLACES)
-def test_a_line_that_is_copied_as_it_stands_is_no_sentence(of_place, position):
-    """Found in the first practice run: the model put the number of a line in front of the
-    line and wrote no sentence of its own. A copied line is refused in each of its forms."""
+def test_all_facts_of_a_week_one_after_the_other_fail_only_for_their_length(of_place, position):
     found = of_place[position]
+    everything = " ".join(one.fact for one in found.for_the_model)
 
-    for one in found.for_the_model:
-        as_shown = f"{one.label}: {one.shown}."
-        number_first = f"{one.shown} {one.label}."
-        after_words = f"This week it is {one.shown} {one.label}."
-        for text in (as_shown, number_first, after_words):
-            assert words.FORM in kinds(text, found), (one.key, text)
-        # The same words around the number, as a sentence, are fine for the form.
-        assert words.FORM not in kinds(f"{one.label} is {one.shown}.", found), one.key
+    if found.last_week is None:
+        assert words.check(everything, found) == ()
+    else:
+        assert kinds(everything, found) == {words.FORM}
+        assert {problem.said for problem in words.check(everything, found)} == {
+            f"It has more than {words.MOST_WORDS} words. Write fewer sentences.",
+            f"It has more than {words.MOST_SENTENCES} sentences.",
+        }
+
+
+def test_a_number_that_stands_like_a_line_of_a_table_is_no_sentence(of_place):
+    """Found in the first practice run: the model was shown each figure with a name in
+    front of it, and it put the number in front of the name and wrote no sentence."""
+    found = of_place[2]
+    from_the_first_practice_run = (
+        "98,720 Customers in the top tenth of the order of the purchase model this week. "
+        "85,648 Customers who bought at least one piece last week. 53.3% Share of reduced "
+        "pieces among the pieces of last week's buyers with a yes. 30.6% Share of last week's "
+        "buyers who stood in the top tenth of the purchase model."
+    )
+
+    assert kinds(from_the_first_practice_run, found) == {words.FORM}
+    assert {problem.said for problem in words.check(from_the_first_practice_run, found)} == {
+        'A sentence begins with a number. Begin every sentence with words, such as "This '
+        'week" or "Last week".',
+        "A number stands like a line of a table, with a colon in front of it or a capital "
+        "letter after it. Write a plain sentence around each number.",
+    }
+    for text in (
+        "This week the customers with a score: 987,146, and the brief of the week says so.",
+        "This week the brief counts 987,146 Customers with a score for the week of it.",
+    ):
+        assert kinds(text, found) == {words.FORM}
+    # A colon elsewhere and a name with a capital letter elsewhere are fine.
+    assert (
+        words.check(
+            "This week one thing is plain: a score was given to 987,146 customers. Last "
+            "week 12.5% of the buyers bought a product of their list Ranked list.",
+            found,
+        )
+        == ()
+    )
 
 
 # ----------------------------------------------------------------------------------------

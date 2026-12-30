@@ -387,10 +387,14 @@ def test_the_figures_for_the_model_are_the_figures_of_the_brief(saved, position)
         assert figure.is_a_share == figure.shown.endswith("%")
         assert figures.NOT_SHOWN not in figure.shown
         assert figure.words and all(figure.words)
-        # A line says in its own words what its figure needs a sentence to say.
+        # A fact says in its own words what its figure needs a sentence to say, and it
+        # says which of the two weeks it is about.
         for group in figure.words:
-            assert any(word in figure.label.lower() for word in group), (figure.key, group)
-        assert ("last week" in figure.label.lower()) == figure.last_week
+            assert any(word in figure.fact.lower() for word in group), (figure.key, group)
+        assert ("last week" in figure.fact.lower()) == figure.last_week
+        assert ("this week" in figure.fact.lower()) != figure.last_week
+        assert figure.fact.count(figure.shown) == 1
+        assert figure.fact[0].isupper() and figure.fact.endswith(".")
 
 
 @pytest.mark.parametrize("position", PLACES)

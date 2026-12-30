@@ -4,9 +4,14 @@ The design: "Code computes the numbers, the model writes the text, code checks t
 And: "Every number in a weekly brief is checked by code against the data. If the check
 fails, the brief is published with numbers only."
 
-The model is shown the figures of the week, each with one line that says what it counts,
+The model is shown the figures of the week, each in one plain sentence that code wrote,
 and the sentences in which the brief itself sets two things side by side. It is shown
 nothing else: no row of a table, and nothing about a single customer.
+
+The model is a small one. In the practice runs it wrote no sentences of its own from a list
+of figures with their names: it copied the list. Handed each figure in a sentence, and
+shown how two of them are joined, it writes a paragraph. So what the model adds is the
+choice of what to say and how to join it, and the page of the step says so.
 
 What it writes is text from outside, so it is trusted in nothing. The paragraph is shown
 only if it passes every check of this file:
@@ -296,10 +301,10 @@ class Written:
 # What the model is told
 # ----------------------------------------------------------------------------------------
 
-# How sentences of a brief read, with letters where the numbers go. A small model writes
-# sentences only if it is shown some: without them it copied the lines of the figures. The
-# letters stand for these figures, and a test fills them in for every week and makes sure
-# that the checks pass what the model is shown as the way to write.
+# How a paragraph of a brief reads, with letters where the numbers go. A small model joins
+# facts into sentences only if it is shown how. The letters stand for these figures, and a
+# test fills them in for every week and makes sure that the checks pass what the model is
+# shown as the way to write.
 PATTERN_OF_THIS_WEEK = (
     "This week A customers have a score, and B of them stand in the top tenth of the "
     "purchase model."
@@ -317,19 +322,19 @@ LETTERS_OF_THE_PATTERN = {
 
 INSTRUCTIONS = (
     "You write the opening paragraph of a weekly brief for the marketing team of a fashion "
-    "retailer. The brief is about one week. Below are its figures, worked out by code, and "
-    "what the brief says about two things side by side.\n"
+    "retailer. The brief is about one week. Below are the facts of the week, each in one "
+    "plain sentence with a number that code worked out, and what the brief says about two "
+    "things side by side.\n"
     "\n"
-    "Write 2 or 3 short sentences of your own that say what stands out. Keep to these "
+    "Write a paragraph of 2 or 3 sentences that says what stands out. Keep to these "
     "rules:\n"
-    "- Write full sentences, as a person would say them. Do not copy a line as it stands, "
-    "and do not begin a sentence with a number.\n"
-    "- Use only numbers from the lines below, written exactly as they stand there. Do not "
-    "round a number, and do not work out a new one.\n"
-    "- In the same sentence as a number, say what it counts, with the main words of its "
-    'line. If the line says "last week", the sentence says "last week" too.\n'
-    "- Put each number right next to the thing that it counts. Write about reduced prices "
-    "in a sentence of its own.\n"
+    "- Build your sentences from the facts. You may join two facts in one sentence. Do "
+    "not begin a sentence with a number.\n"
+    "- Use only numbers from the facts, written exactly as they stand there. Do not round "
+    "a number, and do not work out a new one.\n"
+    "- Keep each number next to the words that it stands with in its fact. A fact of last "
+    "week stays a sentence about last week.\n"
+    "- Write about reduced prices in a sentence of its own.\n"
     '- Compare two things only as a line under "Side by side" does. Make one comparison in '
     "a sentence, and name the larger of the two first.\n"
     "- Describe what the figures show. Do not say why, do not say what will happen, do not "
@@ -339,18 +344,20 @@ INSTRUCTIONS = (
     f"- One paragraph of plain text, at most {WORDS_TO_ASK_FOR} words. No heading, no list "
     "and no line break.\n"
     "\n"
-    "This is how such sentences read. The letters A to D stand for numbers of the lines:\n"
+    "This is how such a paragraph reads. The letters A to D stand for numbers of the "
+    "facts:\n"
     f"{PATTERN_OF_THIS_WEEK} {PATTERN_OF_LAST_WEEK}\n"
-    "If the lines hold no figure of last week, write about this week only."
+    "If there is no fact of last week, write about this week only."
 )
 ONCE_MORE = "Write the paragraph once more, by the same rules."
 
 
 def lines_for_the_model(found: Figures) -> str:
-    """The figures of a brief and its comparisons, as the model reads them."""
+    """The figures of a brief, each in its sentence, and its comparisons, as the model
+    reads them."""
     this = found.this_week
-    lines = [f"The brief of the week from {figures.day(this.week)}.", "", "Figures:"]
-    lines += [f"- {one.label}: {one.shown}" for one in found.for_the_model]
+    lines = [f"The brief of the week from {figures.day(this.week)}.", "", "Facts:"]
+    lines += [f"- {one.fact}" for one in found.for_the_model]
     lines += ["", "Side by side:"]
     if found.comparisons:
         lines += [f"- {one.sentence}" for one in found.comparisons]
@@ -534,8 +541,8 @@ def _sentences_of_its_own(text: str, plain: Sequence[str]) -> list[Problem]:
         problems.append(
             Problem(
                 FORM,
-                "A line of the figures is copied as it stands. Write a sentence of your "
-                "own around each number.",
+                "A number stands like a line of a table, with a colon in front of it or a "
+                "capital letter after it. Write a plain sentence around each number.",
             )
         )
     for one in sentences:

@@ -207,14 +207,15 @@ class LastWeek:
 class Figure:
     """One number that the model may use in its paragraph.
 
-    label says what the number counts, in one line. shown is the number as it has to be
-    written. A sentence that uses the number has to hold one word of every group of words,
-    and the first group names the thing that the number belongs to. last_week says whether
-    the number is about the week before the week of the brief.
+    fact is the number in one plain sentence, as the model is shown it. The sentence itself
+    passes the checks, so a model that repeats it says nothing wrong. shown is the number
+    as it has to be written. A sentence that uses the number has to hold one word of every
+    group of words, and the first group names the thing that the number belongs to.
+    last_week says whether the number is about the week before the week of the brief.
     """
 
     key: str
-    label: str
+    fact: str
     shown: str
     words: tuple[tuple[str, ...], ...]
     last_week: bool = False
@@ -462,41 +463,40 @@ def _more(which: str, more: str, fewer: str, level: str) -> str:
 
 
 def _figures_of_this_week(this: ThisWeek) -> list[Figure]:
-    when = "the week after the data ends" if this.on_the_final_list else "this week"
-    who = (
-        f"Customers on the final list for {when}, the week from {day(this.week)} "
-        "(everybody who bought at least one piece in the 52 weeks before)"
-        if this.on_the_final_list
-        else f"Customers with a score for {when}, the week from {day(this.week)} "
-        "(everybody who bought at least one piece in the 52 weeks before)"
-    )
+    customers, top_tenth = count(this.customers), count(this.top_tenth)
     figures = [
         Figure(
             "this.customers",
-            who,
-            count(this.customers),
+            f"This week {customers} customers are on the final list, the list for the week "
+            "after the data ends."
+            if this.on_the_final_list
+            else f"This week {customers} customers have a score.",
+            customers,
             # Everybody on the final list has a score, so a sentence may say either.
             (THE_FINAL_LIST + A_SCORE if this.on_the_final_list else A_SCORE,),
         ),
         Figure(
             "this.top_tenth",
-            f"Customers in the top tenth of the order of the purchase model, {when}",
-            count(this.top_tenth),
+            f"This week {top_tenth} customers stand in the top tenth of the order of the "
+            "purchase model.",
+            top_tenth,
             (THE_TOP_TENTH,),
         ),
     ]
     if this.with_a_yes is not None and this.share_with_a_yes is not None:
+        with_a_yes, share_with_a_yes = count(this.with_a_yes), share(this.share_with_a_yes)
+        everybody = "on the final list" if this.on_the_final_list else "with a score"
         figures += [
             Figure(
                 "this.with_a_yes",
-                f'Customers with the answer "give a discount", which is a yes, {when}',
-                count(this.with_a_yes),
+                f'This week {with_a_yes} customers have a yes, the answer "give a discount".',
+                with_a_yes,
                 (A_YES,),
             ),
             Figure(
                 "this.share_with_a_yes",
-                f"Share of those customers with a yes, {when}",
-                share(this.share_with_a_yes),
+                f"This week {share_with_a_yes} of the customers {everybody} have a yes.",
+                share_with_a_yes,
                 (A_YES,),
             ),
         ]
@@ -505,73 +505,83 @@ def _figures_of_this_week(this: ThisWeek) -> list[Figure]:
 
 def _figures_of_last_week(last: LastWeek) -> list[Figure]:
     rule = NAME_OF_RULE[last.rule]
+    buyers = count(last.buyers)
+    by_the_model = share(last.share_of_all_found_by_the_model)
+    by_the_rule = share(last.share_of_all_found_by_the_rule)
     figures = [
         Figure(
             "last.buyers",
-            f"Customers who bought at least one piece last week, the week from {day(last.week)}",
-            count(last.buyers),
+            f"Last week {buyers} customers bought at least one piece.",
+            buyers,
             (BOUGHT,),
             last_week=True,
         ),
         Figure(
             "last.share_found_by_the_model",
-            "Share of last week's buyers who stood in the top tenth of the purchase model",
-            share(last.share_of_all_found_by_the_model),
+            f"Last week the top tenth of the purchase model held {by_the_model} of the buyers.",
+            by_the_model,
             (THE_MODEL, BOUGHT),
             last_week=True,
         ),
         Figure(
             "last.share_found_by_the_rule",
-            f'Share of last week\'s buyers who stood in the top tenth of the simple rule "{rule}"',
-            share(last.share_of_all_found_by_the_rule),
+            f'Last week the top tenth of the simple rule "{rule}" held {by_the_rule} of the '
+            "buyers.",
+            by_the_rule,
             (THE_RULE, BOUGHT),
             last_week=True,
         ),
     ]
     for part in last.lists:
         if part.share is not None:
+            with_a_hit = share(part.share)
             figures.append(
                 Figure(
                     f"last.share_with_a_hit.{part.name}",
-                    "Share of last week's buyers who bought a product of their list "
-                    f'"{part.name}"',
-                    share(part.share),
+                    f"Last week {with_a_hit} of the buyers bought a product of their list "
+                    f'"{part.name}".',
+                    with_a_hit,
                     (WORDS_OF_LIST[part.name], BOUGHT),
                     last_week=True,
                 )
             )
     if last.share_of_yes_who_bought is not None:
+        yes_who_bought = share(last.share_of_yes_who_bought)
         figures.append(
             Figure(
                 "last.share_of_yes_who_bought",
-                "Share of last week's customers with a yes who bought in that week",
-                share(last.share_of_yes_who_bought),
+                f"Last week {yes_who_bought} of the customers with a yes bought.",
+                yes_who_bought,
                 (A_YES, BOUGHT),
                 last_week=True,
             )
         )
+    scored_who_bought = share(last.share_of_scored_who_bought)
     figures.append(
         Figure(
             "last.share_of_scored_who_bought",
-            "Share of all of last week's customers with a score who bought in that week",
-            share(last.share_of_scored_who_bought),
+            f"Last week {scored_who_bought} of all customers with a score bought.",
+            scored_who_bought,
             (A_SCORE, BOUGHT),
             last_week=True,
         )
     )
     if last.yes_reduced_share is not None and last.no_reduced_share is not None:
+        yes_reduced, no_reduced = share(last.yes_reduced_share), share(last.no_reduced_share)
         figures += [
             Figure(
                 "last.yes_reduced_share",
-                "Share of reduced pieces among the pieces of last week's buyers with a yes",
-                share(last.yes_reduced_share),
+                f"Last week's buyers with a yes paid a reduced price for {yes_reduced} of "
+                "their pieces.",
+                yes_reduced,
                 (A_YES, REDUCED),
                 last_week=True,
             ),
             Figure(
                 "last.no_reduced_share",
-                "Share of reduced pieces among the pieces of last week's buyers with a no",
-                share(last.no_reduced_share),
+                f"Last week's buyers with a no paid a reduced price for {no_reduced} of "
+                "their pieces.",
+                no_reduced,
                 (A_NO, REDUCED),
                 last_week=True,
             ),
