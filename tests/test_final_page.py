@@ -2459,8 +2459,13 @@ FROM_ELSEWHERE = {
     "docs/decisions.md": {"1,024": "docs/result_tables.md"},
     "docs/result_tables.md": {"100,000": "docs/decisions.md"},
 }
-# The head of the paragraph on the final list on the front page.
+# The head of the paragraph on the final list on the front page, and the head of the
+# paragraph that follows it since 30 Dec 2026: the one on the design of a test, which uses
+# the customers of the list as stand-ins and has figures of its own.
 ON_THE_FRONT_PAGE = "**The final list puts the three answers into one table.**"
+AFTER_IT_ON_THE_FRONT_PAGE = (
+    "**Only a test can say what a discount changes, and its design is one page.**"
+)
 NO_VERDICT = "The list has no test and no verdict"
 PASSED_ONE_AND_MISSED_ONE = "passed one of its two pass lines and missed the other"
 
@@ -2908,7 +2913,7 @@ def test_the_real_page_has_its_parts_and_says_what_the_list_is_not(real_page):
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
     """The pieces of four pages that repeat totals of this step, by the name of the page."""
     return {
-        "README.md": piece_of(text_of("README.md"), ON_THE_FRONT_PAGE, "Read more:"),
+        "README.md": piece_of(text_of("README.md"), ON_THE_FRONT_PAGE, AFTER_IT_ON_THE_FRONT_PAGE),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 5.1", "- The rules of step 5.1"),
         "docs/decisions.md": piece_of(
             text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", AFTER_THE_STEP

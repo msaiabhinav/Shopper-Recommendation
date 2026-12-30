@@ -26,13 +26,16 @@ The aim is more sales without wasted discounts.
 > cannot tell the rule from a random choice, and a simple order of the customers came out ahead of
 > it. H&M's own customers now have a discount score with a yes or a no, worked out from their own
 > purchases. Its test had two pass lines that were written down in advance. The score passed one
-> and missed the other, and every place that shows the score says so. The final list is built as
-> well: one row for each customer who bought in the last year of the data, for the first week
-> after the data ends, with a place in the order of likely buyers, the discount score with its yes
-> or no, and twelve products. Nothing about that week can be checked, and the page of the list
-> says so. One page now sets every test of the project side by side: seven passed, one passed with
-> a caution and two failed. The test of the rule for vouchers is the eleventh, and its row follows
-> in January 2027. The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
+> and missed the other, and every place that shows the score says so. The discount part ends with
+> the design of the test that a retailer would have to run, on one page: only a test in which
+> chance decides who is offered a discount can show what a discount changes. The project itself
+> runs no test and sends nothing to anybody. The final list is built as well: one row for each
+> customer who bought in the last year of the data, for the first week after the data ends, with
+> a place in the order of likely buyers, the discount score with its yes or no, and twelve
+> products. Nothing about that week can be checked, and the page of the list says so. One page now
+> sets every test of the project side by side: seven passed, one passed with a caution and two
+> failed. The test of the rule for vouchers is the eleventh, and its row follows in January 2027.
+> The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -312,6 +315,28 @@ today: the data ends in September 2020, after a year that was no ordinary one.
 
 [![Two panels of bars with one row for each of the eight customer groups: the share of the group's customers whose answer is yes, on the final list and in the week from 1 Jul 2020 of the test of step 3.3.](reports/final_list/charts/yes_on_the_list_by_group.png)](docs/final_list.md#the-discount-answer)
 
+**Only a test can say what a discount changes, and its design is one page.** H&M's data never says
+who was offered a discount, the discount score passed one of its two pass lines and missed the
+other, and the voucher test of another shop says nothing about H&M's customers. So the discount part
+ends with [the design of the test](docs/retailer_test.md) that a retailer with customers of its own
+would have to run. The project runs no test: it has no customers, offers no discount and sends
+nothing to anybody. In the design, the list of a week and each yes or no are fixed first. Then
+chance alone decides, inside each answer: one in two of the customers with a yes is offered a
+discount, and one in ten of those with a no. The others are held back and get no offer, and what is
+counted is who buys in the week. Two questions are written down in advance. Does the offer bring in
+customers with a yes? And is a discount better spent on a yes than on a no? The second is asked in
+proportion, because customers with a no buy 5.7 times as often on their own. The page also works out
+how small an effect such a test could find, with the customers of the final list standing in for a
+retailer's own. 18,700 customers with a yes would be offered the discount and 18,700 held back. Over
+the 12 weeks of the score's test, 1.3% of the customers with a yes bought in their week. With so few
+buyers, one week would find a rise of 0.35 points, which is 27% more buyers, in four of five such
+tests, and a smaller rise would mostly go unseen. Among the customers with a no it would find 3.5%
+more buyers. So the side with a yes is the weak one, and a retailer would need more customers with a
+yes or a longer test. It is the lesson of the voucher test again, where 181,669 customers were not
+enough to judge a rule. The page names no size of a discount, which stays a person's decision. And
+it says that a rise in buyers is no gain by itself: whether an offer pays is counted in a retailer's
+own money.
+
 Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
@@ -326,6 +351,7 @@ Read more: [ten business questions](docs/findings.md) ·
 [a yes or no rule for vouchers](docs/voucher_rule.md) ·
 [the discount score](docs/discount_score.md) ·
 [the final list](docs/final_list.md) ·
+[the test a retailer should run](docs/retailer_test.md) ·
 [every test and its outcome](docs/project_tests.md)
 
 ## How it works
@@ -545,7 +571,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Still to come: the design of a test on one page |
+| 3. Who needs a discount | Test read-out, a yes or no targeting rule and the design of a test | Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in January 2027. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the test](docs/retailer_test.md) that a retailer would have to run, on one page. The project itself runs no test and sends nothing to anybody |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
@@ -555,10 +581,10 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [A yes or no rule for vouchers](docs/voucher_rule.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [Every test and its outcome](docs/project_tests.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [A yes or no rule for vouchers](docs/voucher_rule.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [The test a retailer should run](docs/retailer_test.md) · [Every test and its outcome](docs/project_tests.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
-| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |
+| Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 3](docs/walkthroughs/stage_3.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |
 
 ## Sources
 

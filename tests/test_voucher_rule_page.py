@@ -627,14 +627,16 @@ def test_every_picture_has_words_for_readers_who_cannot_see_it():
 THE_STEP = (
     "**Step 3.2: a yes or no rule for vouchers, tried on the customers of the voucher test.**"
 )
-THE_NEXT_STAGE = "### During stage 5"
+# Where the part of this step ends on the decisions page: with the second half of step 3.3,
+# the one-page design of a test, which was written down the day after and closes stage 3.
+AFTER_THE_STEP = "**Step 3.3, second half: the one-page design of the test a retailer should run.**"
 
 
 def rules_of_the_step() -> str:
     """What the decisions page says about step 3.2, in one line."""
     decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
     start = decisions.index(THE_STEP)
-    return decisions[start : decisions.index(THE_NEXT_STAGE, start)]
+    return decisions[start : decisions.index(AFTER_THE_STEP, start)]
 
 
 def test_the_rules_of_the_page_are_those_of_the_decisions_page():
@@ -3956,7 +3958,7 @@ def what_the_pages_typed_by_hand_say() -> dict[str, str]:
         ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 3.2", "- The rules of step 3.2:"),
         "docs/decisions.md": piece_of(
-            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", THE_NEXT_STAGE
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", AFTER_THE_STEP
         ),
         "docs/result_tables.md": piece_of(
             text_of("docs/result_tables.md"),
@@ -4105,15 +4107,20 @@ def test_the_front_page_tells_the_result_and_leads_to_the_page_of_the_step(saved
         "that its models had not seen: the test cannot tell the rule from a random choice, "
         "and a simple order of the customers came out ahead of it."
     ) in status
-    # The roadmap says what is done of the stage and what comes next.
+    # The roadmap says what is done of the stage. Since 30 Dec 2026 that is all of it but
+    # the row of this step in the table of the tests: the design of a test closed the stage.
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
-    assert "In progress since 28 Dec 2026." in stage[0]
+    assert "In progress" not in stage[0] and "Still to come" not in stage[0]
+    assert (
+        "Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in "
+        "January 2027."
+    ) in stage[0]
     assert (
         "Done as well: a yes or no rule for vouchers, made from the voucher test and judged "
         f"on its customers. {CANNOT_TELL}, a simple order of the customers came out ahead of "
-        "it, and [its page](docs/voucher_rule.md) says so. Still to come: the design of a "
-        "test on one page"
+        "it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the "
+        "test](docs/retailer_test.md) that a retailer would have to run, on one page."
     ) in stage[0]
     # How the results are kept honest: the rule was not renamed after the result.
     text = in_one_line(front_page)
@@ -4159,7 +4166,7 @@ def test_the_row_in_the_table_of_the_tests_waits_and_the_pages_say_so(saved):
         decisions
     )
     status = text_of("CLAUDE.md")
-    still_to_do = piece_of(status, "- Still to do for step 3.2:", "- Since 28 Dec 2026 GitHub")
+    still_to_do = piece_of(status, "- Still to do for step 3.2:", "- Done: step 3.3, second half")
     assert 'its outcome is "failed"' in still_to_do
     assert "**So the row is added on or after 1 Jan 2027**" in still_to_do
     assert "The owner was told on 29 Dec 2026 and can ask for it at once." in still_to_do
@@ -4210,7 +4217,7 @@ def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
     # Every line of that list is dated by the day on which the tables were printed.
     lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
     start = next(n for n, line in enumerate(lines) if line.startswith(f"**{WHAT_HAPPENED}.**"))
-    end = next(n for n, line in enumerate(lines) if line.startswith(THE_NEXT_STAGE))
+    end = next(n for n, line in enumerate(lines) if line.startswith(AFTER_THE_STEP))
     assert start < end
     dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
     assert len(dated) == len(leads) == 16
@@ -4415,7 +4422,10 @@ def test_what_the_status_says_in_words_is_true_of_the_saved_tables(saved):
     ) in done
     assert "`docs/voucher_rule.md` is the page of the step, with six charts." in done
     assert len(voucher_rule_charts.CHARTS) == 6
-    assert "The owner starts the next step: the second half of step 3.3" in done
+    assert (
+        "The owner started the next step on 30 Dec 2026: the second half of step 3.3, the "
+        "one-page design of a test, which closes stage 3 with its walkthrough."
+    ) in done
     # Found: what the rule saves and keeps.
     line = of_a_line(real_order(tables), 5)
     assert (

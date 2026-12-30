@@ -268,3 +268,22 @@ Noted after the result of step 3.2:
 - A row in the table of the tests. The test of this step gets its row in the table of the
   voucher shop when the month's free reading starts anew: the row changes files that the
   checks in BigQuery read.
+
+Noted in step 3.3, second half, the design of a test:
+
+- A test over several weeks. The arithmetic of the design is for one week. More weeks would
+  let a test see a smaller effect, but a customer who is drawn in four weeks is not four
+  customers. How much more weeks would help could be worked out from how often the same
+  customers buy again. That would be a new look at the data, with a rule that is written
+  down first.
+- The voucher test read in proportion. The design asks its second question in proportion.
+  The idea further up, "The effect counted as a share, not in points", would read the test
+  of step 3.2 in the same way.
+- Several sizes of a discount. The design tries one size, which a person decides. A test
+  with several sizes would say where a larger discount stops paying. It needs several times
+  the customers, and the side with a yes is small as it is.
+- A line in money. The design shows what the customers paid next to its two questions and
+  gives it no line. A retailer could write down beforehand what an extra buyer has to bring
+  for an offer to pay, and judge by that. This project cannot: its prices have no currency.
+- The page printed by a job. The length of the page was measured once, by printing it by
+  hand. A job could print the page at every change and count the sheets.

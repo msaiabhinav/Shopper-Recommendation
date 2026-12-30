@@ -338,7 +338,12 @@ the voucher test and of vouchers, where the frozen design had the coupon test an
   tested on the 12 live weeks, by two pass lines that were written down before any result.
   This first half of the step is built before step 3.2. The one-page design of a test is the
   second half and closes the stage. [decisions.md](decisions.md) has the rules under
-  "Step 3.3", and the owner can change them.
+  "Step 3.3", and the owner can change them. The second half was read on 30 Dec 2026 as:
+  one page, [retailer_test.md](retailer_test.md), that says whom a retailer would draw by
+  chance, what would be counted, which two questions would decide, and how small an effect
+  one week could find. It is a design on paper: the project runs no test and sends nothing
+  to anybody. [decisions.md](decisions.md) has each choice under "Step 3.3, second half",
+  and the owner can change the reading.
 
 **Stage 4. What to show** (built before stage 3 since 27 Dec 2026, on the owner's word)
 

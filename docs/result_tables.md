@@ -1560,6 +1560,10 @@ data on. So a number takes a guarded way onto the page.
    verdict, on the saved files, and writes the two files of
    [the table of the tests](#the-table-of-the-tests). `project_tests_page.py` writes
    [project_tests.md](project_tests.md) from the same rows.
+7. **Write the design of a test.** `retailer_test_page.py` reads the saved totals of four
+   steps and writes [retailer_test.md](retailer_test.md), the one-page design of the test a
+   retailer should run. It builds no table and draws no chart: its figures are totals that
+   other pages show, and arithmetic on them.
 
 Tests compare each page in the repository with the page that the code writes, and the saved
 files with their fingerprints. So a number that someone changes by hand is noticed.
@@ -1639,7 +1643,15 @@ without printing a number. A number from the sample is not a result.
    If a verdict has changed, the two files differ from before. Then start **Load the table of
    tests** after the push, so that the two tables in BigQuery follow.
 
-6. Run the checks and commit what changed in `reports`, `docs` and `dbt/seeds`.
+6. Write the page of the test design:
+
+       uv run python -m retail.reports.retailer_test_page
+
+   [retailer_test.md](retailer_test.md) names no run, so it changes only if a figure that it
+   reads has changed. It stops if a verdict that one of its sentences leans on is no longer
+   the verdict of the saved tables.
+
+7. Run the checks and commit what changed in `reports`, `docs` and `dbt/seeds`.
 
 If the numbers have changed so much that a sentence of a page is no longer true, step 4 stops
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in

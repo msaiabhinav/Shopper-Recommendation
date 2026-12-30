@@ -131,7 +131,11 @@ shows the tables and how they connect.
   retail.reports.project_tests` writes `dbt/seeds/project_tests.csv` and
   `dbt/seeds/project_tests_voucher.csv`, and `python -m retail.reports.project_tests_page`
   writes the page. The page names the run too, so run both after a new print, after the
-  fourteen. Never type into that page or into the two files.
+  fourteen. Never type into that page or into the two files. **A sixteenth page,
+  `docs/retailer_test.md`, is written from the saved tables as well, since the second half of
+  step 3.3:** `python -m retail.reports.retailer_test_page`. It names no run, so it changes
+  only when a figure that it reads has changed. Run it after a new print all the same, after
+  the fifteen, and commit it if it changed. Never type into that page.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -1005,8 +1009,8 @@ shows the tables and how they connect.
   and at least 10 were asked for. Over all weeks together, 42.6% of the pieces that customers
   with a yes bought in their week were reduced, against 38.5% of the pieces of the customers
   with a no. `docs/discount_score.md` is the page of the step, with five charts. The final list
-  of step 5.1 was built next. Stage 3 goes on later, with step 3.2 and the second half of step
-  3.3.
+  of step 5.1 was built next. Stage 3 went on with step 3.2 on 29 Dec 2026 and with the second
+  half of step 3.3 on 30 Dec 2026.
 - **Say this wherever the discount score, its yes or no or a note is shown: the score passed
   one of its two pass lines and missed the other.** A yes says reliably that a customer seldom
   buys on their own. It does not say reliably that the customer buys at reduced prices when
@@ -1401,8 +1405,8 @@ shows the tables and how they connect.
   that lies above zero. The verdict stays the one of "Two models", which was named as the
   rule of the step before any result. `docs/voucher_rule.md` is the page of the step, with
   six charts. The row of the step in the table of the tests is still to come: an item
-  further down says when. The owner starts the next step: the second half of step 3.3, the
-  one-page design of a test, which closes stage 3 with its walkthrough.
+  further down says when. The owner started the next step on 30 Dec 2026: the second half of
+  step 3.3, the one-page design of a test, which closes stage 3 with its walkthrough.
 - **Say this wherever the yes or no rule for vouchers is shown: the test cannot tell the rule
   from a random choice, and the simple order by who responds came out ahead of it.** The
   step proves a method on another shop's customers: how such a rule is made from a real
@@ -1582,6 +1586,78 @@ shows the tables and how they connect.
   **So the row is added on or after 1 Jan 2027**, when the count starts anew. The owner was
   told on 29 Dec 2026 and can ask for it at once. Until then the table of the tests holds
   ten tests, and the pages say "ten".
+- Done: step 3.3, second half (the one-page design of the test a retailer should run, and the
+  walkthrough of stage 3) on 30 Dec 2026, started by the owner's "continue" of that day. **The
+  step has no test and no verdict, and it brings no result from data**: it is a design on
+  paper. **The project runs no test.** It has no customers, it offers no discount, and it sends
+  nothing to anybody. `docs/retailer_test.md` is the page of the step. It has no chart, one
+  small table of arithmetic and 720 words, and it prints on one sheet of paper. Code writes it
+  from the saved result tables of steps 3.1, 3.2, 3.3 and 5.1
+  (`src/retail/reports/retailer_test_page.py`). **Stage 3 is finished, apart from the row of
+  step 3.2 in the table of the tests:** `docs/walkthroughs/stage_3.md` is the walkthrough. The
+  step read nothing in BigQuery and stored nothing: it changed pages, tests and the code of one
+  page. The owner starts the next step.
+- **Say this wherever the design of the test is shown: it is a design on paper, and the project
+  runs no test and sends nothing to anybody.** Speak of what a retailer with customers of its
+  own would do, never of something that this project does or plans. Name no size of a discount:
+  a person decides that. The figures of the page are stand-ins from H&M's data of 2020. They
+  say what a test of that size could see, never what an offer would do. A rise in buyers is no
+  gain by itself, and only a retailer can count in money. A range that holds zero means that no
+  effect was found, not that there is none. And the yes that the test would judge is the yes of
+  a score that passed one of its two pass lines and missed the other.
+- The design of the test, as the page has it. `docs/decisions.md`, "During stage 3", "Step 3.3,
+  second half", has each choice with its reason. All of them are Claude's reading of the
+  design's half line, and the owner can change them. Every customer of the week's list is in
+  the test once, and the list and each yes or no are fixed before the draw. Chance alone
+  decides inside each answer: one in two of the customers with a yes is offered the discount,
+  and one in ten of those with a no. The others are held back and get no offer. The offer is
+  one discount of a size that a person decides. Counted is whether a customer bought at least
+  one piece in the week of the test, a week without a price cut for everybody, and everybody
+  who was drawn counts, whether they used the offer or not. Shown next to it: the pieces, what
+  the customers paid after the discount, and the purchases of the four weeks after. Two
+  questions. Does the offer raise the share of buyers among the customers with a yes: the
+  difference of two shares with its 95 percent range, as in step 3.1. And is a discount better
+  spent on a yes than on a no. The second is asked in proportion: the lift among the customers
+  with a yes, divided by the lift among those with a no, with a 95 percent range on the log
+  scale (the method of Katz, Baptista, Azen and Pike, Biometrics 1978). The lift is the share
+  of buyers among the offered, divided by the share among the held back. The check has three
+  steps, and the balance comes first. There is one reading, when the week and the four weeks
+  after it are over, and everything is written down before the first offer. Do not change the
+  design without the owner's word: the choices are on the decisions page as the owner's to
+  change.
+- Found in the second half of step 3.3, and to keep in mind later: **the side with a yes is the
+  weak one.** With the customers of the final list as stand-ins, 37,400 customers have a yes:
+  18,700 would be offered the discount and 18,700 held back. Of the 955,132 customers with a
+  no, 95,513 would be offered it and 859,619 held back. Over the 12 live weeks 1.3% of the
+  customers with a yes bought in their week and 7.3% of those with a no, so the customers with
+  a no buy 5.7 times as often on their own. "Would find" means that the whole 95 percent range
+  lies above zero in four of five such tests. One week would find a rise of 0.35 points among
+  the customers with a yes, which is 27% more buyers, and a rise of 0.25 points among those
+  with a no, which is 3.5% more buyers. About 240 of the 18,700 held-back customers with a yes
+  buy in a week. The second question is settled only if the offer lifts buying about 1.3 times
+  as much for a yes as for a no. Four times as many customers would find a rise half as large.
+  So a retailer would need more customers with a yes or a longer test. How much more weeks
+  would help cannot be said from the saved tables: a customer who is drawn in four weeks is not
+  four customers, and no new look at the data was taken for it. Claude's reading, which the
+  page does not state as a finding: this is the lesson of step 3.2 again, where 181,669
+  customers were not enough to judge a rule, and asking in proportion keeps a test from
+  favouring the customers who buy often anyway. `docs/improvements.md` has the idea of reading
+  the three orders of step 3.2 in proportion as well. It would be a new look at saved totals,
+  with a rule of its own, and it is the owner's to decide.
+- The code of step 3.3, second half: `src/retail/reports/retailer_test_page.py` is all of it.
+  It reads the saved result tables of the final list, of the discount score, of the voucher
+  test and of the rule for vouchers, works out the arithmetic and writes the page. A sentence
+  that leans on a verdict of an earlier step is guarded. The page refuses to be written if the
+  discount score no longer passes exactly its first pass line, if the voucher did not raise the
+  response, if the rule for vouchers gets another verdict, or if the simple order is no longer
+  ahead. Then the sentence has to be written anew, and the decisions page has to say why. The
+  page also refuses to grow past 730 words, which is what "one page" is taken as: printed at 10
+  point with margins of 15 mm, the page fills 0.93 of a sheet of A4 paper and 0.95 of a sheet
+  of US Letter paper. That was measured once, by hand, on 30 Dec 2026. The arithmetic is the
+  usual one with the bell curve, and a test tries it on made-up draws with the ranges of step
+  3.1. The step built nothing in BigQuery, changed no job, and has no chart. It has no row in
+  the table of the tests: nothing was judged. The settings of the design are at the top of the
+  file (`YES_OFFERED_ONE_IN`, `NO_OFFERED_ONE_IN`, `FOUND_IN`, `WEEKS_AFTER`, `MOST_WORDS`).
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1667,6 +1743,10 @@ Update this section with every step.
   verdict, an outcome or a sentence into `dbt/seeds/project_tests.csv`,
   `dbt/seeds/project_tests_voucher.csv` or `docs/project_tests.md`. The row of the voucher
   test stays in a table of its own, and nothing reads the two tables together.
+- The design of the test of step 3.3 is a design on paper, and code writes its page. Never type
+  into `docs/retailer_test.md`. No page, card or message may read as if this project ran a
+  test, offered a discount or sent something: say what a retailer with customers of its own
+  would do. The page names no size of a discount and no currency.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -1896,7 +1976,8 @@ code. The same file changes the saved sales of the live weeks and takes them awa
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
 to the helpers of `findings.py` can change all fourteen pages, so run all fourteen. The page
-of step 5.2 uses those helpers too, so run `project_tests_page` as well.
+of step 5.2 uses those helpers too, so run `project_tests_page` as well, and
+`retailer_test_page` for the page of the test design.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
 `src/retail/reports/model_page.py` or `model_charts.py`, run
@@ -2168,6 +2249,28 @@ with the row. After a change to `src/retail/reports/voucher_rule_page.py` or
 `voucher_rule_charts.py`, run `uv run python -m retail.reports.voucher_rule_page` and commit
 the page and the charts with the code. The code of the page was pushed before any result was
 printed. Change a sentence of it only to mend a mistake, never to suit the result.
+
+The page of the test design of step 3.3, second half, is tested in
+`tests/test_retailer_test_page.py`. The page has to be exactly what the code writes from the
+saved tables, and at most 730 words long: the code refuses a longer page. Every figure of the
+page is worked out a second time from the saved totals, and the arithmetic a second time with
+another program, SciPy. Made-up draws try the arithmetic. With a real rise of the smallest size
+that the page names, the range of step 3.1 lies above zero in about 80 of 100 made-up tests,
+and with no real rise in about 2.5 of 100. The same is done for the comparison in proportion,
+with the range that SciPy gives for a ratio of two shares. The made-up draws feed no figure of
+the page. For each sentence that leans on a verdict of an earlier step, a copy of the saved
+tables is changed on purpose, and the page has to refuse to be written, with that sentence. The
+page may name no size of a discount and no currency, and it has to say that the project runs no
+test and sends nothing to anybody. And the pages typed by hand repeat the figures of the page:
+`README.md`, this file, `docs/decisions.md` and `docs/walkthroughs/stage_3.md`. One more test
+makes sure that the walkthrough of stage 3 gives the verdict of each of its three tests and
+that every figure of a step stands on the page of that step. So the parts of the walkthrough on
+steps 3.1, 3.2 and the first half of step 3.3 have to be typed anew after a new build of those
+steps. After a change to `src/retail/reports/retailer_test_page.py`, run `uv run python -m
+retail.reports.retailer_test_page` and commit the page with the code. If the page grew, print
+it once more and make sure that it still fits on one sheet: `docs/decisions.md` says how that
+was measured. No name of that module may start with `test`: pytest would run it as a test if a
+test file imported it.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four

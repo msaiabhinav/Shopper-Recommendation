@@ -2140,10 +2140,12 @@ def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together()
     )
     assert "In progress: step 3.1" not in status
     # The step is done. Of the other steps of the stage, the first half of step 3.3 is
-    # done as well since 28 Dec 2026, and step 3.2 since 29 Dec 2026. The second half of
-    # step 3.3 is not.
+    # done as well since 28 Dec 2026, step 3.2 since 29 Dec 2026, and the second half of
+    # step 3.3 since 30 Dec 2026.
     assert status.count("Done: step 3.2") == 1
-    assert status.count("Done: step 3.3") == status.count("Done: step 3.3, first half") == 1
+    assert status.count("Done: step 3.3, first half") == 1
+    assert status.count("Done: step 3.3, second half") == 1
+    assert status.count("Done: step 3.3") == 2
 
 
 def test_the_front_page_leads_to_the_page_of_the_step():
@@ -2159,15 +2161,16 @@ def test_the_front_page_leads_to_the_page_of_the_step():
     lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
-    assert "In progress since 28 Dec 2026." in stage[0]
+    assert "Done on 30 Dec 2026, apart from one row in the table of all tests" in stage[0]
     assert "with one caution" in stage[0]
     # What came next was changed by the owner on 28 Dec 2026: H&M's own customers got a
     # discount score first, which is done since that day, and the yes or no rule on the
     # voucher shop's customers moved behind the final list. Both are done since 29 Dec 2026,
-    # and the design of a test on one page is what the stage still lacks.
+    # and the design of a test on one page closed the stage on 30 Dec 2026.
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
     assert "Done as well: a yes or no rule for vouchers" in stage[0]
-    assert "Still to come: the design of a test on one page" in stage[0]
+    assert "Done as well: [the design of the test](docs/retailer_test.md)" in stage[0]
+    assert "In progress" not in stage[0] and "Still to come" not in stage[0]
     assert "were read out, with one caution." in front_page
     # The project sends nothing, and the front page says so where it tells the result.
     piece = what_the_pages_typed_by_hand_say()["README.md"]

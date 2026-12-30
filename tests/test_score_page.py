@@ -2300,10 +2300,15 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
     say_this = piece_of(status, "- **Say this wherever the discount score", "- Decided by Claude")
     assert "the score passed one of its two pass lines and missed the other" in say_this
     assert "nothing in H&M's data can show that a discount works" in say_this
-    # Of the other steps of the stage, step 3.2 is done since 29 Dec 2026. The second half
-    # of step 3.3 is not.
+    # Of the other steps of the stage, step 3.2 is done since 29 Dec 2026, and the second
+    # half of step 3.3 since 30 Dec 2026. The two halves have a line each.
     assert status.count("Done: step 3.2") == 1
-    assert status.count("Done: step 3.3") == status.count("Done: step 3.3, first half") == 1
+    assert status.count("Done: step 3.3, first half") == 1
+    assert status.count("Done: step 3.3, second half") == 1
+    assert status.count("Done: step 3.3") == 2
+    assert status.index("- Done: step 3.3, first half") < status.index(
+        "- Done: step 3.3, second half"
+    )
 
 
 def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
@@ -2357,12 +2362,14 @@ def test_the_front_page_leads_to_the_page_of_the_step(real_page):
     lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
-    assert "In progress since 28 Dec 2026." in stage[0]
+    assert "Done on 30 Dec 2026, apart from one row in the table of all tests" in stage[0]
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
     assert "It passed one of its two pass lines and missed the other" in stage[0]
-    # The yes or no rule on the customers of the voucher shop is done since 29 Dec 2026.
+    # The yes or no rule on the customers of the voucher shop is done since 29 Dec 2026,
+    # and the design of a test on one page since 30 Dec 2026, which closed the stage.
     assert "Done as well: a yes or no rule for vouchers" in stage[0]
-    assert "Still to come: the design of a test on one page" in stage[0]
+    assert "Done as well: [the design of the test](docs/retailer_test.md)" in stage[0]
+    assert "In progress" not in stage[0] and "Still to come" not in stage[0]
     at_the_top = in_one_line(" ".join(line[1:] for line in lines if line.startswith(">")))
     assert (
         "The score passed one and missed the other, and every place that shows the score says so."
