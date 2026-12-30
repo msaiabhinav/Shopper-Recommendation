@@ -13,11 +13,10 @@
 # For now the job lives on a side branch and starts when this file changes there. The
 # line "--sets" below says which questions are asked.
 #
-# Practice run 3: the 14 questions for trying things out, asked exactly as in practice
-# run 2. Two things are new in what is kept: a record holds what a model wrote when it
-# picked the tables, and the log says when a model ran out of room or wrote its thinking
-# down. The run shows whether the same questions give the same answers a second time, and
-# why one model often names no table. A practice run decides nothing.
+# Practice run 4: the 14 questions for trying things out once more. Practice run 3 showed
+# that one model explains itself in sentences where the name of a table was asked for, and
+# runs out of room before it names one. So the last line that a model reads now says once
+# more how to answer, for every model alike. A practice run decides nothing.
 name: Test the models
 
 on:

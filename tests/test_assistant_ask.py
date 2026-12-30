@@ -69,7 +69,8 @@ def stand_in(*answers: str):
 def test_the_list_to_pick_from_has_one_line_for_every_table_of_the_assistant():
     system, user = prompt.to_pick(QUESTION, LISTED)
     assert system["role"] == "system" and user["role"] == "user"
-    assert user["content"] == f"Question: {QUESTION}"
+    # The question, and after it one line that says once more how to answer.
+    assert user["content"] == f"Question: {QUESTION}\n\n{prompt.HOW_TO_PICK}"
     lines = system["content"].split("Tables:\n")[1].split("\n")
     assert [line.split(":")[0].split(" ")[0] for line in lines] == list(LISTED)
     for line, table in zip(lines, LISTED.values(), strict=True):
@@ -96,7 +97,22 @@ def test_the_question_stands_in_the_message_of_the_user_and_never_in_the_rules()
         prompt.to_write(odd, [LISTED["replay_weekly"]]),
     ):
         assert odd not in messages[0]["content"]
-        assert messages[1]["content"].endswith(f"Question: {odd}")
+        # After the question stands only the line that says once more how to answer.
+        before, _, after = messages[1]["content"].rpartition(f"Question: {odd}\n\n")
+        assert after in (prompt.HOW_TO_PICK, prompt.HOW_TO_WRITE)
+        assert odd not in before
+
+
+def test_the_last_line_that_a_model_reads_says_how_to_answer():
+    """The rules stand in front of a long list. A small model needs them at the end too."""
+    picking = prompt.to_pick(QUESTION, LISTED)[-1]["content"]
+    writing = prompt.to_write(QUESTION, [LISTED["replay_weekly"]])[-1]["content"]
+    assert picking.split("\n")[-1] == prompt.HOW_TO_PICK
+    assert writing.split("\n")[-1] == prompt.HOW_TO_WRITE
+    assert f"the single word {prompt.NONE}" in prompt.HOW_TO_PICK
+    again = prompt.to_write_again(prompt.to_write(QUESTION, []), "SELECT 1", "a reason")
+    assert again[-1]["content"].endswith("Answer with the query only.")
+    assert again[-1]["content"].endswith(prompt.HOW_TO_WRITE)
 
 
 def test_what_the_model_is_told_fits_into_what_a_small_model_can_read():

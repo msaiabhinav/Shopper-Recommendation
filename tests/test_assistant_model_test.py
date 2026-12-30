@@ -32,7 +32,8 @@ def try_out(database):
 
 
 def question_of(messages: prompt.Messages) -> questions.Question:
-    asked = messages[1]["content"].split("Question: ")[-1]
+    # The question stands in one line. After it comes the line that says how to answer.
+    asked = messages[1]["content"].split("Question: ")[-1].split("\n")[0]
     return next(one for found in SETS.values() for one in found if one.question == asked)
 
 

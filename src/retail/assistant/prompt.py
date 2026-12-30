@@ -120,6 +120,15 @@ Use no other function.
 visits and no clicks, and they never say how large a discount should be.
 - If the tables cannot answer the question, answer with the single word: none"""
 
+# The last thing that a model reads before it answers. The rules stand in front of the
+# tables, and the list of all tables is long: a small model that has read it tends to
+# explain itself where a name was asked for, and runs out of room before it names one.
+HOW_TO_PICK = (
+    "Answer with one or two names of tables from the list, or with the single word none. "
+    "Write nothing else."
+)
+HOW_TO_WRITE = "Answer with the query only."
+
 ASK_AGAIN = """\
 That query cannot be used. The reason: {reason}
 
@@ -168,7 +177,7 @@ def to_pick(question: str, tables: Mapping[str, Table]) -> Messages:
             "role": "system",
             "content": PICK.format(tables=listed, marked=OF_THE_VOUCHER_SHOP, words=WORDS),
         },
-        {"role": "user", "content": f"Question: {question}"},
+        {"role": "user", "content": f"Question: {question}\n\n{HOW_TO_PICK}"},
     ]
 
 
@@ -195,7 +204,10 @@ def to_write(question: str, picked: list[Table]) -> Messages:
     described = "\n\n".join(details_of(table) for table in picked)
     return [
         {"role": "system", "content": WRITE.format(schema=SCHEMA, words=WORDS)},
-        {"role": "user", "content": f"{described}\n\nQuestion: {question}"},
+        {
+            "role": "user",
+            "content": f"{described}\n\nQuestion: {question}\n\n{HOW_TO_WRITE}",
+        },
     ]
 
 
