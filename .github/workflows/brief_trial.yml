@@ -1,0 +1,60 @@
+# The trial of the weekly brief (step 6.2).
+#
+# The model that the test of the models chose writes the opening paragraph of the brief
+# for some weeks of the replay, on one machine. The machine fetches a program and one
+# model file, checks their fingerprints against the list in src/retail/ai/local.py, and
+# starts the model. For each week, code works the figures out from the saved public
+# copies of the result tables, the model writes one paragraph about them, and code checks
+# the paragraph. If it does not pass, the model is asked once more.
+#
+# The job needs no key, reads nothing in BigQuery and changes nothing in the repository.
+# It prints what the model wrote for each week, as one line of plain characters. A
+# paragraph holds figures of public tables of totals and no row of data.
+# src/retail/brief/trial.py saves those lines afterwards and writes the briefs from them.
+#
+# The job lives on a side branch and starts when this file changes there. The line
+# "--positions" below says for which weeks the model writes.
+#
+# This is a practice run: the three weeks at the places 2, 8 and 13 of the replay. The
+# words that the model is told are tried on these three weeks, and the practice runs
+# decide nothing. The trial itself asks for all 13 weeks, once, after the words have been
+# fixed and the rules have been written down on docs/decisions.md.
+name: Try the weekly brief
+
+on:
+  push:
+    branches: ["claude/stage-6"]
+    paths:
+      - ".github/workflows/brief_trial.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brief-trial-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  write:
+    name: A model writes the opening paragraphs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Fetch the model, start it and let it write for each week
+        run: >
+          uv run python -m retail.brief.trial
+          --positions 2 8 13
+          --folder "$RUNNER_TEMP/model"
+          --out "$RUNNER_TEMP/records.txt"

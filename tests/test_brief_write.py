@@ -315,7 +315,7 @@ def test_a_second_paragraph_that_passed_says_that_the_first_was_refused(saved):
 @pytest.mark.parametrize(
     ("texts", "model", "said"),
     [
-        (None, None, "No model was asked."),
+        (None, None, "No text of a model reached this brief."),
         ([], MODEL, f"The model, {MODEL}, gave no text that could be checked."),
         (
             [WRONG],

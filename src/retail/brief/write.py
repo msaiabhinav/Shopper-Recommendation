@@ -196,7 +196,7 @@ def in_short(brief: Brief) -> str:
         return "\n\n".join(["> " + wrap(brief.paragraph).replace("\n", "\n> "), wrap(f"*{said}*")])
     if written is None or not written.tries:
         why = (
-            "No model was asked."
+            "No text of a model reached this brief."
             if brief.model is None
             else f"The model, {brief.model}, gave no text that could be checked."
         )
