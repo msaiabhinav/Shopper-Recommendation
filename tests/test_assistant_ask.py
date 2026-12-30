@@ -69,8 +69,7 @@ def stand_in(*answers: str):
 def test_the_list_to_pick_from_has_one_line_for_every_table_of_the_assistant():
     system, user = prompt.to_pick(QUESTION, LISTED)
     assert system["role"] == "system" and user["role"] == "user"
-    # The question, and after it one line that says once more how to answer.
-    assert user["content"] == f"Question: {QUESTION}\n\n{prompt.HOW_TO_PICK}"
+    assert user["content"] == f"Question: {QUESTION}"
     lines = system["content"].split("Tables:\n")[1].split("\n")
     assert [line.split(":")[0].split(" ")[0] for line in lines] == list(LISTED)
     for line, table in zip(lines, LISTED.values(), strict=True):
@@ -97,22 +96,93 @@ def test_the_question_stands_in_the_message_of_the_user_and_never_in_the_rules()
         prompt.to_write(odd, [LISTED["replay_weekly"]]),
     ):
         assert odd not in messages[0]["content"]
-        # After the question stands only the line that says once more how to answer.
-        before, _, after = messages[1]["content"].rpartition(f"Question: {odd}\n\n")
-        assert after in (prompt.HOW_TO_PICK, prompt.HOW_TO_WRITE)
-        assert odd not in before
+        assert messages[1]["content"].endswith(f"Question: {odd}")
 
 
-def test_the_last_line_that_a_model_reads_says_how_to_answer():
-    """The rules stand in front of a long list. A small model needs them at the end too."""
-    picking = prompt.to_pick(QUESTION, LISTED)[-1]["content"]
-    writing = prompt.to_write(QUESTION, [LISTED["replay_weekly"]])[-1]["content"]
-    assert picking.split("\n")[-1] == prompt.HOW_TO_PICK
-    assert writing.split("\n")[-1] == prompt.HOW_TO_WRITE
+def test_a_model_whose_answer_names_no_table_is_told_once_more_how_to_answer():
+    """One second try for the pick, as for a query. Nothing changes for a usable answer."""
+    asked = []
+
+    def model(*answers):
+        left = list(answers)
+
+        def ask_it(messages, most_tokens):
+            asked.append((messages, most_tokens))
+            return left.pop(0)
+
+        return ask_it
+
+    # A name of the list, or the word none, is taken at once: the model is asked once.
+    for answer, picked in (("replay_weekly", ("replay_weekly",)), ("None.", ()), ("`none`", ())):
+        asked.clear()
+        assert ask.pick_and_text(QUESTION, LISTED, model(answer)) == (picked, answer)
+        assert len(asked) == 1
+        assert asked[0][0] == prompt.to_pick(QUESTION, LISTED)
+    # Sentences that name no table are neither. The model is told once more how to answer.
+    asked.clear()
+    sentences = "The question asks about the live weeks. The available tables do not"
+    picked, kept = ask.pick_and_text(QUESTION, LISTED, model(sentences, "replay_weekly"))
+    assert picked == ("replay_weekly",)
+    assert kept == f"{sentences}{ask.ASKED_AGAIN}replay_weekly"
+    assert [tokens for _, tokens in asked] == [prompt.TOKENS_TO_PICK] * 2
+    first, second = (messages for messages, _ in asked)
+    assert second[: len(first)] == first
+    assert second[len(first) :] == [
+        {"role": "assistant", "content": sentences},
+        {"role": "user", "content": prompt.PICK_AGAIN},
+    ]
+    assert prompt.PICK_AGAIN.endswith(prompt.HOW_TO_PICK)
     assert f"the single word {prompt.NONE}" in prompt.HOW_TO_PICK
+    # There is no third try: a second answer without a table means that none was found.
+    for second_answer in ("I am not sure which table fits.", "none", ""):
+        asked.clear()
+        picked, kept = ask.pick_and_text(QUESTION, LISTED, model(sentences, second_answer))
+        assert picked == () and len(asked) == 2
+        assert kept == f"{sentences}{ask.ASKED_AGAIN}{second_answer}"
+    # An answer that is empty is passed back as a word, so that the talk stays a talk.
+    asked.clear()
+    ask.pick_and_text(QUESTION, LISTED, model("  ", "none"))
+    assert asked[1][0][-2] == {"role": "assistant", "content": prompt.NOTHING}
+
+
+def test_what_is_kept_of_two_answers_fits_into_a_record():
+    long = "word " * 200
+    answers = [long, long]
+    picked, kept = ask.pick_and_text(QUESTION, LISTED, lambda messages, most: answers.pop(0))
+    assert picked == ()
+    assert len(kept) <= ask.MOST_CHARACTERS_OF_A_PICK
+    assert (
+        2 * ask.MOST_CHARACTERS_OF_ONE_PICK + len(ask.ASKED_AGAIN) <= ask.MOST_CHARACTERS_OF_A_PICK
+    )
+    first, second = kept.split(ask.ASKED_AGAIN)
+    assert len(first) == len(second) == ask.MOST_CHARACTERS_OF_ONE_PICK
+    assert ask.plain_text(ask.ASKED_AGAIN.strip()) == ask.ASKED_AGAIN.strip()
+
+
+@pytest.mark.parametrize(
+    ("answer", "declined"),
+    [
+        ("none", True),
+        ("None", True),
+        (" NONE.\n", True),
+        ("`none`", True),
+        ('"none"', True),
+        ("**none**", True),
+        ("none of the tables", False),
+        ("The answer is none.", False),
+        ("", False),
+        ("replay_weekly", False),
+        ("no", False),
+    ],
+)
+def test_only_the_single_word_none_declines(answer, declined):
+    assert prompt.declines(answer) is declined
+
+
+def test_a_second_try_for_a_query_ends_as_it_did_in_the_practice_runs():
     again = prompt.to_write_again(prompt.to_write(QUESTION, []), "SELECT 1", "a reason")
-    assert again[-1]["content"].endswith("Answer with the query only.")
-    assert again[-1]["content"].endswith(prompt.HOW_TO_WRITE)
+    assert again[-1]["content"].endswith("by the same rules. Answer with the query only.")
+    assert "a reason" in again[-1]["content"]
 
 
 def test_what_the_model_is_told_fits_into_what_a_small_model_can_read():
@@ -511,12 +581,24 @@ def test_the_model_is_told_about_the_tables_that_it_picked_and_about_no_other(tr
     assert told.count("Table reporting.") == 2
 
 
-@pytest.mark.parametrize("answer", ["none", "I cannot say.", "customer_examples", "fct_final_list"])
-def test_without_a_table_of_the_list_no_query_is_written(answer, try_out):
-    model = stand_in(answer)
+@pytest.mark.parametrize(
+    "answers",
+    [
+        ["none"],
+        ["I cannot say.", "none"],
+        ["customer_examples", "fct_final_list"],
+        ["fct_final_list", "I still cannot say."],
+    ],
+)
+def test_without_a_table_of_the_list_no_query_is_written(answers, try_out):
+    """A table that is not on the list of the assistant is no table, however often it is named."""
+    model = stand_in(*answers)
     one = ask.draft(QUESTION, LISTED, model, try_out)
     assert one == ask.Draft(QUESTION, (), "", ask.NO_TABLE)
-    assert len(model.told) == 1
+    # The word none is taken at once. Anything else is asked about once more, and never a
+    # third time. No query is asked for.
+    assert len(model.told) == len(answers) and not model.left
+    assert all(most_tokens == prompt.TOKENS_TO_PICK for _, most_tokens in model.told)
 
 
 @pytest.mark.parametrize(

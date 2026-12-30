@@ -32,8 +32,7 @@ def try_out(database):
 
 
 def question_of(messages: prompt.Messages) -> questions.Question:
-    # The question stands in one line. After it comes the line that says how to answer.
-    asked = messages[1]["content"].split("Question: ")[-1].split("\n")[0]
+    asked = messages[1]["content"].split("Question: ")[-1]
     return next(one for found in SETS.values() for one in found if one.question == asked)
 
 
@@ -126,7 +125,10 @@ def test_a_record_keeps_what_the_model_wrote_when_it_picked_as_plain_text(try_ou
     first, second = model_test.answers_of(two, LISTED, answer, try_out, say=silent)
     assert first.picked == () and first.refusal == ask.NO_TABLE
     assert first.pick.startswith("To answer this, we need the table that shows the caf of each")
-    assert len(first.pick) == ask.MOST_CHARACTERS_OF_A_PICK and first.pick.isascii()
+    # The model named no table, so it was asked once more, and both answers are kept.
+    once, again = first.pick.split(ask.ASKED_AGAIN)
+    assert once == again and len(once) == ask.MOST_CHARACTERS_OF_ONE_PICK
+    assert len(first.pick) <= ask.MOST_CHARACTERS_OF_A_PICK and first.pick.isascii()
     assert second.picked == ("kpi_weekly", "replay_weekly")
     assert second.pick == "kpi_weekly, replay_weekly"
     assert model_test.from_line(model_test.as_line(first)) == first
@@ -347,7 +349,9 @@ def test_the_job_prints_the_records_and_writes_them_to_a_file(monkeypatch, tmp_p
     found = model_test.from_log(printed)
     assert found == model_test.from_log(out.read_text(encoding="ascii"))
     assert [record.id for record in found] == [one.id for one in DEVELOPMENT]
-    assert f"The model: {local.model_of('granite-4.2-3b').name}. The sets: development." in printed
+    name = local.model_of("granite-4.2-3b").name
+    assert f"The model: {name}. The sets: development.\n" in printed
+    assert "Round" not in printed
     # The job scores nothing: no word of a score is printed.
     outside = [line for line in printed.splitlines() if not line.startswith(model_test.RECORD)]
     for line in outside:
@@ -364,9 +368,15 @@ def test_the_job_asks_the_sets_that_it_is_given_and_knows_no_other(monkeypatch, 
     monkeypatch.setattr(local, "start", lambda model, folder: ServerThatIsNone())
     monkeypatch.setattr(setting, "ask", answer)
     arguments = ["--model", "qwen3-4b", "--folder", str(tmp_path), "--out", str(tmp_path / "r")]
-    assert model_test.main([*arguments, "--sets", "selection", "judging"]) == 0
+    assert model_test.main([*arguments, "--sets", "selection", "judging", "--round", "3"]) == 0
     assert asked == [one.id for name in questions.SETS_OF_THE_TEST for one in SETS[name]]
-    found = model_test.from_log(capsys.readouterr().out)
+    printed = capsys.readouterr().out
+    # A job of the test says which round it is, in the line in front of its records.
+    name = local.model_of("qwen3-4b").name
+    first = f"The model: {name}. The sets: selection, judging. Round 3 of the test."
+    assert first == model_test.said_first(name, questions.SETS_OF_THE_TEST, 3)
+    assert printed.splitlines().count(first) == 1
+    found = model_test.from_log(printed)
     assert all(record.refusal == ask.NO_TABLE and not record.written for record in found)
     with pytest.raises(SystemExit):
         model_test.main([*arguments, "--sets", "everything"])

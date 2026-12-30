@@ -46,6 +46,10 @@ TRIES = 2
 MOST_CHARACTERS_KEPT = 2000
 MOST_CHARACTERS_OF_A_PICK = 400
 MOST_CHARACTERS_OF_A_REASON = 700
+# A model whose answer names no table is asked once more. Both answers are kept then, each
+# cut so that the two fit into what a record holds of a pick, with this between them.
+ASKED_AGAIN = " [asked again] "
+MOST_CHARACTERS_OF_ONE_PICK = 180
 # A draft is a small file. A larger one is not read.
 MOST_CHARACTERS_OF_A_DRAFT = 20_000
 # The parts of a draft, as as_text writes them.
@@ -116,11 +120,20 @@ def pick_and_text(
 ) -> tuple[tuple[str, ...], str]:
     """Let the model pick the tables for a question, and keep what it wrote for the record.
 
-    Only tables of the list count as picked.
+    Only tables of the list count as picked. An answer that names no table of the list
+    and is not the word "none" either cannot be used: the model is told once more how to
+    answer, as it is for a query that cannot be used. There is one second try and no
+    third. Both answers are kept then, with ASKED_AGAIN between them.
     """
-    answer = ask(prompt.to_pick(question, listed), prompt.TOKENS_TO_PICK)
+    messages = prompt.to_pick(question, listed)
+    answer = ask(messages, prompt.TOKENS_TO_PICK)
     picked = tuple(prompt.picked_from(answer, listed))
-    return picked, plain_text(answer, MOST_CHARACTERS_OF_A_PICK)
+    if picked or prompt.declines(answer):
+        return picked, plain_text(answer, MOST_CHARACTERS_OF_A_PICK)
+    again = ask(prompt.to_pick_again(messages, answer), prompt.TOKENS_TO_PICK)
+    picked = tuple(prompt.picked_from(again, listed))
+    kept = ASKED_AGAIN.join(plain_text(one, MOST_CHARACTERS_OF_ONE_PICK) for one in (answer, again))
+    return picked, kept
 
 
 def pick(question: str, listed: Mapping[str, tables.Table], ask: Asker) -> tuple[str, ...]:

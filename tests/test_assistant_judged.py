@@ -48,9 +48,17 @@ def shows_one_table(one: questions.Question) -> model_test.Record:
     return model_test.Record(one.id, ("kpi_weekly",), ONE_TABLE, "", (ONE_TABLE,), (), 5)
 
 
-def log_of(records, noise: bool = True) -> str:
+MADE_UP = "The model: a made-up one. The sets: selection, judging."
+
+
+def says(model: str, set_names=TEST, round_number: int | None = None) -> str:
+    """The line that the job of a model prints in front of its records."""
+    return model_test.said_first(local.model_of(model).name, set_names, round_number)
+
+
+def log_of(records, noise: bool = True, first: str = MADE_UP) -> str:
     """The records as the log of a job on GitHub holds them: a time in front of each line."""
-    lines = ["The model: a made-up one. The sets: selection, judging.", "Picked for question 1."]
+    lines = [first, "Picked for question 1."]
     lines += model_test.printed(records)
     lines.append("Done after 3 minutes.")
     if not noise:
@@ -152,7 +160,8 @@ def test_a_folder_holds_the_records_of_one_kind_of_run_only(tmp_path):
 
 
 def test_the_records_of_a_practice_run_go_into_a_folder_of_their_own(tmp_path):
-    practice = log_of(records_of(knows_it, (questions.DEVELOPMENT,)))
+    sets = (questions.DEVELOPMENT,)
+    practice = log_of(records_of(knows_it, sets), first=says(MODELS[0], sets))
     log = tmp_path / "the_log.txt"
     log.write_text(practice, encoding="utf-8")
     folder = tmp_path / "kept"
@@ -163,9 +172,63 @@ def test_the_records_of_a_practice_run_go_into_a_folder_of_their_own(tmp_path):
     source = json.loads((folder / "practice_2" / judged.SOURCE_FILE).read_text(encoding="utf-8"))
     assert source["what"] == judged.WHAT_OF_THE_PRACTICE
     assert source["sets"] == [questions.DEVELOPMENT]
-    # The same log is no log of the test.
-    assert judged.main(arguments) == 1
-    assert not (folder / judged.SOURCE_FILE).exists()
+    # The same log is no log of a round of the test.
+    assert judged.main([*arguments, "--round", "1"]) == 1
+    assert not judged.round_folder(1, folder).exists()
+
+
+def test_the_records_of_a_round_go_into_the_folder_of_that_round(tmp_path, capsys):
+    log = tmp_path / "the_log.txt"
+    log.write_text(log_of(records_of(knows_it), first=says(MODELS[0], TEST, 2)), encoding="utf-8")
+    folder = tmp_path / "kept"
+    arguments = ["--log", str(log), "--model", MODELS[0], "--run", "7", "--folder", str(folder)]
+    assert judged.main([*arguments, "--round", "2"]) == 0
+    assert judged.round_folder(2, folder) == folder / "round_2"
+    assert sorted(path.name for path in folder.iterdir()) == ["round_2"]
+    source = json.loads((folder / "round_2" / judged.SOURCE_FILE).read_text(encoding="utf-8"))
+    assert source["what"] == judged.WHAT and source["sets"] == list(TEST)
+    capsys.readouterr()
+    # A log belongs to one round or to one practice run: to neither and to both is refused.
+    for more in ([], ["--round", "1", "--practice", "1"]):
+        assert judged.main([*arguments, *more]) == 1
+        assert "give --round or --practice" in capsys.readouterr().out
+    assert sorted(path.name for path in folder.iterdir()) == ["round_2"]
+    # There is no round beyond the last one.
+    with pytest.raises(SystemExit):
+        judged.main([*arguments, "--round", str(judged.ROUNDS + 1)])
+
+
+def test_a_log_is_saved_only_as_what_it_says_it_is(tmp_path, capsys):
+    """The log of one job cannot be saved as that of another model, round or kind of run."""
+    records = records_of(knows_it)
+    log = tmp_path / "the_log.txt"
+    folder = tmp_path / "kept"
+
+    def saved_as(first: str, model: str, *more: str) -> int:
+        log.write_text(log_of(records, first=first), encoding="utf-8")
+        status = judged.main(
+            ["--log", str(log), "--model", model, "--run", "7", "--folder", str(folder), *more]
+        )
+        capsys.readouterr()
+        return status
+
+    of_round_two = says(MODELS[0], TEST, 2)
+    assert saved_as(of_round_two, MODELS[0], "--round", "1") == 1
+    assert saved_as(of_round_two, MODELS[0], "--round", "3") == 1
+    assert saved_as(of_round_two, MODELS[1], "--round", "2") == 1
+    # A log that names no round is no log of a round, and the other way round.
+    assert saved_as(says(MODELS[0], TEST), MODELS[0], "--round", "2") == 1
+    assert saved_as(MADE_UP, MODELS[0], "--round", "2") == 1
+    assert not folder.exists()
+    assert saved_as(of_round_two, MODELS[0], "--round", "2") == 0
+    assert sorted(path.name for path in folder.iterdir()) == ["round_2"]
+    # The line counts with the time that GitHub writes in front of it, and without it.
+    log.write_text(log_of(records, noise=False, first=of_round_two), encoding="utf-8")
+    arguments = ["--log", str(log), "--model", MODELS[0], "--run", "8", "--folder", str(folder)]
+    assert judged.main([*arguments, "--round", "2"]) == 0
+    assert judged.saved(judged.round_folder(2, folder), SETS).runs == {MODELS[0]: "8"}
+    with pytest.raises(judged.JudgedError, match="none of the models of the list"):
+        judged.is_the_log_of(log.read_text(encoding="utf-8"), "a-model-of-no-list", TEST, 2)
 
 
 def test_a_log_needs_its_model_and_its_run(tmp_path, capsys):
@@ -342,19 +405,163 @@ def test_a_saved_query_that_the_checks_would_not_let_through_stops_the_scoring(t
 
 
 # ----------------------------------------------------------------------------------------
+# The three rounds of the test
+# ----------------------------------------------------------------------------------------
+
+
+def save_rounds(folder, *rounds: dict) -> None:
+    """Save the records of the rounds, one made-up answer for each model in each round."""
+    for number, answers in enumerate(rounds, start=1):
+        save(judged.round_folder(number, folder), answers)
+
+
+def good_at(sets_it_knows: str):
+    """A made-up model that knows the answers of some questions and declines the others."""
+
+    def answer(one):
+        return knows_it(one) if one.id[0] in sets_it_knows else declines(one)
+
+    return answer
+
+
+def test_every_answer_of_every_round_counts(tmp_path, database):
+    """A question that is asked three times counts three times, for a model and the look-up."""
+    save_rounds(
+        tmp_path,
+        {MODELS[0]: knows_it, MODELS[1]: declines},
+        {MODELS[0]: declines, MODELS[1]: declines},
+        {MODELS[0]: knows_it, MODELS[1]: shows_one_table},
+    )
+    found = judged.all_rounds(tmp_path, SETS, LISTED, database)
+    assert len(found.rounds) == judged.ROUNDS == 3
+    assert found.models == (MODELS[0], MODELS[1])
+    assert found.candidates == (MODELS[0], MODELS[1], judged.LOOK_UP)
+    for name in TEST:
+        asked = len(SETS[name])
+        declined = sum(not one.has_an_answer for one in SETS[name])
+        total = found.total(MODELS[0], name)
+        assert total.questions == 3 * asked
+        # Right in two rounds everywhere, and in the third where no answer is the answer.
+        assert (total.right, total.wrong, total.no_answer) == (
+            2 * asked + declined,
+            0,
+            asked - declined,
+        )
+        assert total == score.together([one.total(MODELS[0], name) for one in found.rounds])
+        by_level = [found.total(MODELS[0], name, level) for level in questions.LEVELS]
+        assert score.together(by_level) == total
+        once = found.rounds[0].total(judged.LOOK_UP, name)
+        assert found.total(judged.LOOK_UP, name) == score.together([once] * 3)
+        # The made-up answers take 7, 2 and 7 seconds where an answer is known, and 3, 2
+        # and 3 seconds where none is.
+        assert found.seconds(MODELS[0], name) == 16 * (asked - declined) + 8 * declined
+    check = found.check
+    assert found.chosen == MODELS[0]
+    assert check.questions == 3 * len(SETS[questions.JUDGING])
+    assert check.right == found.total(MODELS[0], questions.JUDGING).right
+    assert (
+        check.right_of_the_look_up
+        == 3 * found.rounds[0].total(judged.LOOK_UP, questions.JUDGING).right
+    )
+
+
+def test_the_model_is_named_by_all_rounds_together_and_not_by_one_of_them(tmp_path, database):
+    """One lucky round does not name a model."""
+    save_rounds(
+        tmp_path,
+        {MODELS[0]: knows_it, MODELS[1]: declines},
+        {MODELS[0]: declines, MODELS[1]: knows_it},
+        {MODELS[0]: declines, MODELS[1]: knows_it},
+    )
+    found = judged.all_rounds(tmp_path, SETS, LISTED, database)
+    assert [one.chosen for one in found.rounds] == [MODELS[0], MODELS[1], MODELS[1]]
+    assert found.chosen == MODELS[1]
+    assert found.check.passed
+
+
+def knows_the_first(number: int):
+    """A made-up model that is right on the first judging questions with a known answer only."""
+    with_an_answer = [one for one in SETS[questions.JUDGING] if one.has_an_answer]
+    known = {one.id for one in with_an_answer[:number]}
+
+    def answer(one):
+        if one.id in known:
+            return knows_it(one)
+        # Right nowhere else: it declines where an answer is known, and shows a table where
+        # no answer is the answer.
+        return declines(one) if one.has_an_answer else shows_one_table(one)
+
+    return answer
+
+
+def test_half_of_all_answers_is_enough_and_one_fewer_is_not(tmp_path, database):
+    """The second condition of the verdict is counted over the three rounds together."""
+    judging = SETS[questions.JUDGING]
+    with_an_answer = sum(one.has_an_answer for one in judging)
+    half = judged.ROUNDS * len(judging) // 2
+    assert with_an_answer < half <= 2 * with_an_answer
+    for right, enough in ((half, True), (half - 1, False)):
+        folder = tmp_path / str(right)
+        in_each_round = (with_an_answer, right - with_an_answer, 0)
+        save_rounds(folder, *[{MODELS[0]: knows_the_first(number)} for number in in_each_round])
+        found = judged.all_rounds(folder, SETS, LISTED, database)
+        assert [one.total(MODELS[0], questions.JUDGING).right for one in found.rounds] == list(
+            in_each_round
+        )
+        check = found.check
+        assert check.questions == judged.ROUNDS * len(judging)
+        assert check.right == right
+        assert check.answers_enough is enough
+        # No round decides by itself: the first round alone had answered more than half.
+        alone = found.rounds[0].check
+        assert alone.answers_enough
+
+
+def test_the_check_of_made_up_totals_follows_the_two_conditions_over_all_rounds():
+    def total(right: int, questions_asked: int = 108) -> score.Total:
+        return score.Total(questions_asked, right, 0, questions_asked - right, 90, 0)
+
+    assert score.the_check(total(54), total(9)).passed
+    assert not score.the_check(total(53), total(9)).answers_enough
+    assert not score.the_check(total(54), total(54)).beats_the_look_up
+    assert score.the_check(total(55), total(54)).passed
+    assert score.the_check(total(53), total(9)).verdict == score.FAILED
+    assert score.together([total(10, 36), total(11, 36), total(12, 36)]) == score.Total(
+        108, 33, 0, 75, 270, 0
+    )
+    assert score.together([]) == score.Total(0, 0, 0, 0, 0, 0)
+
+
+def test_a_round_that_is_missing_or_holds_other_models_stops_the_scoring(tmp_path, database):
+    two = [{MODELS[0]: knows_it}, {MODELS[0]: knows_it}]
+    save_rounds(tmp_path / "two", *two)
+    with pytest.raises(judged.JudgedError, match="is missing"):
+        judged.all_rounds(tmp_path / "two", SETS, LISTED, database)
+    save_rounds(tmp_path / "other", *two, {MODELS[1]: knows_it})
+    with pytest.raises(judged.JudgedError, match="Round 3 holds the records of other models"):
+        judged.all_rounds(tmp_path / "other", SETS, LISTED, database)
+    practice = (questions.DEVELOPMENT,)
+    save_rounds(tmp_path / "practice", *two)
+    save(judged.round_folder(3, tmp_path / "practice"), {MODELS[0]: knows_it}, practice)
+    with pytest.raises(judged.JudgedError, match="Round 3 does not hold the records of the test"):
+        judged.all_rounds(tmp_path / "practice", SETS, LISTED, database)
+
+
+# ----------------------------------------------------------------------------------------
 # The outcome in a few lines
 # ----------------------------------------------------------------------------------------
 
 
 def test_the_outcome_is_written_from_the_records_and_read_back(tmp_path, database, capsys):
-    save(tmp_path, {MODELS[0]: declines, MODELS[1]: knows_it})
-    found = judged.results(tmp_path, SETS, LISTED, database)
+    save_rounds(tmp_path, *[{MODELS[0]: declines, MODELS[1]: knows_it}] * judged.ROUNDS)
+    found = judged.all_rounds(tmp_path, SETS, LISTED, database)
     content = judged.result_of(found)
     assert content == {
         "what": content["what"],
+        "rounds": judged.ROUNDS,
         "chosen": MODELS[1],
-        "questions": len(SETS[questions.JUDGING]),
-        "right": len(SETS[questions.JUDGING]),
+        "questions": judged.ROUNDS * len(SETS[questions.JUDGING]),
+        "right": judged.ROUNDS * len(SETS[questions.JUDGING]),
         "right_of_the_look_up": found.total(judged.LOOK_UP, questions.JUDGING).right,
         "verdict": score.PASSED,
     }
@@ -365,14 +572,14 @@ def test_the_outcome_is_written_from_the_records_and_read_back(tmp_path, databas
     assert text == json.dumps(content, indent=2) + "\n"
 
 
-def test_a_practice_run_has_no_outcome(tmp_path, database):
+def test_a_practice_run_has_no_outcome(tmp_path, database, capsys):
     practice = (questions.DEVELOPMENT,)
-    save(tmp_path, {MODELS[0]: knows_it}, practice)
-    found = judged.results(tmp_path, SETS, LISTED, database)
+    save(judged.practice_folder(1, tmp_path), {MODELS[0]: knows_it}, practice)
+    found = judged.results(judged.practice_folder(1, tmp_path), SETS, LISTED, database)
     assert found.set_names == practice
     total = found.total(MODELS[0], questions.DEVELOPMENT)
     assert total.right == total.questions == len(SETS[questions.DEVELOPMENT])
-    with pytest.raises(judged.JudgedError, match="not the records of the test"):
-        judged.result_of(found)
+    # The outcome needs the rounds of the test, and practice runs are none.
     assert judged.main(["--result", "--folder", str(tmp_path)]) == 1
+    assert "is missing" in capsys.readouterr().out
     assert not (tmp_path / judged.RESULT_FILE).exists()

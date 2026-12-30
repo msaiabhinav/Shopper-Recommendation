@@ -120,14 +120,19 @@ Use no other function.
 visits and no clicks, and they never say how large a discount should be.
 - If the tables cannot answer the question, answer with the single word: none"""
 
-# The last thing that a model reads before it answers. The rules stand in front of the
-# tables, and the list of all tables is long: a small model that has read it tends to
-# explain itself where a name was asked for, and runs out of room before it names one.
+# What a model is told when its answer names no table of the list and does not decline
+# either. Practice run 3 showed a model that explains itself in sentences where a name
+# was asked for, and runs out of room before it names a table. Practice run 4 put this
+# line after every question, for every model alike: it helped that one model and cost the
+# other three. So it is said only where an answer cannot be used, as one second try. A
+# model that answers with a name or with "none" is asked exactly as before.
 HOW_TO_PICK = (
     "Answer with one or two names of tables from the list, or with the single word none. "
     "Write nothing else."
 )
-HOW_TO_WRITE = "Answer with the query only."
+PICK_AGAIN = "That answer names no table of the list. " + HOW_TO_PICK
+# What stands in the place of an answer of the model that was empty.
+NOTHING = "(nothing)"
 
 ASK_AGAIN = """\
 That query cannot be used. The reason: {reason}
@@ -177,8 +182,22 @@ def to_pick(question: str, tables: Mapping[str, Table]) -> Messages:
             "role": "system",
             "content": PICK.format(tables=listed, marked=OF_THE_VOUCHER_SHOP, words=WORDS),
         },
-        {"role": "user", "content": f"Question: {question}\n\n{HOW_TO_PICK}"},
+        {"role": "user", "content": f"Question: {question}"},
     ]
+
+
+def to_pick_again(messages: Messages, written: str) -> Messages:
+    """The same talk, with the answer that named no table and one line on how to answer."""
+    return [
+        *messages,
+        {"role": "assistant", "content": written.strip() or NOTHING},
+        {"role": "user", "content": PICK_AGAIN},
+    ]
+
+
+def declines(answer: str) -> bool:
+    """Is the answer the single word none, whatever marks stand around it?"""
+    return answer.strip().strip("`'\".!*").strip().lower() == NONE
 
 
 def details_of(table: Table) -> str:
@@ -204,10 +223,7 @@ def to_write(question: str, picked: list[Table]) -> Messages:
     described = "\n\n".join(details_of(table) for table in picked)
     return [
         {"role": "system", "content": WRITE.format(schema=SCHEMA, words=WORDS)},
-        {
-            "role": "user",
-            "content": f"{described}\n\nQuestion: {question}\n\n{HOW_TO_WRITE}",
-        },
+        {"role": "user", "content": f"{described}\n\nQuestion: {question}"},
     ]
 
 

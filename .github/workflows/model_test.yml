@@ -13,10 +13,12 @@
 # For now the job lives on a side branch and starts when this file changes there. The
 # line "--sets" below says which questions are asked.
 #
-# Practice run 4: the 14 questions for trying things out once more. Practice run 3 showed
-# that one model explains itself in sentences where the name of a table was asked for, and
-# runs out of room before it names one. So the last line that a model reads now says once
-# more how to answer, for every model alike. A practice run decides nothing.
+# Practice run 5: the 14 questions for trying things out, for the last time. Practice run
+# 4 had put one more line after every question, which says once more how to answer. It
+# helped the one model that explains itself where a name was asked for, and it cost the
+# other three. So that line is now said only to a model whose answer names no table, as
+# one second try. A model that answers with a name or with "none" is asked exactly as in
+# practice runs 2 and 3. A practice run decides nothing.
 name: Test the models
 
 on:

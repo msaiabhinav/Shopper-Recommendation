@@ -194,6 +194,16 @@ def from_log(log: str) -> list[Record]:
     return records
 
 
+def said_first(model_name: str, set_names: Sequence[str], round_number: int | None = None) -> str:
+    """The line that a job prints in front of its records: who answered what, and when.
+
+    The test has several rounds, and the records of a round are saved by that line: a log
+    that says "Round 2" cannot be saved as the log of round 1, or of another model.
+    """
+    line = f"The model: {model_name}. The sets: {', '.join(set_names)}."
+    return line if round_number is None else f"{line} Round {round_number} of the test."
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Let a model answer the test questions.")
     parser.add_argument("--model", required=True, help="one of the models of retail.ai.local")
@@ -202,6 +212,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--folder", type=Path, required=True, help="where the model is kept")
     parser.add_argument("--out", type=Path, required=True, help="where to write the records")
+    parser.add_argument(
+        "--round", type=int, choices=range(1, 10), help="which round of the test this job is"
+    )
     arguments = parser.parse_args(argv)
 
     sets = questions.load()
@@ -219,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     lines = printed(records)
     arguments.out.write_text("\n".join(lines) + "\n", encoding="ascii")
-    print(f"The model: {model.name}. The sets: {', '.join(arguments.sets)}.")
+    print(said_first(model.name, arguments.sets, arguments.round))
     for line in lines:
         print(line)
     print(f"Done after {(time.monotonic() - started) / 60:.0f} minutes.")

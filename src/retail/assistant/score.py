@@ -235,6 +235,18 @@ def total_of(found: Sequence[Scored]) -> Total:
     )
 
 
+def together(totals: Sequence[Total]) -> Total:
+    """Several totals added up: those of the rounds of the test, for example."""
+    return Total(
+        questions=sum(one.questions for one in totals),
+        right=sum(one.right for one in totals),
+        wrong=sum(one.wrong for one in totals),
+        no_answer=sum(one.no_answer for one in totals),
+        with_a_known_answer=sum(one.with_a_known_answer for one in totals),
+        picked_the_right_tables=sum(one.picked_the_right_tables for one in totals),
+    )
+
+
 def chosen(on_the_selection: Mapping[str, Total], sizes: Mapping[str, int]) -> str:
     """The model that the selection questions name.
 
