@@ -269,9 +269,27 @@ def asker_of(one: setting.Setting, say: Callable[[str], None] = print) -> Asker:
     return ask
 
 
+def model_to_use(given: str | None) -> local.LocalModel:
+    """The model that was asked for, or else the one that the test of the models chose."""
+    if given:
+        return local.model_of(given)
+    # judged.py reads the records of the test, which this module helps to make. So it is
+    # fetched here and not at the top of the file, where the two would wait for each other.
+    from retail.assistant import judged
+
+    try:
+        chosen = str(judged.result(judged.FOLDER)["chosen"])
+    except (judged.JudgedError, KeyError) as problem:
+        raise AskError(f"No model was named, and no test has chosen one. {problem}") from None
+    return local.model_of(chosen)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Let an AI model write the query for a question.")
-    parser.add_argument("--model", required=True, help="one of the models of retail.ai.local")
+    parser.add_argument(
+        "--model",
+        help="one of the models of retail.ai.local. Left out: the one that the test chose",
+    )
     parser.add_argument(
         "--question-variable",
         default="QUESTION",
@@ -284,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     question = tidy_question(os.environ.get(arguments.question_variable, ""))
     listed = tables.load()
     database = bench.bench(listed)
-    model = local.model_of(arguments.model)
+    model = model_to_use(arguments.model)
     started = time.monotonic()
     with local.start(model, arguments.folder) as server:
         one = draft(

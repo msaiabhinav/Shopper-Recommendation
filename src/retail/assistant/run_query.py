@@ -30,7 +30,7 @@ from google.api_core.exceptions import GoogleAPICallError
 from google.cloud import bigquery
 
 from retail.ai import local
-from retail.assistant import answer, ask, bench, guard, tables
+from retail.assistant import answer, ask, bench, guard, judged, tables
 from retail.ingest.load_raw import LOCATION, without_quoted_text
 
 # The most that one query may read in BigQuery. The result tables are tiny: BigQuery
@@ -42,6 +42,15 @@ WHAT_THE_ASSISTANT_IS = (
     "about a single customer, it changes nothing, and it never says how large a discount "
     "should be."
 )
+
+
+# What an answer says about the model that wrote its query. The page of the test is
+# docs/ask_the_data.md.
+NOT_TESTED = "The model that wrote the query has not been through the test of the models."
+NOT_THE_CHOSEN_ONE = (
+    "The model that wrote the query is not the one that the test of the models chose."
+)
+READ_THE_QUERY = "Read the query before you rely on the answer."
 
 
 class RunError(Exception):
@@ -127,6 +136,30 @@ def name_of_the_model(model: str) -> str:
     return model if model in known else "its name is not known here"
 
 
+def about_the_model(model: str, outcome: Mapping[str, object] | None) -> str:
+    """How far the model that wrote the query can be trusted: what its test found.
+
+    Every answer says it, whether the assistant passed its test or not. `outcome` is the
+    saved outcome of the test of the models, or None if there is none. `model` comes from
+    the draft, so it is only compared here and never shown.
+    """
+    if outcome is None:
+        return f"{NOT_TESTED} {READ_THE_QUERY}"
+    try:
+        chosen = local.model_of(str(outcome["chosen"])).name
+        right, asked = int(str(outcome["right"])), int(str(outcome["questions"]))
+        verdict = str(outcome["verdict"])
+    except (KeyError, ValueError, TypeError, local.LocalModelError):
+        return f"{NOT_TESTED} {READ_THE_QUERY}"
+    if model != chosen:
+        return f"{NOT_THE_CHOSEN_ONE} {READ_THE_QUERY}"
+    return (
+        f"The model that wrote the query was tested on questions with known answers: {right} "
+        f"of its {asked} answers to the judging questions were right. {verdict}. "
+        f"{READ_THE_QUERY}"
+    )
+
+
 def report(
     draft: ask.Draft,
     model: str,
@@ -160,8 +193,17 @@ def report(
     return "\n\n".join(parts) + "\n"
 
 
-def answered(draft: ask.Draft, model: str, client, listed: Mapping[str, tables.Table]) -> str:
-    """The report for a draft. BigQuery is asked only if the draft holds a query."""
+def answered(
+    draft: ask.Draft,
+    model: str,
+    client,
+    listed: Mapping[str, tables.Table],
+    outcome: Mapping[str, object] | None = None,
+) -> str:
+    """The report for a draft. BigQuery is asked only if the draft holds a query.
+
+    `outcome` is the saved outcome of the test of the models, if there is one.
+    """
     if not draft.sql:
         return report(draft, model, None, [])
     try:
@@ -172,7 +214,8 @@ def answered(draft: ask.Draft, model: str, client, listed: Mapping[str, tables.T
         return report(draft, model, None, [], str(problem))
     print(f"BigQuery read {would_read / 1024**2:,.0f} MiB for this answer.")
     shown = answer.shown(names, rows, checked, listed)
-    return report(draft, model, shown, answer.cautions(checked, listed))
+    said = [about_the_model(model, outcome), *answer.cautions(checked, listed)]
+    return report(draft, model, shown, said)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -183,7 +226,11 @@ def main(argv: list[str] | None = None) -> int:
     draft, model = ask.from_text(arguments.draft.read_text(encoding="utf-8"))
     listed = tables.load()
     client = bigquery.Client(location=LOCATION) if draft.sql else None
-    text = answered(draft, model, client, listed)
+    try:
+        outcome = judged.result(judged.FOLDER)
+    except judged.JudgedError:
+        outcome = None
+    text = answered(draft, model, client, listed, outcome)
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

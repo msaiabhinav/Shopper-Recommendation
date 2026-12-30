@@ -10,6 +10,7 @@ Those tables are public, and no test here asserts a figure of them.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -17,7 +18,7 @@ import pytest
 from google.api_core.exceptions import BadRequest, Forbidden, NotFound
 
 from retail.ai import local
-from retail.assistant import answer, ask, bench, guard, run_query, tables
+from retail.assistant import answer, ask, bench, guard, judged, run_query, score, tables
 from retail.reports import (
     discount_score,
     markdown_check,
@@ -714,7 +715,8 @@ def test_no_caution_can_be_read_as_a_plan_to_send_something_or_names_an_amount()
         for name, value in vars(answer).items()
         if name.isupper() and isinstance(value, str) and " " in value
     ] + [run_query.WHAT_THE_ASSISTANT_IS]
-    assert len(sentences) >= 11
+    sentences += [run_query.about_the_model(MODEL, outcome) for outcome in OUTCOMES_OF_THE_TEST]
+    assert len(sentences) >= 11 + len(OUTCOMES_OF_THE_TEST)
     for sentence in sentences:
         small = sentence.lower()
         for word in ("e-mail", "email", "campaign", "coupon", "browsing", "$", "%", "dollar"):
@@ -722,6 +724,109 @@ def test_no_caution_can_be_read_as_a_plan_to_send_something_or_names_an_amount()
         if "sent" in small or "send" in small:
             assert "nothing is sent to anybody" in small
         assert sentence.isascii() and "|" not in sentence and "`" not in sentence
+
+
+# ----------------------------------------------------------------------------------------
+# Every answer says how its model did in the test of the models
+# ----------------------------------------------------------------------------------------
+
+CHOSEN = local.MODELS[0].key
+
+
+def outcome_of(verdict: str = score.PASSED, right: int = 60, chosen: str = CHOSEN) -> dict:
+    """A made-up outcome of the test of the models, as judged.py saves it."""
+    return {
+        "what": "The outcome of the test of the models, worked out from the saved records.",
+        "rounds": 3,
+        "chosen": chosen,
+        "questions": 108,
+        "right": right,
+        "right_of_the_look_up": 12,
+        "verdict": verdict,
+    }
+
+
+OUTCOMES_OF_THE_TEST = [
+    None,
+    outcome_of(score.PASSED),
+    outcome_of(score.FAILED, right=40),
+    outcome_of(chosen=local.MODELS[1].key),
+]
+
+
+def test_an_answer_says_what_the_test_found_whether_the_assistant_passed_or_not():
+    passed = run_query.about_the_model(MODEL, outcome_of(score.PASSED, right=60))
+    assert passed == (
+        "The model that wrote the query was tested on questions with known answers: 60 of its "
+        f"108 answers to the judging questions were right. {score.PASSED}. "
+        "Read the query before you rely on the answer."
+    )
+    failed = run_query.about_the_model(MODEL, outcome_of(score.FAILED, right=40))
+    assert "40 of its 108 answers to the judging questions were right" in failed
+    assert f"{score.FAILED}. {run_query.READ_THE_QUERY}" in failed
+    assert score.PASSED not in failed
+
+
+def test_an_answer_of_another_model_than_the_chosen_one_says_so():
+    other = outcome_of(chosen=local.MODELS[1].key)
+    assert run_query.about_the_model(MODEL, other) == (
+        f"{run_query.NOT_THE_CHOSEN_ONE} {run_query.READ_THE_QUERY}"
+    )
+    # The name of the model comes from the draft. A name that nobody knows is no chosen one.
+    assert run_query.about_the_model("a model of nobody", outcome_of()) == (
+        f"{run_query.NOT_THE_CHOSEN_ONE} {run_query.READ_THE_QUERY}"
+    )
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        None,
+        {},
+        {"chosen": CHOSEN},
+        {**outcome_of(), "right": "many"},
+        {**outcome_of(), "chosen": "a-model-of-nobody"},
+    ],
+)
+def test_without_a_saved_outcome_that_can_be_read_an_answer_says_that_its_model_is_untested(
+    outcome,
+):
+    assert run_query.about_the_model(MODEL, outcome) == (
+        f"{run_query.NOT_TESTED} {run_query.READ_THE_QUERY}"
+    )
+
+
+def test_what_the_test_found_stands_first_among_the_things_to_keep_in_mind(database):
+    client = BigQueryThatIsNone(database)
+    report = run_query.answered(a_draft(), MODEL, client, LISTED, outcome_of(score.FAILED, 40))
+    kept_in_mind = report.split("**What to keep in mind**")[1].strip().splitlines()
+    assert kept_in_mind[0] == "- " + run_query.about_the_model(MODEL, outcome_of(score.FAILED, 40))
+    checked = guard.check(GOOD, LISTED)
+    assert kept_in_mind[1:] == [f"- {one}" for one in answer.cautions(checked, LISTED)]
+    # An answer that is not shown says why, and nothing about the model.
+    nothing = run_query.answered(a_draft("", ask.NO_QUERY), MODEL, None, LISTED, outcome_of())
+    assert "judging questions" not in nothing and run_query.READ_THE_QUERY not in nothing
+
+
+def test_the_job_reads_the_saved_outcome_of_the_test(database, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(run_query.bigquery, "Client", lambda location: BigQueryThatIsNone(database))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    draft = tmp_path / "draft.json"
+    draft.write_text(ask.as_text(a_draft(), MODEL), encoding="utf-8")
+    # No saved outcome: the answer says that its model is untested.
+    monkeypatch.setattr(judged, "FOLDER", tmp_path / "no_test_yet")
+    assert run_query.main(["--draft", str(draft)]) == 0
+    assert f"- {run_query.NOT_TESTED} {run_query.READ_THE_QUERY}" in capsys.readouterr().out
+    # A saved outcome: the answer says what the test found.
+    folder = tmp_path / "model_test"
+    folder.mkdir()
+    saved = outcome_of(score.FAILED, right=40)
+    (folder / judged.RESULT_FILE).write_text(json.dumps(saved), encoding="utf-8")
+    monkeypatch.setattr(judged, "FOLDER", folder)
+    assert run_query.main(["--draft", str(draft)]) == 0
+    printed = capsys.readouterr().out
+    assert "- " + run_query.about_the_model(MODEL, saved) in printed
+    assert run_query.NOT_TESTED not in printed
 
 
 # ----------------------------------------------------------------------------------------

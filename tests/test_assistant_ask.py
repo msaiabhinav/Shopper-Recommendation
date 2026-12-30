@@ -892,3 +892,52 @@ def test_the_job_stops_before_the_model_starts_if_there_is_no_question(monkeypat
     monkeypatch.delenv("QUESTION", raising=False)
     with pytest.raises(ask.AskError):
         ask.main(["--model", "qwen3-4b", "--folder", str(tmp_path), "--out", str(tmp_path / "d")])
+
+
+def test_the_job_uses_the_model_that_the_test_chose_if_none_is_named(monkeypatch, tmp_path):
+    from retail.assistant import judged
+
+    started = []
+    monkeypatch.setattr(
+        local, "start", lambda model, folder: started.append(model.key) or ServerThatIsNone()
+    )
+    answers = ["replay_weekly", GOOD] * 2
+    monkeypatch.setattr(
+        setting,
+        "ask",
+        lambda one, messages, most: setting.Reply(answers.pop(0), 1, 9, 3, "stop", {}),
+    )
+    monkeypatch.setenv("QUESTION", QUESTION)
+    folder = tmp_path / "model_test"
+    folder.mkdir()
+    (folder / judged.RESULT_FILE).write_text('{"chosen": "granite-4.2-3b"}', encoding="utf-8")
+    monkeypatch.setattr(judged, "FOLDER", folder)
+    out = tmp_path / "draft.json"
+    assert ask.main(["--folder", str(tmp_path), "--out", str(out)]) == 0
+    _, model = ask.from_text(out.read_text(encoding="utf-8"))
+    assert model == local.model_of("granite-4.2-3b").name
+    # A model that is named is used, whatever the test chose.
+    assert ask.main(["--model", "qwen3-4b", "--folder", str(tmp_path), "--out", str(out)]) == 0
+    _, model = ask.from_text(out.read_text(encoding="utf-8"))
+    assert model == local.model_of("qwen3-4b").name
+    assert started == ["granite-4.2-3b", "qwen3-4b"]
+
+
+@pytest.mark.parametrize("saved", [None, "{}", '{"chosen": "a-model-of-nobody"}'])
+def test_the_job_stops_if_no_model_is_named_and_no_test_has_chosen_one(
+    monkeypatch, tmp_path, saved
+):
+    from retail.assistant import judged
+
+    def never(model, folder):
+        raise AssertionError("The model was started.")
+
+    monkeypatch.setattr(local, "start", never)
+    monkeypatch.setenv("QUESTION", QUESTION)
+    folder = tmp_path / "model_test"
+    folder.mkdir()
+    if saved is not None:
+        (folder / judged.RESULT_FILE).write_text(saved, encoding="utf-8")
+    monkeypatch.setattr(judged, "FOLDER", folder)
+    with pytest.raises((ask.AskError, local.LocalModelError)):
+        ask.main(["--folder", str(tmp_path), "--out", str(tmp_path / "draft.json")])
