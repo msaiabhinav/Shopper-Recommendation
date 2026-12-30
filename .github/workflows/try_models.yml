@@ -1,0 +1,47 @@
+# A trial, on a side branch only: do the small open AI models of stage 6 start on the
+# machine of a GitHub job, and how fast do they answer?
+#
+# The trial fetches a program and one model file, checks their fingerprints against the
+# list in src/retail/ai/local.py, starts the model and asks it a few questions. It reads
+# nothing in BigQuery, needs no key and changes nothing in the repository. It decides
+# nothing: which model is used is decided later, by a test whose rules are written first.
+name: Try the open models
+
+on:
+  push:
+    branches: ["claude/stage-6"]
+    paths:
+      - ".github/workflows/try_models.yml"
+      - "src/retail/ai/**"
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  try:
+    name: Try ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model:
+          - nemotron-3.5-bolt-e4b
+          - qwen3-4b
+          - granite-4.2-3b
+          - qwen2.5-coder-7b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Fetch the model, start it and ask it a few questions
+        run: uv run python -m retail.ai.try_model --model "${{ matrix.model }}" --folder "$RUNNER_TEMP/model"
