@@ -9,7 +9,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from retail.brief import figures
+from retail.brief import figures, words
 from retail.reports.answers import Columns, Rows, from_csv
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,10 +22,22 @@ WRONG = (
 TOO_SHORT = "Too short."
 
 
+def filled_in(pattern: str, found: figures.Figures) -> str:
+    """A sentence that the model is shown as a pattern, with the figures of a week in the
+    place of its letters."""
+    shown = {one.key: one.shown for one in found.for_the_model}
+    said = pattern.split(" ")
+    for place, word in enumerate(said):
+        letter, mark = (word[:-1], word[-1]) if word[-1] in ".," else (word, "")
+        if letter in words.LETTERS_OF_THE_PATTERN:
+            said[place] = shown[words.LETTERS_OF_THE_PATTERN[letter]] + mark
+    return " ".join(said)
+
+
 def right_for(found: figures.Figures) -> str:
-    """A paragraph that passes the checks of a week: one line of the brief, as a sentence."""
-    one = found.for_the_model[0]
-    return f"{one.label}: {one.shown}."
+    """A paragraph that passes the checks of a week: the sentence about this week that the
+    model is shown as a pattern, with the figures of the week."""
+    return filled_in(words.PATTERN_OF_THIS_WEEK, found)
 
 
 class Prepared:

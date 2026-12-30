@@ -475,7 +475,8 @@ def _figures_of_this_week(this: ThisWeek) -> list[Figure]:
             "this.customers",
             who,
             count(this.customers),
-            (THE_FINAL_LIST if this.on_the_final_list else A_SCORE,),
+            # Everybody on the final list has a score, so a sentence may say either.
+            (THE_FINAL_LIST + A_SCORE if this.on_the_final_list else A_SCORE,),
         ),
         Figure(
             "this.top_tenth",

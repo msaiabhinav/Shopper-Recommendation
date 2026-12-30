@@ -7,6 +7,7 @@ in a test. The figures come from the saved result tables.
 from __future__ import annotations
 
 import pytest
+from brief_bench import filled_in
 
 from retail.brief import figures, weeks, words
 
@@ -67,8 +68,13 @@ def test_the_figures_of_the_second_week_are_the_ones_that_the_paragraphs_below_u
 def test_the_model_is_told_the_rules_that_the_checks_apply():
     told = words.INSTRUCTIONS
 
-    assert f"at most {words.MOST_WORDS} words" in told
+    # The model is asked for fewer words than the check allows: it does not count them.
+    assert f"at most {words.WORDS_TO_ASK_FOR} words" in told
+    assert words.FEWEST_WORDS < words.WORDS_TO_ASK_FOR < words.MOST_WORDS
     for part in (
+        "sentences of your own",
+        "Do not copy a line as it stands",
+        "do not begin a sentence with a number",
         "Use only numbers from the lines below",
         'the sentence says "last week" too',
         "right next to the thing that it counts",
@@ -86,6 +92,57 @@ def test_the_model_is_told_the_rules_that_the_checks_apply():
     assert "H&M" not in told
     assert words.TRIES == 2
     assert words.MOST_WORDS == 80
+    assert words.WORDS_TO_ASK_FOR == 60
+
+
+def test_the_model_is_shown_how_a_sentence_reads_with_letters_and_no_number():
+    """A small model writes sentences only if it is shown some. The pattern holds letters
+    where the numbers go, so no number of one week can be copied into another."""
+    told = words.INSTRUCTIONS
+    pattern = f"{words.PATTERN_OF_THIS_WEEK} {words.PATTERN_OF_LAST_WEEK}"
+
+    assert pattern in told
+    assert "The letters A to D stand for numbers of the lines" in told
+    assert "If the lines hold no figure of last week, write about this week only." in told
+    assert not any(one.isdigit() for one in pattern)
+    assert list(words.LETTERS_OF_THE_PATTERN) == ["A", "B", "C", "D"]
+    # Every letter stands in the pattern once, as a word of its own.
+    said = pattern.replace(",", " ").replace(".", " ").split()
+    assert [word for word in said if word in words.LETTERS_OF_THE_PATTERN] == ["A", "B", "C", "D"]
+    # Apart from the rules and the pattern, the only digits are the 2 or 3 sentences and
+    # the words to ask for.
+    without = told.replace("2 or 3 short sentences", "").replace(
+        f"at most {words.WORDS_TO_ASK_FOR} words", ""
+    )
+    assert not any(one.isdigit() for one in without)
+
+
+@pytest.mark.parametrize("position", PLACES)
+def test_the_pattern_that_the_model_is_shown_passes_the_checks_with_the_figures_of_a_week(
+    of_place, position
+):
+    """What the model is shown as the way to write has to be right itself: with the figures
+    of a week in the place of the letters, the checks pass it."""
+    found = of_place[position]
+    this_week = filled_in(words.PATTERN_OF_THIS_WEEK, found)
+
+    assert words.check(this_week, found) == ()
+    assert words.FEWEST_WORDS <= len(this_week.split()) <= words.WORDS_TO_ASK_FOR
+    if found.last_week is None:
+        # The first week has no week before it, and the model is told to leave that out.
+        assert position == 1
+        return
+    both = f"{this_week} {filled_in(words.PATTERN_OF_LAST_WEEK, found)}"
+    by_key = {one.key: one for one in found.comparisons}
+    if by_key["model_and_rule"].ahead == figures.FIRST:
+        assert words.check(both, found) == ()
+    else:
+        # The pattern says "more". Where the rule held more buyers, the checks refuse it.
+        assert kinds(both, found) == {words.COMPARISON}
+    assert len(both.split()) <= words.WORDS_TO_ASK_FOR
+    # With its letters left in, the pattern is refused: a letter is no number.
+    left_in = f"{words.PATTERN_OF_THIS_WEEK} {words.PATTERN_OF_LAST_WEEK}"
+    assert kinds(left_in, found) == {words.FORM}
 
 
 @pytest.mark.parametrize("position", PLACES)
@@ -110,17 +167,33 @@ def test_the_model_is_shown_every_figure_and_every_comparison_and_nothing_else(o
 
 
 @pytest.mark.parametrize("position", PLACES)
-def test_a_line_of_the_brief_passes_as_a_sentence_and_not_with_another_number(of_place, position):
-    """Every line that the model is shown says what its number counts, so the line itself
-    passes the checks. With the number of another line of the same kind, a count or a
-    share, it does not."""
+def test_the_words_of_a_line_pass_with_its_number_and_not_with_another(of_place, position):
+    """Every line that the model is shown says what its number counts, so a sentence made
+    of the words of a line passes the checks. With the number of another line of the same
+    kind, a count or a share, it does not."""
     found = of_place[position]
 
     for one in found.for_the_model:
-        assert not words.check(f"{one.label}: {one.shown}.", found), one.key
+        assert not words.check(f"{one.label} is {one.shown}.", found), one.key
         for other in found.for_the_model:
             if other.shown != one.shown and other.is_a_share == one.is_a_share:
-                assert words.check(f"{one.label}: {other.shown}.", found), (one.key, other.key)
+                assert words.check(f"{one.label} is {other.shown}.", found), (one.key, other.key)
+
+
+@pytest.mark.parametrize("position", PLACES)
+def test_a_line_that_is_copied_as_it_stands_is_no_sentence(of_place, position):
+    """Found in the first practice run: the model put the number of a line in front of the
+    line and wrote no sentence of its own. A copied line is refused in each of its forms."""
+    found = of_place[position]
+
+    for one in found.for_the_model:
+        as_shown = f"{one.label}: {one.shown}."
+        number_first = f"{one.shown} {one.label}."
+        after_words = f"This week it is {one.shown} {one.label}."
+        for text in (as_shown, number_first, after_words):
+            assert words.FORM in kinds(text, found), (one.key, text)
+        # The same words around the number, as a sentence, are fine for the form.
+        assert words.FORM not in kinds(f"{one.label} is {one.shown}.", found), one.key
 
 
 # ----------------------------------------------------------------------------------------
@@ -175,7 +248,7 @@ def test_a_paragraph_that_keeps_to_the_rules_passes(of_place, text):
 def test_right_paragraphs_for_the_first_and_for_the_last_week_pass(of_place):
     first = (
         "This week 987,952 customers have a score, and 98,800 of them stand in the top tenth "
-        "of the order of the purchase model. 53,928 customers, 5.5% of those with a score, "
+        "of the order of the purchase model. Of those with a score, 53,928 customers (5.5%) "
         "have the answer give a discount, which is a yes."
     )
     last = (
@@ -183,9 +256,16 @@ def test_right_paragraphs_for_the_first_and_for_the_last_week_pass(of_place):
         "them (3.8%) have a yes. Last week the top tenth of the purchase model held 32.6% of "
         "the buyers, more than the 31.8% of the simple rule."
     )
+    # Everybody on the final list has a score, so a sentence may say either.
+    with_a_score = "This week 992,532 customers have a score, and 37,400 of them have a yes."
 
     assert words.check(first, of_place[1]) == ()
     assert words.check(last, of_place[13]) == ()
+    assert words.check(with_a_score, of_place[13]) == ()
+    # In a week of the replay nobody is "on the final list".
+    assert kinds(
+        "This week 987,146 customers are on the final list of the brief.", of_place[2]
+    ) == {words.NOT_NAMED}
 
 
 # ----------------------------------------------------------------------------------------
@@ -227,6 +307,19 @@ WRONG_FOR_THE_SECOND_WEEK = [
         words.FORM,
     ),
     ("This week 987,146 customers have a score. " * 5, words.FORM),
+    # A line of the figures that is copied as it stands, in three forms.
+    ("987,146 customers have a score this week, and the brief of the week says so.", words.FORM),
+    ("This week it is so. 98,720 Customers in the top tenth of the purchase model.", words.FORM),
+    (
+        "This week the brief says this: 98,720 Customers in the top tenth of the model.",
+        words.FORM,
+    ),
+    ("This week the customers in the top tenth of the purchase model: 98,720.", words.FORM),
+    ('"987,146 customers have a score this week", says the brief of the week.', words.FORM),
+    # No figure at all, and a letter of the pattern where a number belongs.
+    ("This week many customers have a score, and the brief of the week says so.", words.FORM),
+    ("This week A customers have a score, and 98,720 stand in the top tenth.", words.FORM),
+    ("This week 987,146 customers have a score, and B of them stand in the top tenth.", words.FORM),
     (
         "This week 987,146 customers have a score and more words follow " + "word " * 80 + "end.",
         words.FORM,

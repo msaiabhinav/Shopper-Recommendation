@@ -11,7 +11,10 @@ nothing else: no row of a table, and nothing about a single customer.
 What it writes is text from outside, so it is trusted in nothing. The paragraph is shown
 only if it passes every check of this file:
 
-1. Its form: one paragraph of plain words, not too long.
+1. Its form: one paragraph of plain words, not too long, made of sentences. A line of the
+   figures that is copied as it stands is no sentence: a sentence that begins with a
+   number, a number with a colon in front of it or a capital letter right after it. A
+   paragraph without any figure, or with a letter where a number belongs, is refused too.
 2. Every number in it is a figure that the model was shown, written exactly as shown.
 3. A sentence that uses a figure names what the figure counts, and says "last week" if the
    figure is about the week before. Two figures of two things stand in the order of the
@@ -53,6 +56,9 @@ Asker = Callable[[Messages, int], str]
 MOST_WORDS = 80
 MOST_SENTENCES = 4
 FEWEST_WORDS = 8
+# The model is asked for fewer words than the check allows. A small model does not count
+# its words: told 80, it wrote 81 in the first practice run.
+WORDS_TO_ASK_FOR = 60
 # The most that the model may write, in its own units ("tokens"): room for 80 words.
 TOKENS_TO_WRITE = 220
 # The model writes, and writes once more if its paragraph fails. There is no third try.
@@ -90,6 +96,19 @@ BEGINS_LIKE_A_LIST = re.compile(r"[-+]\s|\d+[.)]\s")
 # The characters of a plain paragraph: the letters, digits and marks of a keyboard, and the
 # curved quotes and long dashes that a writing program puts in their place.
 CURVED = "\u2018\u2019\u201c\u201d\u2013\u2014\u2026"
+
+# What stands in front of the first word of a sentence without being a word: a quote.
+OPENS_A_SENTENCE = " \"'" + CURVED
+# A capital letter right after a number, as in "30.6% Share of last week's buyers": that is
+# a line of the figures with its number put in front.
+A_CAPITAL_FOLLOWS = re.compile(r"\s+[A-Z]")
+# A colon right in front of a number, as in "who stood in the top tenth: 30.6%": that is a
+# line of the figures as it stands.
+A_COLON_BEFORE = re.compile(r":\s*$")
+# One capital letter that stands alone, as in "This week A customers have a score": the
+# model copied a letter of the pattern that it was shown, where a number belongs. "I" is a
+# word, and so is the first word of a sentence.
+A_LETTER_ALONE = re.compile(r"(?<![A-Za-z0-9'\u2019-])[A-HJ-Z](?![A-Za-z0-9'\u2019-])")
 
 # Words that say that one thing is more than another, or less.
 MORE = (
@@ -277,16 +296,38 @@ class Written:
 # What the model is told
 # ----------------------------------------------------------------------------------------
 
+# How sentences of a brief read, with letters where the numbers go. A small model writes
+# sentences only if it is shown some: without them it copied the lines of the figures. The
+# letters stand for these figures, and a test fills them in for every week and makes sure
+# that the checks pass what the model is shown as the way to write.
+PATTERN_OF_THIS_WEEK = (
+    "This week A customers have a score, and B of them stand in the top tenth of the "
+    "purchase model."
+)
+PATTERN_OF_LAST_WEEK = (
+    "Last week the top tenth of the purchase model held C of the buyers, more than the top "
+    "tenth of the simple rule with D."
+)
+LETTERS_OF_THE_PATTERN = {
+    "A": "this.customers",
+    "B": "this.top_tenth",
+    "C": "last.share_found_by_the_model",
+    "D": "last.share_found_by_the_rule",
+}
+
 INSTRUCTIONS = (
     "You write the opening paragraph of a weekly brief for the marketing team of a fashion "
     "retailer. The brief is about one week. Below are its figures, worked out by code, and "
     "what the brief says about two things side by side.\n"
     "\n"
-    "Write 2 or 3 plain sentences that say what stands out. Keep to these rules:\n"
+    "Write 2 or 3 short sentences of your own that say what stands out. Keep to these "
+    "rules:\n"
+    "- Write full sentences, as a person would say them. Do not copy a line as it stands, "
+    "and do not begin a sentence with a number.\n"
     "- Use only numbers from the lines below, written exactly as they stand there. Do not "
     "round a number, and do not work out a new one.\n"
-    "- In the same sentence as a number, say what it counts, in the words of its line. If "
-    'the line says "last week", the sentence says "last week" too.\n'
+    "- In the same sentence as a number, say what it counts, with the main words of its "
+    'line. If the line says "last week", the sentence says "last week" too.\n'
     "- Put each number right next to the thing that it counts. Write about reduced prices "
     "in a sentence of its own.\n"
     '- Compare two things only as a line under "Side by side" does. Make one comparison in '
@@ -295,8 +336,12 @@ INSTRUCTIONS = (
     "say that something rose or fell, and give no advice.\n"
     "- Write nothing about sending something to customers, about the size of a discount, "
     "about money, or about anything that customers did other than buying.\n"
-    f"- One paragraph of plain text, at most {MOST_WORDS} words. No heading, no list and "
-    "no line break."
+    f"- One paragraph of plain text, at most {WORDS_TO_ASK_FOR} words. No heading, no list "
+    "and no line break.\n"
+    "\n"
+    "This is how such sentences read. The letters A to D stand for numbers of the lines:\n"
+    f"{PATTERN_OF_THIS_WEEK} {PATTERN_OF_LAST_WEEK}\n"
+    "If the lines hold no figure of last week, write about this week only."
 )
 ONCE_MORE = "Write the paragraph once more, by the same rules."
 
@@ -446,11 +491,63 @@ def _form(text: str) -> list[Problem]:
     if not all(one in CURVED or (one.isascii() and one.isprintable()) for one in text):
         problems.append(Problem(FORM, "It has a character that a plain paragraph does not need."))
     if len(words) > MOST_WORDS:
-        problems.append(Problem(FORM, f"It has more than {MOST_WORDS} words."))
+        problems.append(
+            Problem(FORM, f"It has more than {MOST_WORDS} words. Write fewer sentences.")
+        )
     if len(words) < FEWEST_WORDS:
         problems.append(Problem(FORM, "It is too short to say anything."))
     if len(sentences_of(text)) > MOST_SENTENCES:
         problems.append(Problem(FORM, f"It has more than {MOST_SENTENCES} sentences."))
+    return problems
+
+
+def _sentences_of_its_own(text: str, plain: Sequence[str]) -> list[Problem]:
+    """A paragraph is made of sentences with figures in them. A copied line of the figures
+    is no sentence, and neither is a sentence with a letter where a number belongs.
+
+    Found in the first practice run: the model put the number of a line in front of the
+    line and called that a sentence, and the checks let it through.
+    """
+    problems = []
+    sentences = sentences_of(text)
+    numbers = [numbers_in(one, plain) for one in sentences]
+    if not any(numbers):
+        problems.append(
+            Problem(FORM, "It holds no figure. Say what stands out with two or three figures.")
+        )
+    if any(
+        found and not one[: found[0][1]].strip(OPENS_A_SENTENCE)
+        for one, found in zip(sentences, numbers, strict=True)
+    ):
+        problems.append(
+            Problem(
+                FORM,
+                "A sentence begins with a number. Begin every sentence with words, such as "
+                '"This week" or "Last week".',
+            )
+        )
+    if any(
+        A_CAPITAL_FOLLOWS.match(one[ends:]) or A_COLON_BEFORE.search(one[:begins])
+        for one, found in zip(sentences, numbers, strict=True)
+        for _, begins, ends in found
+    ):
+        problems.append(
+            Problem(
+                FORM,
+                "A line of the figures is copied as it stands. Write a sentence of your "
+                "own around each number.",
+            )
+        )
+    for one in sentences:
+        first_word = len(one) - len(one.lstrip(OPENS_A_SENTENCE))
+        if any(found.start() != first_word for found in A_LETTER_ALONE.finditer(one)):
+            problems.append(
+                Problem(
+                    FORM,
+                    "A letter stands where a number belongs. Use the numbers of the lines.",
+                )
+            )
+            break
     return problems
 
 
@@ -691,6 +788,7 @@ def check(text: str, found: Figures) -> tuple[Problem, ...]:
     problems = _form(text)
     plain = plain_phrases(found)
     weeks = words_of_the_weeks(found)
+    problems += _sentences_of_its_own(text, plain)
     for sentence in sentences_of(text):
         problems += _numbers(sentence, found.for_the_model, plain, weeks)
     for sentence in sentences_of(text):

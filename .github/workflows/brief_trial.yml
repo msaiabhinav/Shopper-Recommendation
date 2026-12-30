@@ -19,6 +19,10 @@
 # words that the model is told are tried on these three weeks, and the practice runs
 # decide nothing. The trial itself asks for all 13 weeks, once, after the words have been
 # fixed and the rules have been written down on docs/decisions.md.
+#
+# The practice runs so far. Each was started by a change to this file:
+# 1. 30 Dec 2026: the first words. The model copied the lines of the figures.
+# 2. 30 Dec 2026: the model is shown how a sentence reads, and a copied line is refused.
 name: Try the weekly brief
 
 on:
