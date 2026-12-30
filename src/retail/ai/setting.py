@@ -84,6 +84,8 @@ class Reply:
     stopped_because: str
     # What the server says about its own speed, if it says anything. Shown in trials only.
     timings: Mapping[str, object] = field(default_factory=dict)
+    # How many characters of thinking came with the answer and are left out of the text.
+    thinking: int = 0
 
 
 # One request to the address: the headers and the body go in, the status and the answer
@@ -117,11 +119,24 @@ def key_of(setting: Setting) -> str:
 
 
 _THINKING = re.compile(r"<think>.*?</think>", re.DOTALL)
+_START_OF_THINKING = "<think>"
+_END_OF_THINKING = "</think>"
 
 
 def without_thinking(text: str) -> str:
-    """The answer without the part in which some models write their thinking down."""
-    return _THINKING.sub("", text).strip()
+    """The answer without the part in which some models write their thinking down.
+
+    Thinking stands between <think> and </think>. A model that runs out of room while it
+    thinks leaves the block open: then nothing after <think> is an answer. And a server
+    can give the start of the block to the model and hand on only its end: then nothing
+    before </think> is an answer.
+    """
+    text = _THINKING.sub("", text)
+    if _END_OF_THINKING in text:
+        text = text.rsplit(_END_OF_THINKING, 1)[1]
+    if _START_OF_THINKING in text:
+        text = text.split(_START_OF_THINKING, 1)[0]
+    return text.strip()
 
 
 def ask(
@@ -163,13 +178,16 @@ def ask(
         answer = json.loads(content)
         choice = answer["choices"][0]
         text = choice["message"].get("content") or ""
+        # Some servers keep the thinking of a model apart from its answer.
+        apart = choice["message"].get("reasoning_content") or ""
         stopped_because = str(choice.get("finish_reason") or "")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise NoUsableAnswer(
             f"The answer of the model has another form: {shown(content)}"
         ) from None
-    if not isinstance(text, str):
+    if not isinstance(text, str) or not isinstance(apart, str):
         raise NoUsableAnswer("The answer of the model is not text.")
+    kept = without_thinking(text)
     usage = answer.get("usage") if isinstance(answer, dict) else None
     usage = usage if isinstance(usage, dict) else {}
     timings = answer.get("timings") if isinstance(answer, dict) else None
@@ -179,10 +197,11 @@ def ask(
         return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     return Reply(
-        text=without_thinking(text),
+        text=kept,
         seconds=seconds,
         tokens_read=count("prompt_tokens"),
         tokens_written=count("completion_tokens"),
         stopped_because=stopped_because,
         timings=timings if isinstance(timings, dict) else {},
+        thinking=len(apart.strip()) + len(text.strip()) - len(kept),
     )

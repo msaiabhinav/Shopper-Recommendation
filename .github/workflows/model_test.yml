@@ -13,8 +13,11 @@
 # For now the job lives on a side branch and starts when this file changes there. The
 # line "--sets" below says which questions are asked.
 #
-# Practice run 2: the 14 questions for trying things out once more, after the models were
-# told which weeks each table holds. A practice run decides nothing.
+# Practice run 3: the 14 questions for trying things out, asked exactly as in practice
+# run 2. Two things are new in what is kept: a record holds what a model wrote when it
+# picked the tables, and the log says when a model ran out of room or wrote its thinking
+# down. The run shows whether the same questions give the same answers a second time, and
+# why one model often names no table. A practice run decides nothing.
 name: Test the models
 
 on:

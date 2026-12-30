@@ -41,8 +41,10 @@ from retail.reports.answers import PLAIN_NAME
 MOST_CHARACTERS_OF_A_QUESTION = 300
 # How often the model may write the query: once, and once more with the reason.
 TRIES = 2
-# How much of a text of the model is kept for the record, and how much of a reason.
+# How much of a text of the model is kept for the record, how much of what it wrote when
+# it picked the tables, and how much of a reason.
 MOST_CHARACTERS_KEPT = 2000
+MOST_CHARACTERS_OF_A_PICK = 400
 MOST_CHARACTERS_OF_A_REASON = 700
 # A draft is a small file. A larger one is not read.
 MOST_CHARACTERS_OF_A_DRAFT = 20_000
@@ -109,10 +111,21 @@ def tidy_question(text: str) -> str:
     return question
 
 
+def pick_and_text(
+    question: str, listed: Mapping[str, tables.Table], ask: Asker
+) -> tuple[tuple[str, ...], str]:
+    """Let the model pick the tables for a question, and keep what it wrote for the record.
+
+    Only tables of the list count as picked.
+    """
+    answer = ask(prompt.to_pick(question, listed), prompt.TOKENS_TO_PICK)
+    picked = tuple(prompt.picked_from(answer, listed))
+    return picked, plain_text(answer, MOST_CHARACTERS_OF_A_PICK)
+
+
 def pick(question: str, listed: Mapping[str, tables.Table], ask: Asker) -> tuple[str, ...]:
     """Let the model pick the tables for a question. Only tables of the list count."""
-    answer = ask(prompt.to_pick(question, listed), prompt.TOKENS_TO_PICK)
-    return tuple(prompt.picked_from(answer, listed))
+    return pick_and_text(question, listed, ask)[0]
 
 
 def write(
@@ -229,10 +242,15 @@ def asker_of(one: setting.Setting, say: Callable[[str], None] = print) -> Asker:
 
     def ask(messages: prompt.Messages, most_tokens: int) -> str:
         reply = setting.ask(one, messages, most_tokens)
-        say(
+        said = (
             f"The model answered after {reply.seconds:.1f} s: it read {reply.tokens_read} "
             f"tokens and wrote {reply.tokens_written}."
         )
+        if reply.stopped_because == "length":
+            said += " It ran out of room."
+        if reply.thinking:
+            said += f" {reply.thinking} characters of it were thinking and are left out."
+        say(said)
         return reply.text
 
     return ask

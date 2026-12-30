@@ -152,13 +152,60 @@ def test_an_error_is_shown_in_part_and_never_with_the_key(monkeypatch):
 
 def test_an_empty_answer_is_an_answer_and_thinking_is_left_out():
     post = stand_in(200, good("<think>Which table? The weekly one.</think>\n SELECT 1 "))
-    assert setting.ask(setting.Setting(ADDRESS, "a-model"), MESSAGES, 40, post).text == "SELECT 1"
+    reply = setting.ask(setting.Setting(ADDRESS, "a-model"), MESSAGES, 40, post)
+    assert reply.text == "SELECT 1" and reply.thinking > 0
+    assert setting.ask(setting.Setting(ADDRESS, "a-model"), MESSAGES, 40, stand_in()).thinking == 0
     empty = json.dumps({"choices": [{"message": {"content": None}, "finish_reason": "length"}]})
     reply = setting.ask(
         setting.Setting(ADDRESS, "a-model"), MESSAGES, 40, stand_in(200, empty.encode("utf-8"))
     )
     assert (reply.text, reply.stopped_because) == ("", "length")
     assert reply.tokens_read is None and reply.tokens_written is None
+
+
+@pytest.mark.parametrize(
+    ("written", "kept"),
+    [
+        ("SELECT 1", "SELECT 1"),
+        ("<think>a</think>SELECT 1", "SELECT 1"),
+        ("<think>a</think>SELECT<think>b\nc</think> 1", "SELECT 1"),
+        # The model ran out of room while it was thinking: nothing of it is an answer.
+        ("<think>The question asks about the replay_weekly table and", ""),
+        ("replay_weekly <think>or is it another", "replay_weekly"),
+        # The server gave the start of the block to the model and hands on only its end.
+        ("It may be kpi_weekly.</think>replay_weekly", "replay_weekly"),
+        ("a</think>b</think> replay_weekly", "replay_weekly"),
+        ("<think></think>", ""),
+        ("", ""),
+    ],
+)
+def test_thinking_is_no_part_of_an_answer_also_when_its_block_is_left_open(written, kept):
+    assert setting.without_thinking(written) == kept
+    reply = setting.ask(
+        setting.Setting(ADDRESS, "a-model"), MESSAGES, 40, stand_in(200, good(written))
+    )
+    assert reply.text == kept
+    assert reply.thinking == len(written.strip()) - len(kept)
+
+
+def test_thinking_that_a_server_keeps_apart_is_counted_and_never_taken_for_the_answer():
+    apart = {"role": "assistant", "content": "", "reasoning_content": " The user asks. "}
+    answer = {"choices": [{"message": apart, "finish_reason": "length"}]}
+    reply = setting.ask(
+        setting.Setting(ADDRESS, "a-model"),
+        MESSAGES,
+        40,
+        stand_in(200, json.dumps(answer).encode("utf-8")),
+    )
+    assert (reply.text, reply.stopped_because, reply.thinking) == ("", "length", 14)
+    apart["reasoning_content"] = ["a", "list"]
+    with pytest.raises(setting.NoUsableAnswer, match="not text"):
+        setting.ask(
+            setting.Setting(ADDRESS, "a-model"),
+            MESSAGES,
+            40,
+            stand_in(200, json.dumps(answer).encode("utf-8")),
+        )
 
 
 def test_counts_that_are_no_whole_numbers_are_not_taken_for_counts():

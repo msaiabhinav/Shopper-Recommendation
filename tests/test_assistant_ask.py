@@ -539,6 +539,34 @@ def test_picking_and_writing_can_be_done_one_after_the_other(try_out):
     )
 
 
+def test_what_the_model_wrote_when_it_picked_can_be_kept_as_plain_text():
+    talk = "The table\tis replay_weekly,\nI think. " + "y" * 600
+    picked, text = ask.pick_and_text(QUESTION, LISTED, stand_in(talk))
+    assert picked == ("replay_weekly",) == ask.pick(QUESTION, LISTED, stand_in(talk))
+    assert text.startswith("The table is replay_weekly, I think. yyy")
+    assert len(text) == ask.MOST_CHARACTERS_OF_A_PICK
+
+
+def test_the_asker_says_when_a_model_ran_out_of_room_or_wrote_thinking(monkeypatch):
+    """Counts only: how much was read and written, never the text itself."""
+    replies = [
+        setting.Reply("replay_weekly", 1.5, 900, 7, "stop"),
+        setting.Reply("To answer this we", 2.5, 901, 40, "length"),
+        setting.Reply("", 3.5, 902, 40, "length", thinking=123),
+    ]
+    monkeypatch.setattr(setting, "ask", lambda one, messages, most: replies.pop(0))
+    said = []
+    asker = ask.asker_of(setting.Setting("http://127.0.0.1:1/v1", "a-model"), said.append)
+    texts = [asker([], 40) for _ in range(3)]
+    assert texts == ["replay_weekly", "To answer this we", ""]
+    assert said == [
+        "The model answered after 1.5 s: it read 900 tokens and wrote 7.",
+        "The model answered after 2.5 s: it read 901 tokens and wrote 40. It ran out of room.",
+        "The model answered after 3.5 s: it read 902 tokens and wrote 40. It ran out of room. "
+        "123 characters of it were thinking and are left out.",
+    ]
+
+
 def test_a_model_that_finds_no_query_is_taken_at_its_word(try_out):
     model = stand_in("replay_weekly", "none")
     one = ask.draft(QUESTION, LISTED, model, try_out)

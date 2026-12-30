@@ -14,9 +14,9 @@ record, and prints the records. Whether an answer is right is worked out afterwa
 the records and the saved result tables (score.py), by rules that were written down
 before this job ran on a test question.
 
-A record holds text of a model: the queries it wrote. That text is plain letters of a
-set length, and it is the result of the test, so it is printed. It holds no row of data:
-the model never sees one.
+A record holds text of a model: what it wrote when it picked the tables, and the queries
+it wrote. That text is plain letters of a set length, and it is the result of the test, so
+it is printed. It holds no row of data: the model never sees one.
 """
 
 from __future__ import annotations
@@ -55,6 +55,9 @@ class Record:
     reasons: tuple[str, ...]
     # How long the model took for this question, in whole seconds.
     seconds: int
+    # What the model wrote when it picked the tables, as plain text. The records of the
+    # first two practice runs were made before this part existed: they have None here.
+    pick: str | None = None
 
 
 def answers_of(
@@ -67,6 +70,7 @@ def answers_of(
 ) -> list[Record]:
     """Let the model answer every question: first all picks, then all queries."""
     picked = {}
+    pick_texts = {}
     seconds = {}
     # The questions for which the server of the model sent no answer that can be used. It
     # is a matter of the one request, so the job goes on, as the assistant would for the
@@ -75,9 +79,11 @@ def answers_of(
     for place, one in enumerate(asked, start=1):
         started = clock()
         try:
-            picked[one.id] = ask.pick(ask.tidy_question(one.question), listed, ask_the_model)
+            picked[one.id], pick_texts[one.id] = ask.pick_and_text(
+                ask.tidy_question(one.question), listed, ask_the_model
+            )
         except setting.NoUsableAnswer:
-            picked[one.id] = ()
+            picked[one.id], pick_texts[one.id] = (), ""
             without_a_reply.add(one.id)
         seconds[one.id] = clock() - started
         say(f"Picked for question {place} of {len(asked)}.")
@@ -102,6 +108,7 @@ def answers_of(
             written=drafts[one.id].written,
             reasons=drafts[one.id].reasons,
             seconds=round(seconds[one.id]),
+            pick=pick_texts[one.id],
         )
         for one in asked
     ]
@@ -109,7 +116,11 @@ def answers_of(
 
 def as_line(record: Record) -> str:
     """A record as one line of plain characters."""
-    return json.dumps(asdict(record), ensure_ascii=True, sort_keys=True)
+    content = asdict(record)
+    if content["pick"] is None:
+        # A record of before this part existed is written as it was written then.
+        del content["pick"]
+    return json.dumps(content, ensure_ascii=True, sort_keys=True)
 
 
 def fingerprint(lines: Sequence[str]) -> str:
@@ -137,11 +148,17 @@ def from_line(line: str) -> Record:
     """The record that one line holds. The line is read as text from outside."""
     try:
         content = json.loads(line)
-        if not isinstance(content, dict) or sorted(content) != sorted(Record.__annotations__):
+        parts = sorted(Record.__annotations__)
+        earlier = sorted(set(parts) - {"pick"})
+        if not isinstance(content, dict) or sorted(content) not in (parts, earlier):
             raise RecordsError("A record does not have the parts of a record.")
-        for part in ("id", "sql", "refusal"):
+        for part in ("id", "sql", "refusal", "pick"):
+            if part not in content:
+                continue
             if not isinstance(content[part], str) or not content[part].isascii():
                 raise RecordsError(f"A record has a part {part} that is no plain text.")
+        if len(content.get("pick", "")) > ask.MOST_CHARACTERS_OF_A_PICK:
+            raise RecordsError("A record holds more of a pick than a record can hold.")
         if not isinstance(content["seconds"], int) or isinstance(content["seconds"], bool):
             raise RecordsError("A record has a time that is no whole number.")
         return Record(
@@ -152,6 +169,7 @@ def from_line(line: str) -> Record:
             written=_texts(content["written"], ask.TRIES),
             reasons=_texts(content["reasons"], ask.TRIES),
             seconds=content["seconds"],
+            pick=content.get("pick"),
         )
     except ValueError:
         raise RecordsError("A record is no line of the kind that the job prints.") from None

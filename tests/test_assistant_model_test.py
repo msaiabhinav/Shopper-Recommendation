@@ -96,7 +96,7 @@ def test_the_records_come_back_in_the_order_of_the_questions_and_hold_no_score(t
         assert bool(record.refusal) != bool(record.sql)
         assert record.seconds >= 0
     parts = set(json.loads(model_test.as_line(records[0])))
-    assert parts == {"id", "picked", "sql", "refusal", "written", "reasons", "seconds"}
+    assert parts == {"id", "picked", "pick", "sql", "refusal", "written", "reasons", "seconds"}
 
 
 def test_a_record_keeps_what_the_model_wrote_also_when_no_query_came_of_it(try_out):
@@ -109,7 +109,26 @@ def test_a_record_keeps_what_the_model_wrote_also_when_no_query_came_of_it(try_o
     (record,) = model_test.answers_of([one], LISTED, answer, try_out, say=silent)
     assert record.sql == "" and record.refusal.startswith(ask.MAY_NOT_RUN)
     assert record.written == (bad, bad) and len(record.reasons) == ask.TRIES
-    assert record.picked == ("kpi_weekly",)
+    assert record.picked == ("kpi_weekly",) and record.pick == "kpi_weekly"
+
+
+def test_a_record_keeps_what_the_model_wrote_when_it_picked_as_plain_text(try_out):
+    """Also when no table came of it: then the record shows what stood in its place."""
+    talk = "To answer this, we need\tthe table that shows\nthe caf\u00e9 of each week " + "x" * 600
+    two = [one for one in DEVELOPMENT if one.has_an_answer][:2]
+
+    def answer(messages, most_tokens):
+        if most_tokens != prompt.TOKENS_TO_PICK:
+            return "none"
+        return talk if question_of(messages).id == two[0].id else " kpi_weekly,\nreplay_weekly "
+
+    first, second = model_test.answers_of(two, LISTED, answer, try_out, say=silent)
+    assert first.picked == () and first.refusal == ask.NO_TABLE
+    assert first.pick.startswith("To answer this, we need the table that shows the caf of each")
+    assert len(first.pick) == ask.MOST_CHARACTERS_OF_A_PICK and first.pick.isascii()
+    assert second.picked == ("kpi_weekly", "replay_weekly")
+    assert second.pick == "kpi_weekly, replay_weekly"
+    assert model_test.from_line(model_test.as_line(first)) == first
 
 
 def test_a_request_without_a_usable_answer_costs_one_question_and_not_the_job(try_out):
@@ -128,7 +147,7 @@ def test_a_request_without_a_usable_answer_costs_one_question_and_not_the_job(tr
     records = model_test.answers_of(DEVELOPMENT, LISTED, answer, try_out, say=silent)
     by_id = {record.id: record for record in records}
     assert [record.id for record in records] == [one.id for one in DEVELOPMENT]
-    assert by_id[no_pick.id] == model_test.Record(no_pick.id, (), "", ask.NO_REPLY, (), (), 0)
+    assert by_id[no_pick.id] == model_test.Record(no_pick.id, (), "", ask.NO_REPLY, (), (), 0, "")
     assert by_id[no_query.id].picked and by_id[no_query.id].sql == ""
     assert by_id[no_query.id].refusal == ask.NO_REPLY
     # Every other question came out as if nothing had happened.
@@ -250,6 +269,11 @@ def with_the_right_end(lines: list[str]) -> list[str]:
         lambda record: record.update(picked=["a", "b", "c"]),
         lambda record: record.update(written=[1, 2]),
         lambda record: record.update(reasons=["a", "b", "c"]),
+        lambda record: record.update(pick=7),
+        lambda record: record.update(pick=None),
+        lambda record: record.update(pick="caf\u00e9"),
+        lambda record: record.update(pick="x" * (ask.MOST_CHARACTERS_OF_A_PICK + 1)),
+        lambda record: (record.pop("pick"), record.pop("seconds")),
     ],
 )
 def test_a_record_of_another_form_is_refused_even_with_the_right_fingerprint(records, change):
@@ -258,6 +282,23 @@ def test_a_record_of_another_form_is_refused_even_with_the_right_fingerprint(rec
     lines = [model_test.RECORD + json.dumps(content, ensure_ascii=True, sort_keys=True)]
     with pytest.raises(model_test.RecordsError):
         model_test.from_log("\n".join(with_the_right_end(lines)))
+
+
+def test_a_record_of_before_the_pick_was_kept_is_read_and_written_as_it_was(records):
+    """The first two practice runs were saved without it, and their fingerprints stand."""
+    content = json.loads(model_test.as_line(records[0]))
+    del content["pick"]
+    line = json.dumps(content, ensure_ascii=True, sort_keys=True)
+    earlier = model_test.from_line(line)
+    assert earlier.pick is None and earlier.sql == records[0].sql
+    assert model_test.as_line(earlier) == line
+    assert model_test.from_log("\n".join(with_the_right_end([model_test.RECORD + line]))) == [
+        earlier
+    ]
+    # A record of today always says what was written, also when that is nothing.
+    assert '"pick": ""' in model_test.as_line(
+        model_test.Record("d01", (), "", ask.NO_REPLY, (), (), 0, "")
+    )
 
 
 def test_text_that_is_no_record_and_two_records_of_one_question_are_refused(records):
