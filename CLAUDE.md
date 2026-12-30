@@ -1658,6 +1658,84 @@ shows the tables and how they connect.
   3.1. The step built nothing in BigQuery, changed no job, and has no chart. It has no row in
   the table of the tests: nothing was judged. The settings of the design are at the top of the
   file (`YES_OFFERED_ONE_IN`, `NO_OFFERED_ONE_IN`, `FOUND_IN`, `WEEKS_AFTER`, `MOST_WORDS`).
+- Decided by the owner on 30 Dec 2026: **the rest of the project is finished without
+  waiting.** The owner wrote "Complete the project and the portal dont wait for me". The part
+  "How the work runs" further down says what that changes. On the same day the owner set the
+  dashboard aside ("lets leave dashboard for now"). The dashboard and the customer look-up
+  page are built outside this repository, in another part of the owner's project: build
+  nothing for them here, and publish nothing about Customers A to F. The walkthrough of
+  stage 5 will say where they stand. What is left for this repository: stage 6, stage 7,
+  the row of step 3.2 in the table of the tests, and the walkthroughs of stages 5, 6 and 7.
+  `docs/decisions.md` records it under "During stage 6".
+- Stage 6 is being built, step 6.3 first, and **its code waits on the side branch
+  `claude/stage-6` until January 2027.** A change to code or to a job on `main` lets GitHub's
+  checks read about 18.5 GiB in BigQuery, and December's allowance is nearly used up. So in
+  December `main` gets only what reads nothing: the rules on `docs/decisions.md`, pages and
+  saved records. The branch is merged into `main` on or after 1 Jan 2027, in one push,
+  together with the row of step 3.2 in the table of the tests. **Merge it with a merge
+  commit, never squashed and never rebased:** the decisions page names commits of the branch,
+  and they have to stay what they are. On the branch: `src/retail/ai/` (the one setting of the
+  model, and the models that run inside a job), `src/retail/assistant/` (the assistant and
+  its test), their tests (`tests/test_ai_*.py`, `tests/test_assistant_*.py`), the job "Test
+  the models" (`.github/workflows/model_test.yml`) and the saved records of the practice runs
+  and of the test (`reports/model_test/`). A push to the branch starts no checks and reads
+  nothing. The job "Test the models" starts when its own file changes on the branch.
+- Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
+  runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
+  on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
+  job fetches the program llama.cpp, build b13368, from the releases of its project on
+  GitHub, and one model file from its publisher's own repository on Hugging Face, at a fixed
+  revision. It checks the size and the fingerprint of each file before it starts it, and
+  keeps nothing after the run. `src/retail/ai/local.py` lists the files. The four candidates:
+  Nemotron 3.5 Bolt E4B (NVIDIA), Qwen3 4B and Qwen2.5 Coder 7B (Alibaba) and Granite 4.2 3B
+  (IBM). **Nemotron 3 Nano 4B was left out because of a term of its licence: add it only on
+  the owner's word.** A hosted model can take the place of the small one by changing the one
+  setting, once the owner saves a key as a secret on GitHub. That is the owner's decision,
+  because of the account and the cost. Running the model inside the job goes beyond the
+  words of the frozen design at one point, and `docs/design.md` marks it.
+- **A model never runs on a machine that holds a key.** The assistant and the weekly brief
+  are split in two jobs. In the first a model writes, with no key and no right to change the
+  repository. In the second no model runs: code checks what it was handed, and only then
+  asks BigQuery or writes a file. Keep every job of stage 6 that way. A model is shown the
+  names and the descriptions of tables and columns, the labels of a column and the first and
+  the last day of a column of days. It is never shown a row or a figure.
+- The ask-the-data assistant of step 6.3 is made to run as a job on GitHub that a person
+  starts by hand with a question, "Ask the data". The answer, the query behind it and the
+  cautions of the tables it read appear on the page of that run. Its two halves are built and
+  tested on the branch (`ask.py` and `run_query.py` in `src/retail/assistant/`). The job file
+  itself is still to be written. The assistant reads 71 of the 78 result tables
+  (`src/retail/assistant/tables.json`, which code writes). **Not on its list, and never to
+  be put on it:** the two tables of the example customers, and the five tables from which a
+  hidden small count could be worked out (steps 2B.1, 3.3 and 5.1). Before a query runs, code
+  reads it word by word (`src/retail/assistant/guard.py`): one SELECT statement, only listed
+  tables and their columns, only the functions of a short list, never a table of the
+  retailer and a table of the voucher test together. BigQuery is asked first how much the
+  query would read, and above 100 MiB it does not run. An answer shows at most 50 rows, no
+  whole number from 1 to 9 in a column that goes back to a count of customers, shopping days
+  or customer-weeks, and text only if it is a label of a table that the query read. No model
+  writes a sentence about a figure of an answer.
+- The rules of the test of the models of step 6.3 were pushed on 30 Dec 2026, before any
+  model saw a question of the test and before the look-up without a model was tried on one:
+  `docs/decisions.md`, "During stage 6", "Step 6.3: the test of the models". In short: 72
+  questions with known answers in two sets of 36 (`src/retail/assistant/questions.json`).
+  The selection questions name the model, and the judging questions judge it. 14 more
+  questions are for practice and never count: the words that a model is told were tried on
+  them in five practice runs. Every model answers all 72 questions three times, in three
+  rounds of four jobs, with the same words and settings for all: temperature 0, the seed
+  20261230, thinking switched off. An answer is right, wrong or no answer
+  (`src/retail/assistant/score.py`). The simple baseline is a look-up without a model
+  (`baseline.py`). The model of the assistant is the one with the most right answers to the
+  selection questions over the three rounds together, then the one with fewer wrong answers,
+  then the one with the smaller file. **The assistant passes its test if that model gave
+  more right answers to the judging questions than the look-up, and if at least half of its
+  answers were right, over the three rounds together.** The scores are first worked out on
+  the saved copies of the result tables. BigQuery has the last word: on or after 1 Jan 2027 a
+  job runs every query in BigQuery, and where an outcome differs, BigQuery's counts. Do not
+  change a question, a known answer, the words that a model is told, a setting, the number
+  of rounds, the scoring, the look-up, the rule that names the model or the verdict after a
+  result is known, unless the owner decides it and the page says so. The code that writes
+  the page of the step is pushed before a record of the test is read. No job is started
+  again because of what a model answered: only a job that broke off because of its machine.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1675,12 +1753,21 @@ Update this section with every step.
 
 ## How the work runs
 
-- The owner starts each numbered step with a message. Do that one step, run the checks and push
-  it straight to `main`. The owner does not want pull requests to approve. Then stop and explain
-  in plain words what was made and what it means.
+- Until 30 Dec 2026 the owner started each numbered step with a message, and Claude stopped
+  after each step. **On 30 Dec 2026 the owner asked for the project to be finished without
+  waiting:** "Complete the project and the portal dont wait for me". Since then: go from step
+  to step. Do a step, run the checks, push it straight to `main` and explain in plain words
+  what was made and what it means. Then go on with the next step. The owner does not want pull
+  requests to approve.
 - After every push, read the result of GitHub's checks on `main` and fix whatever fails.
-- Stop and ask before a choice that changes a result, before anything that needs an account or
-  key only the owner can create, and before anything that costs money or becomes public.
+- A choice that can be changed later is no longer waited for. Set its rule before its result,
+  write it down on `docs/decisions.md` as Claude's, with "the owner can change it", and report
+  it. That is Claude's reading of the owner's words of 30 Dec 2026.
+- Still stop and ask before anything that needs an account or a key that only the owner can
+  create, before anything that costs money, and before anything that becomes public outside
+  this repository. Build everything up to that point, tell the owner the one thing that is
+  needed, and go on with the rest. If the owner answers one of the open questions, do that
+  first.
 - The design is frozen since 25 Dec 2026. Do not switch data, tools or design. New ideas go in
   `docs/improvements.md` and wait until stage 7 is finished. Only the owner changes the design.
   The owner did so six times up to 28 Dec 2026, and `docs/design.md` marks each place.

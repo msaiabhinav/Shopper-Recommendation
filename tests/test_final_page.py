@@ -645,7 +645,7 @@ def rules_of_the_step() -> str:
     """The part of the decisions page with the rules of step 5.1, in one line."""
     decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
     start = decisions.index("**Step 5.1: the final list, one row for each customer for the week")
-    return decisions[start : decisions.index("### Looked at and not chosen", start)]
+    return decisions[start : decisions.index("### During stage 6", start)]
 
 
 def test_the_rules_of_the_page_are_those_of_the_decisions_page(plain_page):
