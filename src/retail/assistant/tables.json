@@ -1,0 +1,5183 @@
+{
+ "about": "What the ask-the-data assistant is told about the result tables. Code writes this file: python -m retail.assistant.tables. Never change it by hand.",
+ "schema": "reporting",
+ "tables": [
+  {
+   "name": "kpi_weekly",
+   "shop": "the retailer",
+   "title": "Sales week by week, in total and by channel",
+   "description": "Question 1 and 3. One row per week: buying customers, shopping days, pieces and spend, in total and for each sales channel. It also says which year and quarter of the data a week belongs to. The eight columns on the sales channels are empty in a week in which one channel had at least one customer but fewer than ten.",
+   "rows": 105,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week. Weeks run from Wednesday to Tuesday."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "is_full_week",
+     "kind": "BOOL",
+     "description": "False only for the first week, which holds six days of data."
+    },
+    {
+     "name": "data_year",
+     "kind": "INT64",
+     "description": "1 for the first 52 full weeks, 2 for the last 52. Empty for the first, short week."
+    },
+    {
+     "name": "week_of_year",
+     "kind": "INT64",
+     "description": "The place of the week inside its year, 1 to 52. Week 1 starts in late September."
+    },
+    {
+     "name": "quarter_of_year",
+     "kind": "INT64",
+     "description": "1 to 4. A quarter is thirteen weeks. Quarter 1 runs from late September to late December."
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "How many customers bought in the week."
+    },
+    {
+     "name": "shopping_days",
+     "kind": "INT64",
+     "description": "How many shopping days the week had. A shopping day is one customer on one day."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "How many pieces were bought in the week."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "The prices of the pieces added up, in the data's own price units. Not a currency."
+    },
+    {
+     "name": "pieces_index",
+     "kind": "FLOAT64",
+     "description": "The pieces of the week compared with the average full week, which is 100."
+    },
+    {
+     "name": "spend_index",
+     "kind": "FLOAT64",
+     "description": "The spend of the week compared with the average full week, which is 100."
+    },
+    {
+     "name": "pieces_channel_1",
+     "kind": "INT64",
+     "description": "How many of the pieces came through sales channel 1. Empty if a channel had fewer than ten customers."
+    },
+    {
+     "name": "pieces_channel_2",
+     "kind": "INT64",
+     "description": "How many of the pieces came through sales channel 2. Empty if a channel had fewer than ten customers."
+    },
+    {
+     "name": "spend_channel_1",
+     "kind": "FLOAT64",
+     "description": "The spend that came through sales channel 1. Empty if a channel had fewer than ten customers."
+    },
+    {
+     "name": "spend_channel_2",
+     "kind": "FLOAT64",
+     "description": "The spend that came through sales channel 2. Empty if a channel had fewer than ten customers."
+    },
+    {
+     "name": "customers_channel_1",
+     "kind": "INT64",
+     "description": "How many customers bought through sales channel 1 in the week. Empty if a channel had fewer than ten."
+    },
+    {
+     "name": "customers_channel_2",
+     "kind": "INT64",
+     "description": "How many customers bought through sales channel 2 in the week. Empty if a channel had fewer than ten."
+    },
+    {
+     "name": "share_of_pieces_channel_2",
+     "kind": "FLOAT64",
+     "description": "The share of the week's pieces that came through sales channel 2. Empty if a channel had fewer than ten customers."
+    },
+    {
+     "name": "share_of_spend_channel_2",
+     "kind": "FLOAT64",
+     "description": "The share of the week's spend that came through sales channel 2. Empty if a channel had fewer than ten customers."
+    }
+   ]
+  },
+  {
+   "name": "sales_year_on_year",
+   "shop": "the retailer",
+   "title": "The second year next to the first",
+   "description": "Question 2. The two years of the data side by side: one row per quarter and one for the whole year. A change of 0.05 means that the second year was 5% above the first.",
+   "rows": 5,
+   "columns": [
+    {
+     "name": "period_order",
+     "kind": "INT64",
+     "description": "1 to 4 for the quarters, 5 for the whole year."
+    },
+    {
+     "name": "period_name",
+     "kind": "STRING",
+     "description": "Quarter 1 to Quarter 4, or Whole year.",
+     "labels": [
+      "Quarter 1",
+      "Quarter 2",
+      "Quarter 3",
+      "Quarter 4",
+      "Whole year"
+     ]
+    },
+    {
+     "name": "first_day_year_1",
+     "kind": "DATE",
+     "description": "The first day of the period in year 1."
+    },
+    {
+     "name": "first_day_year_2",
+     "kind": "DATE",
+     "description": "The first day of the period in year 2."
+    },
+    {
+     "name": "buying_customers_year_1",
+     "kind": "INT64",
+     "description": "How many customers bought in the period in year 1. Each customer counts once."
+    },
+    {
+     "name": "buying_customers_year_2",
+     "kind": "INT64",
+     "description": "How many customers bought in the period in year 2. Each customer counts once."
+    },
+    {
+     "name": "change_in_buying_customers",
+     "kind": "FLOAT64",
+     "description": "Year 2 compared with year 1. 0.05 means 5% more, -0.05 means 5% less."
+    },
+    {
+     "name": "shopping_days_year_1",
+     "kind": "INT64",
+     "description": "Shopping days of the period in year 1."
+    },
+    {
+     "name": "shopping_days_year_2",
+     "kind": "INT64",
+     "description": "Shopping days of the period in year 2."
+    },
+    {
+     "name": "change_in_shopping_days",
+     "kind": "FLOAT64",
+     "description": "Year 2 compared with year 1."
+    },
+    {
+     "name": "pieces_year_1",
+     "kind": "INT64",
+     "description": "Pieces bought in the period in year 1."
+    },
+    {
+     "name": "pieces_year_2",
+     "kind": "INT64",
+     "description": "Pieces bought in the period in year 2."
+    },
+    {
+     "name": "change_in_pieces",
+     "kind": "FLOAT64",
+     "description": "Year 2 compared with year 1."
+    },
+    {
+     "name": "spend_year_1",
+     "kind": "FLOAT64",
+     "description": "Spend of the period in year 1, in the data's own price units."
+    },
+    {
+     "name": "spend_year_2",
+     "kind": "FLOAT64",
+     "description": "Spend of the period in year 2, in the data's own price units."
+    },
+    {
+     "name": "change_in_spend",
+     "kind": "FLOAT64",
+     "description": "Year 2 compared with year 1."
+    }
+   ]
+  },
+  {
+   "name": "customers_by_channel_use",
+   "shop": "the retailer",
+   "title": "Customers by the sales channels they used",
+   "description": "Question 3. The customers who bought, sorted by the sales channels they used over the whole time of the data: only channel 1, only channel 2, or both.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "channel_use_order",
+     "kind": "INT64",
+     "description": "1 for only channel 1, 2 for only channel 2, 3 for both."
+    },
+    {
+     "name": "channel_use",
+     "kind": "STRING",
+     "description": "Only channel 1, Only channel 2, or Both channels.",
+     "labels": [
+      "Only channel 1",
+      "Only channel 2",
+      "Both channels"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are in the group."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "The group's share of all customers who bought."
+    },
+    {
+     "name": "shopping_days",
+     "kind": "INT64",
+     "description": "The shopping days of the group."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces the group bought."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "The group's share of all pieces."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What the group spent, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "The group's share of all spend."
+    },
+    {
+     "name": "shopping_days_per_customer",
+     "kind": "FLOAT64",
+     "description": "The average number of shopping days of a customer in the group."
+    },
+    {
+     "name": "pieces_per_customer",
+     "kind": "FLOAT64",
+     "description": "The average number of pieces of a customer in the group."
+    }
+   ]
+  },
+  {
+   "name": "return_rates",
+   "shop": "the retailer",
+   "title": "How many customers come back, and how soon",
+   "description": "Question 4. Of the customers who buy in a week, the share that buys again in a later week, within 1, 2, 4, 8, 13, 26 and 52 weeks. Counted on every customer in every week of year 1 in which they bought.",
+   "rows": 7,
+   "columns": [
+    {
+     "name": "within_weeks",
+     "kind": "INT64",
+     "description": "The number of weeks the customer is given to come back."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "How many times a customer bought in a week of year 1. The same number in every row."
+    },
+    {
+     "name": "came_back",
+     "kind": "INT64",
+     "description": "For how many of them the customer bought again within that many weeks."
+    },
+    {
+     "name": "share_came_back",
+     "kind": "FLOAT64",
+     "description": "came_back divided by customer_weeks."
+    }
+   ]
+  },
+  {
+   "name": "spend_by_customer_percentile",
+   "shop": "the retailer",
+   "title": "Spend by hundredth of the customers, best first",
+   "description": "Question 5. The customers who bought, lined up from the highest spend to the lowest and cut into 100 parts of equal size. Part 1 is the top 1% of the customers.",
+   "rows": 100,
+   "columns": [
+    {
+     "name": "percentile",
+     "kind": "INT64",
+     "description": "1 for the customers who spent the most, 100 for those who spent the least."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are in the part."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces they bought."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What they spent, in the data's own price units."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "Their share of all spend."
+    },
+    {
+     "name": "cumulative_share_of_spend",
+     "kind": "FLOAT64",
+     "description": "The share of all spend of this part and every part above it. At part 10 it is the share of the top 10% of the customers."
+    }
+   ]
+  },
+  {
+   "name": "customers_across_years",
+   "shop": "the retailer",
+   "title": "Customers kept, lost and new in year 2",
+   "description": "Question 6. The customers who bought in year 1 or year 2, in three groups: kept (bought in both years), lost (first year only) and new (second year only).",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "1 for kept, 2 for lost, 3 for new."
+    },
+    {
+     "name": "customer_group",
+     "kind": "STRING",
+     "description": "The name of the group.",
+     "labels": [
+      "Kept: bought in both years",
+      "Lost: bought in the first year only",
+      "New: bought in the second year only"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are in the group."
+    },
+    {
+     "name": "share_of_year_1_customers",
+     "kind": "FLOAT64",
+     "description": "Of the customers who bought in year 1, the share in this group. Empty for the new customers."
+    },
+    {
+     "name": "share_of_year_2_customers",
+     "kind": "FLOAT64",
+     "description": "Of the customers who bought in year 2, the share in this group. Empty for the lost customers."
+    },
+    {
+     "name": "pieces_year_1",
+     "kind": "INT64",
+     "description": "The pieces the group bought in year 1."
+    },
+    {
+     "name": "pieces_year_2",
+     "kind": "INT64",
+     "description": "The pieces the group bought in year 2."
+    },
+    {
+     "name": "spend_year_1",
+     "kind": "FLOAT64",
+     "description": "What the group spent in year 1, in the data's own price units."
+    },
+    {
+     "name": "spend_year_2",
+     "kind": "FLOAT64",
+     "description": "What the group spent in year 2, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend_year_1",
+     "kind": "FLOAT64",
+     "description": "The group's share of the spend of year 1."
+    },
+    {
+     "name": "share_of_spend_year_2",
+     "kind": "FLOAT64",
+     "description": "The group's share of the spend of year 2."
+    }
+   ]
+  },
+  {
+   "name": "customers_by_age_group",
+   "shop": "the retailer",
+   "title": "Customers by age group",
+   "description": "Question 7. One row per age group and one for the customers whose age is not known: how many customers, how many of them bought, and what they bought and spent.",
+   "rows": 9,
+   "columns": [
+    {
+     "name": "age_group_order",
+     "kind": "INT64",
+     "description": "1 for the youngest group up to 8 for the oldest. 9 is \"Age not known\"."
+    },
+    {
+     "name": "age_group",
+     "kind": "STRING",
+     "description": "The ages of the group in words, for example \"20 to 24\".",
+     "labels": [
+      "16 to 19",
+      "20 to 24",
+      "25 to 29",
+      "30 to 39",
+      "40 to 49",
+      "50 to 59",
+      "60 to 69",
+      "70 and older",
+      "Age not known"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are in the group, whether they bought or not."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "The group's share of all customers."
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "How many customers of the group bought at least once."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces the group bought."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "The group's share of all pieces."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What the group spent, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "The group's share of all spend."
+    },
+    {
+     "name": "pieces_per_buying_customer",
+     "kind": "FLOAT64",
+     "description": "The average number of pieces of a customer of the group who bought."
+    },
+    {
+     "name": "spend_per_buying_customer",
+     "kind": "FLOAT64",
+     "description": "The average spend of a customer of the group who bought, in the data's own price units."
+    },
+    {
+     "name": "price_index",
+     "kind": "FLOAT64",
+     "description": "The average price of a piece in the group compared with the average price of all pieces, which is 100."
+    }
+   ]
+  },
+  {
+   "name": "baskets_by_size",
+   "shop": "the retailer",
+   "title": "Shopping days by number of pieces",
+   "description": "Question 8. Shopping days by the number of pieces bought. A shopping day is everything one customer bought on one day.",
+   "rows": 7,
+   "columns": [
+    {
+     "name": "basket_size_order",
+     "kind": "INT64",
+     "description": "1 to 5 for that many pieces, 6 for 6 to 9 pieces, 7 for 10 pieces or more."
+    },
+    {
+     "name": "basket_size",
+     "kind": "STRING",
+     "description": "The number of pieces in words.",
+     "labels": [
+      "1 piece",
+      "2 pieces",
+      "3 pieces",
+      "4 pieces",
+      "5 pieces",
+      "6 to 9 pieces",
+      "10 pieces or more"
+     ]
+    },
+    {
+     "name": "shopping_days",
+     "kind": "INT64",
+     "description": "How many shopping days had that many pieces."
+    },
+    {
+     "name": "share_of_shopping_days",
+     "kind": "FLOAT64",
+     "description": "Their share of all shopping days."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces bought on them."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What was spent on them, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "Their share of all spend."
+    }
+   ]
+  },
+  {
+   "name": "baskets_by_channel",
+   "shop": "the retailer",
+   "title": "Shopping days by sales channel",
+   "description": "Question 8. The average shopping day for each use of the sales channels: only channel 1, only channel 2, both on the same day, and all shopping days together.",
+   "rows": 4,
+   "columns": [
+    {
+     "name": "channel_use_order",
+     "kind": "INT64",
+     "description": "1 for only channel 1, 2 for only channel 2, 3 for both, 4 for all shopping days."
+    },
+    {
+     "name": "channel_use",
+     "kind": "STRING",
+     "description": "Only channel 1, Only channel 2, Both channels, or All shopping days.",
+     "labels": [
+      "Only channel 1",
+      "Only channel 2",
+      "Both channels",
+      "All shopping days"
+     ]
+    },
+    {
+     "name": "shopping_days",
+     "kind": "INT64",
+     "description": "How many shopping days there were of this kind."
+    },
+    {
+     "name": "share_of_shopping_days",
+     "kind": "FLOAT64",
+     "description": "Their share of all shopping days."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces bought on them."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What was spent on them, in the data's own price units."
+    },
+    {
+     "name": "pieces_per_shopping_day",
+     "kind": "FLOAT64",
+     "description": "The average number of pieces of one shopping day."
+    },
+    {
+     "name": "spend_per_shopping_day",
+     "kind": "FLOAT64",
+     "description": "The average spend of one shopping day, in the data's own price units."
+    },
+    {
+     "name": "price_index",
+     "kind": "FLOAT64",
+     "description": "The average price of a piece compared with the average price of all pieces, which is 100."
+    }
+   ]
+  },
+  {
+   "name": "baskets_by_channel_and_size",
+   "shop": "the retailer",
+   "title": "Shopping days by sales channel and number of pieces",
+   "description": "Question 8, the detail behind baskets_by_size and baskets_by_channel. Shopping days counted by the sales channels used that day and by the number of pieces bought.",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "channel_use_order",
+     "kind": "INT64",
+     "description": "1 for a day with only channel 1, 2 for only channel 2, 3 for both."
+    },
+    {
+     "name": "basket_size_order",
+     "kind": "INT64",
+     "description": "1 to 5 for that many pieces, 6 for 6 to 9 pieces, 7 for 10 pieces or more."
+    },
+    {
+     "name": "shopping_days",
+     "kind": "INT64",
+     "description": "How many shopping days there were of this kind."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces bought on them."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "What was spent on them, in the data's own price units."
+    }
+   ]
+  },
+  {
+   "name": "sales_by_index_group",
+   "shop": "the retailer",
+   "title": "Sales by index group",
+   "description": "Question 9. Products and sales by index group, which says for whom a product is.",
+   "rows": 5,
+   "columns": [
+    {
+     "name": "index_group_name",
+     "kind": "STRING",
+     "description": "Ladieswear, Baby/Children, Divided, Menswear or Sport.",
+     "labels": [
+      "Baby/Children",
+      "Divided",
+      "Ladieswear",
+      "Menswear",
+      "Sport"
+     ]
+    },
+    {
+     "name": "products",
+     "kind": "INT64",
+     "description": "How many products the group has in the product table."
+    },
+    {
+     "name": "share_of_products",
+     "kind": "FLOAT64",
+     "description": "The group's share of all products."
+    },
+    {
+     "name": "products_sold",
+     "kind": "INT64",
+     "description": "How many of its products were sold at least once."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "The group's share of all pieces."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "The spend, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "The group's share of all spend."
+    },
+    {
+     "name": "pieces_per_product_sold",
+     "kind": "FLOAT64",
+     "description": "The average number of pieces sold of a product that was sold at all."
+    },
+    {
+     "name": "price_index",
+     "kind": "FLOAT64",
+     "description": "The average price of a piece in the group compared with the average price of all pieces, which is 100."
+    }
+   ]
+  },
+  {
+   "name": "sales_by_product_group",
+   "shop": "the retailer",
+   "title": "Sales by product group",
+   "description": "Question 9. Products and sales by product group, which says what kind of thing a product is.",
+   "rows": 19,
+   "columns": [
+    {
+     "name": "product_group_name",
+     "kind": "STRING",
+     "description": "The kind of thing, for example \"Garment Upper body\" or \"Shoes\".",
+     "labels": [
+      "Accessories",
+      "Bags",
+      "Cosmetic",
+      "Fun",
+      "Furniture",
+      "Garment Full body",
+      "Garment Lower body",
+      "Garment Upper body",
+      "Garment and Shoe care",
+      "Interior textile",
+      "Items",
+      "Nightwear",
+      "Shoes",
+      "Socks & Tights",
+      "Stationery",
+      "Swimwear",
+      "Underwear",
+      "Underwear/nightwear",
+      "Unknown"
+     ]
+    },
+    {
+     "name": "products",
+     "kind": "INT64",
+     "description": "How many products the group has in the product table."
+    },
+    {
+     "name": "share_of_products",
+     "kind": "FLOAT64",
+     "description": "The group's share of all products."
+    },
+    {
+     "name": "products_sold",
+     "kind": "INT64",
+     "description": "How many of its products were sold at least once."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "The group's share of all pieces."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "The spend, in the data's own price units."
+    },
+    {
+     "name": "share_of_spend",
+     "kind": "FLOAT64",
+     "description": "The group's share of all spend."
+    },
+    {
+     "name": "pieces_per_product_sold",
+     "kind": "FLOAT64",
+     "description": "The average number of pieces sold of a product that was sold at all."
+    },
+    {
+     "name": "price_index",
+     "kind": "FLOAT64",
+     "description": "The average price of a piece in the group compared with the average price of all pieces, which is 100."
+    }
+   ]
+  },
+  {
+   "name": "sales_by_index_and_product_group",
+   "shop": "the retailer",
+   "title": "Sales by index group and product group",
+   "description": "Question 9, the detail behind sales_by_index_group and sales_by_product_group. Products and sales for each pair of index group and product group.",
+   "rows": 61,
+   "columns": [
+    {
+     "name": "index_group_name",
+     "kind": "STRING",
+     "description": "For whom the product is: Ladieswear, Baby/Children, Divided, Menswear or Sport.",
+     "labels": [
+      "Baby/Children",
+      "Divided",
+      "Ladieswear",
+      "Menswear",
+      "Sport"
+     ]
+    },
+    {
+     "name": "product_group_name",
+     "kind": "STRING",
+     "description": "What kind of thing the product is, for example \"Garment Upper body\".",
+     "labels": [
+      "Accessories",
+      "Bags",
+      "Cosmetic",
+      "Fun",
+      "Garment Full body",
+      "Garment Lower body",
+      "Garment Upper body",
+      "Interior textile",
+      "Nightwear",
+      "Shoes",
+      "Socks & Tights",
+      "Swimwear",
+      "Underwear",
+      "Underwear/nightwear",
+      "Unknown",
+      "Furniture",
+      "Garment and Shoe care",
+      "Items",
+      "Stationery"
+     ]
+    },
+    {
+     "name": "products",
+     "kind": "INT64",
+     "description": "How many products the pair has in the product table."
+    },
+    {
+     "name": "products_sold",
+     "kind": "INT64",
+     "description": "How many of them were sold at least once."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "The spend, in the data's own price units."
+    }
+   ]
+  },
+  {
+   "name": "range_newness_weekly",
+   "shop": "the retailer",
+   "title": "How new the range is, week by week",
+   "description": "Question 10. One row per week of year 2: how many different products were sold, how many for the first time, and how many of the week's pieces came from products first sold less than 4, 13, 26 or 52 weeks before.",
+   "rows": 52,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week."
+    },
+    {
+     "name": "products_sold",
+     "kind": "INT64",
+     "description": "How many different products were sold in the week."
+    },
+    {
+     "name": "products_first_sold",
+     "kind": "INT64",
+     "description": "How many of them were sold for the first time in the data."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold in the week."
+    },
+    {
+     "name": "pieces_under_4_weeks",
+     "kind": "INT64",
+     "description": "The pieces of products that were first sold less than 4 weeks before."
+    },
+    {
+     "name": "pieces_under_13_weeks",
+     "kind": "INT64",
+     "description": "The pieces of products that were first sold less than 13 weeks before."
+    },
+    {
+     "name": "pieces_under_26_weeks",
+     "kind": "INT64",
+     "description": "The pieces of products that were first sold less than 26 weeks before."
+    },
+    {
+     "name": "pieces_under_52_weeks",
+     "kind": "INT64",
+     "description": "The pieces of products that were first sold less than 52 weeks before."
+    },
+    {
+     "name": "share_under_4_weeks",
+     "kind": "FLOAT64",
+     "description": "pieces_under_4_weeks as a share of the week's pieces."
+    },
+    {
+     "name": "share_under_13_weeks",
+     "kind": "FLOAT64",
+     "description": "pieces_under_13_weeks as a share of the week's pieces."
+    },
+    {
+     "name": "share_under_26_weeks",
+     "kind": "FLOAT64",
+     "description": "pieces_under_26_weeks as a share of the week's pieces."
+    },
+    {
+     "name": "share_under_52_weeks",
+     "kind": "FLOAT64",
+     "description": "pieces_under_52_weeks as a share of the week's pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_price_levels",
+   "shop": "the retailer",
+   "title": "Products by the number of different prices they were sold at",
+   "description": "Markdown check. Products by the number of different prices they were sold at. A product with one price can show no markdown. Products that were never sold are not counted.",
+   "rows": 8,
+   "columns": [
+    {
+     "name": "price_levels_order",
+     "kind": "INT64",
+     "description": "1 to 5 for that many prices, 6 for 6 to 10 prices, 7 for 11 to 20, 8 for more than 20."
+    },
+    {
+     "name": "price_levels",
+     "kind": "STRING",
+     "description": "The number of prices in words.",
+     "labels": [
+      "1 price",
+      "2 prices",
+      "3 prices",
+      "4 prices",
+      "5 prices",
+      "6 to 10 prices",
+      "11 to 20 prices",
+      "More than 20 prices"
+     ]
+    },
+    {
+     "name": "products",
+     "kind": "INT64",
+     "description": "How many products were sold at that many different prices."
+    },
+    {
+     "name": "share_of_products",
+     "kind": "FLOAT64",
+     "description": "Their share of all products that were ever sold."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces of these products."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_depth",
+   "shop": "the retailer",
+   "title": "Pieces by the price paid, as a percentage of the regular price",
+   "description": "Markdown check. Pieces by the price paid, as a whole percentage of the regular price of the product. The regular price is the highest price that at least a tenth of the product's pieces reached. 95 percent or less counts as reduced.",
+   "rows": 106,
+   "columns": [
+    {
+     "name": "percent_of_regular_price",
+     "kind": "INT64",
+     "description": "The price paid as a percentage of the regular price, rounded to a whole number. 100 is the regular price itself. 105 stands for 105 percent and everything above it."
+    },
+    {
+     "name": "is_reduced",
+     "kind": "BOOL",
+     "description": "True for 95 percent or less."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold at that percentage."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_methods",
+   "shop": "the retailer",
+   "title": "Pieces by three ways of asking whether they were reduced",
+   "description": "Markdown check. Pieces by three answers to the question \"was it reduced?\", one for each way of finding the regular price. One row per combination that occurs. Where the three agree, the answer does not depend on the way.",
+   "rows": 5,
+   "columns": [
+    {
+     "name": "reduced_by_top_tenth",
+     "kind": "BOOL",
+     "description": "Reduced against the highest price that at least a tenth of the product's pieces reached. This is the way the project uses."
+    },
+    {
+     "name": "reduced_by_highest_price",
+     "kind": "BOOL",
+     "description": "Reduced against the highest price the product was ever sold at."
+    },
+    {
+     "name": "reduced_by_early_price",
+     "kind": "BOOL",
+     "description": "Reduced against the most common price of the product's first four weeks."
+    },
+    {
+     "name": "all_three_agree",
+     "kind": "BOOL",
+     "description": "True if the three answers are the same."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces with this combination of answers."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_same_day",
+   "shop": "the retailer",
+   "title": "One product on one day in one channel: do its buyers pay the same price?",
+   "description": "Markdown check. A product day is one product in one sales channel on one day. Product days by the number of pieces sold: how often every piece cost the same, how many pieces cost about the price that most paid that day, and how many of the reduced pieces were bought on a day whose own price was reduced.",
+   "rows": 6,
+   "columns": [
+    {
+     "name": "day_size_order",
+     "kind": "INT64",
+     "description": "1 for a product day with 1 piece, 2 for 2 to 4 pieces, 3 for 5 to 9, 4 for 10 to 19, 5 for 20 to 49, 6 for 50 pieces or more."
+    },
+    {
+     "name": "day_size",
+     "kind": "STRING",
+     "description": "The number of pieces in words.",
+     "labels": [
+      "1 piece",
+      "2 to 4 pieces",
+      "5 to 9 pieces",
+      "10 to 19 pieces",
+      "20 to 49 pieces",
+      "50 pieces or more"
+     ]
+    },
+    {
+     "name": "is_busy_day",
+     "kind": "BOOL",
+     "description": "True for 10 pieces or more. Only there does the price of the day say something."
+    },
+    {
+     "name": "product_days",
+     "kind": "INT64",
+     "description": "How many product days had that many pieces."
+    },
+    {
+     "name": "product_days_with_one_price",
+     "kind": "INT64",
+     "description": "On how many of them every piece cost exactly the same."
+    },
+    {
+     "name": "share_with_one_price",
+     "kind": "FLOAT64",
+     "description": "product_days_with_one_price as a share of the product days."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold on these product days."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    },
+    {
+     "name": "pieces_at_day_price",
+     "kind": "INT64",
+     "description": "How many of the pieces cost about the price of the day: within 96 and 104 percent of the price at which most pieces of the product were sold that day."
+    },
+    {
+     "name": "share_at_day_price",
+     "kind": "FLOAT64",
+     "description": "pieces_at_day_price as a share of the pieces."
+    },
+    {
+     "name": "reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of the pieces were reduced."
+    },
+    {
+     "name": "reduced_pieces_on_reduced_days",
+     "kind": "INT64",
+     "description": "How many of the reduced pieces were bought on a day whose price of the day was itself 95 percent of the regular price or less."
+    },
+    {
+     "name": "share_on_reduced_days",
+     "kind": "FLOAT64",
+     "description": "reduced_pieces_on_reduced_days as a share of the reduced pieces. Empty if there are none."
+    }
+   ]
+  },
+  {
+   "name": "markdown_by_weeks_on_sale",
+   "shop": "the retailer",
+   "title": "Reduced pieces by the weeks a product has been on sale",
+   "description": "Markdown check. For products first sold in year 2: pieces by the number of weeks the product had been on sale, and how many of them were reduced. The week of the first sale is week 0.",
+   "rows": 52,
+   "columns": [
+    {
+     "name": "weeks_on_sale",
+     "kind": "INT64",
+     "description": "Full weeks since the week of the product's first sale. 0 to 51."
+    },
+    {
+     "name": "products",
+     "kind": "INT64",
+     "description": "How many products were sold in such a week of their life."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold in such a week."
+    },
+    {
+     "name": "reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of them were reduced."
+    },
+    {
+     "name": "share_reduced",
+     "kind": "FLOAT64",
+     "description": "reduced_pieces as a share of the pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_weekly",
+   "shop": "the retailer",
+   "title": "Reduced pieces week by week",
+   "description": "Markdown check. One row per week: the pieces sold and how many of them were reduced. Not split by sales channel.",
+   "rows": 105,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week."
+    },
+    {
+     "name": "data_year",
+     "kind": "INT64",
+     "description": "1 or 2, as in kpi_weekly. Empty for the first, short week."
+    },
+    {
+     "name": "week_of_year",
+     "kind": "INT64",
+     "description": "The place of the week inside its year, 1 to 52, as in kpi_weekly."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold in the week."
+    },
+    {
+     "name": "reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of them were reduced."
+    },
+    {
+     "name": "share_reduced",
+     "kind": "FLOAT64",
+     "description": "reduced_pieces as a share of the week's pieces."
+    }
+   ]
+  },
+  {
+   "name": "markdown_by_channel",
+   "shop": "the retailer",
+   "title": "Reduced pieces by sales channel",
+   "description": "Markdown check. One row per sales channel: the pieces sold over the whole time of the data and how many of them were reduced.",
+   "rows": 2,
+   "columns": [
+    {
+     "name": "sales_channel",
+     "kind": "INT64",
+     "description": "1 or 2. Which is the shop and which is online is not confirmed."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces sold through the channel."
+    },
+    {
+     "name": "share_of_pieces",
+     "kind": "FLOAT64",
+     "description": "Their share of all pieces."
+    },
+    {
+     "name": "reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of them were reduced."
+    },
+    {
+     "name": "share_reduced",
+     "kind": "FLOAT64",
+     "description": "reduced_pieces as a share of the channel's pieces."
+    }
+   ]
+  },
+  {
+   "name": "target_weekly",
+   "shop": "the retailer",
+   "title": "Scored customers week by week, and how many of them bought",
+   "description": "Stage 2. One row per week that is predicted: how many customers are scored, how many of them bought in the week, and how many of the week's buyers had no row and so get no score. In a live week the five columns about what happened in the week are empty.",
+   "rows": 52,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week that is predicted, and its cut-off date."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "is_live_week",
+     "kind": "BOOL",
+     "description": "True for the last weeks of the data, on which the model is judged. Nothing about what happened in them is looked at before the replay of step 2.3."
+    },
+    {
+     "name": "scored_customers",
+     "kind": "INT64",
+     "description": "Customers with a row for the week. They bought in the 52 weeks before it."
+    },
+    {
+     "name": "scored_customers_who_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in the week. Empty in a live week."
+    },
+    {
+     "name": "share_of_scored_who_bought",
+     "kind": "FLOAT64",
+     "description": "scored_customers_who_bought divided by scored_customers. Empty in a live week."
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "Everybody who bought in the week, scored or not. Empty in a live week."
+    },
+    {
+     "name": "buying_customers_not_scored",
+     "kind": "INT64",
+     "description": "How many of the week's buyers had no row. They had not bought in the 52 weeks before. Empty in a live week."
+    },
+    {
+     "name": "share_of_buyers_scored",
+     "kind": "FLOAT64",
+     "description": "scored_customers_who_bought divided by buying_customers. Empty in a live week."
+    }
+   ]
+  },
+  {
+   "name": "target_by_feature_band",
+   "shop": "the retailer",
+   "title": "Who bought in the following week, by groups of three features",
+   "description": "Stage 2. Three features, each cut into a few groups, and for each group the share of its customers who bought in the following week. Counted on every scored customer in every one of the 40 weeks to learn from. The live weeks are left out.",
+   "rows": 19,
+   "columns": [
+    {
+     "name": "feature_order",
+     "kind": "INT64",
+     "description": "1 for the days since the last purchase, 2 for the weeks with a purchase in the last 52 weeks, 3 for the weeks with a purchase a year ago."
+    },
+    {
+     "name": "feature_name",
+     "kind": "STRING",
+     "description": "The feature in words.",
+     "labels": [
+      "Days since the last purchase",
+      "Weeks with a purchase in the last 52 weeks",
+      "Weeks with a purchase a year ago"
+     ]
+    },
+    {
+     "name": "band_order",
+     "kind": "INT64",
+     "description": "The place of the group among the groups of its feature, counted from 1."
+    },
+    {
+     "name": "band_name",
+     "kind": "STRING",
+     "description": "The group in words, such as \"8 to 14 days\".",
+     "labels": [
+      "1 to 7 days",
+      "8 to 14 days",
+      "15 to 28 days",
+      "29 to 56 days",
+      "57 to 91 days",
+      "92 to 182 days",
+      "183 to 364 days",
+      "1 week",
+      "2 weeks",
+      "3 to 4 weeks",
+      "5 to 8 weeks",
+      "9 to 13 weeks",
+      "14 to 26 weeks",
+      "27 to 52 weeks",
+      "None of the 4 weeks",
+      "1 of the 4 weeks",
+      "2 of the 4 weeks",
+      "3 of the 4 weeks",
+      "All 4 weeks"
+     ]
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "How many times a scored customer was in this group in a week to learn from."
+    },
+    {
+     "name": "customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "In how many of them the customer bought in the week that followed."
+    },
+    {
+     "name": "share_that_bought",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought divided by customer_weeks."
+    }
+   ]
+  },
+  {
+   "name": "propensity_contest",
+   "shop": "the retailer",
+   "title": "The models, blends and simple rules on the selection weeks",
+   "description": "Step 2.2. One row for each model, each blend of models and each of the two simple rules: how many buyers it found in the top tenth of the customers, added up over the selection weeks. The models had learned from the training weeks only. The model that found the most buyers is the best one.",
+   "rows": 18,
+   "columns": [
+    {
+     "name": "candidate_order",
+     "kind": "INT64",
+     "description": "The place in the list, from simple to involved."
+    },
+    {
+     "name": "candidate",
+     "kind": "STRING",
+     "description": "The name of the model, blend or rule.",
+     "labels": [
+      "Logistic regression",
+      "Polynomial regression",
+      "Decision tree, 6 levels",
+      "Decision tree, 12 levels",
+      "Random forest",
+      "Gradient boosting, scikit-learn",
+      "LightGBM, first 16 features",
+      "LightGBM, 100 trees",
+      "LightGBM, 500 trees",
+      "XGBoost, 100 trees",
+      "XGBoost, 500 trees",
+      "Neural network, 2 layers",
+      "Neural network, 3 layers",
+      "Blend: boosting and network",
+      "Blend: three kinds of boosting",
+      "Blend: boosting, network, forest",
+      "Bought most often",
+      "Bought most recently"
+     ]
+    },
+    {
+     "name": "family",
+     "kind": "STRING",
+     "description": "The kind of model, such as \"LightGBM\".",
+     "labels": [
+      "Logistic regression",
+      "Polynomial regression",
+      "Decision tree",
+      "Random forest",
+      "Gradient boosting",
+      "LightGBM",
+      "XGBoost",
+      "Neural network",
+      "Blend",
+      "Simple rule"
+     ]
+    },
+    {
+     "name": "kind",
+     "kind": "STRING",
+     "description": "A single model, a blend of models, or a simple rule.",
+     "labels": [
+      "A single model",
+      "A blend of models",
+      "A simple rule"
+     ]
+    },
+    {
+     "name": "settings",
+     "kind": "STRING",
+     "description": "Its main settings, in a few words.",
+     "labels": [
+      "55 inputs on one scale",
+      "55 inputs, 136 squares and products",
+      "Up to 6 questions in a row",
+      "Up to 12 questions in a row",
+      "200 trees, each on a tenth of the rows",
+      "200 trees of 31 leaves, learning rate 0.1",
+      "100 trees of 31 leaves, learning rate 0.1",
+      "500 trees of 63 leaves, learning rate 0.05",
+      "100 trees of 6 levels, learning rate 0.3",
+      "500 trees of 6 levels, learning rate 0.05",
+      "64 and 32 units, dropout 0.1",
+      "256, 128 and 64 units, dropout 0.3",
+      "Best boosting model and best network",
+      "scikit-learn, best LightGBM, best XGBoost",
+      "Best boosting model, best network, forest",
+      "No model, two features"
+     ]
+    },
+    {
+     "name": "inputs",
+     "kind": "INT64",
+     "description": "How many numbers about a customer it is given."
+    },
+    {
+     "name": "customer_weeks_learned_from",
+     "kind": "INT64",
+     "description": "How many rows it learned from. The slower methods learn from two million rows drawn by chance. Empty for a blend and for a rule."
+    },
+    {
+     "name": "member_1",
+     "kind": "STRING",
+     "description": "The first model that a blend averages. Empty for anything else.",
+     "labels": [
+      "XGBoost, 500 trees",
+      "Gradient boosting, scikit-learn"
+     ]
+    },
+    {
+     "name": "member_2",
+     "kind": "STRING",
+     "description": "The second model that a blend averages.",
+     "labels": [
+      "Neural network, 3 layers",
+      "LightGBM, 500 trees"
+     ]
+    },
+    {
+     "name": "member_3",
+     "kind": "STRING",
+     "description": "The third model, if the blend has three.",
+     "labels": [
+      "XGBoost, 500 trees",
+      "Random forest"
+     ]
+    },
+    {
+     "name": "selection_weeks",
+     "kind": "INT64",
+     "description": "How many weeks are added together."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "Scored customers, added up over the selection weeks."
+    },
+    {
+     "name": "customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in their week."
+    },
+    {
+     "name": "customer_weeks_in_top_tenth",
+     "kind": "INT64",
+     "description": "How many stand in the top tenth of their week."
+    },
+    {
+     "name": "top_tenth_customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of those bought in their week."
+    },
+    {
+     "name": "share_of_buyers_found",
+     "kind": "FLOAT64",
+     "description": "top_tenth_customer_weeks_that_bought divided by customer_weeks_that_bought. The measure of the comparison. A tenth picked by chance would hold a share of 0.1."
+    },
+    {
+     "name": "lowest_weekly_share",
+     "kind": "FLOAT64",
+     "description": "The same share in the worst single week."
+    },
+    {
+     "name": "highest_weekly_share",
+     "kind": "FLOAT64",
+     "description": "The same share in the best single week."
+    },
+    {
+     "name": "area_under_the_curve",
+     "kind": "FLOAT64",
+     "description": "AUC, averaged over the weeks. Of one customer who bought and one who did not, how often has the one who bought the higher score? 0.5 is a coin toss."
+    },
+    {
+     "name": "log_loss",
+     "kind": "FLOAT64",
+     "description": "How far the scores are from what happened, when each is read as a chance. Lower is better. Empty for a rule."
+    },
+    {
+     "name": "is_the_best",
+     "kind": "BOOL",
+     "description": "True for the model that the rule of the comparison names as the best."
+    }
+   ]
+  },
+  {
+   "name": "propensity_model",
+   "shop": "the retailer",
+   "title": "The best model, and the weeks it had learned from",
+   "description": "Step 2.2. One row about the best model: its name, the weeks it had learned from before it gave its scores, the weeks it gave scores for, and the day and the libraries of the run.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "model",
+     "kind": "STRING",
+     "description": "The name of the best model of the comparison.",
+     "labels": [
+      "Neural network, 3 layers"
+     ]
+    },
+    {
+     "name": "models_in_the_blend",
+     "kind": "INT64",
+     "description": "1 for a single model, 2 or 3 if the best one is a blend."
+    },
+    {
+     "name": "first_training_week",
+     "kind": "DATE",
+     "description": "The first week it learned from."
+    },
+    {
+     "name": "last_training_week",
+     "kind": "DATE",
+     "description": "The last week it learned from. It lies before the first scored week."
+    },
+    {
+     "name": "training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it learned from."
+    },
+    {
+     "name": "training_customer_weeks",
+     "kind": "INT64",
+     "description": "The scored customers of those weeks, added up."
+    },
+    {
+     "name": "training_customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in their week."
+    },
+    {
+     "name": "customer_weeks_learned_from",
+     "kind": "INT64",
+     "description": "How many of those rows the model learned from: all of them, or two million drawn by chance for a slower method."
+    },
+    {
+     "name": "first_scored_week",
+     "kind": "DATE",
+     "description": "The first week it gave scores for."
+    },
+    {
+     "name": "last_scored_week",
+     "kind": "DATE",
+     "description": "The last week it gave scores for."
+    },
+    {
+     "name": "scored_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it gave scores for."
+    },
+    {
+     "name": "scored_customer_weeks",
+     "kind": "INT64",
+     "description": "How many scores it gave."
+    },
+    {
+     "name": "scores_fingerprint",
+     "kind": "STRING",
+     "description": "A short code worked out from all the scores. Two runs that give the same scores give the same code.",
+     "labels": [
+      "scores-269f4799bba7c7f1"
+     ]
+    },
+    {
+     "name": "run_on",
+     "kind": "DATE",
+     "description": "The day on which the job ran."
+    },
+    {
+     "name": "version_of_numpy",
+     "kind": "STRING",
+     "description": "The version of the library NumPy.",
+     "labels": [
+      "numpy 2.5.5"
+     ]
+    },
+    {
+     "name": "version_of_scipy",
+     "kind": "STRING",
+     "description": "The version of the library SciPy.",
+     "labels": [
+      "scipy 1.18.1"
+     ]
+    },
+    {
+     "name": "version_of_scikit_learn",
+     "kind": "STRING",
+     "description": "The version of the library scikit-learn.",
+     "labels": [
+      "scikit-learn 1.10.0"
+     ]
+    },
+    {
+     "name": "version_of_lightgbm",
+     "kind": "STRING",
+     "description": "The version of the library LightGBM.",
+     "labels": [
+      "lightgbm 4.7.0"
+     ]
+    },
+    {
+     "name": "version_of_xgboost_cpu",
+     "kind": "STRING",
+     "description": "The version of the library XGBoost.",
+     "labels": [
+      "xgboost-cpu 3.5.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "propensity_lift_weekly",
+   "shop": "the retailer",
+   "title": "Buyers found in the top tenth, judging week by judging week",
+   "description": "Step 2.2. One row per judging week: how many of the week's buyers stand in the top tenth of the customers, by the score of the best model and by two simple rules. The model had not learned from these weeks.",
+   "rows": 12,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the judging week."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "scored_customers",
+     "kind": "INT64",
+     "description": "Customers with a score for the week."
+    },
+    {
+     "name": "scored_customers_who_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in the week."
+    },
+    {
+     "name": "customers_in_top_tenth",
+     "kind": "INT64",
+     "description": "How many customers the top tenth holds. The same for all three lines."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_model",
+     "kind": "INT64",
+     "description": "Buyers in the top tenth when the customers stand by the score of the model."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_most_often",
+     "kind": "INT64",
+     "description": "The same when they stand by \"bought most often\"."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_most_recent",
+     "kind": "INT64",
+     "description": "The same when they stand by \"bought most recently\"."
+    },
+    {
+     "name": "share_of_buyers_found_model",
+     "kind": "FLOAT64",
+     "description": "top_tenth_customers_who_bought_model divided by scored_customers_who_bought. A tenth picked by chance would hold a share of 0.1."
+    },
+    {
+     "name": "share_of_buyers_found_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_buyers_found_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    }
+   ]
+  },
+  {
+   "name": "propensity_lift",
+   "shop": "the retailer",
+   "title": "Buyers found when more or fewer customers are reached",
+   "description": "Step 2.2. One row for each of 13 places at which the line of customers is cut, from its first hundredth to the whole line: how many buyers stand before the cut, added up over the judging weeks, for the best model and for two simple rules.",
+   "rows": 13,
+   "columns": [
+    {
+     "name": "top_percent",
+     "kind": "INT64",
+     "description": "Where the line is cut. 10 means the first tenth, 100 the whole line."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "How many customers stand before the cut, added up over the judging weeks. The same for all three lines."
+    },
+    {
+     "name": "customer_weeks_that_bought_model",
+     "kind": "INT64",
+     "description": "How many of them bought in their week, by the score of the model."
+    },
+    {
+     "name": "customer_weeks_that_bought_most_often",
+     "kind": "INT64",
+     "description": "The same by \"bought most often\"."
+    },
+    {
+     "name": "customer_weeks_that_bought_most_recent",
+     "kind": "INT64",
+     "description": "The same by \"bought most recently\"."
+    },
+    {
+     "name": "share_of_buyers_found_model",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_model divided by all scored customers who bought."
+    },
+    {
+     "name": "share_of_buyers_found_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_buyers_found_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    }
+   ]
+  },
+  {
+   "name": "propensity_feature_importance",
+   "shop": "the retailer",
+   "title": "What the best model leans on",
+   "description": "Step 2.2. What the best model leans on. One row for each input and each group of inputs: the buyers that the model finds in the top tenth, before and after the values of that input are shuffled among the customers of a week. Measured in the selection weeks.",
+   "rows": 63,
+   "columns": [
+    {
+     "name": "kind",
+     "kind": "STRING",
+     "description": "One input, or a group of inputs.",
+     "labels": [
+      "A group of inputs",
+      "One input"
+     ]
+    },
+    {
+     "name": "input_order",
+     "kind": "INT64",
+     "description": "The place in the list. The groups come first."
+    },
+    {
+     "name": "input_name",
+     "kind": "STRING",
+     "description": "The name of the input or of the group.",
+     "labels": [
+      "How recently",
+      "How often",
+      "How much",
+      "The rhythm",
+      "More or less than before",
+      "The basket",
+      "The sales channel",
+      "This time a year ago",
+      "days since last purchase",
+      "weeks since first purchase",
+      "weeks with purchase last 4",
+      "shopping days last 4",
+      "pieces last 4",
+      "spend last 4",
+      "weeks with purchase last 13",
+      "shopping days last 13",
+      "pieces last 13",
+      "spend last 13",
+      "weeks with purchase last 52",
+      "shopping days last 52",
+      "pieces last 52",
+      "spend last 52",
+      "pieces channel 2 last 52",
+      "weeks with purchase a year ago",
+      "weeks with purchase last 26",
+      "shopping days last 26",
+      "pieces last 26",
+      "spend last 26",
+      "pieces channel 2 last 4",
+      "pieces channel 2 last 13",
+      "weeks with channel 1 last 52",
+      "weeks with channel 2 last 52",
+      "different articles by week last 52",
+      "most pieces in a week last 52",
+      "pieces in last purchase week",
+      "spend in last purchase week",
+      "pieces channel 2 in last purchase week",
+      "weeks since second last purchase week",
+      "current run of weeks",
+      "weeks with purchase last 2",
+      "weeks with purchase last 8",
+      "longest run of weeks",
+      "gap between last two purchase weeks",
+      "longest break in weeks",
+      "typical wait in weeks",
+      "waited against typical wait",
+      "waited against last gap",
+      "share of purchase weeks in last 4",
+      "share of purchase weeks in last 13",
+      "share of pieces in last 13",
+      "share of spend in last 13",
+      "pieces per shopping day",
+      "spend per piece",
+      "spend per shopping day",
+      "shopping days per purchase week",
+      "pieces per different product",
+      "share of pieces in largest week",
+      "spend per piece in last purchase week",
+      "share of pieces through channel 2",
+      "share through channel 2 in last purchase week",
+      "uses both channels",
+      "bought in the same week a year ago",
+      "weeks with purchase in the quarter a year ago"
+     ]
+    },
+    {
+     "name": "group_name",
+     "kind": "STRING",
+     "description": "The group that an input belongs to.",
+     "labels": [
+      "How recently",
+      "How often",
+      "How much",
+      "The rhythm",
+      "More or less than before",
+      "The basket",
+      "The sales channel",
+      "This time a year ago"
+     ]
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The rows this was measured on."
+    },
+    {
+     "name": "customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in their week."
+    },
+    {
+     "name": "top_tenth_customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "The buyers found in the top tenth with nothing shuffled."
+    },
+    {
+     "name": "top_tenth_customer_weeks_that_bought_when_shuffled",
+     "kind": "INT64",
+     "description": "The buyers found in the top tenth after the shuffling."
+    },
+    {
+     "name": "share_of_found_buyers_lost",
+     "kind": "FLOAT64",
+     "description": "How many of the found buyers drop out of the top tenth after the shuffling, as a share. Around zero means that the model does not lean on the input."
+    }
+   ]
+  },
+  {
+   "name": "replay_weekly",
+   "shop": "the retailer",
+   "title": "Buyers found in the top tenth, live week by live week",
+   "description": "Step 2.3. One row per live week of the replay: how many of the week's buyers stand in the top tenth of the customers, by the score of the best model and by two simple rules, how many buyers the model expected, and what the top tenth bought. The scores were fixed before anything about these weeks was read.",
+   "rows": 12,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the live week."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "scored_customers",
+     "kind": "INT64",
+     "description": "Customers with a score for the week."
+    },
+    {
+     "name": "scored_customers_who_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in the week."
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "Everybody who bought in the week, with or without a score."
+    },
+    {
+     "name": "buying_customers_not_scored",
+     "kind": "INT64",
+     "description": "How many of the week's buyers had no score. They stand in no line."
+    },
+    {
+     "name": "customers_in_top_tenth",
+     "kind": "INT64",
+     "description": "How many customers the top tenth holds. The same for all three lines."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_model",
+     "kind": "INT64",
+     "description": "Buyers in the top tenth when the customers stand by the score of the model."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_most_often",
+     "kind": "INT64",
+     "description": "The same when they stand by \"bought most often\"."
+    },
+    {
+     "name": "top_tenth_customers_who_bought_most_recent",
+     "kind": "INT64",
+     "description": "The same when they stand by \"bought most recently\"."
+    },
+    {
+     "name": "share_of_all_buyers_found_model",
+     "kind": "FLOAT64",
+     "description": "top_tenth_customers_who_bought_model divided by buying_customers: the share of all of the week's buyers who stand in the top tenth of the model."
+    },
+    {
+     "name": "share_of_all_buyers_found_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_all_buyers_found_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    },
+    {
+     "name": "share_of_scored_buyers_found_model",
+     "kind": "FLOAT64",
+     "description": "top_tenth_customers_who_bought_model divided by scored_customers_who_bought, the measure of step 2.2. A tenth picked by chance would hold a share of 0.1."
+    },
+    {
+     "name": "share_of_scored_buyers_found_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_scored_buyers_found_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    },
+    {
+     "name": "scored_customers_expected_to_buy",
+     "kind": "INT64",
+     "description": "The buyers that the model expected among the scored customers: their scores added up, rounded to a whole customer."
+    },
+    {
+     "name": "top_tenth_customers_expected_to_buy",
+     "kind": "INT64",
+     "description": "The buyers that the model expected in its own top tenth."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "All pieces sold in the week, to customers with and without a score."
+    },
+    {
+     "name": "top_tenth_pieces_model",
+     "kind": "INT64",
+     "description": "The pieces bought in the week by the top tenth of the model."
+    },
+    {
+     "name": "top_tenth_pieces_most_often",
+     "kind": "INT64",
+     "description": "The same for the top tenth of \"bought most often\"."
+    },
+    {
+     "name": "top_tenth_pieces_most_recent",
+     "kind": "INT64",
+     "description": "The same for the top tenth of \"bought most recently\"."
+    },
+    {
+     "name": "share_of_pieces_model",
+     "kind": "FLOAT64",
+     "description": "top_tenth_pieces_model divided by pieces."
+    },
+    {
+     "name": "share_of_pieces_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_pieces_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    },
+    {
+     "name": "spend",
+     "kind": "FLOAT64",
+     "description": "The prices of all pieces sold in the week added up, in the data's own price units. It is not a currency."
+    },
+    {
+     "name": "top_tenth_spend_model",
+     "kind": "FLOAT64",
+     "description": "What the top tenth of the model spent in the week, in price units."
+    },
+    {
+     "name": "top_tenth_spend_most_often",
+     "kind": "FLOAT64",
+     "description": "The same for the top tenth of \"bought most often\"."
+    },
+    {
+     "name": "top_tenth_spend_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same for the top tenth of \"bought most recently\"."
+    },
+    {
+     "name": "share_of_spend_model",
+     "kind": "FLOAT64",
+     "description": "top_tenth_spend_model divided by spend."
+    },
+    {
+     "name": "share_of_spend_most_often",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most often\"."
+    },
+    {
+     "name": "share_of_spend_most_recent",
+     "kind": "FLOAT64",
+     "description": "The same share for \"bought most recently\"."
+    }
+   ]
+  },
+  {
+   "name": "replay_model",
+   "shop": "the retailer",
+   "title": "The model of the replay, and the weeks it had learned from",
+   "description": "Step 2.3. One row about the model of the replay: its name, the weeks it had learned from before it gave its scores, the live weeks it gave scores for, and the day and the libraries of the run.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "model",
+     "kind": "STRING",
+     "description": "The name of the model. It is the best model of the comparison of step 2.2.",
+     "labels": [
+      "Neural network, 3 layers"
+     ]
+    },
+    {
+     "name": "models_in_the_blend",
+     "kind": "INT64",
+     "description": "1 for a single model, 2 or 3 if it is a blend."
+    },
+    {
+     "name": "first_training_week",
+     "kind": "DATE",
+     "description": "The first week it learned from."
+    },
+    {
+     "name": "last_training_week",
+     "kind": "DATE",
+     "description": "The last week it learned from. It lies before the first live week."
+    },
+    {
+     "name": "training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it learned from."
+    },
+    {
+     "name": "training_customer_weeks",
+     "kind": "INT64",
+     "description": "The scored customers of those weeks, added up."
+    },
+    {
+     "name": "training_customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in their week."
+    },
+    {
+     "name": "customer_weeks_learned_from",
+     "kind": "INT64",
+     "description": "How many of those rows the model learned from: all of them, or two million drawn by chance for a slower method."
+    },
+    {
+     "name": "first_scored_week",
+     "kind": "DATE",
+     "description": "The first week it gave scores for, the first live week."
+    },
+    {
+     "name": "last_scored_week",
+     "kind": "DATE",
+     "description": "The last week it gave scores for, the last live week."
+    },
+    {
+     "name": "scored_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it gave scores for."
+    },
+    {
+     "name": "scored_customer_weeks",
+     "kind": "INT64",
+     "description": "How many scores it gave."
+    },
+    {
+     "name": "scores_fingerprint",
+     "kind": "STRING",
+     "description": "A short code worked out from all the scores, before the job read what happened in the live weeks. Two runs that give the same scores give the same code.",
+     "labels": [
+      "scores-86fbcb4eeb35f6e9"
+     ]
+    },
+    {
+     "name": "run_on",
+     "kind": "DATE",
+     "description": "The day on which the job ran."
+    },
+    {
+     "name": "version_of_numpy",
+     "kind": "STRING",
+     "description": "The version of the library NumPy.",
+     "labels": [
+      "numpy 2.5.5"
+     ]
+    },
+    {
+     "name": "version_of_scipy",
+     "kind": "STRING",
+     "description": "The version of the library SciPy.",
+     "labels": [
+      "scipy 1.18.1"
+     ]
+    },
+    {
+     "name": "version_of_scikit_learn",
+     "kind": "STRING",
+     "description": "The version of the library scikit-learn.",
+     "labels": [
+      "scikit-learn 1.10.0"
+     ]
+    },
+    {
+     "name": "version_of_lightgbm",
+     "kind": "STRING",
+     "description": "The version of the library LightGBM.",
+     "labels": [
+      "lightgbm 4.7.0"
+     ]
+    },
+    {
+     "name": "version_of_xgboost_cpu",
+     "kind": "STRING",
+     "description": "The version of the library XGBoost.",
+     "labels": [
+      "xgboost-cpu 3.5.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "customer_groups",
+   "shop": "the retailer",
+   "title": "The customer groups: how large, what they bought, what they did next",
+   "description": "Stage 2B. One row per customer group, eight in all: how many customers it has, what they bought and spent in the 52 weeks before the day of the groups, 1 Jul 2020, and what they did in the 12 weeks from that day on. The groups are those of dim_customer_groups. A figure about 1 to 9 customers is left empty.",
+   "rows": 8,
+   "columns": [
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The place of the group on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New, 5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet."
+    },
+    {
+     "name": "customer_group",
+     "kind": "STRING",
+     "description": "The name of the group. dim_customer_groups has the rule of each group.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New",
+      "Back",
+      "Slipping away",
+      "Gone",
+      "No purchase yet"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the customer file are in the group."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "customers as a share of all customers of the customer file."
+    },
+    {
+     "name": "customers_with_fashion_news",
+     "kind": "INT64",
+     "description": "How many customers of the group get the fashion news, regularly or monthly, by the customer file."
+    },
+    {
+     "name": "customer_weeks_with_purchase",
+     "kind": "INT64",
+     "description": "The weeks with a purchase among the 52 weeks before the day of the groups, added up over the customers of the group. Divided by customers it says in how many of the 52 weeks a customer of the group bought."
+    },
+    {
+     "name": "pieces_last_52",
+     "kind": "INT64",
+     "description": "How many pieces the group bought in the 52 weeks before the day of the groups."
+    },
+    {
+     "name": "share_of_pieces_last_52",
+     "kind": "FLOAT64",
+     "description": "pieces_last_52 as a share of all pieces sold in those 52 weeks."
+    },
+    {
+     "name": "spend_last_52",
+     "kind": "FLOAT64",
+     "description": "What the group spent in those 52 weeks, in the data's own price units. Not a currency."
+    },
+    {
+     "name": "share_of_spend_last_52",
+     "kind": "FLOAT64",
+     "description": "spend_last_52 as a share of all that was spent in those 52 weeks."
+    },
+    {
+     "name": "pieces_channel_2_last_52",
+     "kind": "INT64",
+     "description": "How many of the pieces of those 52 weeks came through sales channel 2."
+    },
+    {
+     "name": "price_index_last_52",
+     "kind": "FLOAT64",
+     "description": "The average price of a piece that the group bought in those 52 weeks, compared with the average price of all pieces of those weeks, which is 100."
+    },
+    {
+     "name": "customers_who_bought_afterwards",
+     "kind": "INT64",
+     "description": "How many customers of the group bought at least once in the weeks from the day of the groups to the end of the data, 1 Jul to 22 Sep 2020."
+    },
+    {
+     "name": "share_who_bought_afterwards",
+     "kind": "FLOAT64",
+     "description": "customers_who_bought_afterwards as a share of the customers of the group."
+    },
+    {
+     "name": "pieces_afterwards",
+     "kind": "INT64",
+     "description": "How many pieces the group bought in the weeks from the day of the groups on."
+    },
+    {
+     "name": "share_of_pieces_afterwards",
+     "kind": "FLOAT64",
+     "description": "pieces_afterwards as a share of all pieces sold in those weeks."
+    }
+   ]
+  },
+  {
+   "name": "customer_groups_by_age_group",
+   "shop": "the retailer",
+   "title": "The customer groups by age group",
+   "description": "Stage 2B. One row per customer group and age group, 8 times 9 rows: how many customers of the customer group are in the age group. The age groups are those of customers_by_age_group. A count of 1 to 9 customers is left empty.",
+   "rows": 72,
+   "columns": [
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The place of the customer group on a page, 1 to 8."
+    },
+    {
+     "name": "customer_group",
+     "kind": "STRING",
+     "description": "The name of the customer group.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New",
+      "Back",
+      "Slipping away",
+      "Gone",
+      "No purchase yet"
+     ]
+    },
+    {
+     "name": "age_group_order",
+     "kind": "INT64",
+     "description": "The place of the age group, youngest first. 9 is \"Age not known\"."
+    },
+    {
+     "name": "age_group",
+     "kind": "STRING",
+     "description": "The age group in words, such as \"20 to 24\".",
+     "labels": [
+      "16 to 19",
+      "20 to 24",
+      "25 to 29",
+      "30 to 39",
+      "40 to 49",
+      "50 to 59",
+      "60 to 69",
+      "70 and older",
+      "Age not known"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the customer group are in the age group."
+    },
+    {
+     "name": "share_of_group",
+     "kind": "FLOAT64",
+     "description": "customers as a share of all customers of the customer group."
+    }
+   ]
+  },
+  {
+   "name": "customer_moves",
+   "shop": "the retailer",
+   "title": "Customers by their group on the earlier day and on the later day",
+   "description": "Stage 2B. One row per pair of a group of the earlier day, 25 Sep 2019, and a group of the later day, 23 Sep 2020: how many customers were in the first and are in the second a year later. 6 times 8 rows. The groups are those of dim_customer_moves. A count of 1 to 9 customers is left empty.",
+   "rows": 48,
+   "columns": [
+    {
+     "name": "earlier_group_order",
+     "kind": "INT64",
+     "description": "The place of the group of the earlier day on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New or Back, 6 Slipping away, 7 Gone or No purchase yet."
+    },
+    {
+     "name": "earlier_group",
+     "kind": "STRING",
+     "description": "The name of the group of the earlier day.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New or Back",
+      "Slipping away",
+      "Gone or No purchase yet"
+     ]
+    },
+    {
+     "name": "later_group_order",
+     "kind": "INT64",
+     "description": "The place of the group of the later day on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New, 5 Back, 6 Slipping away, 7 Gone, 8 No purchase yet."
+    },
+    {
+     "name": "later_group",
+     "kind": "STRING",
+     "description": "The name of the group of the later day.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New",
+      "Back",
+      "Slipping away",
+      "Gone",
+      "No purchase yet"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers were in the earlier group on the earlier day and are in the later group on the later day."
+    },
+    {
+     "name": "customers_of_the_earlier_group",
+     "kind": "INT64",
+     "description": "How many customers the earlier group had in all. The same in its eight rows."
+    },
+    {
+     "name": "share_of_the_earlier_group",
+     "kind": "FLOAT64",
+     "description": "customers as a share of customers_of_the_earlier_group: of the customers of the earlier group, the share who are in the later group a year later."
+    },
+    {
+     "name": "customers_of_the_later_group",
+     "kind": "INT64",
+     "description": "How many customers the later group has in all. The same in its six rows."
+    },
+    {
+     "name": "share_of_the_later_group",
+     "kind": "FLOAT64",
+     "description": "customers as a share of customers_of_the_later_group: of the customers of the later group, the share who came from the earlier group."
+    }
+   ]
+  },
+  {
+   "name": "customer_moves_by_earlier_group",
+   "shop": "the retailer",
+   "title": "The groups of the earlier day: what they did in the year that followed",
+   "description": "Stage 2B. One row per group of the earlier day, 25 Sep 2019, six in all: how many customers it had, how many of them bought in the year that followed, in how many weeks they bought before and after, and its share of the pieces and of the spend of each year. Year 1 is the 52 weeks before the earlier day and year 2 the 52 weeks after it. A figure about 1 to 9 customers is left empty.",
+   "rows": 6,
+   "columns": [
+    {
+     "name": "earlier_group_order",
+     "kind": "INT64",
+     "description": "The place of the group of the earlier day on a page. 1 Frequent, 2 Regular, 3 Occasional, 4 New or Back, 6 Slipping away, 7 Gone or No purchase yet."
+    },
+    {
+     "name": "earlier_group",
+     "kind": "STRING",
+     "description": "The name of the group of the earlier day.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New or Back",
+      "Slipping away",
+      "Gone or No purchase yet"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the customer file were in the group on the earlier day."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "customers as a share of all customers of the customer file."
+    },
+    {
+     "name": "customers_who_bought_in_year_2",
+     "kind": "INT64",
+     "description": "How many customers of the group bought at least once in year 2, the 52 weeks from the earlier day to the end of the data."
+    },
+    {
+     "name": "share_who_bought_in_year_2",
+     "kind": "FLOAT64",
+     "description": "customers_who_bought_in_year_2 as a share of the customers of the group."
+    },
+    {
+     "name": "customer_weeks_with_purchase_year_1",
+     "kind": "INT64",
+     "description": "The weeks with a purchase in year 1, added up over the customers of the group. Divided by customers it says in how many of the 52 weeks a customer of the group bought."
+    },
+    {
+     "name": "customer_weeks_with_purchase_year_2",
+     "kind": "INT64",
+     "description": "The same for year 2."
+    },
+    {
+     "name": "pieces_year_1",
+     "kind": "INT64",
+     "description": "How many pieces the group bought in year 1."
+    },
+    {
+     "name": "share_of_pieces_year_1",
+     "kind": "FLOAT64",
+     "description": "pieces_year_1 as a share of all pieces sold in year 1."
+    },
+    {
+     "name": "pieces_year_2",
+     "kind": "INT64",
+     "description": "How many pieces the group bought in year 2."
+    },
+    {
+     "name": "share_of_pieces_year_2",
+     "kind": "FLOAT64",
+     "description": "pieces_year_2 as a share of all pieces sold in year 2."
+    },
+    {
+     "name": "spend_year_1",
+     "kind": "FLOAT64",
+     "description": "What the group spent in year 1, in the data's own price units. Not a currency."
+    },
+    {
+     "name": "share_of_spend_year_1",
+     "kind": "FLOAT64",
+     "description": "spend_year_1 as a share of all that was spent in year 1."
+    },
+    {
+     "name": "spend_year_2",
+     "kind": "FLOAT64",
+     "description": "What the group spent in year 2, in the data's own price units. Not a currency."
+    },
+    {
+     "name": "share_of_spend_year_2",
+     "kind": "FLOAT64",
+     "description": "spend_year_2 as a share of all that was spent in year 2."
+    }
+   ]
+  },
+  {
+   "name": "simple_lists",
+   "shop": "the retailer",
+   "title": "The two simple lists over all weeks together, and the list to beat",
+   "description": "Stage 4. One row per list, two in all: what the best-seller list and \"Buy again\" found over the 40 weeks together, in how many weeks each was ahead of the other, and which of the two is the list that a later list has to beat. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 2,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again"
+     ]
+    },
+    {
+     "name": "weeks",
+     "kind": "INT64",
+     "description": "How many weeks the lists were tried on."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all those weeks added up. A customer who bought in three of the weeks counts three times."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    },
+    {
+     "name": "weeks_ahead",
+     "kind": "INT64",
+     "description": "In how many of the weeks more buyers had a hit on this list than on the other one."
+    },
+    {
+     "name": "is_the_list_to_beat",
+     "kind": "BOOL",
+     "description": "True for the simple list that a later list has to beat: the one with more customer-weeks with a hit. If the two are level, it is the best-seller list."
+    }
+   ]
+  },
+  {
+   "name": "simple_lists_weekly",
+   "shop": "the retailer",
+   "title": "What the two simple lists found, week by week",
+   "description": "Stage 4. One row per week of the lists and per list, 40 weeks times two: what the best-seller list and \"Buy again\" found among the customers who bought in the week. A list is made from purchases before the first day of the week. A figure about 1 to 9 customers is left empty.",
+   "rows": 80,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again"
+     ]
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "How many customers bought in the week. A list can only be tried on them."
+    },
+    {
+     "name": "customers_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customers_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_hit divided by buying_customers. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    }
+   ]
+  },
+  {
+   "name": "simple_lists_by_own_products",
+   "shop": "the retailer",
+   "title": "The two simple lists by how many own products stand on a buyer's list",
+   "description": "Stage 4. One row per list and number of own products on the list, 2 times 13: the buyers of the 40 weeks sorted by how many places of their \"Buy again\" list hold products they bought before, and what each of the two lists found for them. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 26,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again"
+     ]
+    },
+    {
+     "name": "own_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many places of the customer's \"Buy again\" list hold products they bought in the 52 weeks before: 0 to 12. 0 is a buyer who did not buy in those weeks. 12 is a buyer with twelve or more own products."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers with that number, added up over the weeks."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks as a share of all buyers of the weeks."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    }
+   ]
+  },
+  {
+   "name": "simple_lists_by_place",
+   "shop": "the retailer",
+   "title": "The two simple lists by the place on the list",
+   "description": "Stage 4. One row per list and place, 2 times 12: how many of the buyers of the 40 weeks bought the product that stood at that place of their list. For \"Buy again\" it also says on how many lists the place holds a product the customer had bought before, and how many of those were bought again. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 24,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list, 1 to 12."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all weeks added up. Each of them has one list of each kind. The same in every row."
+    },
+    {
+     "name": "customer_weeks_that_bought_it",
+     "kind": "INT64",
+     "description": "How many of them bought the product that stood at this place of their list."
+    },
+    {
+     "name": "share_that_bought_it",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_it divided by customer_weeks."
+    },
+    {
+     "name": "customer_weeks_with_an_own_product",
+     "kind": "INT64",
+     "description": "\"Buy again\" only. On how many of the lists this place holds a product that the customer had bought in the 52 weeks before. Empty for the best-seller list."
+    },
+    {
+     "name": "customer_weeks_that_bought_an_own_product",
+     "kind": "INT64",
+     "description": "\"Buy again\" only. How many of the buyers bought the product at this place, where it was one of their own. Empty for the best-seller list."
+    },
+    {
+     "name": "share_of_own_products_bought",
+     "kind": "FLOAT64",
+     "description": "\"Buy again\" only. customer_weeks_that_bought_an_own_product divided by customer_weeks_with_an_own_product: of the own products that stood at this place, the share that was bought again. Empty for the best-seller list."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists",
+   "shop": "the retailer",
+   "title": "The three lists over the judging weeks together",
+   "description": "Stage 4, step 4.2. One row per list, three in all: what the best-seller list, \"Buy again\" and the ranked list found over the 12 judging weeks together, which of the two simple lists is the list to beat, and in how many weeks each list was ahead of it. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "weeks",
+     "kind": "INT64",
+     "description": "How many weeks the lists were tried on."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all those weeks added up. A customer who bought in three of the weeks counts three times."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    },
+    {
+     "name": "is_the_list_to_beat",
+     "kind": "BOOL",
+     "description": "True for the simple list that step 4.1 named as the list to beat, over its 40 weeks (simple_lists)."
+    },
+    {
+     "name": "weeks_ahead_of_the_list_to_beat",
+     "kind": "INT64",
+     "description": "In how many of the weeks more buyers had a hit on this list than on the list to beat. Empty for the list to beat itself."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_weekly",
+   "shop": "the retailer",
+   "title": "What the three lists found, week by week",
+   "description": "Stage 4, step 4.2. One row per judging week and per list, 12 weeks times three: what the best-seller list, \"Buy again\" and the ranked list found among the customers who bought in the week. A list is made from purchases before the first day of the week. A figure about 1 to 9 customers is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "How many customers bought in the week. A list can only be tried on them."
+    },
+    {
+     "name": "customers_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customers_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_hit divided by buying_customers. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_by_own_products",
+   "shop": "the retailer",
+   "title": "The three lists by how many own products stand on a buyer's list",
+   "description": "Stage 4, step 4.2. One row per list and number of own products, 3 times 13: the buyers of the 12 judging weeks sorted by how many places of their \"Buy again\" list hold products they bought before, and what each of the three lists found for them. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 39,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "own_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many places of the customer's \"Buy again\" list hold products they bought in the 52 weeks before: 0 to 12. 0 is a buyer who did not buy in those weeks. 12 is a buyer with twelve or more own products."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers with that number, added up over the weeks."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks as a share of all buyers of the weeks."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that they bought in their week, added up."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition for these customer-weeks, \"mean average precision at 12\". Between 0 and 1."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_by_place",
+   "shop": "the retailer",
+   "title": "The three lists by the place on the list",
+   "description": "Stage 4, step 4.2. One row per list and place, 3 times 12: how many of the buyers of the 12 judging weeks bought the product that stood at that place of their list. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list, 1 to 12."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all weeks added up. Each of them has one list of each kind. The same in every row."
+    },
+    {
+     "name": "customer_weeks_that_bought_it",
+     "kind": "INT64",
+     "description": "How many of them bought the product that stood at this place of their list."
+    },
+    {
+     "name": "share_that_bought_it",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_it divided by customer_weeks."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_by_source",
+   "shop": "the retailer",
+   "title": "What the ranked list is made of, by source and place",
+   "description": "Stage 4, step 4.2. One row per source and place, 3 times 12: on how many ranked lists the place holds a product that the customer bought before, one that was bought together with their products, or a best-seller, and how often it was bought in the week. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "source_order",
+     "kind": "INT64",
+     "description": "Where the product comes from, as the purchases before the week say it. 1 Bought before: the customer bought it in the 52 weeks before the week. 2 Bought together: the customer did not, and it is no best-seller of the week. 3 Best-sellers: the customer did not buy it before, and it is a best-seller of the week."
+    },
+    {
+     "name": "source_name",
+     "kind": "STRING",
+     "description": "The name of the source.",
+     "labels": [
+      "Bought before",
+      "Bought together",
+      "Best-sellers"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list, 1 to 12."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "All ranked lists: the buyers of all judging weeks added up. The same in every row."
+    },
+    {
+     "name": "customer_weeks_with_the_source",
+     "kind": "INT64",
+     "description": "On how many of the lists this place holds a product of this source."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_the_source divided by customer_weeks."
+    },
+    {
+     "name": "customer_weeks_that_bought_it",
+     "kind": "INT64",
+     "description": "On how many of those lists the customer bought the product at this place in the week."
+    },
+    {
+     "name": "share_that_bought_it",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_it divided by customer_weeks_with_the_source: of the products of this source at this place, the share that was bought."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_inputs",
+   "shop": "the retailer",
+   "title": "What the model of the ranked list is told, and how much it uses it",
+   "description": "Stage 4, step 4.2. One row for each input of the model of the ranked list: what the model is told about a customer and a product, and how much it uses that input.",
+   "rows": 22,
+   "columns": [
+    {
+     "name": "input_order",
+     "kind": "INT64",
+     "description": "The place of the input in the list of inputs, from 1."
+    },
+    {
+     "name": "input_name",
+     "kind": "STRING",
+     "description": "The name of the input (src/retail/recommend/pipeline.py explains each).",
+     "labels": [
+      "own pieces",
+      "own days",
+      "days since own purchase",
+      "own place",
+      "together times",
+      "together links",
+      "together place",
+      "pieces last week",
+      "pieces last 4 weeks",
+      "pieces last 13 weeks",
+      "buyers last 4 weeks",
+      "buyers last 13 weeks",
+      "bought again per 1000",
+      "best seller place",
+      "days on sale",
+      "customer products",
+      "customer pieces",
+      "customer days",
+      "customer days since last purchase",
+      "own pieces same design",
+      "own pieces same type",
+      "own pieces same department"
+     ]
+    },
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The number of the group of inputs that it belongs to, 1 to 5."
+    },
+    {
+     "name": "group_name",
+     "kind": "STRING",
+     "description": "What the inputs of the group are about.",
+     "labels": [
+      "The customer and this product",
+      "Bought together",
+      "How the product sells",
+      "How much the customer buys",
+      "The customer and this kind of product"
+     ]
+    },
+    {
+     "name": "splits",
+     "kind": "INT64",
+     "description": "How often the model split its candidates by this input. The model is many small trees. A tree asks one question after the other, and each question is a split."
+    },
+    {
+     "name": "share_of_splits",
+     "kind": "FLOAT64",
+     "description": "splits as a share of all splits of the model."
+    },
+    {
+     "name": "gain",
+     "kind": "INT64",
+     "description": "How much better the model fitted what it learned from after the splits on this input, added up and rounded to a whole number. The model's own measure."
+    },
+    {
+     "name": "share_of_gain",
+     "kind": "FLOAT64",
+     "description": "gain as a share of the gain of all inputs."
+    }
+   ]
+  },
+  {
+   "name": "ranked_lists_model",
+   "shop": "the retailer",
+   "title": "The model of the ranked list, and what it had learned from",
+   "description": "Stage 4, step 4.2. One row about the model of the ranked list: the weeks it had learned from before it put the products in order, the weeks it made lists for, how many candidates it looked at, and the day and the libraries of the run.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "model",
+     "kind": "STRING",
+     "description": "The kind of model that puts the candidates in order.",
+     "labels": [
+      "LightGBM"
+     ]
+    },
+    {
+     "name": "trees",
+     "kind": "INT64",
+     "description": "How many trees the model has."
+    },
+    {
+     "name": "first_training_week",
+     "kind": "DATE",
+     "description": "The first week whose buyers it learned from."
+    },
+    {
+     "name": "last_training_week",
+     "kind": "DATE",
+     "description": "The last week whose buyers it learned from. It lies before the first week of the lists."
+    },
+    {
+     "name": "training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it learned from."
+    },
+    {
+     "name": "training_customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of those weeks, added up."
+    },
+    {
+     "name": "training_candidates",
+     "kind": "INT64",
+     "description": "The candidates of those buyers: pairs of a customer and a product that the three sources gathered and that passed the filter."
+    },
+    {
+     "name": "training_candidates_bought",
+     "kind": "INT64",
+     "description": "How many of those candidates the customer bought in the week. No list can hold a product that is not a candidate, so this is the most that a list of any length could have found in those weeks."
+    },
+    {
+     "name": "candidates_learned_from",
+     "kind": "INT64",
+     "description": "How many candidates the model learned from: every one that was bought, and one in ten of the others."
+    },
+    {
+     "name": "first_list_week",
+     "kind": "DATE",
+     "description": "The first week it made lists for, the first judging week."
+    },
+    {
+     "name": "last_list_week",
+     "kind": "DATE",
+     "description": "The last week it made lists for, the last judging week."
+    },
+    {
+     "name": "list_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it made lists for."
+    },
+    {
+     "name": "customer_weeks_with_a_list",
+     "kind": "INT64",
+     "description": "How many lists it made, one for each buyer of each of those weeks."
+    },
+    {
+     "name": "candidates_of_the_lists",
+     "kind": "INT64",
+     "description": "The candidates that the lists were picked from. The job did not read which of them were bought."
+    },
+    {
+     "name": "lists_fingerprint",
+     "kind": "STRING",
+     "description": "A short code worked out from all the lists. Two runs that make the same lists give the same code.",
+     "labels": [
+      "lists-c86b3d5676a5641c"
+     ]
+    },
+    {
+     "name": "run_on",
+     "kind": "DATE",
+     "description": "The day on which the job ran."
+    },
+    {
+     "name": "version_of_numpy",
+     "kind": "STRING",
+     "description": "The version of the library NumPy.",
+     "labels": [
+      "numpy 2.5.5"
+     ]
+    },
+    {
+     "name": "version_of_lightgbm",
+     "kind": "STRING",
+     "description": "The version of the library LightGBM.",
+     "labels": [
+      "lightgbm 4.7.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "judged_lists",
+   "shop": "the retailer",
+   "title": "The three lists over the live weeks together",
+   "description": "Stage 4, step 4.3: the judgement. One row per list, three in all: what the best-seller list, \"Buy again\" and the ranked list found over the 12 live weeks together, which of the two simple lists is the list to beat, and in how many weeks each list was ahead of it. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "weeks",
+     "kind": "INT64",
+     "description": "How many weeks the lists were judged on."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all those weeks added up. A customer who bought in three of the weeks counts three times."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    },
+    {
+     "name": "is_the_list_to_beat",
+     "kind": "BOOL",
+     "description": "True for the simple list that step 4.1 named as the list to beat, over its 40 weeks (simple_lists). It is not chosen anew on the live weeks."
+    },
+    {
+     "name": "weeks_ahead_of_the_list_to_beat",
+     "kind": "INT64",
+     "description": "In how many of the weeks more buyers had a hit on this list than on the list to beat. Empty for the list to beat itself."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_weekly",
+   "shop": "the retailer",
+   "title": "What the three lists found in the live weeks, week by week",
+   "description": "Stage 4, step 4.3. One row per live week and per list, 12 weeks times three: what the best-seller list, \"Buy again\" and the ranked list found among the customers who bought in the week. No list had been tried on these weeks before. A list is made from purchases before the first day of the week. A figure about 1 to 9 customers is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "buying_customers",
+     "kind": "INT64",
+     "description": "How many customers bought in the week. A list can only be tried on them."
+    },
+    {
+     "name": "customers_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customers_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_hit divided by buying_customers. The main measure of the step."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that those buyers bought in their week, added up over the buyers. A product counts once for each customer who bought it in a week."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition that the data was published for, \"mean average precision at 12\". Between 0 and 1. It is higher when more buyers have a hit and when the hits stand near the top of the list."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_by_own_products",
+   "shop": "the retailer",
+   "title": "The three lists in the live weeks by how many own products stand on a buyer's list",
+   "description": "Stage 4, step 4.3. One row per list and number of own products, 3 times 13: the buyers of the 12 live weeks sorted by how many places of their \"Buy again\" list hold products they bought before, and what each of the three lists found for them. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 39,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "own_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many places of the customer's \"Buy again\" list hold products they bought in the 52 weeks before: 0 to 12. 0 is a buyer who did not buy in those weeks. 12 is a buyer with twelve or more own products."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers with that number, added up over the weeks."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks as a share of all buyers of the weeks."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that they bought in their week, added up."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition for these customer-weeks, \"mean average precision at 12\". Between 0 and 1."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_by_group",
+   "shop": "the retailer",
+   "title": "The three lists in the live weeks by customer group",
+   "description": "Stage 4, step 4.3. One row per list and customer group, 3 times 8: the buyers of the 12 live weeks sorted by the group that step 2B.1 gave them on the first day of the first live week, and what each of the three lists found for them. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 24,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The customer group of step 2B.1, 1 to 8, from \"Frequent\" to \"No purchase yet\". It is the group of the day before the live weeks began, for all 12 weeks."
+    },
+    {
+     "name": "customer_group",
+     "kind": "STRING",
+     "description": "The name of the group.",
+     "labels": [
+      "Frequent",
+      "Regular",
+      "Occasional",
+      "New",
+      "Back",
+      "Slipping away",
+      "Gone",
+      "No purchase yet"
+     ]
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of that group, added up over the live weeks."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks as a share of all buyers of the live weeks."
+    },
+    {
+     "name": "customer_weeks_with_a_hit",
+     "kind": "INT64",
+     "description": "How many of them bought at least one product that stood on their list."
+    },
+    {
+     "name": "share_of_customer_weeks_with_a_hit",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_a_hit divided by customer_weeks."
+    },
+    {
+     "name": "bought_products",
+     "kind": "INT64",
+     "description": "The different products that they bought in their week, added up."
+    },
+    {
+     "name": "bought_products_on_the_list",
+     "kind": "INT64",
+     "description": "How many of the bought products stood on the buyer's list."
+    },
+    {
+     "name": "share_of_bought_products_on_the_list",
+     "kind": "FLOAT64",
+     "description": "bought_products_on_the_list divided by bought_products."
+    },
+    {
+     "name": "map_at_12",
+     "kind": "FLOAT64",
+     "description": "The measure of the Kaggle competition for these customer-weeks, \"mean average precision at 12\". Between 0 and 1."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_by_place",
+   "shop": "the retailer",
+   "title": "The three lists in the live weeks by the place on the list",
+   "description": "Stage 4, step 4.3. One row per list and place, 3 times 12: how many of the buyers of the 12 live weeks bought the product that stood at that place of their list. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "list_order",
+     "kind": "INT64",
+     "description": "The place of the list on a page. 1 Best-sellers, 2 Buy again, 3 Ranked list."
+    },
+    {
+     "name": "list_name",
+     "kind": "STRING",
+     "description": "The name of the list.",
+     "labels": [
+      "Best-sellers",
+      "Buy again",
+      "Ranked list"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list, 1 to 12."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of all weeks added up. Each of them has one list of each kind. The same in every row."
+    },
+    {
+     "name": "customer_weeks_that_bought_it",
+     "kind": "INT64",
+     "description": "How many of them bought the product that stood at this place of their list."
+    },
+    {
+     "name": "share_that_bought_it",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_it divided by customer_weeks."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_by_source",
+   "shop": "the retailer",
+   "title": "What the ranked lists of the live weeks are made of, by source and place",
+   "description": "Stage 4, step 4.3. One row per source and place, 3 times 12: on how many ranked lists of the live weeks the place holds a product that the customer bought before, one that was bought together with their products, or a best-seller, and how often it was bought in the week. A figure about 1 to 9 customer-weeks is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "source_order",
+     "kind": "INT64",
+     "description": "Where the product comes from, as the purchases before the week say it. 1 Bought before: the customer bought it in the 52 weeks before the week. 2 Bought together: the customer did not, and it is no best-seller of the week. 3 Best-sellers: the customer did not buy it before, and it is a best-seller of the week."
+    },
+    {
+     "name": "source_name",
+     "kind": "STRING",
+     "description": "The name of the source.",
+     "labels": [
+      "Bought before",
+      "Bought together",
+      "Best-sellers"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list, 1 to 12."
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "All ranked lists: the buyers of all live weeks added up. The same in every row."
+    },
+    {
+     "name": "customer_weeks_with_the_source",
+     "kind": "INT64",
+     "description": "On how many of the lists this place holds a product of this source."
+    },
+    {
+     "name": "share_of_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_with_the_source divided by customer_weeks."
+    },
+    {
+     "name": "customer_weeks_that_bought_it",
+     "kind": "INT64",
+     "description": "On how many of those lists the customer bought the product at this place in the week."
+    },
+    {
+     "name": "share_that_bought_it",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought_it divided by customer_weeks_with_the_source: of the products of this source at this place, the share that was bought."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_inputs",
+   "shop": "the retailer",
+   "title": "What the model behind the lists of the live weeks is told, and how much it uses it",
+   "description": "Stage 4, step 4.3. One row for each input of the model behind the ranked lists of the live weeks: what the model is told about a customer and a product, and how much it uses that input. The inputs are those of step 4.2.",
+   "rows": 22,
+   "columns": [
+    {
+     "name": "input_order",
+     "kind": "INT64",
+     "description": "The place of the input in the list of inputs, from 1."
+    },
+    {
+     "name": "input_name",
+     "kind": "STRING",
+     "description": "The name of the input (src/retail/recommend/pipeline.py explains each).",
+     "labels": [
+      "own pieces",
+      "own days",
+      "days since own purchase",
+      "own place",
+      "together times",
+      "together links",
+      "together place",
+      "pieces last week",
+      "pieces last 4 weeks",
+      "pieces last 13 weeks",
+      "buyers last 4 weeks",
+      "buyers last 13 weeks",
+      "bought again per 1000",
+      "best seller place",
+      "days on sale",
+      "customer products",
+      "customer pieces",
+      "customer days",
+      "customer days since last purchase",
+      "own pieces same design",
+      "own pieces same type",
+      "own pieces same department"
+     ]
+    },
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The number of the group of inputs that it belongs to, 1 to 5."
+    },
+    {
+     "name": "group_name",
+     "kind": "STRING",
+     "description": "What the inputs of the group are about.",
+     "labels": [
+      "The customer and this product",
+      "Bought together",
+      "How the product sells",
+      "How much the customer buys",
+      "The customer and this kind of product"
+     ]
+    },
+    {
+     "name": "splits",
+     "kind": "INT64",
+     "description": "How often the model split its candidates by this input. The model is many small trees. A tree asks one question after the other, and each question is a split."
+    },
+    {
+     "name": "share_of_splits",
+     "kind": "FLOAT64",
+     "description": "splits as a share of all splits of the model."
+    },
+    {
+     "name": "gain",
+     "kind": "INT64",
+     "description": "How much better the model fitted what it learned from after the splits on this input, added up and rounded to a whole number. The model's own measure."
+    },
+    {
+     "name": "share_of_gain",
+     "kind": "FLOAT64",
+     "description": "gain as a share of the gain of all inputs."
+    }
+   ]
+  },
+  {
+   "name": "judged_lists_model",
+   "shop": "the retailer",
+   "title": "The model behind the lists of the live weeks, and what it had learned from",
+   "description": "Stage 4, step 4.3. One row about the model behind the ranked lists of the live weeks: the weeks it had learned from before it put the products in order, the weeks it made lists for, how many candidates it looked at, and the day and the libraries of the run.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "model",
+     "kind": "STRING",
+     "description": "The kind of model that puts the candidates in order.",
+     "labels": [
+      "LightGBM"
+     ]
+    },
+    {
+     "name": "trees",
+     "kind": "INT64",
+     "description": "How many trees the model has."
+    },
+    {
+     "name": "first_training_week",
+     "kind": "DATE",
+     "description": "The first week whose buyers it learned from."
+    },
+    {
+     "name": "last_training_week",
+     "kind": "DATE",
+     "description": "The last week whose buyers it learned from. It lies before the first week of the lists."
+    },
+    {
+     "name": "training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it learned from."
+    },
+    {
+     "name": "training_customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of those weeks, added up."
+    },
+    {
+     "name": "training_candidates",
+     "kind": "INT64",
+     "description": "The candidates of those buyers: pairs of a customer and a product that the three sources gathered and that passed the filter."
+    },
+    {
+     "name": "training_candidates_bought",
+     "kind": "INT64",
+     "description": "How many of those candidates the customer bought in the week. No list can hold a product that is not a candidate, so this is the most that a list of any length could have found in those weeks."
+    },
+    {
+     "name": "candidates_learned_from",
+     "kind": "INT64",
+     "description": "How many candidates the model learned from: every one that was bought, and one in ten of the others."
+    },
+    {
+     "name": "first_list_week",
+     "kind": "DATE",
+     "description": "The first week it made lists for, the first live week."
+    },
+    {
+     "name": "last_list_week",
+     "kind": "DATE",
+     "description": "The last week it made lists for, the last live week."
+    },
+    {
+     "name": "list_weeks",
+     "kind": "INT64",
+     "description": "How many weeks it made lists for."
+    },
+    {
+     "name": "customer_weeks_with_a_list",
+     "kind": "INT64",
+     "description": "How many lists it made, one for each buyer of each of those weeks."
+    },
+    {
+     "name": "candidates_of_the_lists",
+     "kind": "INT64",
+     "description": "The candidates that the lists were picked from. The job did not read which of them were bought."
+    },
+    {
+     "name": "lists_fingerprint",
+     "kind": "STRING",
+     "description": "A short code worked out from all the lists. Two runs that make the same lists give the same code.",
+     "labels": [
+      "lists-4352a2a8201f6a27"
+     ]
+    },
+    {
+     "name": "run_on",
+     "kind": "DATE",
+     "description": "The day on which the job ran."
+    },
+    {
+     "name": "version_of_numpy",
+     "kind": "STRING",
+     "description": "The version of the library NumPy.",
+     "labels": [
+      "numpy 2.5.5"
+     ]
+    },
+    {
+     "name": "version_of_lightgbm",
+     "kind": "STRING",
+     "description": "The version of the library LightGBM.",
+     "labels": [
+      "lightgbm 4.7.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "discount_readout",
+   "shop": "the voucher shop",
+   "title": "The voucher test group by group: customers, and how many responded",
+   "description": "Stage 3. The read-out of the voucher test, which is not H&M's data: the online shop Lazada published it with the paper DESCN (KDD 2022). One row per part of the test and per group, four in all: how many customers the group has, how many of them responded, and that share with the range in which the true share lies with 95 percent confidence. A figure about 1 to 9 customers is left empty.",
+   "rows": 4,
+   "columns": [
+    {
+     "name": "part_order",
+     "kind": "INT64",
+     "description": "The place of the part on a page. 1 Random part: chance decided who got a voucher. 2 Targeted part: the shop chose."
+    },
+    {
+     "name": "part",
+     "kind": "STRING",
+     "description": "The name of the part.",
+     "labels": [
+      "Random part",
+      "Targeted part"
+     ]
+    },
+    {
+     "name": "group_order",
+     "kind": "INT64",
+     "description": "The place of the group on a page. 1 With a voucher, 2 Without a voucher."
+    },
+    {
+     "name": "voucher_group",
+     "kind": "STRING",
+     "description": "The name of the group.",
+     "labels": [
+      "With a voucher",
+      "Without a voucher"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are in the group. One row of a file counts as one customer."
+    },
+    {
+     "name": "customers_who_responded",
+     "kind": "INT64",
+     "description": "How many of them responded. The authors do not say what counts as a response."
+    },
+    {
+     "name": "share_responded",
+     "kind": "FLOAT64",
+     "description": "customers_who_responded as a share of customers."
+    },
+    {
+     "name": "share_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of the range in which the true share lies with 95 percent confidence (the Wilson score interval)."
+    },
+    {
+     "name": "share_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    }
+   ]
+  },
+  {
+   "name": "discount_effect",
+   "shop": "the voucher shop",
+   "title": "What the voucher changed, in the random part and in the targeted part",
+   "description": "Stage 3. What the voucher changed in each part of the voucher test, which is not H&M's data. One row per part, two in all: the share who responded with a voucher and without, and the difference with the range in which the true difference lies with 95 percent confidence. Only the row of the random part is the effect of the voucher.",
+   "rows": 2,
+   "columns": [
+    {
+     "name": "part_order",
+     "kind": "INT64",
+     "description": "The place of the part on a page. 1 Random part: chance decided who got a voucher. 2 Targeted part: the shop chose."
+    },
+    {
+     "name": "part",
+     "kind": "STRING",
+     "description": "The name of the part.",
+     "labels": [
+      "Random part",
+      "Targeted part"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers the part has, both groups together."
+    },
+    {
+     "name": "share_of_customers_with_voucher",
+     "kind": "FLOAT64",
+     "description": "How many of them got a voucher, as a share."
+    },
+    {
+     "name": "share_with_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers with a voucher."
+    },
+    {
+     "name": "share_without_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers without a voucher."
+    },
+    {
+     "name": "difference",
+     "kind": "FLOAT64",
+     "description": "share_with_voucher minus share_without_voucher. 0.01 is one percentage point."
+    },
+    {
+     "name": "difference_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of the range in which the true difference lies with 95 percent confidence (Newcombe's range, from the ranges of the two shares)."
+    },
+    {
+     "name": "difference_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    }
+   ]
+  },
+  {
+   "name": "discount_balance",
+   "shop": "the voucher shop",
+   "title": "How alike the two groups of the random part are, fact by fact",
+   "description": "Stage 3. Are the two groups of the random part of the voucher test alike? The voucher test is not H&M's data. One row per fact about a customer, 83 in all: how far the customers with a voucher and those without differ in that fact. The authors do not say what a fact means. If one of the two groups has 1 to 9 customers, every figure is left empty.",
+   "rows": 83,
+   "columns": [
+    {
+     "name": "fact_order",
+     "kind": "INT64",
+     "description": "The place of the fact in the file, 1 to 83."
+    },
+    {
+     "name": "fact",
+     "kind": "STRING",
+     "description": "The name of the fact in the file, f0 to f82.",
+     "labels": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19",
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39",
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59",
+      "f60",
+      "f61",
+      "f62",
+      "f63",
+      "f64",
+      "f65",
+      "f66",
+      "f67",
+      "f68",
+      "f69",
+      "f70",
+      "f71",
+      "f72",
+      "f73",
+      "f74",
+      "f75",
+      "f76",
+      "f77",
+      "f78",
+      "f79",
+      "f80",
+      "f81",
+      "f82"
+     ]
+    },
+    {
+     "name": "different_values",
+     "kind": "INT64",
+     "description": "How many different values the fact takes among all customers of the random part."
+    },
+    {
+     "name": "standardised_difference",
+     "kind": "FLOAT64",
+     "description": "The average of the fact among the customers with a voucher minus the average among those without, divided by how far the values spread. No unit. Rounded to six places. Empty where the values do not spread at all."
+    },
+    {
+     "name": "difference_in_standard_errors",
+     "kind": "FLOAT64",
+     "description": "The same difference of the averages, divided by what chance alone would make of it at these group sizes. Rounded to four places."
+    }
+   ]
+  },
+  {
+   "name": "discount_score_lines",
+   "shop": "the retailer",
+   "title": "The two pass lines of the test, and in how many weeks each holds",
+   "description": "Step 3.3. The two pass lines of the test of the discount score, one row each: in how many of the 12 live weeks the line holds, and whether that is enough. The score passes its test if both lines hold.",
+   "rows": 2,
+   "columns": [
+    {
+     "name": "line_order",
+     "kind": "INT64",
+     "description": "The place of the line on a page. 1 Bought anyway, 2 Reduced share later."
+    },
+    {
+     "name": "line",
+     "kind": "STRING",
+     "description": "The name of the line. Bought anyway: fewer of the yes customers bought in the week than of the scored customers in general. Reduced share later: the yes customers who bought paid a reduced price for a larger share of their pieces than the no customers did.",
+     "labels": [
+      "Bought anyway",
+      "Reduced share later"
+     ]
+    },
+    {
+     "name": "weeks",
+     "kind": "INT64",
+     "description": "How many live weeks there are."
+    },
+    {
+     "name": "weeks_needed",
+     "kind": "INT64",
+     "description": "In how many of them the line has to hold."
+    },
+    {
+     "name": "weeks_that_hold",
+     "kind": "INT64",
+     "description": "In how many of them it holds."
+    },
+    {
+     "name": "weeks_not_judged",
+     "kind": "INT64",
+     "description": "In how many weeks the line cannot be judged, because a count it needs is a count of 1 to 9 customers and is not shown. Such a week does not count as a week in which the line holds."
+    },
+    {
+     "name": "holds",
+     "kind": "BOOL",
+     "description": "True if weeks_that_hold is at least weeks_needed."
+    }
+   ]
+  },
+  {
+   "name": "discount_score",
+   "shop": "the retailer",
+   "title": "The answers of the discount score over the live weeks together",
+   "description": "Step 3.3. The discount score over the 12 live weeks together. Four rows, each a group of customer-weeks: all scored customers, the ones with a yes, the ones with a no, and the ones that the simple rule \"part 2 alone\" would pick. How many there are, in how many the customer bought in the week, and how much of what they bought was bought at a reduced price. A count of 1 to 9 customer-weeks is left empty.",
+   "rows": 4,
+   "columns": [
+    {
+     "name": "who_order",
+     "kind": "INT64",
+     "description": "The place of the group on a page. 1 All scored customers, 2 Yes by the score, 3 No by the score, 4 Yes by part 2 alone."
+    },
+    {
+     "name": "who",
+     "kind": "STRING",
+     "description": "The name of the group.",
+     "labels": [
+      "All scored customers",
+      "Yes by the score",
+      "No by the score",
+      "Yes by part 2 alone"
+     ]
+    },
+    {
+     "name": "customer_weeks",
+     "kind": "INT64",
+     "description": "How many customer-weeks the group has. A scored customer in a live week is one customer-week."
+    },
+    {
+     "name": "share_of_scored_customer_weeks",
+     "kind": "FLOAT64",
+     "description": "customer_weeks as a share of all scored customer-weeks."
+    },
+    {
+     "name": "customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "In how many of them the customer bought in the week."
+    },
+    {
+     "name": "share_that_bought",
+     "kind": "FLOAT64",
+     "description": "customer_weeks_that_bought as a share of customer_weeks."
+    },
+    {
+     "name": "pieces",
+     "kind": "INT64",
+     "description": "The pieces that these customers bought in those weeks, of products that had a regular price on the first day of the week."
+    },
+    {
+     "name": "reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of those pieces cost 95 percent of the regular price or less."
+    },
+    {
+     "name": "reduced_share",
+     "kind": "FLOAT64",
+     "description": "reduced_pieces as a share of pieces."
+    }
+   ]
+  },
+  {
+   "name": "discount_score_weekly",
+   "shop": "the retailer",
+   "title": "The test of the discount score, week by week",
+   "description": "Step 3.3. The test of the discount score, one row per live week: how many scored customers got a yes, how many of them bought in the week anyway, how much of what the yes and the no customers bought was bought at a reduced price, the same for the simple rule \"part 2 alone\", and how many yes customers are still a yes four weeks later. A count of 1 to 9 customers is left empty.",
+   "rows": 12,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the live week, and the cut-off date of its scores."
+    },
+    {
+     "name": "last_day",
+     "kind": "DATE",
+     "description": "The Tuesday that ends the week."
+    },
+    {
+     "name": "scored_customers",
+     "kind": "INT64",
+     "description": "How many customers have a score for the week."
+    },
+    {
+     "name": "scored_customers_who_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in the week."
+    },
+    {
+     "name": "share_of_scored_customers_who_bought",
+     "kind": "FLOAT64",
+     "description": "scored_customers_who_bought as a share of scored_customers."
+    },
+    {
+     "name": "yes_customers",
+     "kind": "INT64",
+     "description": "For how many scored customers the answer is yes (\"give a discount\"): their discount score is 50 or more."
+    },
+    {
+     "name": "share_of_scored_customers_with_a_yes",
+     "kind": "FLOAT64",
+     "description": "yes_customers as a share of scored_customers."
+    },
+    {
+     "name": "yes_customers_who_bought",
+     "kind": "INT64",
+     "description": "How many of the yes customers bought in the week."
+    },
+    {
+     "name": "share_of_yes_customers_who_bought",
+     "kind": "FLOAT64",
+     "description": "yes_customers_who_bought as a share of yes_customers."
+    },
+    {
+     "name": "bought_anyway_holds",
+     "kind": "BOOL",
+     "description": "The first pass line. True if a smaller share of the yes customers bought in the week than of all scored customers. False if not, and in a week without a yes customer. Empty if a count it needs is not shown."
+    },
+    {
+     "name": "yes_pieces",
+     "kind": "INT64",
+     "description": "The pieces that yes customers bought in the week, of products that had a regular price on the first day of the week."
+    },
+    {
+     "name": "yes_reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of those pieces cost 95 percent of the regular price or less."
+    },
+    {
+     "name": "yes_reduced_share",
+     "kind": "FLOAT64",
+     "description": "yes_reduced_pieces as a share of yes_pieces."
+    },
+    {
+     "name": "no_pieces",
+     "kind": "INT64",
+     "description": "The same pieces for the scored customers whose answer is no (\"no discount needed\")."
+    },
+    {
+     "name": "no_reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of those pieces cost 95 percent of the regular price or less."
+    },
+    {
+     "name": "no_reduced_share",
+     "kind": "FLOAT64",
+     "description": "no_reduced_pieces as a share of no_pieces."
+    },
+    {
+     "name": "reduced_share_later_holds",
+     "kind": "BOOL",
+     "description": "The second pass line. True if yes_reduced_share is higher than no_reduced_share. False if not, and in a week in which one of the two groups bought no such piece. Empty if a count it needs is not shown."
+    },
+    {
+     "name": "part_2_alone_customers_who_bought",
+     "kind": "INT64",
+     "description": "The simple rule \"part 2 alone\" picks as many customers as the score gives a yes, by their part 2 only. How many of them bought in the week."
+    },
+    {
+     "name": "share_of_part_2_alone_customers_who_bought",
+     "kind": "FLOAT64",
+     "description": "part_2_alone_customers_who_bought as a share of yes_customers."
+    },
+    {
+     "name": "part_2_alone_pieces",
+     "kind": "INT64",
+     "description": "The pieces that the customers of \"part 2 alone\" bought in the week, of products that had a regular price on the first day of the week."
+    },
+    {
+     "name": "part_2_alone_reduced_pieces",
+     "kind": "INT64",
+     "description": "How many of those pieces cost 95 percent of the regular price or less."
+    },
+    {
+     "name": "part_2_alone_reduced_share",
+     "kind": "FLOAT64",
+     "description": "part_2_alone_reduced_pieces as a share of part_2_alone_pieces."
+    },
+    {
+     "name": "yes_customers_still_yes_later",
+     "kind": "INT64",
+     "description": "How many yes customers of the week have a yes again four weeks later. Empty for the last four live weeks, which have no live week four weeks after them."
+    },
+    {
+     "name": "share_of_yes_customers_still_yes_later",
+     "kind": "FLOAT64",
+     "description": "yes_customers_still_yes_later as a share of yes_customers."
+    },
+    {
+     "name": "yes_customers_with_a_no_later",
+     "kind": "INT64",
+     "description": "How many yes customers of the week have a no four weeks later."
+    },
+    {
+     "name": "yes_customers_without_a_score_later",
+     "kind": "INT64",
+     "description": "How many yes customers of the week have no score four weeks later: they did not buy in the 52 weeks before the later week."
+    }
+   ]
+  },
+  {
+   "name": "discount_score_by_note",
+   "shop": "the retailer",
+   "title": "How many scored customers get each note, week by week",
+   "description": "Step 3.3. How many scored customers get each of the four notes, one row per live week and note. A note is a hint for the marketing team that follows from the two parts of the discount score. A count of 1 to 9 customers is left empty.",
+   "rows": 48,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the live week."
+    },
+    {
+     "name": "note_order",
+     "kind": "INT64",
+     "description": "The number of the note. 1 the answer is yes. 2 no, and part 2 is 50 or more. 3 no, and both parts are below 50. 4 no, part 2 is below 50 and part 1 is 50 or more."
+    },
+    {
+     "name": "note",
+     "kind": "STRING",
+     "description": "The short name of the note.",
+     "labels": [
+      "Give the discount with their 12 products",
+      "Show their 12 products as a combo",
+      "Show their 12 products",
+      "Show something new"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many scored customers of the week get the note."
+    },
+    {
+     "name": "share_of_scored_customers",
+     "kind": "FLOAT64",
+     "description": "customers as a share of the scored customers of the week."
+    }
+   ]
+  },
+  {
+   "name": "final_list_totals",
+   "shop": "the retailer",
+   "title": "The final list in a few numbers",
+   "description": "Step 5.1. The final list for the week from 23 Sep 2020 in one row: how many customers stand on it, how many are in the top tenth of the order of the purchase model, how many have a high chance of buying, how many have the discount answer yes, how many the look-up page shows, and how many products the lists hold. Nothing here can be checked against what happened, because the week lies after the data. A count of 1 to 9 customers is left empty.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week of the list."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers are on the list."
+    },
+    {
+     "name": "customers_in_top_tenth",
+     "kind": "INT64",
+     "description": "How many of them stand in the top tenth of the order of the purchase model."
+    },
+    {
+     "name": "customers_with_a_high_chance",
+     "kind": "INT64",
+     "description": "How many have the word \"high\" for their chance of buying, a part 1 below 50."
+    },
+    {
+     "name": "share_with_a_high_chance",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_high_chance as a share of the customers of the list."
+    },
+    {
+     "name": "customers_with_a_yes",
+     "kind": "INT64",
+     "description": "How many have the discount answer \"give a discount\"."
+    },
+    {
+     "name": "share_with_a_yes",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_yes as a share of the customers of the list."
+    },
+    {
+     "name": "customers_to_look_up",
+     "kind": "INT64",
+     "description": "How many customers the look-up page shows: the top tenth and the customers with a yes."
+    },
+    {
+     "name": "products_on_the_lists",
+     "kind": "INT64",
+     "description": "How many places of all lists hold a product."
+    },
+    {
+     "name": "different_products",
+     "kind": "INT64",
+     "description": "How many different products stand on at least one list."
+    }
+   ]
+  },
+  {
+   "name": "final_list_by_note",
+   "shop": "the retailer",
+   "title": "How many customers of the final list get each note",
+   "description": "Step 5.1. How many customers of the final list carry each of the four notes, one row per note. A note is a hint for the marketing team that follows from the two parts of the discount score. A count of 1 to 9 customers is left empty.",
+   "rows": 4,
+   "columns": [
+    {
+     "name": "note_order",
+     "kind": "INT64",
+     "description": "The number of the note. 1 the answer is yes. 2 no, and part 2 is 50 or more. 3 no, and both parts are below 50. 4 no, part 2 is below 50 and part 1 is 50 or more."
+    },
+    {
+     "name": "note",
+     "kind": "STRING",
+     "description": "The short name of the note.",
+     "labels": [
+      "Give the discount with their 12 products",
+      "Show their 12 products as a combo",
+      "Show their 12 products",
+      "Show something new"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the list carry the note."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "customers as a share of all customers of the list."
+    }
+   ]
+  },
+  {
+   "name": "final_list_by_knowledge",
+   "shop": "the retailer",
+   "title": "The customers of the final list by how much is known about them",
+   "description": "Step 5.1. The final list by \"how much we know\", one row per level: on how many pieces of the 52 weeks before the week the second part of a customer's discount score rests. High from 10 pieces, medium from 4 to 9, low from 1 to 3. A count of 1 to 9 customers is left empty.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "knowledge_order",
+     "kind": "INT64",
+     "description": "1 high, 2 medium, 3 low."
+    },
+    {
+     "name": "how_much_we_know",
+     "kind": "STRING",
+     "description": "The level in a word.",
+     "labels": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the list are at that level."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "customers as a share of all customers of the list."
+    },
+    {
+     "name": "customers_with_a_yes",
+     "kind": "INT64",
+     "description": "How many of them have the discount answer \"give a discount\"."
+    },
+    {
+     "name": "share_with_a_yes",
+     "kind": "FLOAT64",
+     "description": "customers_with_a_yes as a share of the customers of the level."
+    }
+   ]
+  },
+  {
+   "name": "final_list_by_source",
+   "shop": "the retailer",
+   "title": "What the lists of products of the final list are made of, by source and place",
+   "description": "Step 5.1. What the lists of the final list are made of, one row per source and place: how many customers have a product of that source at that place of their list. The three sources are those of step 4.2. A count of 1 to 9 customers is left empty.",
+   "rows": 36,
+   "columns": [
+    {
+     "name": "source_order",
+     "kind": "INT64",
+     "description": "1 bought before, 2 bought together, 3 best-sellers."
+    },
+    {
+     "name": "source_name",
+     "kind": "STRING",
+     "description": "The name of the source.",
+     "labels": [
+      "Bought before",
+      "Bought together",
+      "Best-sellers"
+     ]
+    },
+    {
+     "name": "place",
+     "kind": "INT64",
+     "description": "The place on the list. 1 is the product the model put first."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers have a list."
+    },
+    {
+     "name": "customers_with_the_source",
+     "kind": "INT64",
+     "description": "How many of them have a product of this source at this place."
+    },
+    {
+     "name": "share_of_customers",
+     "kind": "FLOAT64",
+     "description": "customers_with_the_source as a share of the customers with a list."
+    }
+   ]
+  },
+  {
+   "name": "final_list_models",
+   "shop": "the retailer",
+   "title": "The two models behind the final list, and what they learned from",
+   "description": "Step 5.1. One row about the two models behind the final list: which weeks each of them learned from before the list was made, how much that was, and how many customers got a score and a list. Neither of these two fits was ever judged, because the week of the list lies after the data.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "week_start",
+     "kind": "DATE",
+     "description": "The Wednesday that starts the week of the list."
+    },
+    {
+     "name": "purchase_model",
+     "kind": "STRING",
+     "description": "The name of the purchase model, the best model of the comparison of step 2.2.",
+     "labels": [
+      "Neural network, 3 layers"
+     ]
+    },
+    {
+     "name": "purchase_model_first_training_week",
+     "kind": "DATE",
+     "description": "The first week the purchase model learned from."
+    },
+    {
+     "name": "purchase_model_last_training_week",
+     "kind": "DATE",
+     "description": "The last week the purchase model learned from."
+    },
+    {
+     "name": "purchase_model_training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks the purchase model learned from."
+    },
+    {
+     "name": "purchase_model_customer_weeks",
+     "kind": "INT64",
+     "description": "The scored customers of those weeks, added up."
+    },
+    {
+     "name": "purchase_model_customer_weeks_that_bought",
+     "kind": "INT64",
+     "description": "How many of them bought in their week."
+    },
+    {
+     "name": "scored_customers",
+     "kind": "INT64",
+     "description": "How many customers got a score for the week of the list."
+    },
+    {
+     "name": "purchase_model_run_on",
+     "kind": "DATE",
+     "description": "The day on which the job of the order ran, on the clock of its machine."
+    },
+    {
+     "name": "product_model",
+     "kind": "STRING",
+     "description": "The kind of model that puts the candidates of a customer in order.",
+     "labels": [
+      "LightGBM"
+     ]
+    },
+    {
+     "name": "product_model_first_training_week",
+     "kind": "DATE",
+     "description": "The first week the product model learned from."
+    },
+    {
+     "name": "product_model_last_training_week",
+     "kind": "DATE",
+     "description": "The last week the product model learned from."
+    },
+    {
+     "name": "product_model_training_weeks",
+     "kind": "INT64",
+     "description": "How many weeks the product model learned from."
+    },
+    {
+     "name": "product_model_customer_weeks",
+     "kind": "INT64",
+     "description": "The buyers of those weeks, added up."
+    },
+    {
+     "name": "product_model_candidates",
+     "kind": "INT64",
+     "description": "How many candidates the lists of those buyers had."
+    },
+    {
+     "name": "product_model_candidates_bought",
+     "kind": "INT64",
+     "description": "How many of those candidates were bought in their week."
+    },
+    {
+     "name": "product_model_candidates_learned_from",
+     "kind": "INT64",
+     "description": "How many candidates the product model learned from."
+    },
+    {
+     "name": "customers_with_a_list",
+     "kind": "INT64",
+     "description": "How many customers got a list for the week of the list."
+    },
+    {
+     "name": "candidates_of_the_lists",
+     "kind": "INT64",
+     "description": "How many candidates those lists were picked from, after the filter."
+    },
+    {
+     "name": "product_model_run_on",
+     "kind": "DATE",
+     "description": "The day on which the job of the products ran, on the clock of its machine."
+    }
+   ]
+  },
+  {
+   "name": "voucher_rule",
+   "shop": "the voucher shop",
+   "title": "What a voucher did for the customers with a yes and with a no",
+   "description": "Stage 3, step 3.2. The yes or no rule on the voucher test, which is not H&M's data: the online shop Lazada published the test with the paper DESCN (KDD 2022). One row per order of the customers and per answer, six in all: how many customers have the answer, how many of them got a voucher by chance and how many did not, how many of each responded, and the difference, which is what a voucher did for the customers with that answer. A row says nothing if one of its counts is 1 to 9 customers.",
+   "rows": 6,
+   "columns": [
+    {
+     "name": "rule_order",
+     "kind": "INT64",
+     "description": "The order of the customers that the row is about. 1 Two models, the rule of the step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing."
+    },
+    {
+     "name": "rule_name",
+     "kind": "STRING",
+     "description": "The name of that order.",
+     "labels": [
+      "Two models",
+      "X-learner",
+      "Likely to respond"
+     ]
+    },
+    {
+     "name": "answer_order",
+     "kind": "INT64",
+     "description": "1 for a yes and 2 for a no."
+    },
+    {
+     "name": "answer",
+     "kind": "STRING",
+     "description": "The answer in the words of the design. A yes is \"Give a discount\", which is a voucher in this shop, and a no is \"No discount needed\".",
+     "labels": [
+      "Give a discount",
+      "No discount needed"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers of the random part have this answer."
+    },
+    {
+     "name": "customers_with_voucher",
+     "kind": "INT64",
+     "description": "How many of them got a voucher. Chance decided that, not the answer."
+    },
+    {
+     "name": "customers_with_voucher_who_responded",
+     "kind": "INT64",
+     "description": "How many of the customers with this answer and a voucher responded."
+    },
+    {
+     "name": "customers_without_voucher",
+     "kind": "INT64",
+     "description": "How many of the customers with this answer got no voucher."
+    },
+    {
+     "name": "customers_without_voucher_who_responded",
+     "kind": "INT64",
+     "description": "How many of the customers with this answer and no voucher responded."
+    },
+    {
+     "name": "share_with_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers with this answer and a voucher."
+    },
+    {
+     "name": "share_with_voucher_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of the range in which the true share lies with 95 percent confidence (the Wilson score interval, as in step 3.1)."
+    },
+    {
+     "name": "share_with_voucher_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    },
+    {
+     "name": "share_without_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers with this answer and no voucher."
+    },
+    {
+     "name": "share_without_voucher_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of the range of that share."
+    },
+    {
+     "name": "share_without_voucher_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    },
+    {
+     "name": "difference",
+     "kind": "FLOAT64",
+     "description": "share_with_voucher minus share_without_voucher: what a voucher did for the customers with this answer. 0.01 is one percentage point."
+    },
+    {
+     "name": "difference_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of the range in which the true difference lies with 95 percent confidence (Newcombe's range, as in step 3.1)."
+    },
+    {
+     "name": "difference_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    }
+   ]
+  },
+  {
+   "name": "voucher_rule_check",
+   "shop": "the voucher shop",
+   "title": "The figures behind the check of the rule, and what the rule saves and keeps",
+   "description": "Stage 3, step 3.2. The figures behind the check of the yes or no rule on the voucher test, which is not H&M's data. One row per order of the customers, three in all: whether the answer hangs together with who got a voucher, how much more a voucher did for the customers with a yes than for those with a no, and what the rule saves and keeps. A figure is left empty where a figure it needs is left empty in voucher_rule.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "rule_order",
+     "kind": "INT64",
+     "description": "The order of the customers that the row is about. 1 Two models, the rule of the step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing."
+    },
+    {
+     "name": "rule_name",
+     "kind": "STRING",
+     "description": "The name of that order.",
+     "labels": [
+      "Two models",
+      "X-learner",
+      "Likely to respond"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "The customers of the random part, with either answer."
+    },
+    {
+     "name": "customers_with_voucher",
+     "kind": "INT64",
+     "description": "How many of them got a voucher."
+    },
+    {
+     "name": "customers_without_voucher",
+     "kind": "INT64",
+     "description": "How many of them got none."
+    },
+    {
+     "name": "share_with_a_yes_with_voucher",
+     "kind": "FLOAT64",
+     "description": "The share with a yes among the customers who got a voucher."
+    },
+    {
+     "name": "share_with_a_yes_without_voucher",
+     "kind": "FLOAT64",
+     "description": "The share with a yes among the customers who got none."
+    },
+    {
+     "name": "standardised_difference",
+     "kind": "FLOAT64",
+     "description": "The first of those two shares minus the second, divided by the square root of the mean of their two variances. The measure of step 3.1, for the answer in place of a fact. The answer counts as hanging together with the voucher beyond 0.1."
+    },
+    {
+     "name": "difference_in_standard_errors",
+     "kind": "FLOAT64",
+     "description": "The first of those two shares minus the second, divided by its standard error. Chance alone puts it beyond 1.96 in 5 of 100 draws."
+    },
+    {
+     "name": "difference_with_a_yes",
+     "kind": "FLOAT64",
+     "description": "What a voucher did for the customers with a yes (voucher_rule)."
+    },
+    {
+     "name": "difference_with_a_no",
+     "kind": "FLOAT64",
+     "description": "What a voucher did for the customers with a no."
+    },
+    {
+     "name": "difference_of_differences",
+     "kind": "FLOAT64",
+     "description": "difference_with_a_yes minus difference_with_a_no: how much more a voucher did for the customers with a yes. 0.01 is one percentage point."
+    },
+    {
+     "name": "difference_of_differences_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of its 95 percent range: the two ranges of voucher_rule put together by squaring and adding."
+    },
+    {
+     "name": "difference_of_differences_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    },
+    {
+     "name": "share_of_vouchers_saved",
+     "kind": "FLOAT64",
+     "description": "The customers with a no as a share of all customers. They get no voucher."
+    },
+    {
+     "name": "share_responding_with_vouchers_for_all",
+     "kind": "FLOAT64",
+     "description": "The share of all customers who respond if everybody gets a voucher: each answer group responds as those of its customers did who got one."
+    },
+    {
+     "name": "share_responding_with_the_rule",
+     "kind": "FLOAT64",
+     "description": "The share who respond if only the customers with a yes get a voucher: the customers with a no respond as those of them did who got none."
+    },
+    {
+     "name": "share_responding_with_no_vouchers",
+     "kind": "FLOAT64",
+     "description": "The share who respond if nobody gets a voucher."
+    },
+    {
+     "name": "share_of_responses_kept",
+     "kind": "FLOAT64",
+     "description": "share_responding_with_the_rule divided by share_responding_with_vouchers_for_all."
+    }
+   ]
+  },
+  {
+   "name": "voucher_rule_by_tenth",
+   "shop": "the voucher shop",
+   "title": "The customers of the test tenth by tenth, for another line between yes and no",
+   "description": "Stage 3, step 3.2. The customers of the voucher test, which is not H&M's data, tenth by tenth. One row per order of the customers and per tenth, 30 in all. The first tenth holds the customers with the highest scores of each quarter of the test. The rule says yes to the first five tenths, and this table shows what another line would have meant. A row says nothing if one of its counts is 1 to 9 customers.",
+   "rows": 30,
+   "columns": [
+    {
+     "name": "rule_order",
+     "kind": "INT64",
+     "description": "The order of the customers that the row is about. 1 Two models, the rule of the step. 2 X-learner and 3 Likely to respond are shown next to it and decide nothing."
+    },
+    {
+     "name": "rule_name",
+     "kind": "STRING",
+     "description": "The name of that order.",
+     "labels": [
+      "Two models",
+      "X-learner",
+      "Likely to respond"
+     ]
+    },
+    {
+     "name": "tenth",
+     "kind": "INT64",
+     "description": "The tenth, 1 to 10. 1 holds the highest scores."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "How many customers stand in this tenth, all quarters of the test together."
+    },
+    {
+     "name": "customers_with_voucher",
+     "kind": "INT64",
+     "description": "How many of them got a voucher."
+    },
+    {
+     "name": "customers_with_voucher_who_responded",
+     "kind": "INT64",
+     "description": "How many of the customers of this tenth with a voucher responded."
+    },
+    {
+     "name": "customers_without_voucher",
+     "kind": "INT64",
+     "description": "How many customers of this tenth got no voucher."
+    },
+    {
+     "name": "customers_without_voucher_who_responded",
+     "kind": "INT64",
+     "description": "How many of the customers of this tenth without a voucher responded."
+    },
+    {
+     "name": "share_with_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers of this tenth with a voucher."
+    },
+    {
+     "name": "share_without_voucher",
+     "kind": "FLOAT64",
+     "description": "The share who responded among the customers of this tenth without one."
+    },
+    {
+     "name": "difference",
+     "kind": "FLOAT64",
+     "description": "share_with_voucher minus share_without_voucher: what a voucher did for the customers of this tenth."
+    }
+   ]
+  },
+  {
+   "name": "voucher_rule_model",
+   "shop": "the voucher shop",
+   "title": "The run of the job that learned the rule",
+   "description": "Stage 3, step 3.2. One row about the run of the job that learned the yes or no rule on the voucher test, which is not H&M's data: how many customers it scored, in how many quarters, from how many facts and with which settings.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "part_order",
+     "kind": "INT64",
+     "description": "The part of the test that the row is about. Always 1, the random part."
+    },
+    {
+     "name": "part",
+     "kind": "STRING",
+     "description": "The name of that part.",
+     "labels": [
+      "Random part"
+     ]
+    },
+    {
+     "name": "run_on",
+     "kind": "DATE",
+     "description": "The day on which the job ran, on the clock of its machine."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "The customers of the random part. All of them got their scores."
+    },
+    {
+     "name": "quarters",
+     "kind": "INT64",
+     "description": "Into how many parts the customers were cut."
+    },
+    {
+     "name": "inputs",
+     "kind": "INT64",
+     "description": "How many facts about a customer a model read."
+    },
+    {
+     "name": "customers_in_the_smallest_quarter",
+     "kind": "INT64",
+     "description": "The customers of the quarter with the fewest customers."
+    },
+    {
+     "name": "customers_in_the_largest_quarter",
+     "kind": "INT64",
+     "description": "The customers of the quarter with the most customers. A model learned from all customers but those of the quarter it scored."
+    },
+    {
+     "name": "trees",
+     "kind": "INT64",
+     "description": "How many trees a model has. A setting, fixed in advance."
+    },
+    {
+     "name": "leaves",
+     "kind": "INT64",
+     "description": "How many leaves a tree has at most. A setting, fixed in advance."
+    }
+   ]
+  },
+  {
+   "name": "voucher_same_facts",
+   "shop": "the voucher shop",
+   "title": "How many customers of the test are written alike in all 83 facts",
+   "description": "Stage 3, step 3.2. How many customers of the random part of the voucher test, which is not H&M's data, are written alike in all 83 facts. One row. Step 3.1 left open whether one customer of the shop can stand in several rows. This count says something about that, and it decides nothing. A figure that would give away a count of 1 to 9 customers is left empty.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "part_order",
+     "kind": "INT64",
+     "description": "The part of the test that the row is about. Always 1, the random part."
+    },
+    {
+     "name": "part",
+     "kind": "STRING",
+     "description": "The name of that part.",
+     "labels": [
+      "Random part"
+     ]
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "The rows of the random part. One row counts as one customer."
+    },
+    {
+     "name": "sets_of_facts",
+     "kind": "INT64",
+     "description": "How many different sets of 83 facts those rows hold."
+    },
+    {
+     "name": "sets_of_facts_shared",
+     "kind": "INT64",
+     "description": "How many of those sets stand in two or more rows."
+    },
+    {
+     "name": "customers_sharing_their_facts",
+     "kind": "INT64",
+     "description": "The rows of the shared sets."
+    },
+    {
+     "name": "share_of_customers_sharing_their_facts",
+     "kind": "FLOAT64",
+     "description": "customers_sharing_their_facts as a share of customers."
+    },
+    {
+     "name": "customers_in_sets_with_both_groups",
+     "kind": "INT64",
+     "description": "Of the rows of the shared sets, those whose set holds both a customer with a voucher and a customer without."
+    },
+    {
+     "name": "customers_in_sets_of_ten_or_more",
+     "kind": "INT64",
+     "description": "Of the rows of the shared sets, those whose set has ten rows or more."
+    }
+   ]
+  },
+  {
+   "name": "voucher_effect_within_facts",
+   "shop": "the voucher shop",
+   "title": "The effect of the voucher among customers who are alike in three facts",
+   "description": "Stage 3, step 3.2. The effect of the voucher in the voucher test, which is not H&M's data, worked out a second time: among customers who are alike in the three facts that differed most between the two groups in step 3.1. One row. It decides nothing, and it is right only if those facts were known before the vouchers went out.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "part_order",
+     "kind": "INT64",
+     "description": "The part of the test that the row is about. Always 1, the random part."
+    },
+    {
+     "name": "part",
+     "kind": "STRING",
+     "description": "The name of that part.",
+     "labels": [
+      "Random part"
+     ]
+    },
+    {
+     "name": "facts_held_fixed",
+     "kind": "INT64",
+     "description": "How many facts make the cells."
+    },
+    {
+     "name": "cells",
+     "kind": "INT64",
+     "description": "How many combinations of the values of those facts there are."
+    },
+    {
+     "name": "cells_compared",
+     "kind": "INT64",
+     "description": "How many of them hold both customers with a voucher and customers without. Only those can be compared."
+    },
+    {
+     "name": "customers",
+     "kind": "INT64",
+     "description": "The customers of the random part."
+    },
+    {
+     "name": "customers_left_out",
+     "kind": "INT64",
+     "description": "The customers of the cells that cannot be compared."
+    },
+    {
+     "name": "difference",
+     "kind": "FLOAT64",
+     "description": "The share who responded with a voucher minus the share without, inside the cells, weighted by the customers of each cell. Rounded to eight places. 0.01 is one percentage point."
+    },
+    {
+     "name": "difference_lowest",
+     "kind": "FLOAT64",
+     "description": "The lower end of its 95 percent range: Newcombe's range of each cell, and the cells put together by squaring and adding."
+    },
+    {
+     "name": "difference_highest",
+     "kind": "FLOAT64",
+     "description": "The upper end of that range."
+    }
+   ]
+  }
+ ]
+}
