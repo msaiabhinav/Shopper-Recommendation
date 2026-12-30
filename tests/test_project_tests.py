@@ -1059,11 +1059,12 @@ def test_the_weeks_of_a_test_are_named_by_their_first_and_their_last_day():
 # 4. The pages typed by hand
 # ----------------------------------------------------------------------------------------
 
-# Where the part of this step starts and ends on the decisions page.
+# Where the part of this step starts and ends on the decisions page. Stage 6 follows it
+# there since 30 Dec 2026: until then the part ended where the next heading stood.
 THE_STEP_ON_THE_DECISIONS_PAGE = (
     "**Step 5.2: one table with every test of the project and its outcome.**"
 )
-AFTER_THE_STEP = "### Looked at and not chosen"
+AFTER_THE_STEP = "### During stage 6"
 # The commit with the rules of the step, GitHub's checks on it, and the run of the job "Load
 # the table of tests" that put the two tables into BigQuery.
 THE_PUSH = "f48996344371f1601bc75390dd55b1423feb1d7d"

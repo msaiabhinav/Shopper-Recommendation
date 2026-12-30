@@ -45,6 +45,13 @@ Six points were changed by the owner after the freeze: three on 26 Dec 2026, one
 [decisions.md](decisions.md) records the second and the third under "During stage 2B", the
 fourth under "During stage 4", and the fifth and the sixth under "During stage 3".
 
+On 30 Dec 2026 the owner asked for the rest of the project to be finished without waiting for
+a word after every step. Since then two points of this page were decided by Claude, and the
+owner can change both. **The AI model of stage 6 runs inside the GitHub job** and is not a
+hosted one, so it needs no account and no key. And **the ask-the-data assistant is a job on
+GitHub** that is started by hand. Both places are marked on this page, and
+[decisions.md](decisions.md) records them under "During stage 6".
+
 ## What the project answers
 
 For a fashion retailer, from what customers bought:
@@ -110,7 +117,7 @@ at the top right were "Google Drive: coupon test files" until 28 Dec 2026.
 | 3c What-to-show job | Picks 12 products per customer. | GitHub Actions | `ml.recommendations` |
 | 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly` |
 | 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
-| 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before the dashboard is built. | Power BI | Nothing |
+| 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before the dashboard is built. **Decided by Claude on 30 Dec 2026, and the owner can change it:** the assistant is a job on GitHub that is started by hand. The customer look-up stays with the work on the dashboard, which the owner set aside on that day. | Power BI | Nothing |
 
 Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `propensity_`:
 the scores, and four small tables about the comparison of the models and about the run. The
@@ -204,12 +211,14 @@ loads the small tables of totals and never the purchases.
 | Models | Python 3.12: scikit-learn, LightGBM; two-model and X-learner uplift. Since 26 Dec 2026 also XGBoost, on the owner's ask | $0 |
 | Dashboard | Power BI, connected to BigQuery. Changed by the owner on 26 Dec 2026: the frozen design had Streamlit on Streamlit Community Cloud | Confirmed before stage 5 |
 | Checks and weekly run | GitHub Actions | $0 |
-| AI features | A hosted model behind one setting (address, model name, key) | Cap set first |
+| AI features | A hosted model behind one setting (address, model name, key). **Decided by Claude on 30 Dec 2026, and the owner can change it:** a small open model that runs inside the GitHub job, behind the same one setting, with no key. A hosted model can take its place by changing that setting | $0. Cap set first for a hosted model |
 
 - **Keys.** GitHub Actions secrets hold the Kaggle token and a Google service-account key.
   The frozen design kept a second, read-only Google key in Streamlit's secrets. How the
   Power BI dashboard signs in to BigQuery is settled before the dashboard is built, and
-  only the owner enters a key. The model key is added at step 6.3. No key is stored in the
+  only the owner enters a key. The model key is added at step 6.3. **Since 30 Dec 2026 no
+  model key is needed:** the model of step 6.3 runs inside the GitHub job. A key is added
+  only if the owner chooses a hosted model. No key is stored in the
   repository or typed in chat. [setup.md](setup.md) says where each key is stored, how
   billing is set up and how to check that it all works.
 - **Test bench.** While building, the same SQL is first run on a temporary copy of the raw files
@@ -404,7 +413,11 @@ dashboard, a customer look-up page and the deployment. They are steps 5.3 to 5.5
 - 6.3 Ask-the-data assistant: question, then SQL, then safety checks (read-only, `reporting`
   tables only, size limit), then the answer with the SQL shown. Model chosen here by a test on
   questions with known answers. The frozen design had the assistant as a page of the Streamlit
-  app. Where it lives now is decided before the dashboard is built.
+  app. Where it lives now is decided before the dashboard is built. **Decided by Claude on
+  30 Dec 2026, and the owner can change it:** the assistant is the job "Ask the data" on
+  GitHub. A person starts it by hand with a question, and the answer appears on the page of
+  that run. Step 6.3 is built before steps 6.1 and 6.2, because the brief is written by the
+  model that the test of this step names.
 
 **Stage 7. Case study**
 

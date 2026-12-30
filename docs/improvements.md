@@ -287,3 +287,31 @@ Noted in step 3.3, second half, the design of a test:
   for an offer to pay, and judge by that. This project cannot: its prices have no currency.
 - The page printed by a job. The length of the page was measured once, by printing it by
   hand. A job could print the page at every change and count the sheets.
+
+Noted in step 6.3, the ask-the-data assistant and the test of its models:
+
+- A larger hosted model behind the one setting. The models of the test are small ones that
+  run inside a GitHub job, on a machine without a graphics card. A hosted model would answer
+  more questions right: a larger Nemotron or a Claude model, for example. It needs an account
+  and a key that only the owner can create, and it can cost money. The setting has a place for
+  the address, the name and the key, and the test can be run again for such a model.
+- Letting a model think before it answers. Two of the four models are made to write their
+  thinking down first. The test switches that off for all, because thinking takes long on a
+  machine without a graphics card. A test with thinking switched on would say what it is
+  worth.
+- Words and settings for each model. The test asks every model in the same words and with
+  the same settings. One publisher recommends another temperature for its model, and the
+  practice runs showed that a line that helps one model can cost another. Words for each
+  model would need practice questions for each, or the test would flatter the models.
+- More rounds, or more questions. The test has three rounds, because the same question can
+  get another answer on another machine. More rounds would say more about that. More
+  questions would say more about the models: three answers to one question are not three
+  questions.
+- The tables of the tests for the assistant. The two tables with every test of the project
+  are no result tables, so the assistant cannot be asked which tests passed.
+- More functions for the assistant. The safety checks allow a short list of functions.
+  Arithmetic with days and a cast to a whole number are not on it, so a question that needs
+  one of them gets no answer.
+- The assistant as a page of a portal or of the dashboard. The assistant is a job on GitHub
+  that is started by hand. The code that checks a query and runs it does not care where the
+  question comes from, so a page could take it in.
