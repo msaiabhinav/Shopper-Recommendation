@@ -50,6 +50,10 @@ MOST_CHARACTERS_OF_A_DRAFT = 20_000
 PARTS_OF_A_DRAFT = ("draft", "model", "question", "picked", "sql", "refusal", "written", "reasons")
 
 NO_TABLE = "The model found no table that can answer the question."
+BOTH_SHOPS = (
+    "The question needs tables of the retailer and of the voucher test of another shop. "
+    "The assistant never reads the two together."
+)
 NO_QUERY = "The model says that the tables cannot answer the question."
 MAY_NOT_RUN = "The query that the model wrote may not run. "
 DOES_NOT_RUN = "The query that the model wrote does not run. "
@@ -104,19 +108,25 @@ def tidy_question(text: str) -> str:
     return question
 
 
-def draft(
+def pick(question: str, listed: Mapping[str, tables.Table], ask: Asker) -> tuple[str, ...]:
+    """Let the model pick the tables for a question. Only tables of the list count."""
+    answer = ask(prompt.to_pick(question, listed), prompt.TOKENS_TO_PICK)
+    return tuple(prompt.picked_from(answer, listed))
+
+
+def write(
     question: str,
+    picked: tuple[str, ...],
     listed: Mapping[str, tables.Table],
     ask: Asker,
     try_out: TryOut,
 ) -> Draft:
-    """Let the model pick the tables and write the query, and check what it wrote."""
-    question = tidy_question(question)
-    names = prompt.picked_from(ask(prompt.to_pick(question, listed), prompt.TOKENS_TO_PICK), listed)
-    if not names:
+    """Let the model write the query from the tables that it picked, and check it."""
+    if not picked:
         return Draft(question, (), "", NO_TABLE)
-    picked = tuple(names)
-    messages = prompt.to_write(question, [listed[name] for name in names])
+    if len({listed[name].shop for name in picked}) > 1:
+        return Draft(question, picked, "", BOTH_SHOPS)
+    messages = prompt.to_write(question, [listed[name] for name in picked])
     written: list[str] = []
     reasons: list[str] = []
     for _ in range(TRIES):
@@ -139,6 +149,17 @@ def draft(
         reasons.append(plain_text(reason, MOST_CHARACTERS_OF_A_REASON))
         messages = prompt.to_write_again(messages, answer, reasons[-1])
     return Draft(question, picked, "", reasons[-1], tuple(written), tuple(reasons))
+
+
+def draft(
+    question: str,
+    listed: Mapping[str, tables.Table],
+    ask: Asker,
+    try_out: TryOut,
+) -> Draft:
+    """Let the model pick the tables and write the query, and check what it wrote."""
+    question = tidy_question(question)
+    return write(question, pick(question, listed, ask), listed, ask, try_out)
 
 
 def as_text(one: Draft, model: str) -> str:

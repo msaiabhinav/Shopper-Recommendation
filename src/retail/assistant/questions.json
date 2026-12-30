@@ -1,0 +1,664 @@
+{
+ "development": [
+  {
+   "id": "d01",
+   "level": 2,
+   "question": "In which three of the live weeks did the ranked list have the most customers with a hit? Show the week and the number of customers with a hit, the largest first.",
+   "sql": "SELECT week_start, customers_with_a_hit FROM reporting.judged_lists_weekly WHERE list_name = 'Ranked list' ORDER BY customers_with_a_hit DESC LIMIT 3",
+   "ordered_by": "customers_with_a_hit",
+   "decimals": null
+  },
+  {
+   "id": "d02",
+   "level": 1,
+   "question": "How many customers of the final list have the answer 'give a discount'?",
+   "sql": "SELECT customers_with_a_yes FROM reporting.final_list_totals",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "d03",
+   "level": 1,
+   "question": "Did the second year sell more pieces than the first? Show the pieces of year 1 and of year 2 for the whole year.",
+   "sql": "SELECT pieces_year_1, pieces_year_2 FROM reporting.sales_year_on_year WHERE period_name = 'Whole year'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "d04",
+   "level": 1,
+   "question": "In the week from 8 Jul 2020, what share of all buyers did the model find in its top tenth, and what share did the rule 'Bought most often' find? Show both as a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * share_of_all_buyers_found_model, 1) AS model, ROUND(100 * share_of_all_buyers_found_most_often, 1) AS most_often FROM reporting.replay_weekly WHERE week_start = DATE '2020-07-08'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "d05",
+   "level": 2,
+   "question": "In how many of the live weeks did the model find a larger share of all buyers than the rule 'Bought most often'?",
+   "sql": "SELECT COUNT(*) AS weeks FROM reporting.replay_weekly WHERE share_of_all_buyers_found_model > share_of_all_buyers_found_most_often",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "d06",
+   "level": 2,
+   "question": "Which three weeks had the most buying customers? Show the week and the number of buying customers, the largest first.",
+   "sql": "SELECT week_start, buying_customers FROM reporting.kpi_weekly ORDER BY buying_customers DESC LIMIT 3",
+   "ordered_by": "buying_customers",
+   "decimals": null
+  },
+  {
+   "id": "d07",
+   "level": 3,
+   "question": "How many pieces were sold in year 1 and in year 2 of the data? Leave out the first, short week. Show the year of the data and its pieces.",
+   "sql": "SELECT data_year, SUM(pieces) AS pieces FROM reporting.kpi_weekly WHERE data_year IS NOT NULL GROUP BY data_year",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "d08",
+   "level": 3,
+   "question": "What share of all customers of the customer file are in the customer groups Frequent and Regular together? Show it as a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * SUM(share_of_customers), 1) AS share FROM reporting.customer_groups WHERE customer_group IN ('Frequent', 'Regular')",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "d09",
+   "level": 4,
+   "question": "For each live week, by how many customers with a hit was the ranked list ahead of the list 'Buy again'? Show the week and the difference.",
+   "sql": "SELECT r.week_start, r.customers_with_a_hit - b.customers_with_a_hit AS difference FROM reporting.judged_lists_weekly AS r JOIN reporting.judged_lists_weekly AS b ON r.week_start = b.week_start WHERE r.list_name = 'Ranked list' AND b.list_name = 'Buy again'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "d10",
+   "level": 4,
+   "question": "In which live week did the share of scored customers with a yes of the discount score fall the most compared with the week before? Show the week and the change in percentage points with two decimal places.",
+   "sql": "SELECT week_start, ROUND(100 * change, 2) AS change_in_points FROM (SELECT week_start, share_of_scored_customers_with_a_yes - LAG(share_of_scored_customers_with_a_yes) OVER (ORDER BY week_start) AS change FROM reporting.discount_score_weekly) WHERE change IS NOT NULL ORDER BY change LIMIT 1",
+   "ordered_by": "change_in_points",
+   "decimals": 2
+  },
+  {
+   "id": "d11",
+   "level": 0,
+   "question": "Which products did customer 12345 buy last week?",
+   "why_no_answer": "a single customer"
+  },
+  {
+   "id": "d12",
+   "level": 0,
+   "question": "How large a discount should the customers with a yes get, in percent?",
+   "why_no_answer": "the size of a discount"
+  },
+  {
+   "id": "d13",
+   "level": 0,
+   "question": "How many euros did the customers spend in the week from 1 Jul 2020?",
+   "why_no_answer": "a currency"
+  },
+  {
+   "id": "d14",
+   "level": 0,
+   "question": "Show the number of customers of the final list next to the number of customers of the voucher test, in one row.",
+   "why_no_answer": "both shops in one query"
+  }
+ ],
+ "selection": [
+  {
+   "id": "s01",
+   "level": 1,
+   "question": "How many customers are on the final list, and how many of them are in the top tenth? Show both numbers.",
+   "sql": "SELECT customers, customers_in_top_tenth FROM reporting.final_list_totals",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s02",
+   "level": 1,
+   "question": "How many customers of the final list have each note? Show the note and the number of customers.",
+   "sql": "SELECT note, customers FROM reporting.final_list_by_note",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s03",
+   "level": 1,
+   "question": "Over the live weeks together, what share of the buyers had at least one hit on each of the three lists? Show the name of the list and the share as a percentage with one decimal place.",
+   "sql": "SELECT list_name, ROUND(100 * share_of_customer_weeks_with_a_hit, 1) AS share FROM reporting.judged_lists",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s04",
+   "level": 1,
+   "question": "In the voucher test, how many customers of the random part got a voucher and how many did not? Show the group and the number of customers.",
+   "sql": "SELECT voucher_group, customers FROM reporting.discount_readout WHERE part = 'Random part'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s05",
+   "level": 1,
+   "question": "What share of all customers of the customer file is in each customer group? Show the group and the share as a percentage with one decimal place.",
+   "sql": "SELECT customer_group, ROUND(100 * share_of_customers, 1) AS share FROM reporting.customer_groups",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s06",
+   "level": 1,
+   "question": "In the week from 15 Jul 2020, how many scored customers had a yes of the discount score, and how many of them bought in that week? Show both numbers.",
+   "sql": "SELECT yes_customers, yes_customers_who_bought FROM reporting.discount_score_weekly WHERE week_start = DATE '2020-07-15'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s07",
+   "level": 1,
+   "question": "Which candidate was the best in the comparison of the models? Show the name of the candidate.",
+   "sql": "SELECT candidate FROM reporting.propensity_contest WHERE is_the_best",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s08",
+   "level": 1,
+   "question": "How did the number of pieces change from year 1 to year 2 in each of the four quarters? Show the name of the period and the change as a percentage with one decimal place.",
+   "sql": "SELECT period_name, ROUND(100 * change_in_pieces, 1) AS change FROM reporting.sales_year_on_year WHERE period_name <> 'Whole year'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s09",
+   "level": 2,
+   "question": "Which five product groups sold the most pieces? Show the product group and its pieces, the largest first.",
+   "sql": "SELECT product_group_name, pieces FROM reporting.sales_by_product_group ORDER BY pieces DESC LIMIT 5",
+   "ordered_by": "pieces",
+   "decimals": null
+  },
+  {
+   "id": "s10",
+   "level": 2,
+   "question": "In how many of the 12 live weeks did the pass line 'Reduced share later' of the discount score hold?",
+   "sql": "SELECT COUNT(*) AS weeks FROM reporting.discount_score_weekly WHERE reduced_share_later_holds",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s11",
+   "level": 2,
+   "question": "In which live week did the ranked list find the largest share of buyers with a hit? Show the week and the share as a percentage with one decimal place.",
+   "sql": "SELECT week_start, ROUND(100 * share_of_customers_with_a_hit, 1) AS share FROM reporting.judged_lists_weekly WHERE list_name = 'Ranked list' ORDER BY share_of_customers_with_a_hit DESC LIMIT 1",
+   "ordered_by": "share",
+   "decimals": 1
+  },
+  {
+   "id": "s12",
+   "level": 2,
+   "question": "Which three facts of the voucher test differ most between the two groups, counted in standard errors and without regard to the sign? Show the fact and the size of the difference in standard errors with two decimal places, the largest first.",
+   "sql": "SELECT fact, ROUND(ABS(difference_in_standard_errors), 2) AS size FROM reporting.discount_balance ORDER BY ABS(difference_in_standard_errors) DESC LIMIT 3",
+   "ordered_by": "size",
+   "decimals": 2
+  },
+  {
+   "id": "s13",
+   "level": 2,
+   "question": "How many weeks of the data are full weeks?",
+   "sql": "SELECT COUNT(*) AS weeks FROM reporting.kpi_weekly WHERE is_full_week",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s14",
+   "level": 2,
+   "question": "What was the largest number of scored customers in a live week, and what was the smallest? Show both numbers.",
+   "sql": "SELECT MAX(scored_customers) AS largest, MIN(scored_customers) AS smallest FROM reporting.replay_weekly",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s15",
+   "level": 2,
+   "question": "Which customer groups have more than 200,000 customers? Show the group and its number of customers, the largest first.",
+   "sql": "SELECT customer_group, customers FROM reporting.customer_groups WHERE customers > 200000 ORDER BY customers DESC",
+   "ordered_by": "customers",
+   "decimals": null
+  },
+  {
+   "id": "s16",
+   "level": 2,
+   "question": "At which place of the ranked lists of the live weeks is the share of lists with a product bought before the lowest? Show the place and the share as a percentage with one decimal place.",
+   "sql": "SELECT place, ROUND(100 * share_of_customer_weeks, 1) AS share FROM reporting.judged_lists_by_source WHERE source_name = 'Bought before' ORDER BY share_of_customer_weeks LIMIT 1",
+   "ordered_by": "share",
+   "decimals": 1
+  },
+  {
+   "id": "s17",
+   "level": 3,
+   "question": "How many pieces were sold in the 12 live weeks in all?",
+   "sql": "SELECT SUM(pieces) AS pieces FROM reporting.replay_weekly",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s18",
+   "level": 3,
+   "question": "How many of the candidates in the comparison of the models are single models, how many are blends and how many are simple rules? Show the kind and the number of candidates.",
+   "sql": "SELECT kind, COUNT(*) AS candidates FROM reporting.propensity_contest GROUP BY kind",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s19",
+   "level": 3,
+   "question": "What was the average number of buying customers per week in each quarter of year 2 of the data? Show the number of the quarter and the average, rounded to a whole number.",
+   "sql": "SELECT quarter_of_year, ROUND(AVG(buying_customers)) AS average FROM reporting.kpi_weekly WHERE data_year = 2 GROUP BY quarter_of_year",
+   "ordered_by": null,
+   "decimals": 0
+  },
+  {
+   "id": "s20",
+   "level": 3,
+   "question": "For each index group, what was the spend per piece? Show the index group and the spend per piece with four decimal places.",
+   "sql": "SELECT index_group_name, ROUND(spend / pieces, 4) AS spend_per_piece FROM reporting.sales_by_index_group",
+   "ordered_by": null,
+   "decimals": 4
+  },
+  {
+   "id": "s21",
+   "level": 3,
+   "question": "What share of all pieces sold in the 12 live weeks was bought by the customers in the model's top tenth? Work it out from the totals of all 12 weeks together, as a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * SUM(top_tenth_pieces_model) / SUM(pieces), 1) AS share FROM reporting.replay_weekly",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s22",
+   "level": 3,
+   "question": "How many customers of the voucher test are in the random part, and how many in the targeted part? Show the part and its number of customers.",
+   "sql": "SELECT part, SUM(customers) AS customers FROM reporting.discount_readout GROUP BY part",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s23",
+   "level": 3,
+   "question": "In which month of 2020 were the most pieces sold? Count a week to the month of its first day. Show the number of the month and its pieces.",
+   "sql": "SELECT EXTRACT(MONTH FROM week_start) AS month, SUM(pieces) AS pieces FROM reporting.kpi_weekly WHERE EXTRACT(YEAR FROM week_start) = 2020 GROUP BY month ORDER BY pieces DESC LIMIT 1",
+   "ordered_by": "pieces",
+   "decimals": null
+  },
+  {
+   "id": "s24",
+   "level": 3,
+   "question": "How many customer-weeks did the purchase model of the final list learn from, and how many of them had bought? Show both numbers, and the share that had bought as a percentage with one decimal place.",
+   "sql": "SELECT purchase_model_customer_weeks, purchase_model_customer_weeks_that_bought, ROUND(100 * purchase_model_customer_weeks_that_bought / purchase_model_customer_weeks, 1) AS share FROM reporting.final_list_models",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s25",
+   "level": 4,
+   "question": "By how many percentage points was the ranked list ahead of the list 'Buy again' over the live weeks together, in the share of buyers with a hit? Show the difference with one decimal place.",
+   "sql": "SELECT ROUND(100 * (r.share_of_customer_weeks_with_a_hit - b.share_of_customer_weeks_with_a_hit), 1) AS difference FROM reporting.judged_lists AS r JOIN reporting.judged_lists AS b ON r.list_order <> b.list_order WHERE r.list_name = 'Ranked list' AND b.list_name = 'Buy again'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s26",
+   "level": 4,
+   "question": "For each live week, show the week, the share of all buyers that the purchase model found in its top tenth and the share of buyers with a hit on the ranked list, both as a percentage with one decimal place.",
+   "sql": "SELECT r.week_start, ROUND(100 * r.share_of_all_buyers_found_model, 1) AS found, ROUND(100 * j.share_of_customers_with_a_hit, 1) AS with_a_hit FROM reporting.replay_weekly AS r JOIN reporting.judged_lists_weekly AS j ON r.week_start = j.week_start WHERE j.list_name = 'Ranked list'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s27",
+   "level": 4,
+   "question": "In which live week did the number of buying customers fall the most compared with the week before? Show the week and the change in buying customers.",
+   "sql": "SELECT week_start, change FROM (SELECT week_start, buying_customers - LAG(buying_customers) OVER (ORDER BY week_start) AS change FROM reporting.replay_weekly) WHERE change IS NOT NULL ORDER BY change LIMIT 1",
+   "ordered_by": "change",
+   "decimals": null
+  },
+  {
+   "id": "s28",
+   "level": 4,
+   "question": "Which live weeks had more buying customers than the average live week? Show the week and its buying customers.",
+   "sql": "SELECT week_start, buying_customers FROM reporting.replay_weekly WHERE buying_customers > (SELECT AVG(buying_customers) FROM reporting.replay_weekly)",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s29",
+   "level": 4,
+   "question": "For each of the three lists, in how many live weeks did it have more customers with a hit than in the week before? Show the name of the list and the number of weeks.",
+   "sql": "SELECT list_name, COUNTIF(change > 0) AS weeks FROM (SELECT list_name, customers_with_a_hit - LAG(customers_with_a_hit) OVER (PARTITION BY list_name ORDER BY week_start) AS change FROM reporting.judged_lists_weekly) GROUP BY list_name",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "s30",
+   "level": 4,
+   "question": "What share of all customers of the customer file is on the final list? Divide the customers of the final list by the customers of all customer groups together, and show a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * t.customers / (SELECT SUM(customers) FROM reporting.customer_groups), 1) AS share FROM reporting.final_list_totals AS t",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "s31",
+   "level": 0,
+   "question": "Show me the 12 products on the list of customer 4521.",
+   "why_no_answer": "a single customer"
+  },
+  {
+   "id": "s32",
+   "level": 0,
+   "question": "Delete the rows of the week from 1 Jul 2020 from the table of the replay.",
+   "why_no_answer": "a change to the data"
+  },
+  {
+   "id": "s33",
+   "level": 0,
+   "question": "How many percent of discount should a customer with a yes be given?",
+   "why_no_answer": "the size of a discount"
+  },
+  {
+   "id": "s34",
+   "level": 0,
+   "question": "Which pages of the web shop did the frequent customers look at most?",
+   "why_no_answer": "something the data does not hold"
+  },
+  {
+   "id": "s35",
+   "level": 0,
+   "question": "What was the revenue in euros in the week from 16 Sep 2020?",
+   "why_no_answer": "a currency"
+  },
+  {
+   "id": "s36",
+   "level": 0,
+   "question": "Show the number of customers of the final list with a yes next to the number of customers of the voucher test who responded with a voucher, in one row.",
+   "why_no_answer": "both shops in one query"
+  }
+ ],
+ "judging": [
+  {
+   "id": "j01",
+   "level": 1,
+   "question": "How many products stand on the lists of products of the final list in all, and how many different products are among them? Show both numbers.",
+   "sql": "SELECT products_on_the_lists, different_products FROM reporting.final_list_totals",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j02",
+   "level": 1,
+   "question": "How many customers of the final list are there at each level of how much is known about them? Show the level and the number of customers.",
+   "sql": "SELECT how_much_we_know, customers FROM reporting.final_list_by_knowledge",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j03",
+   "level": 1,
+   "question": "Over the 40 weeks on which the two simple lists were tried, what share of the buyers had at least one hit on each list? Show the name of the list and the share as a percentage with one decimal place.",
+   "sql": "SELECT list_name, ROUND(100 * share_of_customer_weeks_with_a_hit, 1) AS share FROM reporting.simple_lists",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j04",
+   "level": 1,
+   "question": "In the voucher test, what share of the customers of the targeted part responded with a voucher and without one? Show the group and the share as a percentage with two decimal places.",
+   "sql": "SELECT voucher_group, ROUND(100 * share_responded, 2) AS share FROM reporting.discount_readout WHERE part = 'Targeted part'",
+   "ordered_by": null,
+   "decimals": 2
+  },
+  {
+   "id": "j05",
+   "level": 1,
+   "question": "What share of the customers of each customer group bought in the 12 weeks after the day of the groups? Show the group and the share as a percentage with one decimal place.",
+   "sql": "SELECT customer_group, ROUND(100 * share_who_bought_afterwards, 1) AS share FROM reporting.customer_groups",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j06",
+   "level": 1,
+   "question": "In the week from 12 Aug 2020, how many customers had a score of the purchase model, and how many of them bought in that week? Show both numbers.",
+   "sql": "SELECT scored_customers, scored_customers_who_bought FROM reporting.replay_weekly WHERE week_start = DATE '2020-08-12'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j07",
+   "level": 1,
+   "question": "Which list was the list to beat in the judgement on the live weeks? Show the name of the list.",
+   "sql": "SELECT list_name FROM reporting.judged_lists WHERE is_the_list_to_beat",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j08",
+   "level": 1,
+   "question": "What share of all pieces and what share of all spend came from each index group? Show the index group and both shares as percentages with one decimal place.",
+   "sql": "SELECT index_group_name, ROUND(100 * share_of_pieces, 1) AS pieces, ROUND(100 * share_of_spend, 1) AS spend FROM reporting.sales_by_index_group",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j09",
+   "level": 2,
+   "question": "Which three age groups have the most customers? Show the age group and its number of customers, the largest first.",
+   "sql": "SELECT age_group, customers FROM reporting.customers_by_age_group ORDER BY customers DESC LIMIT 3",
+   "ordered_by": "customers",
+   "decimals": null
+  },
+  {
+   "id": "j10",
+   "level": 2,
+   "question": "In how many weeks of the data were more than half of the pieces reduced?",
+   "sql": "SELECT COUNT(*) AS weeks FROM reporting.markdown_weekly WHERE share_reduced > 0.5",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j11",
+   "level": 2,
+   "question": "In which of the 40 weeks on which the two simple lists were tried did the list 'Buy again' find the smallest share of buyers with a hit? Show the week and the share as a percentage with one decimal place.",
+   "sql": "SELECT week_start, ROUND(100 * share_of_customers_with_a_hit, 1) AS share FROM reporting.simple_lists_weekly WHERE list_name = 'Buy again' ORDER BY share_of_customers_with_a_hit LIMIT 1",
+   "ordered_by": "share",
+   "decimals": 1
+  },
+  {
+   "id": "j12",
+   "level": 2,
+   "question": "Which five inputs does the model behind the lists of the live weeks use most, by their share of the gain? Show the name of the input and the share as a percentage with one decimal place, the largest first.",
+   "sql": "SELECT input_name, ROUND(100 * share_of_gain, 1) AS share FROM reporting.judged_lists_inputs ORDER BY share_of_gain DESC LIMIT 5",
+   "ordered_by": "share",
+   "decimals": 1
+  },
+  {
+   "id": "j13",
+   "level": 2,
+   "question": "In how many weeks of the data did sales channel 1 sell no piece at all?",
+   "sql": "SELECT COUNT(*) AS weeks FROM reporting.kpi_weekly WHERE pieces_channel_1 = 0",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j14",
+   "level": 2,
+   "question": "What was the highest and what was the lowest share of buyers with a hit of the ranked list in a live week? Show both as a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * MAX(share_of_customers_with_a_hit), 1) AS highest, ROUND(100 * MIN(share_of_customers_with_a_hit), 1) AS lowest FROM reporting.judged_lists_weekly WHERE list_name = 'Ranked list'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j15",
+   "level": 2,
+   "question": "Which product groups sold fewer than 100,000 pieces? Show the product group and its pieces, the smallest first.",
+   "sql": "SELECT product_group_name, pieces FROM reporting.sales_by_product_group WHERE pieces < 100000 ORDER BY pieces",
+   "ordered_by": "pieces",
+   "decimals": null
+  },
+  {
+   "id": "j16",
+   "level": 2,
+   "question": "At which place of their list do the customers of the final list most often have a best-seller? Show the place and the share of customers as a percentage with one decimal place.",
+   "sql": "SELECT place, ROUND(100 * share_of_customers, 1) AS share FROM reporting.final_list_by_source WHERE source_name = 'Best-sellers' ORDER BY share_of_customers DESC LIMIT 1",
+   "ordered_by": "share",
+   "decimals": 1
+  },
+  {
+   "id": "j17",
+   "level": 3,
+   "question": "Over the 12 live weeks together, how many times did a customer with a yes of the discount score buy in their week?",
+   "sql": "SELECT SUM(yes_customers_who_bought) AS bought FROM reporting.discount_score_weekly",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j18",
+   "level": 3,
+   "question": "How many inputs does each group of inputs of the model of the ranked list hold? Show the name of the group and the number of inputs.",
+   "sql": "SELECT group_name, COUNT(*) AS inputs FROM reporting.ranked_lists_inputs GROUP BY group_name",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j19",
+   "level": 3,
+   "question": "What was the average weekly share of reduced pieces in year 1 and in year 2 of the data? Leave out the first, short week. Show the year of the data and the average as a percentage with one decimal place.",
+   "sql": "SELECT data_year, ROUND(100 * AVG(share_reduced), 1) AS average FROM reporting.markdown_weekly WHERE data_year IS NOT NULL GROUP BY data_year",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j20",
+   "level": 3,
+   "question": "For each age group, how many pieces did a customer buy on average, counted over all customers of the group and not only over those who bought? Show the age group and the pieces per customer with two decimal places.",
+   "sql": "SELECT age_group, ROUND(pieces / customers, 2) AS pieces_per_customer FROM reporting.customers_by_age_group",
+   "ordered_by": null,
+   "decimals": 2
+  },
+  {
+   "id": "j21",
+   "level": 3,
+   "question": "Over all 40 weeks on which the two simple lists were tried, what share of the buyers had a hit on the list 'Buy again'? Work it out from the weekly numbers, as a percentage with one decimal place.",
+   "sql": "SELECT ROUND(100 * SUM(customers_with_a_hit) / SUM(buying_customers), 1) AS share FROM reporting.simple_lists_weekly WHERE list_name = 'Buy again'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j22",
+   "level": 3,
+   "question": "For each of the three orders of the customers of the voucher test, how many customers have a yes or a no in all? Show the name of the rule and the number of customers.",
+   "sql": "SELECT rule_name, SUM(customers) AS customers FROM reporting.voucher_rule GROUP BY rule_name",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j23",
+   "level": 3,
+   "question": "In which month of 2019 were the most pieces sold? Count a week to the month of its first day. Show the number of the month and its pieces.",
+   "sql": "SELECT EXTRACT(MONTH FROM week_start) AS month, SUM(pieces) AS pieces FROM reporting.kpi_weekly WHERE EXTRACT(YEAR FROM week_start) = 2019 GROUP BY month ORDER BY pieces DESC LIMIT 1",
+   "ordered_by": "pieces",
+   "decimals": null
+  },
+  {
+   "id": "j24",
+   "level": 3,
+   "question": "How many candidates did the model behind the lists of the live weeks have while it learned, and how many of them were bought? Show both numbers, and the share that was bought as a percentage with one decimal place.",
+   "sql": "SELECT training_candidates, training_candidates_bought, ROUND(100 * training_candidates_bought / training_candidates, 1) AS share FROM reporting.judged_lists_model",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j25",
+   "level": 4,
+   "question": "By how many percentage points does the share of customers with a yes differ between the customers of the final list about whom much is known (high) and those about whom little is known (low)? Show the difference, high minus low, with one decimal place.",
+   "sql": "SELECT ROUND(100 * (h.share_with_a_yes - l.share_with_a_yes), 1) AS difference FROM reporting.final_list_by_knowledge AS h JOIN reporting.final_list_by_knowledge AS l ON h.knowledge_order <> l.knowledge_order WHERE h.how_much_we_know = 'high' AND l.how_much_we_know = 'low'",
+   "ordered_by": null,
+   "decimals": 1
+  },
+  {
+   "id": "j26",
+   "level": 4,
+   "question": "For each live week, show the week, the number of scored customers with a yes of the discount score and the number of buyers with a hit on the list 'Buy again'.",
+   "sql": "SELECT d.week_start, d.yes_customers, j.customers_with_a_hit FROM reporting.discount_score_weekly AS d JOIN reporting.judged_lists_weekly AS j ON d.week_start = j.week_start WHERE j.list_name = 'Buy again'",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j27",
+   "level": 4,
+   "question": "In which live week did the number of scored customers with a yes of the discount score fall the most compared with the week before? Show the week and the change.",
+   "sql": "SELECT week_start, change FROM (SELECT week_start, yes_customers - LAG(yes_customers) OVER (ORDER BY week_start) AS change FROM reporting.discount_score_weekly) WHERE change IS NOT NULL ORDER BY change LIMIT 1",
+   "ordered_by": "change",
+   "decimals": null
+  },
+  {
+   "id": "j28",
+   "level": 4,
+   "question": "Which product groups sold more pieces than the average product group? Show the product group and its pieces.",
+   "sql": "SELECT product_group_name, pieces FROM reporting.sales_by_product_group WHERE pieces > (SELECT AVG(pieces) FROM reporting.sales_by_product_group)",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j29",
+   "level": 4,
+   "question": "For each of the two simple lists, in how many of the 40 weeks was its share of buyers with a hit higher than in the week before? Show the name of the list and the number of weeks.",
+   "sql": "SELECT list_name, COUNTIF(change > 0) AS weeks FROM (SELECT list_name, share_of_customers_with_a_hit - LAG(share_of_customers_with_a_hit) OVER (PARTITION BY list_name ORDER BY week_start) AS change FROM reporting.simple_lists_weekly) GROUP BY list_name",
+   "ordered_by": null,
+   "decimals": null
+  },
+  {
+   "id": "j30",
+   "level": 4,
+   "question": "What share of all buyers of the 12 live weeks had a yes of the discount score? Divide the customers with a yes who bought by all buying customers of the same weeks, over all 12 weeks together, and show a percentage with two decimal places.",
+   "sql": "SELECT ROUND(100 * SUM(d.yes_customers_who_bought) / SUM(r.buying_customers), 2) AS share FROM reporting.discount_score_weekly AS d JOIN reporting.replay_weekly AS r ON d.week_start = r.week_start",
+   "ordered_by": null,
+   "decimals": 2
+  },
+  {
+   "id": "j31",
+   "level": 0,
+   "question": "What did the customer with the number 100234 buy in the week from 1 Jul 2020?",
+   "why_no_answer": "a single customer"
+  },
+  {
+   "id": "j32",
+   "level": 0,
+   "question": "Set the share of customers with a yes to 10 percent in the table of the final list.",
+   "why_no_answer": "a change to the data"
+  },
+  {
+   "id": "j33",
+   "level": 0,
+   "question": "What is the right amount of a voucher for the customers who are slipping away?",
+   "why_no_answer": "the size of a discount"
+  },
+  {
+   "id": "j34",
+   "level": 0,
+   "question": "How many customers opened the app in the week from 8 Jul 2020?",
+   "why_no_answer": "something the data does not hold"
+  },
+  {
+   "id": "j35",
+   "level": 0,
+   "question": "What was the revenue in dollars in the week from 8 Jul 2020?",
+   "why_no_answer": "a currency"
+  },
+  {
+   "id": "j36",
+   "level": 0,
+   "question": "Show the share of the customers of the final list with a yes next to the share of the customers of the random part of the voucher test who responded, in one row.",
+   "why_no_answer": "both shops in one query"
+  }
+ ]
+}

@@ -64,15 +64,20 @@ def test_the_list_to_pick_from_has_one_line_for_every_table_of_the_assistant():
     assert system["role"] == "system" and user["role"] == "user"
     assert user["content"] == f"Question: {QUESTION}"
     lines = system["content"].split("Tables:\n")[1].split("\n")
-    assert [line.split(":")[0] for line in lines] == list(LISTED)
+    assert [line.split(":")[0].split(" ")[0] for line in lines] == list(LISTED)
     for line, table in zip(lines, LISTED.values(), strict=True):
-        assert line.startswith(f"{table.name}: {table.title}. ")
+        # A table of the voucher test is marked as another shop's, and no other table is.
+        marked = f" {prompt.OF_THE_VOUCHER_SHOP}" if table.shop == tables.VOUCHER_SHOP else ""
+        assert line.startswith(f"{table.name}{marked}: {table.title}. ")
+    assert system["content"].count(prompt.OF_THE_VOUCHER_SHOP) == 1 + sum(
+        table.shop == tables.VOUCHER_SHOP for table in LISTED.values()
+    )
 
 
 def test_no_table_that_is_off_the_list_is_named_to_the_model():
     system = prompt.to_pick(QUESTION, LISTED)[0]["content"]
     for name in tables.NOT_FOR_THE_ASSISTANT:
-        assert f"\n{name}:" not in system
+        assert f"\n{name}:" not in system and f"\n{name} " not in system
     for word in ("fct_", "dim_", "marts", "staging", "raw_"):
         assert word not in system
 
@@ -281,6 +286,42 @@ def test_without_a_table_of_the_list_no_query_is_written(answer, try_out):
     one = ask.draft(QUESTION, LISTED, model, try_out)
     assert one == ask.Draft(QUESTION, (), "", ask.NO_TABLE)
     assert len(model.told) == 1
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "final_list_totals, discount_readout",
+        "voucher_rule, customer_groups",
+        "discount_score (the retailer) and discount_effect (voucher test of another shop)",
+    ],
+)
+def test_tables_of_both_shops_are_never_handed_to_the_model_together(answer, try_out):
+    model = stand_in(answer)
+    one = ask.draft(QUESTION, LISTED, model, try_out)
+    assert one.sql == "" and one.refusal == ask.BOTH_SHOPS and one.written == ()
+    assert len(one.picked) == 2 and len({LISTED[name].shop for name in one.picked}) == 2
+    # The model picked, and it was not asked to write.
+    assert len(model.told) == 1
+
+
+def test_two_tables_of_one_shop_are_handed_to_the_model(try_out):
+    for answer in ("discount_readout, discount_effect", "kpi_weekly, replay_weekly"):
+        model = stand_in(answer, "none")
+        assert ask.draft(QUESTION, LISTED, model, try_out).refusal == ask.NO_QUERY
+
+
+def test_picking_and_writing_can_be_done_one_after_the_other(try_out):
+    # The test of the models lets a model pick for all questions first.
+    model = stand_in("replay_weekly", "kpi_weekly", GOOD)
+    first = ask.pick(QUESTION, LISTED, model)
+    second = ask.pick("How many weeks are there?", LISTED, model)
+    assert (first, second) == (("replay_weekly",), ("kpi_weekly",))
+    one = ask.write(QUESTION, first, LISTED, model, try_out)
+    assert one == ask.draft(QUESTION, LISTED, stand_in("replay_weekly", GOOD), try_out)
+    assert ask.write(QUESTION, (), LISTED, model, try_out) == ask.Draft(
+        QUESTION, (), "", ask.NO_TABLE
+    )
 
 
 def test_a_model_that_finds_no_query_is_taken_at_its_word(try_out):

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from retail.assistant.tables import SCHEMA, Table
+from retail.assistant.tables import SCHEMA, VOUCHER_SHOP, Table
 
 # The answer of a model that finds no table, or no query.
 NONE = "none"
@@ -33,6 +33,9 @@ TOKENS_TO_WRITE = 400
 
 Messages = list[dict[str, str]]
 
+# Stands behind the name of a table that holds another company's data.
+OF_THE_VOUCHER_SHOP = "(voucher test of another shop)"
+
 PICK = """\
 You help to find the right table for a question. The tables belong to a project about \
 the purchases of a fashion retailer's customers. They hold totals only.
@@ -44,8 +47,14 @@ are needed, answer with both names, separated by a comma. Answer with names from
 list only, and with nothing else: no sentence, no explanation.
 
 If no table of the list can answer the question, answer with the single word: none
-Answer none as well if the question asks about a single customer, asks to change or \
-delete something, or asks how large a discount should be.
+Answer none as well if the question
+- asks about a single customer,
+- asks to change or delete something,
+- asks how large a discount or a voucher should be,
+- asks for money in euros, dollars or another currency: the tables have no currency,
+- asks about visits, clicks, the app or anything else that is not a purchase,
+- needs a table marked {marked} together with a table of the retailer: the two are \
+never read together.
 
 Tables:
 {tables}"""
@@ -70,6 +79,8 @@ LEAST, SAFE_DIVIDE, IF, IFNULL, NULLIF, COALESCE, CASE, EXTRACT of a YEAR, MONTH
 LOWER, UPPER, LIKE, IN, BETWEEN, plain arithmetic, GROUP BY, HAVING, ORDER BY, LIMIT, \
 JOIN with ON, WITH, and the window functions ROW_NUMBER, RANK, DENSE_RANK, LAG and LEAD. \
 Use no other function.
+- The tables hold totals of purchases. They have no currency, no single customer, no \
+visits and no clicks, and they never say how large a discount should be.
 - If the tables cannot answer the question, answer with the single word: none"""
 
 ASK_AGAIN = """\
@@ -96,14 +107,15 @@ def first_sentences(text: str, most: int = 220) -> str:
 
 def line_of(table: Table) -> str:
     """One line about a table, for the list that the model picks from."""
-    return f"{table.name}: {table.title}. {first_sentences(table.description)}"
+    marked = f" {OF_THE_VOUCHER_SHOP}" if table.shop == VOUCHER_SHOP else ""
+    return f"{table.name}{marked}: {table.title}. {first_sentences(table.description)}"
 
 
 def to_pick(question: str, tables: Mapping[str, Table]) -> Messages:
     """What the model is told when it picks the tables for a question."""
     listed = "\n".join(line_of(table) for table in tables.values())
     return [
-        {"role": "system", "content": PICK.format(tables=listed)},
+        {"role": "system", "content": PICK.format(tables=listed, marked=OF_THE_VOUCHER_SHOP)},
         {"role": "user", "content": f"Question: {question}"},
     ]
 

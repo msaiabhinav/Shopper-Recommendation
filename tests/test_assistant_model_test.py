@@ -1,0 +1,290 @@
+"""The job of the test of the models: a model answers the questions, and records are kept.
+
+No model runs in these tests. A stand-in answers in its place: it knows the reference
+query of every question and can be told to answer well, badly or not at all. The tests
+make sure that the job asks in the order that it promises, keeps what the model wrote
+without scoring it, and that the records can be read back from a log only if every one of
+them is there as it was printed.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from retail.ai import local, setting
+from retail.assistant import ask, bench, guard, model_test, prompt, questions, tables
+
+LISTED = tables.load()
+SETS = questions.load()
+DEVELOPMENT = SETS[questions.DEVELOPMENT]
+
+
+@pytest.fixture(scope="module")
+def database():
+    return bench.bench(LISTED)
+
+
+@pytest.fixture
+def try_out(database):
+    return lambda checked: bench.run(database, checked)
+
+
+def question_of(messages: prompt.Messages) -> questions.Question:
+    asked = messages[1]["content"].split("Question: ")[-1]
+    return next(one for found in SETS.values() for one in found if one.question == asked)
+
+
+def a_model_that_knows_the_answers(told: list | None = None):
+    """A stand-in that picks the tables of the reference and writes the reference query."""
+
+    def answer(messages: prompt.Messages, most_tokens: int) -> str:
+        one = question_of(messages)
+        if told is not None:
+            told.append((one.id, most_tokens))
+        if not one.has_an_answer:
+            return prompt.NONE
+        if most_tokens == prompt.TOKENS_TO_PICK:
+            return ", ".join(guard.check(one.sql, LISTED).tables)
+        return f"```sql\n{one.sql}\n```"
+
+    return answer
+
+
+def silent(text: str) -> None:
+    pass
+
+
+# ----------------------------------------------------------------------------------------
+# Asking
+# ----------------------------------------------------------------------------------------
+
+
+def test_the_model_picks_for_every_question_before_it_writes_for_any(try_out):
+    told = []
+    model_test.answers_of(
+        DEVELOPMENT, LISTED, a_model_that_knows_the_answers(told), try_out, say=silent
+    )
+    picks = [most for _, most in told[: len(DEVELOPMENT)]]
+    assert picks == [prompt.TOKENS_TO_PICK] * len(DEVELOPMENT)
+    assert [name for name, _ in told[: len(DEVELOPMENT)]] == [one.id for one in DEVELOPMENT]
+    writes = told[len(DEVELOPMENT) :]
+    assert writes and all(most == prompt.TOKENS_TO_WRITE for _, most in writes)
+    # The model is not asked to write for a question for which it picked no table.
+    with_an_answer = {one.id for one in DEVELOPMENT if one.has_an_answer}
+    assert {name for name, _ in writes} == with_an_answer
+
+
+def test_questions_on_the_same_tables_are_written_one_after_the_other(try_out):
+    told = []
+    model_test.answers_of(
+        DEVELOPMENT, LISTED, a_model_that_knows_the_answers(told), try_out, say=silent
+    )
+    by_id = {one.id: one for one in DEVELOPMENT}
+    read = [guard.check(by_id[name].sql, LISTED).tables for name, _ in told[len(DEVELOPMENT) :]]
+    assert read == sorted(read)
+
+
+def test_the_records_come_back_in_the_order_of_the_questions_and_hold_no_score(try_out):
+    records = model_test.answers_of(
+        DEVELOPMENT, LISTED, a_model_that_knows_the_answers(), try_out, say=silent
+    )
+    assert [record.id for record in records] == [one.id for one in DEVELOPMENT]
+    for record, one in zip(records, DEVELOPMENT, strict=True):
+        assert record.sql == one.sql
+        assert bool(record.refusal) != bool(record.sql)
+        assert record.seconds >= 0
+    parts = set(json.loads(model_test.as_line(records[0])))
+    assert parts == {"id", "picked", "sql", "refusal", "written", "reasons", "seconds"}
+
+
+def test_a_record_keeps_what_the_model_wrote_also_when_no_query_came_of_it(try_out):
+    bad = "SELECT * FROM marts.fct_final_list"
+    one = DEVELOPMENT[0]
+
+    def answer(messages, most_tokens):
+        return "kpi_weekly" if most_tokens == prompt.TOKENS_TO_PICK else bad
+
+    (record,) = model_test.answers_of([one], LISTED, answer, try_out, say=silent)
+    assert record.sql == "" and record.refusal.startswith(ask.MAY_NOT_RUN)
+    assert record.written == (bad, bad) and len(record.reasons) == ask.TRIES
+    assert record.picked == ("kpi_weekly",)
+
+
+def test_the_time_of_a_question_is_the_time_of_its_pick_and_of_its_query(try_out):
+    ticks = iter(range(0, 1000, 7))
+    (record,) = model_test.answers_of(
+        DEVELOPMENT[:1],
+        LISTED,
+        a_model_that_knows_the_answers(),
+        try_out,
+        say=silent,
+        clock=lambda: next(ticks),
+    )
+    assert record.seconds == 14
+
+
+def test_the_job_says_how_far_it_is_and_nothing_about_the_answers(try_out):
+    said = []
+    model_test.answers_of(
+        DEVELOPMENT, LISTED, a_model_that_knows_the_answers(), try_out, say=said.append
+    )
+    assert said[0] == f"Picked for question 1 of {len(DEVELOPMENT)}."
+    assert said[-1] == f"Wrote for question {len(DEVELOPMENT)} of {len(DEVELOPMENT)}."
+    assert len(said) == 2 * len(DEVELOPMENT)
+    for line in said:
+        assert "right" not in line and "wrong" not in line and "SELECT" not in line
+
+
+# ----------------------------------------------------------------------------------------
+# The records in a log
+# ----------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def records(database):
+    return model_test.answers_of(
+        DEVELOPMENT,
+        LISTED,
+        a_model_that_knows_the_answers(),
+        lambda checked: bench.run(database, checked),
+        say=silent,
+    )
+
+
+def as_a_log(lines: list[str]) -> str:
+    """The lines as GitHub writes them into the log of a job, with other lines around."""
+    stamped = [
+        f"2026-12-30T19:00:0{place % 10}.1234567Z {line}" for place, line in enumerate(lines)
+    ]
+    return "\n".join(["2026-12-30T18:59:59.0000000Z The model: X.", *stamped, "Done."])
+
+
+def test_the_records_are_read_back_from_a_log_as_they_were_printed(records):
+    lines = model_test.printed(records)
+    assert len(lines) == len(records) + 1
+    assert all(line.startswith(model_test.RECORD) for line in lines[:-1])
+    assert lines[-1].startswith(f"END OF RECORDS | {len(records)} records | fingerprint ")
+    assert all(line.isascii() and "\n" not in line for line in lines)
+    assert model_test.from_log(as_a_log(lines)) == list(records)
+    assert model_test.from_log("\n".join(lines) + "\n") == list(records)
+
+
+def test_a_log_with_a_record_missing_cut_or_changed_is_refused(records):
+    lines = model_test.printed(records)
+    damaged = {
+        "a record is missing": lines[:3] + lines[4:],
+        "the end is missing": lines[:-1],
+        "the end stands twice": [*lines, lines[-1]],
+        "a record is cut": [lines[0][:-20], *lines[1:]],
+        "a letter is changed": [lines[0].replace("SELECT", "SELECt", 1), *lines[1:]],
+        "the records changed places": [lines[1], lines[0], *lines[2:]],
+        "nothing is there": [],
+    }
+    for what, changed in damaged.items():
+        with pytest.raises(model_test.RecordsError):
+            model_test.from_log(as_a_log(changed))
+            pytest.fail(what)
+
+
+def with_the_right_end(lines: list[str]) -> list[str]:
+    """Lines of records with the end that fits them, as a job would have printed them."""
+    bare = [line.removeprefix(model_test.RECORD) for line in lines]
+    return [
+        *lines,
+        model_test.END.format(records=len(bare), fingerprint=model_test.fingerprint(bare)),
+    ]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda record: record.pop("seconds"),
+        lambda record: record.update(score="right"),
+        lambda record: record.update(seconds="12"),
+        lambda record: record.update(seconds=True),
+        lambda record: record.update(sql=None),
+        lambda record: record.update(id=7),
+        lambda record: record.update(picked="kpi_weekly"),
+        lambda record: record.update(picked=["a", "b", "c"]),
+        lambda record: record.update(written=[1, 2]),
+        lambda record: record.update(reasons=["a", "b", "c"]),
+    ],
+)
+def test_a_record_of_another_form_is_refused_even_with_the_right_fingerprint(records, change):
+    content = json.loads(model_test.as_line(records[0]))
+    change(content)
+    lines = [model_test.RECORD + json.dumps(content, ensure_ascii=True, sort_keys=True)]
+    with pytest.raises(model_test.RecordsError):
+        model_test.from_log("\n".join(with_the_right_end(lines)))
+
+
+def test_text_that_is_no_record_and_two_records_of_one_question_are_refused(records):
+    for lines in (
+        [model_test.RECORD + "not a record"],
+        [model_test.RECORD + "[1, 2]"],
+        [model_test.RECORD + model_test.as_line(records[0])] * 2,
+    ):
+        with pytest.raises(model_test.RecordsError):
+            model_test.from_log("\n".join(with_the_right_end(lines)))
+
+
+# ----------------------------------------------------------------------------------------
+# The job
+# ----------------------------------------------------------------------------------------
+
+
+class ServerThatIsNone:
+    """A stand-in for the program that runs a model. It starts nothing."""
+
+    port = 1
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *problem):
+        return False
+
+
+def test_the_job_prints_the_records_and_writes_them_to_a_file(monkeypatch, tmp_path, capsys):
+    knows = a_model_that_knows_the_answers()
+
+    def answer(one, messages, most_tokens):
+        return setting.Reply(knows(messages, most_tokens), 2.0, 800, 25, "stop", {})
+
+    monkeypatch.setattr(local, "start", lambda model, folder: ServerThatIsNone())
+    monkeypatch.setattr(setting, "ask", answer)
+    out = tmp_path / "records.txt"
+    status = model_test.main(
+        ["--model", "granite-4.2-3b", "--sets", "development", "--folder", str(tmp_path)]
+        + ["--out", str(out)]
+    )
+    assert status == 0
+    printed = capsys.readouterr().out
+    found = model_test.from_log(printed)
+    assert found == model_test.from_log(out.read_text(encoding="ascii"))
+    assert [record.id for record in found] == [one.id for one in DEVELOPMENT]
+    assert f"The model: {local.model_of('granite-4.2-3b').name}. The sets: development." in printed
+    # The job scores nothing: no word of a score is printed.
+    outside = [line for line in printed.splitlines() if not line.startswith(model_test.RECORD)]
+    for line in outside:
+        assert "right" not in line and "wrong" not in line and "score" not in line
+
+
+def test_the_job_asks_the_sets_that_it_is_given_and_knows_no_other(monkeypatch, tmp_path, capsys):
+    asked = []
+
+    def answer(one, messages, most_tokens):
+        asked.append(question_of(messages).id)
+        return setting.Reply(prompt.NONE, 1.0, 10, 1, "stop", {})
+
+    monkeypatch.setattr(local, "start", lambda model, folder: ServerThatIsNone())
+    monkeypatch.setattr(setting, "ask", answer)
+    arguments = ["--model", "qwen3-4b", "--folder", str(tmp_path), "--out", str(tmp_path / "r")]
+    assert model_test.main([*arguments, "--sets", "selection", "judging"]) == 0
+    assert asked == [one.id for name in questions.SETS_OF_THE_TEST for one in SETS[name]]
+    found = model_test.from_log(capsys.readouterr().out)
+    assert all(record.refusal == ask.NO_TABLE and not record.written for record in found)
+    with pytest.raises(SystemExit):
+        model_test.main([*arguments, "--sets", "everything"])
