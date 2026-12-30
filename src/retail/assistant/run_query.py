@@ -104,8 +104,12 @@ def trial(client, checked: guard.Checked) -> int:
     return would_read
 
 
-def answer_of(client, checked: guard.Checked) -> tuple[list[str], list[tuple]]:
-    """BigQuery's answer to a query that passed the trial."""
+def answer_of(client, checked: guard.Checked) -> tuple[list[str], list[tuple], int]:
+    """BigQuery's answer to a query that passed the trial, and the bytes that it counts.
+
+    BigQuery counts more than a small table holds: at least ten megabytes for each table
+    that a query reads. What it counts is what the free allowance of a month goes by.
+    """
     try:
         job = client.query(
             checked.sql,
@@ -122,7 +126,7 @@ def answer_of(client, checked: guard.Checked) -> tuple[list[str], list[tuple]]:
         raise RunError(f"The answer has more than {bench.MOST_ROWS_READ:,} rows.")
     if len(names) != len(checked.counts_people):
         raise RunError("The answer does not have the columns that the checks expected.")
-    return names, rows
+    return names, rows, int(job.total_bytes_billed or 0)
 
 
 def in_a_fence(text: str, kind: str) -> str:
@@ -208,11 +212,14 @@ def answered(
         return report(draft, model, None, [])
     try:
         checked = checked_once_more(draft, listed)
-        would_read = trial(client, checked)
-        names, rows = answer_of(client, checked)
+        trial(client, checked)
+        names, rows, counted = answer_of(client, checked)
     except (RunError, bench.BenchError) as problem:
         return report(draft, model, None, [], str(problem))
-    print(f"BigQuery read {would_read / 1024**2:,.0f} MiB for this answer.")
+    print(
+        f"BigQuery counts {counted / 1024**2:,.0f} MiB for this answer. It counts at least "
+        "10 MiB for each table that a query reads."
+    )
     shown = answer.shown(names, rows, checked, listed)
     said = [about_the_model(model, outcome), *answer.cautions(checked, listed)]
     return report(draft, model, shown, said)

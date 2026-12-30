@@ -86,6 +86,9 @@ class Job:
             TableOfBigQuery(client.reads_project, client.reads_dataset, name) for name in read
         ]
         self.total_bytes_processed = client.would_read
+        # BigQuery counts at least ten megabytes for each table that a query reads.
+        least = 10 * 1024**2 * len(read)
+        self.total_bytes_billed = None if trial else max(client.would_read, least)
 
     def result(self, max_results=None):
         assert not self.trial, "A trial run has no rows."
@@ -184,7 +187,10 @@ def test_a_good_draft_is_answered_with_the_table_the_query_and_the_cautions(data
     ):
         assert f"- {sentence}" in report
     assert "There is no answer" not in report
-    assert capsys.readouterr().out == "BigQuery read 10 MiB for this answer.\n"
+    assert capsys.readouterr().out == (
+        "BigQuery counts 10 MiB for this answer. It counts at least 10 MiB for each table "
+        "that a query reads.\n"
+    )
 
 
 def test_from_the_question_to_the_answer(database):
