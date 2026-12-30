@@ -10,6 +10,7 @@ looked at.
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
@@ -186,11 +187,30 @@ def test_a_file_that_lists_another_table_is_refused():
 
 
 def test_the_description_holds_no_row_of_figures():
-    """A model is shown names, words and labels. No number of a table is among them."""
+    """A model is shown names, words, labels and days. No number of a table is among them."""
     content = json.loads(tables.CATALOGUE.read_text(encoding="utf-8"))
     for entry in content["tables"]:
         assert set(entry) == {"name", "shop", "title", "description", "rows", "columns"}
         for column in entry["columns"]:
-            assert set(column) <= {"name", "kind", "description", "labels"}
+            assert set(column) <= {"name", "kind", "description", "labels", "first", "last"}
             for label in column.get("labels", []):
                 assert isinstance(label, str)
+            # Only a column of days says which days it holds: the first and the last.
+            assert ("first" in column) == ("last" in column) == (column["kind"] == "DATE")
+
+
+def test_a_column_of_days_says_its_first_and_its_last_day():
+    """The days are those of the saved table, so a model can tell which weeks a table holds."""
+    days = 0
+    rows_of = tables.saved_rows()
+    for table in LISTED.values():
+        rows = rows_of[table.name]
+        for column in table.columns:
+            if column.kind != "DATE":
+                assert (column.first, column.last) == ("", "")
+                continue
+            held = sorted(row[column.name] for row in rows if row[column.name] is not None)
+            assert (column.first, column.last) == (held[0].isoformat(), held[-1].isoformat())
+            assert date.fromisoformat(column.first) <= date.fromisoformat(column.last)
+            days += 1
+    assert days >= 20

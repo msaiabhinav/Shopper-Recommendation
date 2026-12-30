@@ -12,6 +12,9 @@
 #
 # For now the job lives on a side branch and starts when this file changes there. The
 # line "--sets" below says which questions are asked.
+#
+# Practice run 2: the 14 questions for trying things out once more, after the models were
+# told which weeks each table holds. A practice run decides nothing.
 name: Test the models
 
 on:

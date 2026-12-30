@@ -17,6 +17,7 @@ says when. A change to them after that test is a new rule, and a second test.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 
 from retail.assistant.tables import SCHEMA, VOUCHER_SHOP, Table
@@ -35,24 +36,58 @@ Messages = list[dict[str, str]]
 
 # Stands behind the name of a table that holds another company's data.
 OF_THE_VOUCHER_SHOP = "(voucher test of another shop)"
+# The column that names the week of a row.
+WEEK = "week_start"
+# How an answer looks that is a query from its first word on, and where a query starts
+# in an answer that has other words in front of it.
+IS_A_QUERY = re.compile(r"(SELECT|WITH)\b", re.IGNORECASE)
+START_OF_A_QUERY = re.compile(r"\bWITH\s+\w+\s+AS\s*\(|\bSELECT\b", re.IGNORECASE)
+
+# What a reader of the tables has to know about the weeks of the project. Both texts for
+# the model hold it. A test compares every day in it with the saved tables.
+WORDS = """\
+Words of the project:
+- A week runs from Wednesday to Tuesday and is named by its first day, week_start. The \
+data holds the weeks from 2018-09-19 to 2020-09-16.
+- Year 1 of the data is the 52 weeks from 2018-09-26. Year 2 is the 52 weeks from \
+2019-09-25.
+- The selection weeks are the 8 weeks from 2020-02-12 to 2020-04-01. The judging weeks \
+are the 12 weeks from 2020-04-08 to 2020-06-24. The live weeks are the last 12 weeks of \
+the data, from 2020-07-01 to 2020-09-16.
+- Tables whose names start with replay, judged_lists or discount_score are about the \
+live weeks. Tables whose names start with propensity or ranked_lists are about the \
+selection weeks and the judging weeks.
+- The final list is for the week from 2020-09-23, the first week after the data ends.
+- The purchase model orders the customers by how likely they are to buy in a week. The \
+replay is its test on the live weeks.
+- The three lists of products are the best-seller list, "Buy again" and the ranked \
+list. The judgement is their test on the live weeks."""
 
 PICK = """\
 You help to find the right table for a question. The tables belong to a project about \
 the purchases of a fashion retailer's customers. They hold totals only.
 
-Below is a list of tables. Each line has the name of a table, then what it shows.
+{words}
+
+Below is a list of tables. Each line has the name of a table, then what it shows. Where \
+a table has a row for each week, the line ends with its first and its last week.
 
 Answer with the name of the table that is needed to answer the question. If two tables \
 are needed, answer with both names, separated by a comma. Answer with names from the \
 list only, and with nothing else: no sentence, no explanation.
 
-If no table of the list can answer the question, answer with the single word: none
-Answer none as well if the question
-- asks about a single customer,
-- asks to change or delete something,
-- asks how large a discount or a voucher should be,
+Most questions can be answered from one table of the list. Pick the table that fits \
+best, also if you are not sure. Mind the weeks: a question about a week has to be \
+answered from a table that holds that week.
+
+Answer with the single word none only if the question
+- asks about one single customer, for example by a customer number,
+- asks to change, set or delete something,
+- asks how large a discount or a voucher should be (a question about how many customers \
+have the answer yes or no of the discount score can be answered),
 - asks for money in euros, dollars or another currency: the tables have no currency,
-- asks about visits, clicks, the app or anything else that is not a purchase,
+- asks about visits, clicks, browsing or the use of an app: the tables hold purchases \
+only,
 - needs a table marked {marked} together with a table of the retailer: the two are \
 never read together.
 
@@ -62,6 +97,8 @@ Tables:
 WRITE = """\
 You write one SQL query for Google BigQuery. The query answers a question from the \
 tables that are described in the message.
+
+{words}
 
 Rules:
 - Answer with the query only: no explanation, no comment, no code fence.
@@ -91,10 +128,11 @@ Write the query once more, by the same rules. Answer with the query only."""
 
 def first_sentences(text: str, most: int = 220) -> str:
     """The start of a description: whole sentences, as many as fit."""
-    # A description of dbt starts with a short pointer such as "Step 2.3." or
-    # "Question 1 and 3.". It says nothing about the table.
+    # A description of dbt starts with a short pointer such as "Step 2.3.", "Stage 4,
+    # step 4.2." or "Question 1 and 3.". It says nothing about the table.
     sentences = [part.strip() for part in text.replace("\n", " ").split(". ") if part.strip()]
-    if sentences and len(sentences[0]) < 40 and sentences[0].split()[0] in ("Step", "Question"):
+    pointers = ("Step", "Stage", "Question")
+    if sentences and len(sentences[0]) < 40 and sentences[0].split()[0] in pointers:
         sentences = sentences[1:]
     kept = ""
     for sentence in sentences:
@@ -105,17 +143,31 @@ def first_sentences(text: str, most: int = 220) -> str:
     return kept
 
 
+def weeks_of(table: Table) -> str:
+    """The first and the last week of a table that has a row for each week, or nothing."""
+    for column in table.columns:
+        if column.name == WEEK and column.first:
+            if column.first == column.last:
+                return f"Week {column.first}."
+            return f"Weeks {column.first} to {column.last}."
+    return ""
+
+
 def line_of(table: Table) -> str:
     """One line about a table, for the list that the model picks from."""
     marked = f" {OF_THE_VOUCHER_SHOP}" if table.shop == VOUCHER_SHOP else ""
-    return f"{table.name}{marked}: {table.title}. {first_sentences(table.description)}"
+    line = f"{table.name}{marked}: {table.title}. {first_sentences(table.description)}"
+    return f"{line} {weeks_of(table)}".strip()
 
 
 def to_pick(question: str, tables: Mapping[str, Table]) -> Messages:
     """What the model is told when it picks the tables for a question."""
     listed = "\n".join(line_of(table) for table in tables.values())
     return [
-        {"role": "system", "content": PICK.format(tables=listed, marked=OF_THE_VOUCHER_SHOP)},
+        {
+            "role": "system",
+            "content": PICK.format(tables=listed, marked=OF_THE_VOUCHER_SHOP, words=WORDS),
+        },
         {"role": "user", "content": f"Question: {question}"},
     ]
 
@@ -128,7 +180,8 @@ def details_of(table: Table) -> str:
         "Columns:",
     ]
     for column in table.columns:
-        line = f"- {column.name} ({column.kind}): {column.description}"
+        days = f", from {column.first} to {column.last}" if column.first else ""
+        line = f"- {column.name} ({column.kind}{days}): {column.description}"
         if column.labels:
             shown = ", ".join(f"'{label}'" for label in column.labels[:MOST_LABELS_SHOWN])
             more = len(column.labels) - MOST_LABELS_SHOWN
@@ -141,7 +194,7 @@ def to_write(question: str, picked: list[Table]) -> Messages:
     """What the model is told when it writes the query."""
     described = "\n\n".join(details_of(table) for table in picked)
     return [
-        {"role": "system", "content": WRITE.format(schema=SCHEMA)},
+        {"role": "system", "content": WRITE.format(schema=SCHEMA, words=WORDS)},
         {"role": "user", "content": f"{described}\n\nQuestion: {question}"},
     ]
 
@@ -184,4 +237,10 @@ def query_from(answer: str) -> str:
         text = text.strip()
     if text.strip(" .!'\"").lower() == NONE:
         return ""
-    return text
+    # Some models write a few words in front of the query. Then it starts at the first
+    # SELECT, or at a WITH that names a step. Whatever is found is checked like any
+    # other query.
+    if IS_A_QUERY.match(text):
+        return text
+    starts = START_OF_A_QUERY.search(text)
+    return text[starts.start() :] if starts else text

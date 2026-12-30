@@ -12,11 +12,14 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
+from datetime import date, timedelta
 
 import pytest
 
 from retail.ai import local, setting
 from retail.assistant import ask, bench, guard, prompt, tables
+from retail.propensity import plan
 
 LISTED = tables.load()
 
@@ -24,6 +27,10 @@ QUESTION = "In which week did the model find the largest share of all buyers?"
 GOOD = (
     "SELECT week_start FROM reporting.replay_weekly "
     "ORDER BY share_of_all_buyers_found_model DESC LIMIT 1"
+)
+WITH_A_STEP = (
+    "WITH best AS (SELECT MAX(pieces) AS most FROM reporting.kpi_weekly) "
+    "SELECT week_start FROM reporting.kpi_weekly, best WHERE pieces = most"
 )
 # The checks refuse this one: the table is about single customers and not on the list.
 REFUSED = "SELECT * FROM marts.fct_final_list"
@@ -114,6 +121,12 @@ def test_the_description_of_a_table_names_every_column_with_its_kind_and_its_lab
         assert f"'{label}'" in told
 
 
+def test_the_description_of_a_table_says_which_days_a_column_of_days_holds():
+    told = prompt.details_of(LISTED["replay_weekly"])
+    assert "\n- week_start (DATE, from 2020-07-01 to 2020-09-16): " in told
+    assert "\n- scored_customers (INT64): " in told
+
+
 def test_a_long_list_of_labels_is_cut_and_says_so():
     long = next(
         (table, column)
@@ -136,6 +149,7 @@ def test_a_long_list_of_labels_is_cut_and_says_so():
     [
         ("Step 2.3. One row for each live week. It has the buyers.", "One row for each live week."),
         ("Question 1 and 3. Sales by week. More words here.", "Sales by week. More words here."),
+        ("Stage 4, step 4.2. One row per list. More words.", "One row per list. More words."),
         ("One row for each list", "One row for each list."),
         ("Stepping stones. Second sentence.", "Stepping stones. Second sentence."),
         ("", ""),
@@ -143,6 +157,147 @@ def test_a_long_list_of_labels_is_cut_and_says_so():
 )
 def test_the_line_of_a_table_starts_with_what_the_table_shows(text, kept):
     assert prompt.first_sentences(text, most=40) == kept
+
+
+def test_no_line_of_the_list_is_only_a_pointer_to_a_step():
+    """Every line says what its table shows, in more words than its title."""
+    for table in LISTED.values():
+        line = prompt.line_of(table)
+        said = line.removeprefix(f"{table.name}: ").removeprefix(
+            f"{table.name} {prompt.OF_THE_VOUCHER_SHOP}: "
+        )
+        assert said.startswith(f"{table.title}. ")
+        rest = said.removeprefix(f"{table.title}. ")
+        assert len(rest.split()) >= 8, line
+        assert not re.match(r"(Step|Stage|Question) [0-9B., and]+$", rest), line
+
+
+def test_the_line_of_a_table_with_a_row_for_each_week_ends_with_its_weeks():
+    """So a model can tell the tables of other weeks apart, which look alike otherwise."""
+    with_weeks = 0
+    for table in LISTED.values():
+        line = prompt.line_of(table)
+        weeks = [column for column in table.columns if column.name == prompt.WEEK]
+        if not weeks:
+            assert prompt.weeks_of(table) == ""
+            assert not re.search(r"Weeks? [0-9-]+( to [0-9-]+)?\.$", line)
+            continue
+        (week,) = weeks
+        assert week.kind == "DATE"
+        with_weeks += 1
+        if week.first == week.last:
+            assert line.endswith(f" Week {week.first}.")
+        else:
+            assert line.endswith(f" Weeks {week.first} to {week.last}.")
+    assert with_weeks >= 10
+    assert prompt.line_of(LISTED["replay_weekly"]).endswith(" Weeks 2020-07-01 to 2020-09-16.")
+    assert prompt.line_of(LISTED["propensity_lift_weekly"]).endswith(
+        " Weeks 2020-04-08 to 2020-06-24."
+    )
+
+
+def weeks_between(first: str, last: str) -> list[date]:
+    start, end = date.fromisoformat(first), date.fromisoformat(last)
+    return [start + timedelta(weeks=n) for n in range((end - start).days // 7 + 1)]
+
+
+def test_the_words_of_the_project_name_the_weeks_as_the_tables_and_the_plan_have_them():
+    """Every day in the words of the project is worked out here a second time."""
+    words = prompt.WORDS
+    found = re.findall(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", words)
+    # The whole time of the data: the weeks of the weekly sales.
+    sales = LISTED["kpi_weekly"].column(prompt.WEEK)
+    assert f"The data holds the weeks from {sales.first} to {sales.last}." in words
+    # The two years: the first days in the table that sets them side by side.
+    years = LISTED["sales_year_on_year"]
+    year_1, year_2 = years.column("first_day_year_1"), years.column("first_day_year_2")
+    assert f"Year 1 of the data is the 52 weeks from {year_1.first}." in words
+    assert f"Year 2 is the 52 weeks from {year_2.first}." in words
+    assert date.fromisoformat(year_2.first) - date.fromisoformat(year_1.first) == timedelta(
+        weeks=52
+    )
+    # The weeks of the comparison of the models: the plan of step 2.2.
+    the_plan = plan.the_plan()
+    selection, judging = the_plan.selection_weeks, the_plan.judging_weeks
+    assert (
+        f"The selection weeks are the {len(selection)} weeks from {selection[0].isoformat()} "
+        f"to {selection[-1].isoformat()}."
+    ) in words
+    assert (
+        f"The judging weeks are the {len(judging)} weeks from {judging[0].isoformat()} "
+        f"to {judging[-1].isoformat()}."
+    ) in words
+    lift = LISTED["propensity_lift_weekly"].column(prompt.WEEK)
+    assert (lift.first, lift.last) == (judging[0].isoformat(), judging[-1].isoformat())
+    # The live weeks: the weeks of the replay, which are the last weeks of the data.
+    live = LISTED["replay_weekly"].column(prompt.WEEK)
+    weeks = weeks_between(live.first, live.last)
+    assert (
+        f"The live weeks are the last {len(weeks)} weeks of the data, from {live.first} "
+        f"to {live.last}."
+    ) in words
+    assert len(weeks) == plan.LIVE_WEEKS == LISTED["replay_weekly"].rows
+    assert live.last == sales.last
+    assert weeks[0] == the_plan.first_live_week
+    # The week of the final list: the week after the last week of the data.
+    final = LISTED["final_list_totals"].column(prompt.WEEK)
+    assert final.first == final.last
+    assert f"The final list is for the week from {final.first}," in words
+    assert date.fromisoformat(final.first) == date.fromisoformat(sales.last) + timedelta(weeks=1)
+    # And no other day stands in the words.
+    assert sorted(found) == sorted(
+        [
+            sales.first,
+            sales.last,
+            year_1.first,
+            year_2.first,
+            selection[0].isoformat(),
+            selection[-1].isoformat(),
+            judging[0].isoformat(),
+            judging[-1].isoformat(),
+            live.first,
+            live.last,
+            final.first,
+        ]
+    )
+
+
+def test_the_words_of_the_project_sort_the_tables_by_their_weeks_as_the_tables_do():
+    """A table whose name starts as the words say holds only weeks that the words name."""
+    assert (
+        "Tables whose names start with replay, judged_lists or discount_score are about the "
+        "live weeks. Tables whose names start with propensity or ranked_lists are about the "
+        "selection weeks and the judging weeks."
+    ) in prompt.WORDS
+    the_plan = plan.the_plan()
+    live = LISTED["replay_weekly"].column(prompt.WEEK)
+    live_weeks = (live.first, live.last)
+    before = (the_plan.selection_weeks[0].isoformat(), the_plan.judging_weeks[-1].isoformat())
+    seen = {"live": 0, "before": 0}
+    for table in LISTED.values():
+        if table.name.startswith(("replay", "judged_lists", "discount_score")):
+            span, kind = live_weeks, "live"
+        elif table.name.startswith(("propensity", "ranked_lists")):
+            span, kind = before, "before"
+        else:
+            continue
+        for column in table.columns:
+            # The weeks that a model had learned from, and the day of a run, are other days.
+            if column.name not in (prompt.WEEK, "first_scored_week", "last_scored_week") and (
+                column.name not in ("first_list_week", "last_list_week")
+            ):
+                continue
+            assert span[0] <= column.first <= column.last <= span[1], (table.name, column.name)
+            seen[kind] += 1
+    assert seen["live"] >= 5 and seen["before"] >= 4
+
+
+def test_both_texts_for_the_model_hold_the_words_of_the_project():
+    picking = prompt.to_pick(QUESTION, LISTED)[0]["content"]
+    writing = prompt.to_write(QUESTION, [LISTED["replay_weekly"]])[0]["content"]
+    for told in (picking, writing):
+        assert prompt.WORDS in told
+        assert "{" not in told.replace(prompt.WORDS, "")
 
 
 def test_the_rules_for_writing_promise_only_what_the_checks_allow(try_out):
@@ -227,6 +382,23 @@ def test_only_tables_of_the_list_count_as_picked(answer, picked):
         ("None.", ""),
         ("'none'", ""),
         ("```\nnone\n```", ""),
+        # A few stray words in front of the query: it starts at the first SELECT.
+        (f"week_start, pieces\n{GOOD}", GOOD),
+        (f"Here is the query: {GOOD}", GOOD),
+        (f"sql\n{GOOD}", GOOD),
+        ("The query: select a from reporting.kpi_weekly", "select a from reporting.kpi_weekly"),
+        # A query that starts with WITH stays whole, whatever follows the word.
+        (WITH_A_STEP, WITH_A_STEP),
+        (f"Query:\n{WITH_A_STEP}", WITH_A_STEP),
+        (
+            "with\n  a as (select 1 as b) select b from a",
+            "with\n  a as (select 1 as b) select b from a",
+        ),
+        # The word "with" in a sentence is no start of a query.
+        (f"I answer with this query: {GOOD}", GOOD),
+        # Words without a query stay as they are, and the checks refuse them.
+        ("I do not know.", "I do not know."),
+        ("week_start FROM reporting.kpi_weekly", "week_start FROM reporting.kpi_weekly"),
     ],
 )
 def test_the_query_is_taken_out_of_what_the_model_wrote(answer, query):

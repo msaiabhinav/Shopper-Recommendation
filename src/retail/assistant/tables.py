@@ -3,8 +3,8 @@
 The assistant answers a question from the small result tables of `reporting`. This file
 says which of them it may read. It keeps a description of each in one file, tables.json,
 which is the only thing about the data that an AI model is ever shown: the names of the
-tables and columns, what each means, and the labels that a column holds. No model is
-shown a row of figures.
+tables and columns, what each means, the labels that a column holds, and the first and
+the last day of a column of days. No model is shown a row of figures.
 
 The description is put together by code, from two things that are in the repository
 anyway: the words that dbt keeps for every table and column
@@ -137,6 +137,9 @@ class Column:
     description: str
     # For a column of labels: every label it holds, in the order of the table.
     labels: tuple[str, ...] = ()
+    # For a column of days: the first and the last day it holds, written as 2020-07-01.
+    first: str = ""
+    last: str = ""
 
 
 @dataclass(frozen=True)
@@ -237,7 +240,17 @@ def build(descriptions: Path = DESCRIPTIONS) -> list[Table]:
             labels = tuple(dict.fromkeys(values)) if kind == "STRING" else ()
             if len(labels) > MOST_LABELS:
                 raise TablesError(f"{table.name}.{name} holds more than {MOST_LABELS} labels.")
-            columns.append(Column(name, kind, said["columns"][name], labels))
+            days = sorted(values) if kind == "DATE" else []
+            columns.append(
+                Column(
+                    name,
+                    kind,
+                    said["columns"][name],
+                    labels,
+                    first=days[0].isoformat() if days else "",
+                    last=days[-1].isoformat() if days else "",
+                )
+            )
         tables.append(
             Table(
                 name=table.name,
@@ -272,6 +285,7 @@ def as_text(tables: list[Table]) -> str:
                         "kind": column.kind,
                         "description": column.description,
                         **({"labels": list(column.labels)} if column.labels else {}),
+                        **({"first": column.first, "last": column.last} if column.first else {}),
                     }
                     for column in table.columns
                 ],
@@ -305,6 +319,8 @@ def from_text(text: str) -> dict[str, Table]:
                     column["kind"],
                     column["description"],
                     tuple(column.get("labels", ())),
+                    column.get("first", ""),
+                    column.get("last", ""),
                 )
                 for column in entry["columns"]
             ),

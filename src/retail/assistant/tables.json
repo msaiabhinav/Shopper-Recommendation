@@ -12,12 +12,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week. Weeks run from Wednesday to Tuesday."
+     "description": "The Wednesday that starts the week. Weeks run from Wednesday to Tuesday.",
+     "first": "2018-09-19",
+     "last": "2020-09-16"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2018-09-25",
+     "last": "2020-09-22"
     },
     {
      "name": "is_full_week",
@@ -138,12 +142,16 @@
     {
      "name": "first_day_year_1",
      "kind": "DATE",
-     "description": "The first day of the period in year 1."
+     "description": "The first day of the period in year 1.",
+     "first": "2018-09-26",
+     "last": "2019-06-26"
     },
     {
      "name": "first_day_year_2",
      "kind": "DATE",
-     "description": "The first day of the period in year 2."
+     "description": "The first day of the period in year 2.",
+     "first": "2019-09-25",
+     "last": "2020-06-24"
     },
     {
      "name": "buying_customers_year_1",
@@ -873,7 +881,9 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week."
+     "description": "The Wednesday that starts the week.",
+     "first": "2019-09-25",
+     "last": "2020-09-16"
     },
     {
      "name": "products_sold",
@@ -1175,7 +1185,9 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week."
+     "description": "The Wednesday that starts the week.",
+     "first": "2018-09-19",
+     "last": "2020-09-16"
     },
     {
      "name": "data_year",
@@ -1248,12 +1260,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week that is predicted, and its cut-off date."
+     "description": "The Wednesday that starts the week that is predicted, and its cut-off date.",
+     "first": "2019-09-25",
+     "last": "2020-09-16"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2019-10-01",
+     "last": "2020-09-22"
     },
     {
      "name": "is_live_week",
@@ -1566,12 +1582,16 @@
     {
      "name": "first_training_week",
      "kind": "DATE",
-     "description": "The first week it learned from."
+     "description": "The first week it learned from.",
+     "first": "2019-09-25",
+     "last": "2019-09-25"
     },
     {
      "name": "last_training_week",
      "kind": "DATE",
-     "description": "The last week it learned from. It lies before the first scored week."
+     "description": "The last week it learned from. It lies before the first scored week.",
+     "first": "2020-04-01",
+     "last": "2020-04-01"
     },
     {
      "name": "training_weeks",
@@ -1596,12 +1616,16 @@
     {
      "name": "first_scored_week",
      "kind": "DATE",
-     "description": "The first week it gave scores for."
+     "description": "The first week it gave scores for.",
+     "first": "2020-04-08",
+     "last": "2020-04-08"
     },
     {
      "name": "last_scored_week",
      "kind": "DATE",
-     "description": "The last week it gave scores for."
+     "description": "The last week it gave scores for.",
+     "first": "2020-06-24",
+     "last": "2020-06-24"
     },
     {
      "name": "scored_weeks",
@@ -1624,7 +1648,9 @@
     {
      "name": "run_on",
      "kind": "DATE",
-     "description": "The day on which the job ran."
+     "description": "The day on which the job ran.",
+     "first": "2026-12-26",
+     "last": "2026-12-26"
     },
     {
      "name": "version_of_numpy",
@@ -1678,12 +1704,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the judging week."
+     "description": "The Wednesday that starts the judging week.",
+     "first": "2020-04-08",
+     "last": "2020-06-24"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2020-04-14",
+     "last": "2020-06-30"
     },
     {
      "name": "scored_customers",
@@ -1924,12 +1954,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the live week."
+     "description": "The Wednesday that starts the live week.",
+     "first": "2020-07-01",
+     "last": "2020-09-16"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2020-07-07",
+     "last": "2020-09-22"
     },
     {
      "name": "scored_customers",
@@ -2106,12 +2140,16 @@
     {
      "name": "first_training_week",
      "kind": "DATE",
-     "description": "The first week it learned from."
+     "description": "The first week it learned from.",
+     "first": "2019-09-25",
+     "last": "2019-09-25"
     },
     {
      "name": "last_training_week",
      "kind": "DATE",
-     "description": "The last week it learned from. It lies before the first live week."
+     "description": "The last week it learned from. It lies before the first live week.",
+     "first": "2020-06-24",
+     "last": "2020-06-24"
     },
     {
      "name": "training_weeks",
@@ -2136,12 +2174,16 @@
     {
      "name": "first_scored_week",
      "kind": "DATE",
-     "description": "The first week it gave scores for, the first live week."
+     "description": "The first week it gave scores for, the first live week.",
+     "first": "2020-07-01",
+     "last": "2020-07-01"
     },
     {
      "name": "last_scored_week",
      "kind": "DATE",
-     "description": "The last week it gave scores for, the last live week."
+     "description": "The last week it gave scores for, the last live week.",
+     "first": "2020-09-16",
+     "last": "2020-09-16"
     },
     {
      "name": "scored_weeks",
@@ -2164,7 +2206,9 @@
     {
      "name": "run_on",
      "kind": "DATE",
-     "description": "The day on which the job ran."
+     "description": "The day on which the job ran.",
+     "first": "2026-12-26",
+     "last": "2026-12-26"
     },
     {
      "name": "version_of_numpy",
@@ -2619,12 +2663,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists.",
+     "first": "2019-09-25",
+     "last": "2020-06-24"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2019-10-01",
+     "last": "2020-06-30"
     },
     {
      "name": "list_order",
@@ -2887,12 +2935,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists.",
+     "first": "2020-04-08",
+     "last": "2020-06-24"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2020-04-14",
+     "last": "2020-06-30"
     },
     {
      "name": "list_order",
@@ -3216,12 +3268,16 @@
     {
      "name": "first_training_week",
      "kind": "DATE",
-     "description": "The first week whose buyers it learned from."
+     "description": "The first week whose buyers it learned from.",
+     "first": "2019-09-25",
+     "last": "2019-09-25"
     },
     {
      "name": "last_training_week",
      "kind": "DATE",
-     "description": "The last week whose buyers it learned from. It lies before the first week of the lists."
+     "description": "The last week whose buyers it learned from. It lies before the first week of the lists.",
+     "first": "2020-04-01",
+     "last": "2020-04-01"
     },
     {
      "name": "training_weeks",
@@ -3251,12 +3307,16 @@
     {
      "name": "first_list_week",
      "kind": "DATE",
-     "description": "The first week it made lists for, the first judging week."
+     "description": "The first week it made lists for, the first judging week.",
+     "first": "2020-04-08",
+     "last": "2020-04-08"
     },
     {
      "name": "last_list_week",
      "kind": "DATE",
-     "description": "The last week it made lists for, the last judging week."
+     "description": "The last week it made lists for, the last judging week.",
+     "first": "2020-06-24",
+     "last": "2020-06-24"
     },
     {
      "name": "list_weeks",
@@ -3284,7 +3344,9 @@
     {
      "name": "run_on",
      "kind": "DATE",
-     "description": "The day on which the job ran."
+     "description": "The day on which the job ran.",
+     "first": "2026-12-28",
+     "last": "2026-12-28"
     },
     {
      "name": "version_of_numpy",
@@ -3388,12 +3450,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week. It is the cut-off date of the lists."
+     "description": "The Wednesday that starts the week. It is the cut-off date of the lists.",
+     "first": "2020-07-01",
+     "last": "2020-09-16"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2020-07-07",
+     "last": "2020-09-22"
     },
     {
      "name": "list_order",
@@ -3801,12 +3867,16 @@
     {
      "name": "first_training_week",
      "kind": "DATE",
-     "description": "The first week whose buyers it learned from."
+     "description": "The first week whose buyers it learned from.",
+     "first": "2019-09-25",
+     "last": "2019-09-25"
     },
     {
      "name": "last_training_week",
      "kind": "DATE",
-     "description": "The last week whose buyers it learned from. It lies before the first week of the lists."
+     "description": "The last week whose buyers it learned from. It lies before the first week of the lists.",
+     "first": "2020-06-24",
+     "last": "2020-06-24"
     },
     {
      "name": "training_weeks",
@@ -3836,12 +3906,16 @@
     {
      "name": "first_list_week",
      "kind": "DATE",
-     "description": "The first week it made lists for, the first live week."
+     "description": "The first week it made lists for, the first live week.",
+     "first": "2020-07-01",
+     "last": "2020-07-01"
     },
     {
      "name": "last_list_week",
      "kind": "DATE",
-     "description": "The last week it made lists for, the last live week."
+     "description": "The last week it made lists for, the last live week.",
+     "first": "2020-09-16",
+     "last": "2020-09-16"
     },
     {
      "name": "list_weeks",
@@ -3869,7 +3943,9 @@
     {
      "name": "run_on",
      "kind": "DATE",
-     "description": "The day on which the job ran."
+     "description": "The day on which the job ran.",
+     "first": "2026-12-28",
+     "last": "2026-12-28"
     },
     {
      "name": "version_of_numpy",
@@ -4246,12 +4322,16 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the live week, and the cut-off date of its scores."
+     "description": "The Wednesday that starts the live week, and the cut-off date of its scores.",
+     "first": "2020-07-01",
+     "last": "2020-09-16"
     },
     {
      "name": "last_day",
      "kind": "DATE",
-     "description": "The Tuesday that ends the week."
+     "description": "The Tuesday that ends the week.",
+     "first": "2020-07-07",
+     "last": "2020-09-22"
     },
     {
      "name": "scored_customers",
@@ -4385,7 +4465,9 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the live week."
+     "description": "The Wednesday that starts the live week.",
+     "first": "2020-07-01",
+     "last": "2020-09-16"
     },
     {
      "name": "note_order",
@@ -4425,7 +4507,9 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week of the list."
+     "description": "The Wednesday that starts the week of the list.",
+     "first": "2020-09-23",
+     "last": "2020-09-23"
     },
     {
      "name": "customers",
@@ -4607,7 +4691,9 @@
     {
      "name": "week_start",
      "kind": "DATE",
-     "description": "The Wednesday that starts the week of the list."
+     "description": "The Wednesday that starts the week of the list.",
+     "first": "2020-09-23",
+     "last": "2020-09-23"
     },
     {
      "name": "purchase_model",
@@ -4620,12 +4706,16 @@
     {
      "name": "purchase_model_first_training_week",
      "kind": "DATE",
-     "description": "The first week the purchase model learned from."
+     "description": "The first week the purchase model learned from.",
+     "first": "2019-12-18",
+     "last": "2019-12-18"
     },
     {
      "name": "purchase_model_last_training_week",
      "kind": "DATE",
-     "description": "The last week the purchase model learned from."
+     "description": "The last week the purchase model learned from.",
+     "first": "2020-09-16",
+     "last": "2020-09-16"
     },
     {
      "name": "purchase_model_training_weeks",
@@ -4650,7 +4740,9 @@
     {
      "name": "purchase_model_run_on",
      "kind": "DATE",
-     "description": "The day on which the job of the order ran, on the clock of its machine."
+     "description": "The day on which the job of the order ran, on the clock of its machine.",
+     "first": "2026-12-29",
+     "last": "2026-12-29"
     },
     {
      "name": "product_model",
@@ -4663,12 +4755,16 @@
     {
      "name": "product_model_first_training_week",
      "kind": "DATE",
-     "description": "The first week the product model learned from."
+     "description": "The first week the product model learned from.",
+     "first": "2019-12-18",
+     "last": "2019-12-18"
     },
     {
      "name": "product_model_last_training_week",
      "kind": "DATE",
-     "description": "The last week the product model learned from."
+     "description": "The last week the product model learned from.",
+     "first": "2020-09-16",
+     "last": "2020-09-16"
     },
     {
      "name": "product_model_training_weeks",
@@ -4708,7 +4804,9 @@
     {
      "name": "product_model_run_on",
      "kind": "DATE",
-     "description": "The day on which the job of the products ran, on the clock of its machine."
+     "description": "The day on which the job of the products ran, on the clock of its machine.",
+     "first": "2026-12-29",
+     "last": "2026-12-29"
     }
    ]
   },
@@ -5021,7 +5119,9 @@
     {
      "name": "run_on",
      "kind": "DATE",
-     "description": "The day on which the job ran, on the clock of its machine."
+     "description": "The day on which the job ran, on the clock of its machine.",
+     "first": "2026-12-29",
+     "last": "2026-12-29"
     },
     {
      "name": "customers",
