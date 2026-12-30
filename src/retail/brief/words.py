@@ -328,8 +328,9 @@ INSTRUCTIONS = (
     "\n"
     "Write a paragraph of 2 or 3 sentences that says what stands out. Keep to these "
     "rules:\n"
-    "- Build your sentences from the facts. You may join two facts in one sentence. Do "
-    "not begin a sentence with a number.\n"
+    "- Build your sentences from the facts. You may join two facts in one sentence. "
+    'Begin every sentence with "This week" or "Last week", as the facts do, and never '
+    "with a number.\n"
     "- Use only numbers from the facts, written exactly as they stand there. Do not round "
     "a number, and do not work out a new one.\n"
     "- Keep each number next to the words that it stands with in its fact. A fact of last "

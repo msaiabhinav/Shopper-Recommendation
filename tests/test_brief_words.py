@@ -74,7 +74,8 @@ def test_the_model_is_told_the_rules_that_the_checks_apply():
     for part in (
         "Build your sentences from the facts",
         "You may join two facts in one sentence",
-        "Do not begin a sentence with a number",
+        'Begin every sentence with "This week" or "Last week", as the facts do, and never '
+        "with a number",
         "Use only numbers from the facts, written exactly as they stand there",
         "Keep each number next to the words that it stands with in its fact",
         "A fact of last week stays a sentence about last week",
