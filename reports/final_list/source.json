@@ -1,6 +1,6 @@
 {
   "what": "The final list: the customers of the week after the data ends, in totals, as BigQuery held them.",
-  "github_run": "52549811499",
+  "github_run": "52632588940",
   "tables": {
     "final_list_totals": {
       "rows": 1,

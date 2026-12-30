@@ -340,6 +340,17 @@ of the points that the authors leave open are more than a formality: when a fact
 measured, how the customers of the file were chosen, and whether a customer stands in several
 rows. [The read-out](voucher_test.md) has the figures and this caution.
 
+**What the yes or no rule of step 3.2 added.** A rule for who gets a voucher was learned from
+the random part and judged on customers that its models had not seen. The test cannot tell
+that rule from a random choice. It is small for the question, because the whole effect of the
+voucher is small. The answer of the rule also hangs together with who got a voucher by more
+than chance gives, although the facts that differed most in step 3.1 were left out. So the
+facts that are left still carry a trace of who got a voucher, and the points that the authors
+leave open stay open. Two second looks added a little. Few rows are written exactly alike in
+all 83 facts, so nothing in the files speaks for one customer standing in many rows. And
+among customers who are alike in the three facts that lay furthest out, the voucher still
+raised the response. [The page of the rule](voucher_rule.md) has the figures.
+
 The targeted part shows why a random test is needed. There, 5.66% of the customers with a
 voucher responded and 0.94% of those without. That gap holds two things at once: the voucher,
 and the shop's choice of who got one. The authors call that "treatment bias", and no
@@ -349,7 +360,8 @@ arithmetic can pull the two apart afterwards.
 
 - It can show how much a voucher changes what customers do on average. A model can then
   estimate for which kinds of customers it changes little. That is the method behind "who
-  really needs a discount".
+  really needs a discount". Step 3.2 tried it on this test, and the test could not tell the
+  model's rule from a random choice: the test is small for that question.
 - It cannot say how large a discount should be. The size of the vouchers is not published.
   The project's answer is therefore yes or no: give a discount, or no discount needed.
 - It cannot say in words what kind of customer needs a discount. The facts have no names, so

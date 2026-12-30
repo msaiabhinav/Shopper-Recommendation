@@ -504,8 +504,9 @@ of the step reads. No table joins them with one of the tables on this page. A jo
 every customer of the test three scores, dbt builds six small result tables, and 82 more
 checks run, which makes 855.
 [result_tables.md](result_tables.md#the-tables-of-the-yes-or-no-rule-for-vouchers) describes
-the tables, [erd.md](erd.md) shows the columns of the two in `marts`, and
-[decisions.md](decisions.md#during-stage-3) has the rules under "Step 3.2".
+the tables, [erd.md](erd.md) shows the columns of the two in `marts`,
+[decisions.md](decisions.md#during-stage-3) has the rules under "Step 3.2", and
+[voucher_rule.md](voucher_rule.md) is the page of the step.
 
 ## What these tables cannot tell
 

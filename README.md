@@ -17,20 +17,22 @@ The aim is more sales without wasted discounts.
 > **Project status: in progress.** The data warehouse, the business analysis, the customer
 > features, the comparison of purchase models and a week-by-week replay of the best model are
 > finished. So is a picture of who the customers are: eight groups by plain rules, and how
-> customers move between those groups over a year. The product picks are finished as well:
-> twelve products for each customer. A list built with more effort was judged against two
-> simple lists on 12 later weeks and found more buyers than either of them, and six example
-> customers show what such a list looks like. The discount question has its first answer: the
-> published results of a real voucher test of another shop were read out, with one caution.
-> H&M's own customers now have a discount score with a yes or a no, worked out from their own
+> customers move between those groups over a year. The product picks are finished as well: twelve
+> products for each customer. A list built with more effort was judged against two simple lists on
+> 12 later weeks and found more buyers than either of them, and six example customers show what
+> such a list looks like. The discount question has its first answer: the published results of a
+> real voucher test of another shop were read out, with one caution. A yes or no rule for vouchers
+> was then made from that test and judged on customers that its models had not seen: the test
+> cannot tell the rule from a random choice, and a simple order of the customers came out ahead of
+> it. H&M's own customers now have a discount score with a yes or a no, worked out from their own
 > purchases. Its test had two pass lines that were written down in advance. The score passed one
 > and missed the other, and every place that shows the score says so. The final list is built as
 > well: one row for each customer who bought in the last year of the data, for the first week
-> after the data ends, with a place in the order of likely buyers, the discount score with its
-> yes or no, and twelve products. Nothing about that week can be checked, and the page of the
-> list says so. One page now sets every test of the project side by side: seven passed, one
-> passed with a caution and two failed. The dashboard is still to come. The [roadmap](#roadmap)
-> shows each stage.
+> after the data ends, with a place in the order of likely buyers, the discount score with its yes
+> or no, and twelve products. Nothing about that week can be checked, and the page of the list
+> says so. One page now sets every test of the project side by side: seven passed, one passed with
+> a caution and two failed. The test of the rule for vouchers is the eleventh, and its row follows
+> in January 2027. The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -56,6 +58,7 @@ no part in it.*
 | A list built with more effort named something that the customer bought in the week for **13.5%** of the buyers of 12 weeks. For the same buyers, the list of the products bought before did so for 10.1%. | Looking at what other customers buy together, and letting a model put the products in order, finds a third more buyers. It was a first look: the 12 weeks were not kept unseen. The next row is the judgement on later weeks. |
 | Judged on 12 later weeks on which no list of products had been tried, the list built with more effort named something that the customer bought in the week for **11.8%** of the buyers. The list of the products bought before did so for 8.4%. | The gain holds on new weeks: the effort finds two fifths more buyers than the simple list. Most buyers still bought nothing that their list named, and nobody was shown a list. So this says how well a list guesses, not what showing it would do. |
 | In a real test that another shop published, **3.70%** of the customers who got a voucher by chance responded, and 3.33% of those who got none. | A voucher brings extra responses, but few: about 90 of 100 customers who responded with a voucher would have responded without one. A voucher for everybody mostly reaches customers for whom it changes nothing, so the next step looks for the customers for whom it makes the difference. One caution about the two groups of the test goes with these figures, and it is told below. The test is another company's: it proves the method and says nothing about H&M's customers. |
+| A yes or no rule for vouchers, learned from that test and judged on customers that its models had not seen, gives a yes to half of the customers. A voucher did 0.42 percentage points for the customers with a yes and 0.35 for those with a no. The gap is **0.07** points, with a range from −0.27 to 0.41 that holds zero. | The test cannot tell the rule from a random choice, which the rules had called the likely outcome: the test is small for this question. A simple order of the customers, by who responds at all, came out ahead of the rule. So the step proves a way of making such a rule and of judging it fairly, not that this rule works. One caution goes with the figures, and it is told below. The test is another company's and says nothing about H&M's customers. |
 | Over 12 later weeks, a discount score built from H&M's own purchases gives a yes to **4.5%** of the scored customers. Of them 1.3% bought in their week anyway, against 7.0% of all scored customers. But the second of its two tests held in 8 of 12 weeks, and 10 were asked for. | The score passed one of its two tests and missed the other. A yes says reliably that a customer seldom buys on their own. It does not say reliably that the customer buys at reduced prices. So a yes is a hint for a person to look at a customer, and no finding that a discount is needed. Nobody was offered a discount, so nothing here shows what a discount does. |
 | The final list holds **992,532** customers for the first week after the data ends: everybody who bought in the year before. Each has a place in the order of likely buyers, a discount score with a yes or a no, and twelve products. 37,400 of them, 3.8%, have a yes. | The three answers now stand side by side in one table that a person of the marketing team could read. Nothing about its week can be checked, because the data ends the day before. So the list has no verdict of its own: what speaks for it is what the three methods showed on earlier weeks. The discount score on it passed one of its two tests and missed the other, so a yes is a hint for a person to look at a customer, and no finding that a discount is needed. |
 
@@ -205,6 +208,42 @@ method and says nothing about H&M's.
 
 [![Two rows on one scale, one for each part of the files of the voucher test. Where chance decided who got a voucher, the customers with and without a voucher lie 0.37 percentage points apart. Where the shop chose, they lie 4.72 points apart.](reports/voucher_test/charts/the_two_parts.png)](docs/voucher_test.md#the-targeted-part-next-to-the-test)
 
+**The test cannot tell the rule from a random choice.** The read-out gave one average over all
+customers of the voucher test. The next question is whether a rule can say in advance for which
+customers a voucher does more, so that the others need none. The rules of the step were written down
+before a model had learned anything. A fixed draw cut the test into four quarters, and each quarter
+was scored by models that had learned from the other three, so that no customer is judged by a model
+that had seen them. The rule of the step is called "Two models": one model learns who responds among
+the customers with a voucher, a second one among those without, and the score of a customer is the
+first chance minus the second. The upper half of each quarter gets a yes, "give a discount", and the
+lower half a no. The check has two steps. Step one asks whether the answer hangs together with who
+got a voucher, which chance alone had decided. The line that was set in advance is not crossed, so
+step one holds. A caution goes with it: the share of customers with a yes is 49.22% among the
+customers with a voucher and 50.84% among those without, and the two differ by 6.90 standard errors,
+which is more than chance gives. So the figures of step two are less sure. Step two asks whether a
+voucher did more for the customers with a yes. Among the 90,835 customers with a yes, 4.12%
+responded with a voucher and 3.69% without one: a difference of 0.42 percentage points. Among the
+90,834 customers with a no it was 3.29% and 2.94%: 0.35 points. The first difference minus the
+second is 0.07 percentage points, and with 95 percent confidence the true figure lies between −0.27
+and 0.41. That range holds zero, so the test cannot tell the two halves apart. That is not the same
+as "the rule does not work": the rules had said before any result that the test is small for this
+question, and that this was the likely outcome. The rule saves 50.0% of the vouchers and keeps 95.3%
+of the responses. That figure flatters every rule, because 89.6% of the responses come without any
+voucher. Of the extra responses that vouchers bring, the rule keeps 54.7%, where customers picked by
+chance would keep 50.0% on average. **A simpler order came out ahead of the rule, and the project
+says so.** Next to the rule, and deciding nothing, stands the order that a shop without a test would
+go by: who responds at all. For that order the figure of the check is 0.36 percentage points, with a
+range from 0.02 to 0.70 that lies above zero, and it keeps 75.3% of the extra responses. The verdict
+stays the one of "Two models", which was named as the rule of the step before any result: an order
+that is picked afterwards because it looks best was chosen on the result. Three orders were looked
+at, and the step has no range for the gap between two of them, so nothing here says whether that gap
+is more than chance. What the step proves is a method, on another shop's customers: how a yes or no
+rule is made from a real test and judged on customers that its models had not seen. It does not
+prove that the rule works, and it says nothing about H&M's customers. The project sends nothing to
+anybody.
+
+[![Three rows on a scale of percentage points that holds zero, one for each order of the customers: what a voucher did with a yes minus what it did with a no. Each is a dot on a line, which is its range. A dashed line stands at zero, where a voucher does the same with a yes and with a no.](reports/voucher_rule/charts/yes_against_no.png)](docs/voucher_rule.md#step-two-of-the-check-does-a-voucher-do-more-for-the-customers-with-a-yes)
+
 **One idea did not hold up, and the project says so.** The plan was to read each customer's taste
 for marked-down products from the prices they paid. The pass rules were written down first, and the
 answer was no: two of the four failed. The data cannot separate a sale for everybody from a lower
@@ -284,6 +323,7 @@ Read more: [ten business questions](docs/findings.md) ·
 [a ranked list of products](docs/ranked_lists.md) ·
 [the judgement of the three lists](docs/judged_lists.md) ·
 [the voucher test](docs/voucher_test.md) ·
+[a yes or no rule for vouchers](docs/voucher_rule.md) ·
 [the discount score](docs/discount_score.md) ·
 [the final list](docs/final_list.md) ·
 [every test and its outcome](docs/project_tests.md)
@@ -352,6 +392,14 @@ them with their authors' counts and loads them into a dataset of their own, apar
 SQL counts the two groups, works out the range of each share and of their difference, and compares
 the groups in each of the 83 facts.
 
+The yes or no rule for vouchers is learned by a small job. A fixed draw cuts the customers of the
+voucher test into four quarters, and each quarter is scored by LightGBM models that learned from the
+other three, so that no customer is scored by a model that had seen them. A model may read 57 of the
+83 facts. It may not read a fact that differs between the two groups of the test by more than chance
+gives, because such a fact may have been measured after the vouchers went out. The job writes a
+score for every customer and counts nothing itself. SQL turns the scores into a yes for the upper
+half and a no for the lower half, and counts for each answer what a voucher did.
+
 The discount score needs no new model. For every customer and week that the purchase model scored,
 SQL works out two whole numbers from 0 to 100. The first says how many of the other scored customers
 of the week the purchase model puts ahead of this one. The second is the share of the customer's
@@ -386,10 +434,11 @@ a currency, so spend appears as a share or an index, never as money. The
 of Lazada, an online shop in Southeast Asia: chance decided which customers got a voucher, and the
 results were published in 2022 with the research paper [DESCN](https://arxiv.org/abs/2207.09920).
 The project only reads those published results. They come from another company, so they can show
-that the method works. They say nothing about H&M's customers. The owner chose this test on
-28 Dec 2026, and [its read-out](docs/voucher_test.md) is the first step of the discount question.
-The test that was planned first, [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot be used,
-because its authors withdrew public access in November 2026.
+that the method works. They say nothing about H&M's customers. The owner chose this test on 28 Dec
+2026, and [its read-out](docs/voucher_test.md) is the first step of the discount question. [A yes or
+no rule](docs/voucher_rule.md) that was made from it and judged on it is the second. The test that
+was planned first, [MT-LIFT](https://github.com/MTDJDSP/MT-LIFT), cannot be used, because its
+authors withdrew public access in November 2026.
 
 **Privacy and licence of the data.** H&M allows non-commercial use and forbids passing the data on.
 This repository holds no raw data, no customer ids and no keys. Everything public is a chart, a
@@ -421,12 +470,18 @@ are shown.
 - **A missed pass line is reported as missed.** The discount score passed one of the two pass lines
   of its test and missed the other. Its page opens its summary with that verdict, the score was not
   changed afterwards to make it pass, and every place that shows the score says what the test found.
+- **A rule that the test cannot tell from chance is reported as that.** The yes or no rule for
+  vouchers was named before any result, with its settings. The test cannot tell it from a random
+  choice, and a simple order of the customers came out ahead of it. Its page says both, and the
+  verdict was not moved afterwards to the order that looked best.
 - **Every test in one place, also the ones that failed.** The project put ten questions to a test
   whose rule was written down before its result. [One page](docs/project_tests.md) sets them side by
   side: seven passed, one passed with a caution and two failed. Code copies each verdict from the
-  check of its step, so none is typed by hand, and a test that failed is shown like one that
-  passed. The number of tests that passed is no score: the tests ask different things, and a pass
-  is the pass of a rule, not a proof that something works in a shop.
+  check of its step, so none is typed by hand, and a test that failed is shown like one that passed.
+  The number of tests that passed is no score: the tests ask different things, and a pass is the
+  pass of a rule, not a proof that something works in a shop. An eleventh test, the one of the yes
+  or no rule for vouchers, gets its row in January 2027. By the rule that was set in advance it
+  counts as failed.
 
 ## Run it yourself
 
@@ -458,10 +513,10 @@ both. Then start these jobs by hand from the Actions tab:
 2. **Load the voucher test** fetches the published results of the voucher test, compares them
    with their authors' counts and loads them into a dataset of their own. It needs no key of
    Kaggle.
-3. **Build the tables** builds and checks everything on the full data. **Build the discount
-   tables** builds only the small tables of the voucher test, **Build the discount score** only
-   the tables of the discount score for H&M's customers, and **Build the final list** only the
-   final list.
+3. **Build the tables** builds and checks everything on the full data. **Build the discount tables**
+   builds only the tables of the voucher test and lets the yes or no rule for vouchers learn.
+   **Build the discount score** builds only the tables of the discount score for H&M's customers,
+   and **Build the final list** only the final list.
 4. **Print the answers** prints the result tables.
 5. **Load the table of tests** loads the table with every test of the project and its outcome. It
    reads two small files of this repository, which code writes from the saved result tables.
@@ -490,7 +545,7 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Still to come: the yes or no rule on the customers of the voucher shop, and the design of a test on one page |
+| 3. Who needs a discount | Test read-out and a yes or no targeting rule | In progress since 28 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Still to come: the design of a test on one page |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
@@ -500,7 +555,7 @@ pages and charts.
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [Every test and its outcome](docs/project_tests.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [A yes or no rule for vouchers](docs/voucher_rule.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [Every test and its outcome](docs/project_tests.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |

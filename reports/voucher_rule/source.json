@@ -1,0 +1,30 @@
+{
+  "what": "The voucher test: a yes or no rule for vouchers, as BigQuery held them.",
+  "github_run": "52632588940",
+  "tables": {
+    "voucher_rule": {
+      "rows": 6,
+      "fingerprint": "97a7d747cb74d79de5712c69a1f54a9a"
+    },
+    "voucher_rule_check": {
+      "rows": 3,
+      "fingerprint": "0e114f543017204242d241152ca1ca55"
+    },
+    "voucher_rule_by_tenth": {
+      "rows": 30,
+      "fingerprint": "634e2ebb082e21475dd2e698bd8eec9f"
+    },
+    "voucher_rule_model": {
+      "rows": 1,
+      "fingerprint": "e34f2e82f1039b0f1565a45cd42e2246"
+    },
+    "voucher_same_facts": {
+      "rows": 1,
+      "fingerprint": "5d0e43832d7cb316472fc4ffc0c2d9db"
+    },
+    "voucher_effect_within_facts": {
+      "rows": 1,
+      "fingerprint": "52d00d872005aa35b7998d0aa5993dc0"
+    }
+  }
+}

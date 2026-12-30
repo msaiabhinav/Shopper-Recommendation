@@ -1354,7 +1354,8 @@ def test_the_pages_tell_what_happened_when_the_table_was_built(loaded):
     assert f"{read} GiB for the {len(queries)} checks of the two tables of the tests" in costs
     assert f"/actions/runs/{THE_LOAD})" in costs
     assert f"/actions/runs/{CHECKS_ON_THE_PUSH})" in costs
-    assert "GiB since step 5.2" in costs
+    # Step 3.2 has put its own figure in front of this one since 29 Dec 2026.
+    assert "In step 5.2 they read 17.03 GiB" in costs
     # The idea that would bring the figure down waits on the list of ideas.
     ideas = text_of("docs/improvements.md")
     noted = ideas[ideas.index("Noted in step 5.2, the table of the tests:") :]

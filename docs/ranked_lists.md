@@ -527,7 +527,7 @@ stage 4: the owner decided that order.
   ([tests/test_ranked_lists.py](../tests/test_ranked_lists.py)).
 - The job "Build the tables" runs all of this on the full data. The job "Print the answers" then
   prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52549811499). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52632588940). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/ranked_lists](../reports/ranked_lists), each with a
   fingerprint, so a number changed by hand is noticed.

@@ -286,6 +286,6 @@ from two files, and not worked out from the data of that build.
   ([tests/test_project_tests.py](../tests/test_project_tests.py)). So after a new print with another
   result that test fails until the files and the page are written again.
 - The saved tables were printed by [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52549811499).
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52632588940).
 - `uv run python -m retail.reports.project_tests` writes the two files, and `uv run python -m
   retail.reports.project_tests_page` writes this page.

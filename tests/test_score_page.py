@@ -1962,15 +1962,14 @@ def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
     assert "held in 8 of 12 weeks, and 10 were asked for" in rows[0]
     assert "The score passed one of its two tests and missed the other." in rows[0]
     assert "nothing here shows what a discount does" in rows[0]
-    assert (
-        front_page.index(rows[0])
-        == max(
-            number
-            for number, line in enumerate(front_page)
-            if line.startswith("| In a real test that another shop")
-        )
-        + 1
-    ), "the row about the discount score follows the row about the voucher test"
+    # The two rows about the voucher shop come first: the read-out of its test, and since
+    # 29 Dec 2026 the yes or no rule that was made from it. The row about H&M's own
+    # customers follows them.
+    place = front_page.index(rows[0])
+    assert front_page[place - 2].startswith("| In a real test that another shop")
+    assert front_page[place - 1].startswith("| A yes or no rule for vouchers,"), (
+        "the row about the discount score follows the two rows about the voucher shop"
+    )
 
 
 def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(real_page):
@@ -2301,8 +2300,9 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
     say_this = piece_of(status, "- **Say this wherever the discount score", "- Decided by Claude")
     assert "the score passed one of its two pass lines and missed the other" in say_this
     assert "nothing in H&M's data can show that a discount works" in say_this
-    # The other steps of the stage are not done.
-    assert "Done: step 3.2" not in status
+    # Of the other steps of the stage, step 3.2 is done since 29 Dec 2026. The second half
+    # of step 3.3 is not.
+    assert status.count("Done: step 3.2") == 1
     assert status.count("Done: step 3.3") == status.count("Done: step 3.3, first half") == 1
 
 
@@ -2360,7 +2360,9 @@ def test_the_front_page_leads_to_the_page_of_the_step(real_page):
     assert "In progress since 28 Dec 2026." in stage[0]
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
     assert "It passed one of its two pass lines and missed the other" in stage[0]
-    assert "Still to come: the yes or no rule on the customers of the voucher shop" in stage[0]
+    # The yes or no rule on the customers of the voucher shop is done since 29 Dec 2026.
+    assert "Done as well: a yes or no rule for vouchers" in stage[0]
+    assert "Still to come: the design of a test on one page" in stage[0]
     at_the_top = in_one_line(" ".join(line[1:] for line in lines if line.startswith(">")))
     assert (
         "The score passed one and missed the other, and every place that shows the score says so."

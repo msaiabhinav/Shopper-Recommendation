@@ -1329,9 +1329,23 @@ Six tables in `reporting` hold the totals. Their names start with `voucher_`.
 | `voucher_same_facts` | the random part: how many different sets of 83 facts it holds, how many of them stand in two or more rows, and how many customers share their facts with another | 1 |
 | `voucher_effect_within_facts` | the random part: the effect of the voucher worked out a second time, among customers who are alike in three facts, with its range | 1 |
 
-**The tables are not built from the real test yet.** The rules and the code of the step were
-pushed on 29 Dec 2026. The job "Build the discount tables" builds the tables next, and this
-part then says what they hold.
+The six tables were built from the real test on 29 Dec 2026, by the job "Build the discount
+tables", in
+[this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52626438178),
+and all 138 lines of its two runs of dbt passed. The page of the step,
+[voucher_rule.md](voucher_rule.md), is written from them.
+
+**The test cannot tell the rule from a random choice**, by the check that was set in advance,
+and a caution goes with it. Step one holds by its line: the share of customers with a yes is
+49.22% among the customers with a voucher and 50.84% among those without. But the two differ by
+6.90 standard errors, which is more than chance gives. Step two: a voucher did 0.42 percentage
+points for the customers with a yes and 0.35 for those with a no. The figure of the check is
+the first minus the second, 0.07 percentage points, and its range runs from −0.27 to 0.41, so
+it holds zero. **The simple order came out ahead of the rule of the step.** For "Likely to
+respond" the figure of the check is 0.36 percentage points, with a range from 0.02 to 0.70 that
+lies above zero. The verdict stays the one of "Two models", which was named as the rule of the
+step before any result. No count is left empty. Apart from one count of nobody, every count of
+customers in the six tables is at least 36.
 
 **A job stands behind four of them.** The job of the step is
 `python -m retail.discount.learn_voucher_rule --target ...`. It reads one view,
@@ -1518,7 +1532,8 @@ data on. So a number takes a guarded way onto the page.
    `reports/target_and_features`, `reports/model_comparison`, `reports/replay`,
    `reports/customer_groups`, `reports/customer_moves`, `reports/simple_lists`,
    `reports/ranked_lists`, `reports/judged_lists`, `reports/voucher_test`,
-   `reports/discount_score` and `reports/final_list`, one CSV file per table.
+   `reports/discount_score`, `reports/final_list` and `reports/voucher_rule`, one CSV file
+   per table.
    Each table is printed with a fingerprint, a short code worked out from its text. The
    fingerprint has to fit, so a table that was cut or changed on the way is refused. The file
    `source.json` in each folder keeps the number of the run and all fingerprints.
@@ -1536,10 +1551,11 @@ data on. So a number takes a guarded way onto the page.
    [simple_lists.md](simple_lists.md), `ranked_page.py` for
    [ranked_lists.md](ranked_lists.md), `judged_page.py` for
    [judged_lists.md](judged_lists.md), `voucher_page.py` for `voucher_test.md`,
-   `score_page.py` for [discount_score.md](discount_score.md), and `final_page.py` for
-   [final_list.md](final_list.md). No result is typed by hand. A
-   claim in words, such as "fewer" or "in both years", is tested against the tables first, and
-   the page is not written if one fails.
+   `score_page.py` for [discount_score.md](discount_score.md), `final_page.py` for
+   [final_list.md](final_list.md), and `voucher_rule_page.py` for
+   [voucher_rule.md](voucher_rule.md). No result is typed by hand. A claim in words, such as
+   "fewer" or "in both years", is tested against the tables first, and the page is not
+   written if one fails.
 6. **Set the tests side by side.** `project_tests.py` asks the check of every step for its
    verdict, on the saved files, and writes the two files of
    [the table of the tests](#the-table-of-the-tests). `project_tests_page.py` writes
@@ -1580,10 +1596,11 @@ without printing a number. A number from the sample is not a result.
    **Run workflow**. When it has passed, do the same with **Print the answers**. The models
    learn again only if the program of the likely-buyer job, one of its libraries or the data
    has changed. Otherwise the job keeps its stored tables. The replay, the what-to-show job
-   and the job of the live lists do the same, and so do the two jobs of the final list. If
-   only the tables of the voucher test are to be built anew, **Build the discount tables**
-   does that and reads far less data. **Build the discount score** does the same for the
-   tables of the discount score, and **Build the final list** for the final list.
+   and the job of the live lists do the same, and so do the two jobs of the final list and
+   the job of the yes or no rule for vouchers. If only the tables of the voucher test are to
+   be built anew, with that rule, **Build the discount tables** does that and reads far less
+   data. **Build the discount score** does the same for the tables of the discount score, and
+   **Build the final list** for the final list.
 2. Save the log of the job as a text file. With GitHub's command-line tool, where `JOB` is
    the number at the end of the address of the job's page:
 
@@ -1597,7 +1614,7 @@ without printing a number. A number from the sample is not a result.
    is marked as changed, although neither the data nor its SQL changed, is a fault to look
    into.
 
-4. Draw the charts and write the thirteen pages:
+4. Draw the charts and write the fourteen pages:
 
        uv run python -m retail.reports.findings
        uv run python -m retail.reports.markdown_page
@@ -1612,6 +1629,7 @@ without printing a number. A number from the sample is not a result.
        uv run python -m retail.reports.voucher_page
        uv run python -m retail.reports.score_page
        uv run python -m retail.reports.final_page
+       uv run python -m retail.reports.voucher_rule_page
 
 5. Write the two files of the table of the tests, and its page:
 
@@ -1627,7 +1645,8 @@ If the numbers have changed so much that a sentence of a page is no longer true,
 and names the sentence. Then the sentence has to be written anew, in `findings.py`, in
 `markdown_page.py`, in `target_page.py`, in `model_page.py`, in `replay_page.py`, in
 `groups_page.py`, in `moves_page.py`, in `lists_page.py`, in `ranked_page.py`, in
-`judged_page.py`, in `voucher_page.py`, in `score_page.py` or in `final_page.py`.
+`judged_page.py`, in `voucher_page.py`, in `score_page.py`, in `final_page.py` or in
+`voucher_rule_page.py`.
 
 ### The same on every build
 
@@ -1784,13 +1803,34 @@ of products come from the program of step 4.2, whose scores are whole numbers. B
 the discount score are worked out in whole numbers. So nothing in the six tables depends on
 the order in which BigQuery adds numbers up. From the full data the list was built once.
 
+Step 3.2 built only the tables of the voucher test, on 29 Dec 2026, and then all 78 tables were
+printed (print run
+[52632588940](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52632588940)).
+The 72 older tables were compared with their saved copies in the same way, and all 72 were the
+same in every digit. No full build had run, so even the twelve tables with sums of decimal
+numbers could not differ. The three tables of step 3.1 were built a second time in that run,
+because the job builds everything that reads the voucher test. They came out the same in every
+digit, with their rounded figures. The six tables of the yes or no rule for vouchers were saved
+for the first time, so there was nothing to compare them with. They hold counts, shares of
+counts with their ranges, and differences of such shares. The scores behind them come from a
+job that writes them once and keeps them: it does not run again while neither its program nor
+what it reads changes. Its models have a fixed seed, and a score is rounded to a whole number
+of billionths before the customers are put in order. The three figures of the second look at
+the effect are worked out from sums of decimal numbers, so the table rounds them to eight
+places, and nothing is sorted, ranked or cut by them. From the real test the six tables were
+built once.
+
 ## What this costs
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 72 result tables are too small to show in BigQuery's figures. So are the
+- **Storage.** The 78 result tables are too small to show in BigQuery's figures. So are the
   two tables of the tests of step 5.2, with ten rows together. Everything
-  together takes 8.57 GiB, which is 86% of the 10 GiB that BigQuery stores for free. It was
+  together takes 8.63 GiB, which is 86% of the 10 GiB that BigQuery stores for free. It was
+  8.57 GiB before step 3.2: the table of the customers of the voucher test takes 19.5 MiB and
+  the table of their scores 7.7 MiB, and the datasets of the sample hold both once more, at
+  the same size, because the voucher test has no tenth of its own. The two views of the step
+  store nothing. It was
   8.33 GiB before step 5.1: the stored list takes 97.5 MiB, the table of its products
   106.0 MiB and the table of its scores 22.7 MiB, and those of the sample take 9.9 MiB,
   10.8 MiB and 2.3 MiB. The five views of the step store nothing. It was
@@ -1815,7 +1855,14 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   take 269.8 MiB, and the scores of the sample 27.4 MiB. Before step 2.1, which gave
   `fct_customer_week` two more columns, it was 6.36 GiB. The three shared steps of the
   markdown check and the two views of stage 2 are not stored at all.
-- **Reading.** No full build has run since step 4.3. With the 773 checks of step 5.2 one
+- **Reading.** No full build has run since step 4.3. With the 855 checks of step 3.2 one would
+  read about 113.3 GiB: the 111.8 GiB that the next sentence adds up, and 1.49 GiB for the job,
+  the tables and the checks of the yes or no rule for vouchers. That is what the job "Build the
+  discount tables" reads more since this step: 2.14 GiB in all
+  ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52626438178)),
+  where it had read 0.65 GiB before. Of the 2.14 GiB, 1.36 GiB are its first run of dbt, 0.16
+  GiB the job in which the models learn, and 0.62 GiB its second run of dbt. With the 773
+  checks of step 5.2 one
   would read about 111.8 GiB: the 111.4 GiB that the next sentence adds up, and 0.35 GiB for
   the 36 checks of the two tables of the tests. That is what the job "Load the table of
   tests" read when it loaded the two tables alone
@@ -1890,7 +1937,13 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   reads 1.2 GiB, because each works out the three shared steps anew. The two tables of step 2.1
   read 123.2 MiB and 184.9 MiB, and a check on one of the two views reads about as little: a
   view is worked out from `fct_customer_week`, which is small. The checks on every change read
-  17.03 GiB since step 5.2
+  18.51 GiB since step 3.2
+  ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52620971379)):
+  9.52 GiB in the first part, 0.82 GiB in the seven model jobs, of which only the new one had
+  work to do, and 8.17 GiB in the last part. About 1.5 GiB of that are the job, the tables
+  and the checks of the yes or no rule for vouchers, which learns from the whole voucher test
+  in a trial too. In step 5.2 they read
+  17.03 GiB
   ([these checks](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52579713731)):
   8.82 GiB in the first part, 0.66 GiB in the six model jobs, which all found nothing
   changed, and 7.55 GiB in the last part. 0.35 GiB of the first part are the 36 checks of

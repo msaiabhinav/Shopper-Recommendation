@@ -145,7 +145,7 @@ FIRST_BUILD = "52626438178"
 COMMITS_BETWEEN: tuple[tuple[str, str], ...] = ()
 # The commit with the code of this page: pushed after that build and before any result was
 # printed. It is filled in afterwards as well.
-PAGE_CODE_COMMIT = ""
+PAGE_CODE_COMMIT = "6bfde9465cd81cde695f200591c2b0810e93571b"
 # The heading on the decisions page under which everything is listed that was changed on
 # this page after the result was known. A test makes sure that the heading is there.
 WHAT_HAPPENED = "What happened when the rule for vouchers was tried"
@@ -991,6 +991,44 @@ def effect_of_an_answer(answer: int, group: Answer) -> str | None:
     )
 
 
+def how_the_two_answers_are_read(check: RuleCheck) -> str:
+    """What the difference inside an answer stands for, by what step one found.
+
+    Mended after the first reading of the real page. The page had said for every outcome
+    that the voucher "has nothing to do with the answer". Step one of the check asks
+    exactly that, and where it finds that the two hang together, the sentence was wrong.
+    So the sentence now follows step one. Where step one finds nothing beyond chance, or
+    cannot be worked out, the words are the ones that were pushed before the result.
+    """
+    start = (
+        f"The rule {name_of(THE_RULE)} says yes to the upper half of each quarter and no "
+        "to the lower half. Whether a customer really got a voucher was decided by chance"
+    )
+    if check.is_known and not check.alike:
+        return (
+            f"{start}, so it should have nothing to do with the answer. Step one found "
+            "that the two hang together beyond the line. Each answer still holds "
+            "customers who got a voucher and customers who got none, and the tables show "
+            "the difference between their shares who responded. But that difference "
+            "cannot be read as what a voucher did for the customers with that answer."
+        )
+    if check.beyond_chance:
+        return (
+            f"{start}, so it should have nothing to do with the answer. Step one found "
+            "that the two hang together by more than chance gives, though by less than "
+            "the line. Each answer holds customers who got a voucher and customers who "
+            "got none, and the difference between their shares who responded is read as "
+            "what a voucher did for the customers with that answer. The caution of step "
+            "one goes with that reading."
+        )
+    return (
+        f"{start}, and has nothing to do with the answer. So each answer holds customers "
+        "who got a voucher and customers who got none, and the difference between "
+        "their shares who responded is what a voucher did for the customers with that "
+        "answer."
+    )
+
+
 def the_two_answers(tables: Tables) -> str:
     groups = dict(zip(ANSWERS, the_two_answers_of(tables, THE_RULE), strict=True))
     counts, shares = [], []
@@ -1032,14 +1070,7 @@ def the_two_answers(tables: Tables) -> str:
             ]
         )
     blocks = [
-        wrap(
-            f"The rule {name_of(THE_RULE)} says yes to the upper half of each quarter and no "
-            "to the lower half. Whether a customer really got a voucher was decided by "
-            "chance, and has nothing to do with the answer. So each answer holds customers "
-            "who got a voucher and customers who got none, and the difference between "
-            "their shares who responded is what a voucher did for the customers with that "
-            "answer."
-        ),
+        wrap(how_the_two_answers_are_read(the_check(tables))),
         table(
             [
                 "Answer of the rule",
@@ -1569,20 +1600,35 @@ def first_and_last_tenth(tables: Tables, rule: int) -> tuple[float, float] | Non
 
 
 def who_responds_anyway(tables: Tables) -> str | None:
-    """How far each order sorts the customers by who responds without a voucher."""
+    """How far each order sorts the customers by who responds without a voucher.
+
+    The last sentence was mended after the first reading of the real page. It had said
+    that an order by who responds "says where the responses are, and not where a voucher
+    adds one". That is what such an order is made for, and not what a test has to find:
+    the figure of the check of that order is what the test says. So the sentence now says
+    what the order is made for and sends the reader to that figure, where it is shown.
+    """
     simple, rule = (
         first_and_last_tenth(tables, THE_SIMPLE_ORDER),
         first_and_last_tenth(tables, THE_RULE),
     )
     if simple is None or rule is None:
         return None
+    made_for = (
+        "An order by who responds is made to say where the responses are, and not where a "
+        "voucher adds one."
+    )
+    if checks(tables)[THE_SIMPLE_ORDER].is_known:
+        made_for += (
+            " Whether the two go together in this test is what its figure of the check "
+            "says, in the table above."
+        )
     return (
         f"One more thing can be read from the tenths: how far an order sorts the customers "
         f"by who responds anyway. In the first tenth of {name_of(THE_SIMPLE_ORDER)}, "
         f"{percent(simple[0])} of the customers without a voucher responded, and in its "
         f"last tenth {percent(simple[1])}. For the rule of the step the two shares are "
-        f"{percent(rule[0])} and {percent(rule[1])}. An order by who responds says where "
-        "the responses are, and not where a voucher adds one."
+        f"{percent(rule[0])} and {percent(rule[1])}. {made_for}"
     )
 
 

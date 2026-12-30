@@ -3383,11 +3383,13 @@ def test_the_status_names_the_page_and_keeps_the_parts_of_this_step_in_order():
         "the first part of a build ends with 360 lines that passed and the last with 476"
     ) in sql
     assert ("Its first run of dbt ends with 16 lines that passed and its second with 101.") in sql
-    # The thirteen pages that code writes, and their saved tables.
-    assert "`reports/discount_score` and `reports/final_list`" in status
-    assert "`score_page` and `final_page` in place of `findings`" in status
-    assert "`docs/discount_score.md` or `docs/final_list.md`" in status
-    assert "All thirteen name the run that printed their tables" in status
+    # The pages that code writes, and their saved tables. There were thirteen when this
+    # step was done, and there are fourteen since step 3.2 added the page of the yes or no
+    # rule for vouchers.
+    assert "`reports/discount_score`, `reports/final_list` and `reports/voucher_rule`" in status
+    assert "`score_page`, `final_page` and `voucher_rule_page` in place of `findings`" in status
+    assert "`docs/discount_score.md`, `docs/final_list.md` or `docs/voucher_rule.md`" in status
+    assert "All fourteen name the run that printed their tables" in status
 
 
 def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
@@ -3420,15 +3422,20 @@ def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
         < result_tables.index("## The tables of the final list")
         < result_tables.index("## The table of the tests")
     )
-    # The page that is written by code is one of thirteen, and the page says how to write it.
-    assert "Draw the charts and write the thirteen pages" in result_tables
+    # The page that is written by code is one of fourteen since step 3.2, and the page says
+    # how to write it.
+    assert "Draw the charts and write the fourteen pages" in result_tables
     assert "uv run python -m retail.reports.final_page" in result_tables
     assert "`final_page.py` for [final_list.md](final_list.md)" in result_tables
-    assert "`reports/discount_score` and `reports/final_list`" in result_tables
-    # What the step cost, as the logs of its runs showed it.
+    assert "`reports/discount_score`, `reports/final_list` and `reports/voucher_rule`" in (
+        result_tables
+    )
+    # What the step cost, as the logs of its runs showed it. The tables and the storage
+    # have grown since: step 3.2 added six result tables and two stored tables.
     costs = piece_of(result_tables, "## What this costs", "## What these tables cannot tell")
-    assert "The 72 result tables are too small to show in BigQuery's figures." in costs
-    assert "takes 8.57 GiB, which is 86% of the 10 GiB" in costs
+    assert "The 78 result tables are too small to show in BigQuery's figures." in costs
+    assert "takes 8.63 GiB, which is 86% of the 10 GiB" in costs
+    assert "It was 8.57 GiB before step 3.2" in costs
     assert "With the 737 checks of step 5.1 one would read about 111.4 GiB" in costs
     assert "In step 5.1 they read 17.22 GiB" in costs
     assert f"/actions/runs/{final_page.FIRST_TRIAL})" in costs

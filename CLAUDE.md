@@ -80,9 +80,11 @@ shows the tables and how they connect.
   the checks and the costs.
 - The full tables are built by hand: "Build the tables". Start that job after a change to the
   SQL has passed on the sample. Every result comes from the full tables, never from the sample.
-- BigQuery stores 8.57 GiB of its free 10 GiB: raw 3.63, the tables of `marts` 3.13, the
-  scores and the lists of `ml` 0.85, sample 0.84, the voucher test 0.12. About 1.4 GiB are
-  left for the tables of the later stages. It was 8.33 GiB until step 5.1 stored the final
+- BigQuery stores 8.63 GiB of its free 10 GiB: raw 3.63, the tables of `marts` 3.15, the
+  scores and the lists of `ml` 0.86, sample 0.87, the voucher test 0.12. About 1.4 GiB are
+  left for the tables of the later stages. It was 8.57 GiB until step 3.2 stored the
+  customers of the voucher test and their scores, once in the real datasets and once in
+  those of the sample, 8.33 GiB until step 5.1 stored the final
   list with its scores and its products, 7.71 GiB until step 3.3 stored the discount
   scores of the live weeks and what the buyers of those weeks paid, 7.59 GiB until step 3.1
   loaded the two tables of the voucher test, 7.48 GiB until step 4.3 stored the lists of the
@@ -91,7 +93,7 @@ shows the tables and how they connect.
   between the groups, 7.07 GiB until step 2B.1 stored the table of the customer groups, 6.78
   GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the
   scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more
-  columns. The 72 result tables are too small to show in that figure, and views store nothing.
+  columns. The 78 result tables are too small to show in that figure, and views store nothing.
   The two tables of the tests of step 5.2 hold ten rows together and do not show in it either.
   "Build the tables", "Build the discount tables", "Build the discount score" and "Build the
   final list" print the total and fail above 10 GiB. Ask the owner before anything would go
@@ -107,26 +109,29 @@ shows the tables and how they connect.
   `reports/markdown_check`, `reports/target_and_features`, `reports/model_comparison`,
   `reports/replay`, `reports/customer_groups`, `reports/customer_moves`,
   `reports/simple_lists`, `reports/ranked_lists`, `reports/judged_lists`,
-  `reports/voucher_test`, `reports/discount_score` and `reports/final_list`. Then thirteen
-  commands draw the charts and write the thirteen pages: `python -m retail.reports.findings`,
+  `reports/voucher_test`, `reports/discount_score`, `reports/final_list` and
+  `reports/voucher_rule`. Then fourteen
+  commands draw the charts and write the fourteen pages: `python -m retail.reports.findings`,
   and the same with `markdown_page`, `target_page`, `model_page`, `replay_page`,
   `groups_page`, `moves_page`, `lists_page`, `ranked_page`, `judged_page`, `voucher_page`,
-  `score_page` and `final_page` in place of `findings`. The three tables of the voucher test
+  `score_page`, `final_page` and `voucher_rule_page` in place of `findings`. The tables of
+  the voucher test, those of step 3.1 and those of the yes or no rule of step 3.2,
   can be built alone, by "Build the discount tables", in place of "Build the tables", the
   tables of the discount score by "Build the discount score", and the final list with its six
   tables by "Build the final list". `docs/result_tables.md` has the steps. Never type a
   result into `docs/findings.md`, `docs/markdown_check.md`, `docs/target_and_features.md`,
   `docs/model_comparison.md`, `docs/replay.md`, `docs/customer_groups.md`,
   `docs/customer_moves.md`, `docs/simple_lists.md`, `docs/ranked_lists.md`,
-  `docs/judged_lists.md`, `docs/voucher_test.md`, `docs/discount_score.md` or
-  `docs/final_list.md`: code writes those pages, and tests compare them with the saved tables.
-  All thirteen name the run that printed their tables, so after a new print all thirteen are
-  written again. **A fourteenth page, `docs/project_tests.md`, and the two files of the table
+  `docs/judged_lists.md`, `docs/voucher_test.md`, `docs/discount_score.md`,
+  `docs/final_list.md` or `docs/voucher_rule.md`: code writes those pages, and tests compare
+  them with the saved tables.
+  All fourteen name the run that printed their tables, so after a new print all fourteen are
+  written again. **A fifteenth page, `docs/project_tests.md`, and the two files of the table
   of the tests are written from the saved tables as well, since step 5.2:** `python -m
   retail.reports.project_tests` writes `dbt/seeds/project_tests.csv` and
   `dbt/seeds/project_tests_voucher.csv`, and `python -m retail.reports.project_tests_page`
   writes the page. The page names the run too, so run both after a new print, after the
-  thirteen. Never type into that page or into the two files.
+  fourteen. Never type into that page or into the two files.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -1369,24 +1374,108 @@ shows the tables and how they connect.
   BigQuery counts at least 10 MB for every query that reads a table, however small the
   table is. The comment at the top of the job file said "next to nothing" until the
   first push of step 3.2 mended it, together with that step's changes to SQL and to jobs:
-  a change to a job file alone lets GitHub's checks read about 17 GiB. After a new print
+  a change to a job file alone let GitHub's checks read about 17 GiB then, and lets them
+  read about 18.5 GiB since step 3.2. After a new print
   with another
   verdict a test fails until the two files and the page are written again: then start
   "Load the table of tests". `project_tests.py` is not on the lists of `which_checks.py`,
   so a change to it or to a file of `dbt/seeds/` runs the data checks, and a change to
   `project_tests_page.py` does not.
-- Started by the owner on 29 Dec 2026, with "next" after the report of step 5.2: **step 3.2
-  (a yes or no rule for vouchers, tried on the customers of the voucher test).** The rules
-  and the code were pushed on that day, before a model had learned from the test and before
-  any customer of the test had a score: `docs/decisions.md`, "During stage 3", "Step 3.2".
-  **The tables are not built from the real test yet.** What comes next, in this order: read
-  GitHub's checks on the commit with the rules, start "Build the discount tables" on that
-  commit, push the code that writes the page (`src/retail/reports/voucher_rule_page.py` and
-  `voucher_rule_charts.py`) before anything is printed, then "Print the answers". The page
-  will be `docs/voucher_rule.md`. Nothing about the outcome was foreseeable, and the rules
-  say in advance that "The test cannot tell the rule from a random choice" is a likely
-  verdict: the whole effect of the voucher is 0.37 percentage points, and the check can
-  only be passed if the half with a yes carries roughly three quarters of it or more.
+- Done: step 3.2 (a yes or no rule for vouchers, tried on the customers of the voucher test)
+  on 29 Dec 2026, started by the owner's "next" of that day. **The test cannot tell the rule
+  from a random choice**, by the check that was set in advance, and a caution goes with it.
+  Step one of the check holds by its line: the share of customers with a yes is 49.22% among
+  the customers with a voucher and 50.84% among those without, a standardised difference of
+  0.032 in size, where the line is 0.1. **The caution:** those two shares differ by 6.90
+  standard errors, so the answer of the rule hangs together with who got a voucher by more
+  than chance gives, and the figures of step two are less sure for it. Step two: among the
+  90,835 customers with a yes, 4.12% responded with a voucher and 3.69% without one, a
+  difference of 0.42 percentage points. Among the 90,834 customers with a no it was 3.29% and
+  2.94%, a difference of 0.35 points. The figure of the check is 0.07 percentage points, and
+  its 95 percent range runs from −0.27 to 0.41, so it holds zero. That is not the same as
+  "the rule does not work", and the rules had called this verdict likely before any result:
+  the whole effect of the voucher is 0.37 percentage points, and the check can only be
+  passed if the half with a yes carries roughly three quarters of it or more. **The simple
+  order came out ahead of the rule:** for "Likely to respond", the order by who responds at
+  all, the figure of the check is 0.36 percentage points, with a range from 0.02 to 0.70
+  that lies above zero. The verdict stays the one of "Two models", which was named as the
+  rule of the step before any result. `docs/voucher_rule.md` is the page of the step, with
+  six charts. The row of the step in the table of the tests is still to come: an item
+  further down says when. The owner starts the next step: the second half of step 3.3, the
+  one-page design of a test, which closes stage 3 with its walkthrough.
+- **Say this wherever the yes or no rule for vouchers is shown: the test cannot tell the rule
+  from a random choice, and the simple order by who responds came out ahead of it.** The
+  step proves a method on another shop's customers: how such a rule is made from a real
+  test and judged on customers that its models had not seen. It does not prove that the
+  rule works, and it says nothing about H&M's customers.
+- Found in step 3.2, and to keep in mind later: **what the rule saves and keeps.** The rule
+  gives a voucher to the upper half of each quarter, so it saves 50.0% of the vouchers. As
+  far as the test can say, 3.71% of all customers respond if everybody gets a voucher, 3.53%
+  with the rule and 3.32% if nobody gets one. So the rule keeps 95.3% of the responses, a
+  figure that flatters every rule: 89.6% of the responses come without any voucher. Of the
+  extra responses that vouchers bring, the rule keeps 54.7%, where customers picked by chance
+  would keep 50.0% on average, and the test cannot tell that gap from chance. **The two
+  other orders**, which decide nothing: for "X-learner" the figure of the check is 0.15
+  percentage points, with a range from −0.19 to 0.48 that holds zero, and it keeps 59.4% of
+  the extra responses. For "Likely to respond" a voucher did 0.54 points with a yes and 0.18
+  with a no, and the order keeps 75.3% of the extra responses. Three orders were looked at,
+  so one range above zero, with a lower end close to zero, is weaker than the one check of a
+  step would be, and the step has no range for the gap between two orders. Do not rename the
+  rule of the step: an order that is picked because it looks best was chosen on the result.
+  Naming another order is the owner's to decide, and it would need customers that no order
+  was tried on. **Claude's reading of why the simple order is ahead, which the page does not
+  state:** the check counts in percentage points, and a voucher that raises everybody's
+  chance by a like share adds more points where more customers respond anyway. In the first
+  tenth of "Likely to respond" 13.83% of the customers without a voucher responded, and in
+  its last tenth 0.41%. The score of "Two models" is one model's answer minus another's, so
+  what each model gets wrong adds up in it: its order puts customers who respond often at
+  both ends, with 8.69% in its first tenth and 7.75% in its last. Nobody looked at whether
+  a voucher adds a like share for everybody. **The balance of the answers:** for "X-learner"
+  the two shares with a yes are 49.47% and 50.58%, 4.71 standard errors apart, and for
+  "Likely to respond" 50.17% and 49.81%, 1.53 standard errors apart, which is within what
+  chance gives. So leaving out the 25 facts that differed in step 3.1 did not keep the
+  answer apart from the voucher: the 57 facts still carry a trace of who got a voucher.
+  Nobody looked into which facts carry it. That would be a new look, with a rule of its own.
+  **The tenths:** of the ten ranges of the tenths of the rule, eight hold zero, and the page
+  draws no conclusion from a single tenth or a single line. **The line** between yes and no
+  stays at the half, the line of the check. Design rule 9 gives the line to the owner, who
+  was asked in the report of the step. A line that is picked from the table by tenths was
+  chosen on the customers on whom it is shown, and the page would have to say so. **The two
+  second looks at the caution of step 3.1:** among customers who are alike in `f43`, `f44`
+  and `f57` the voucher made a difference of 0.30 percentage points, with a range from 0.13
+  to 0.47, against 0.37 with a range from 0.20 to 0.54 for all customers. Both ranges lie
+  above zero, and the page does not say which figure is right. 3,427 of the 181,669
+  customers, 1.9%, are written exactly like at least one other customer in all 83 facts, so
+  nothing in the files speaks for the reading that one customer stands in many rows, though
+  rows of one customer that differ in a single fact would stay unseen. **No count of the six
+  tables is left empty**, so no hidden number can be worked out: apart from one count of
+  nobody, the smallest count of customers is 36. **One thing differs from the plan that the
+  owner saw on 28 Dec 2026:** four quarters in place of one cut into customers to learn from
+  and customers to judge on. The report of the step said so. The limits to say wherever the
+  rule is presented stand further down, under "What the yes or no rule for vouchers is not".
+- The rules and the code of step 3.2 were pushed on 29 Dec 2026, in one commit, before a
+  model had learned from the test and before any customer of the test had a score:
+  `docs/decisions.md`, "During stage 3", "Step 3.2". GitHub's checks on that commit ran the
+  job and built the tables for the first time, into the datasets of the sample, and passed.
+  The voucher test has no tenth of its own, so that trial learned from all of it. Its log
+  shows counts and times only, and nobody looked at those tables. No commit lies between the
+  rules and the one build in `reporting` ("Build the discount tables" of 29 Dec 2026), and
+  all 138 lines of its two runs of dbt passed. The code that writes the page
+  (`src/retail/reports/voucher_rule_page.py`, `voucher_rule_charts.py`) was pushed after that
+  build and before any result was printed. The tables were printed right after that push,
+  while GitHub's checks on that commit were still running. Those checks passed. **The first
+  reading of the real page showed two sentences to mend**, and neither touches a quarter, an
+  input, a setting, a line, a read-out, a figure, the check or the verdict. The part on the
+  two answers had said for every outcome that whether a customer got a voucher "has nothing
+  to do with the answer", though step one found that the two hang together by more than
+  chance gives. And the part on the other orders had said that an order by who responds
+  says "not where a voucher adds one", though the figure of the check of that order lies
+  above zero. Code now writes both sentences by what the tables say, and tests hold that in
+  place. One more paragraph appeared after the result was known: the one that names the
+  commit with the code of the page. All six charts were left as they were drawn.
+  `docs/decisions.md` tells all of this under "What happened when the rule for vouchers was
+  tried", and the page sends its readers there. Change a sentence of the page only to mend a
+  mistake, never to suit the result, and add every such change to that list.
 - The rules of step 3.2: every customer of the random part of the voucher test is judged,
   181,669 in all, and nothing new is fetched. The test is cut into four quarters by a fixed
   draw from the 83 facts as the file writes them (the first character of the MD5 of the
@@ -1449,7 +1538,8 @@ shows the tables and how they connect.
   scores) and `voucher_run` (one row). It turns no score into an answer and counts no
   response among the customers it scored. It does nothing if neither its program nor what
   it reads has changed. Its log shows counts and times, and nothing about how good an
-  order is. Change one of its two files only if a fix needs it: after such a change the
+  order is. The job ran once on the real test, in the build of 29 Dec 2026, and took one
+  minute. Change one of its two files only if a fix needs it: after such a change the
   next build lets the models learn again. That is a second run, and the page and
   `docs/decisions.md` have to name it and say why. **A build has nine parts since this
   step**: the job runs after the two jobs of the final list and before the last part of
@@ -1464,10 +1554,15 @@ shows the tables and how they connect.
   `src/retail/discount/rule_plan.py` and in `src/retail/reports/voucher_rule.py`, which
   also holds the check, and `dbt/macros/voucher_rule.sql` has the codes, the names and the
   ranges. 82 new checks, 855 in all, five of them longer ones in `dbt/tests`: 32 run in
-  the first part of a build and 50 in the last. The job "Build the discount tables" builds
+  the first part of a build and 50 in the last. So the first part of a build ends with 435
+  lines that passed and the last with 530. The job "Build the discount tables" builds
   the tables of steps 3.1 and 3.2 alone, in three parts: dbt with `--select
   "source:voucher_test+" --exclude "source:ml+"`, then the job, then dbt with `--select
-  "source:ml.voucher_scores+ source:ml.voucher_run+"`. **The voucher test has no tenth of
+  "source:ml.voucher_scores+ source:ml.voucher_run+"`. Its first run of dbt ends with 83
+  lines that passed and its second with 55. All four were read in the logs of 29 Dec 2026:
+  the first two in the trial on the sample, the other two on the real test. That job reads
+  2.14 GiB. `dim_voucher_customers` has 181,669 rows and takes 19.5 MiB, and
+  `ml.voucher_scores` takes 7.7 MiB. **The voucher test has no tenth of
   its own**: GitHub's checks let the job learn from all of it and write the tables of the
   sample, and nobody looks at those trial tables. The tables and views about single
   customers of the test are read by nothing public. No table has both the voucher test
@@ -1476,13 +1571,17 @@ shows the tables and how they connect.
   of an answer or of a tenth is left empty by the rule on small groups, its counts could
   be worked out from the other rows and from the totals of step 3.1: never write such a
   number anywhere.
-- Still to do for step 3.2 after its results: the row of the step in the table of the
-  tests of the voucher shop (`dbt/seeds/project_tests_voucher.csv`, the setting
-  `project_tests`, `src/retail/reports/project_tests.py` and its tests). Code writes that
-  row. It changes files that the data checks read, so that push reads about 17 GiB in
-  BigQuery. About 963 GiB of the 1,024 GiB that are free in a month had been read in
-  December 2026 before step 3.2. So make that push in December only if the month's free
-  reading allows it, and otherwise on or after 1 Jan 2027, and tell the owner either way.
+- Still to do for step 3.2: the row of the step in the table of the tests of the voucher
+  shop (`dbt/seeds/project_tests_voucher.csv`, the setting `project_tests`,
+  `src/retail/reports/project_tests.py` and its tests). Code writes that row, and by the
+  rule that was set in advance its outcome is "failed": only "The rule finds the customers
+  for whom a voucher does more" counts as passed. The row changes files that the data checks
+  read, so its push reads about 18.5 GiB in BigQuery, and "Load the table of tests" 0.35 GiB
+  more. About 985 GiB of the 1,024 GiB that are free in a month had been read in December
+  2026 when step 3.2 was done, and the owner's own dashboard draws on the same allowance.
+  **So the row is added on or after 1 Jan 2027**, when the count starts anew. The owner was
+  told on 29 Dec 2026 and can ask for it at once. Until then the table of the tests holds
+  ten tests, and the pages say "ten".
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1796,7 +1895,7 @@ The page of step 2.1 is tested in the same way (`tests/test_target_page.py`). Af
 code. The same file changes the saved sales of the live weeks and takes them away, and the
 page and its charts have to come out the same. A new feature needs its line in
 `feature_names` of `target_page.py` and in the table of that page. A change to `charts.py` or
-to the helpers of `findings.py` can change all thirteen pages, so run all thirteen. The page
+to the helpers of `findings.py` can change all fourteen pages, so run all fourteen. The page
 of step 5.2 uses those helpers too, so run `project_tests_page` as well.
 
 The page of step 2.2 is tested in the same way (`tests/test_model_page.py`). After a change to
@@ -2041,6 +2140,35 @@ SQL of the table, in `voucher_rule.py`, in the checks of `dbt/tests` whose names
 calculation of that test. Another quarter, input, setting, line or rule is a new decision:
 ask the owner first.
 
+The page of step 3.2 is tested in `tests/test_voucher_rule_page.py`. On made-up tables it
+writes the page for 23 outcomes: the rule finds the customers for whom a voucher does more or
+picks those for whom it does less, the range of the check holds zero from either side, the
+answer of the rule hangs together with who got a voucher within the line or beyond it, an
+answer or a tenth is too small to be shown, the rule keeps more than all or less than nothing
+of what vouchers add, nobody is without a voucher, nobody is in the test. It changes 85
+figures on purpose, one at a time, and the page has to refuse to be written each time, with
+the sentence that the tables no longer support. Before the page is written, the code works
+every share, range and figure of the check out once more and compares the counts with the
+counts that the authors publish. It never writes a count of 1 to 9 customers and never works
+one out from the figures around it. The same file makes sure that the rules on the page are
+those of `docs/decisions.md`, and draws every chart for every outcome. It holds in place what
+was mended after the first reading of the real page: the sentence on the two answers follows
+what step one found, and the sentence on the simple order says what such an order is made
+for. One more made-up test comes out the way the real test did: a caution next to a range
+that holds zero. And it tests the real page. The saved tables are complete and unchanged, and
+the page is exactly what the code writes from them. Both steps of the check, the verdict and
+every range are worked out a second time with another program, SciPy, from the counts alone.
+The counts of every order add up to the counts that the authors publish. No count is a count
+of 1 to 9 customers, and none is left empty. And the pages typed by hand repeat the verdict,
+the figures and the caution of the saved tables, and say that the simple order came out
+ahead: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After a new
+build of the tables of the rule those four have to be typed anew. One test holds in view that
+the row of the step in the table of the tests is still to come: change that test together
+with the row. After a change to `src/retail/reports/voucher_rule_page.py` or
+`voucher_rule_charts.py`, run `uv run python -m retail.reports.voucher_rule_page` and commit
+the page and the charts with the code. The code of the page was pushed before any result was
+printed. Change a sentence of it only to mend a mistake, never to suit the result.
+
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
 tests in `tests/test_clean_tables.py` compare the pictures with what dbt builds. A new column,
@@ -2056,10 +2184,14 @@ step 3.2 learns from all of it. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 17.0 GiB and a full build about 111.8 GiB, of
-the 1,024 GiB that are free each month. The 36 checks of the table of the tests of step 5.2
+does the job. A run on the sample reads about 18.5 GiB and a full build about 113.3 GiB, of
+the 1,024 GiB that are free each month. Before step 3.2 it was about 17.0 GiB and 111.8 GiB:
+the job, the tables and the checks of the yes or no rule for vouchers read about 1.5 GiB, on
+the sample as in a full build, because the voucher test has no tenth of its own. The 36
+checks of the table of the tests of step 5.2
 read 0.35 GiB of that, on the sample as in a full build. Before step 5.2 the run on the
-sample had read about 17.2 GiB, which is more than now, though it had 36 checks fewer: in
+sample had read about 17.2 GiB, which is more than in the run of step 5.2 itself, though it
+had 36 checks fewer: in
 that run the two jobs of the final list did their work for the first time. In the run of
 step 5.2 no model job had work to do. A full build would have read about 111.4 GiB before
 step 5.2. Before step 5.1 it was about 14.7 GiB and 97.6 GiB: the
@@ -2073,14 +2205,16 @@ GiB, before step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB
 before step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
 December 2026 about 855 GiB had been read when step 4.3 was done, about 890 GiB when the rules
 of step 3.3 were pushed, about 915 GiB when its first half was done, about 946 GiB when
-step 5.1 was done and about 963 GiB when step 5.2 was done, and the count starts anew on the
+step 5.1 was done, about 963 GiB when step 5.2 was done and about 985 GiB when step 3.2 was
+done, and the count starts anew on the
 first day of a month. What the owner's own
 dashboard and queries read comes out of the same allowance and stands in no log of this
-repository. A further push in December that changes SQL or a job reads about 17.0 GiB more,
+repository. A further push in December that changes SQL or a job reads about 18.5 GiB more,
 and a push that changes only pages, tests or the code of a page reads nothing. So push changes
 together, and start a full build only when a result needs it. For the tables of the voucher
 test alone, "Build the discount tables" is enough: it reads only the two small tables of the
-test, 0.65 GiB. For the tables of the discount score alone, "Build the discount score" is
+test and what is built from them, 2.14 GiB since step 3.2 and 0.65 GiB before. For the
+tables of the discount score alone, "Build the discount score" is
 enough: it reads 10.1 GiB. For the final list alone, "Build the final list" is enough: it
 reads 13.85 GiB. For the table of the tests alone, "Load the table of tests" is enough: it
 reads 0.35 GiB.

@@ -107,6 +107,18 @@ def written(built_world) -> dict[str, list[dict]]:
     return tables_of_the_replay(built_world[0])
 
 
+def is_the_day_of_a_new_run(day: date) -> bool:
+    """Today, or yesterday if midnight has passed since the job wrote the day.
+
+    The job writes the date of its machine, and GitHub's machines keep world time. The
+    made-up world is built once for all tests, so a test can read the day of a run a while
+    after the run. When the tests run across midnight, that day is yesterday. Found on
+    29 Dec 2026: the tests were started six minutes before midnight of world time, and ten
+    of them failed for no other reason.
+    """
+    return date.today() - day in (timedelta(0), timedelta(days=1))
+
+
 @pytest.fixture(scope="module")
 def best(built_world) -> dict:
     """What the comparison of step 2.2 wrote about its best model, in this made-up world."""
@@ -466,7 +478,7 @@ def test_the_one_row_about_the_run_of_the_replay(written, scored, best):
     (last_run,) = written[RUN]
     learned_from = [row for week in BEFORE for row in scored[week]]
     to_score = [row for week in LIVE for row in scored[week]]
-    assert last_run["run_on"] == date.today()
+    assert is_the_day_of_a_new_run(last_run["run_on"])
     assert (last_run["model"], last_run["models_in_the_blend"]) == (best["name"], best["models"])
     assert (last_run["first_training_week"], last_run["last_training_week"]) == (
         BEFORE[0],
@@ -531,7 +543,8 @@ def test_the_table_about_the_model_of_the_replay(bench, written, scored, best):
         "scored_weeks": 12,
         "scored_customer_weeks": len(to_score),
         "scores_fingerprint": written[RUN][0]["scores_fingerprint"],
-        "run_on": date.today(),
+        # The day that the replay wrote. That it is the day of the run is tested above.
+        "run_on": written[RUN][0]["run_on"],
     }
     expected.update(
         {
@@ -551,12 +564,16 @@ def test_the_table_about_the_model_of_the_replay(bench, written, scored, best):
 # ----------------------------------------------------------------------------------------
 
 
-def run_on(database: Path, run_again: bool = False) -> list[str]:
-    """Run the replay on a test bench. Returns the lines that it printed."""
+def run_on(database: Path, run_again: bool = False, today: date | None = None) -> list[str]:
+    """Run the replay on a test bench. Returns the lines that it printed.
+
+    A test that sets the new tables against the tables of the first run names the day of
+    that first run. Then the two agree also when midnight lies between the two runs.
+    """
     lines: list[str] = []
     warehouse = TestBench(database)
     try:
-        assert run(warehouse, say=lines.append, run_again=run_again) == 0
+        assert run(warehouse, say=lines.append, run_again=run_again, today=today) == 0
     finally:
         warehouse.close()
     return lines
@@ -622,7 +639,7 @@ def test_the_scores_stay_the_same_when_the_answers_are_turned_round(built_world,
         )
     # The answers of the live weeks decide no score, so they are no reason to run again.
     assert len(run_on(copy)) == 1
-    assert len(run_on(copy, run_again=True)) > 1
+    assert len(run_on(copy, run_again=True, today=written[RUN][0]["run_on"])) > 1
     found = tables_of_the_replay(copy)
     assert found[SCORES] == written[SCORES]
     assert found[RUN] == written[RUN]
@@ -660,7 +677,7 @@ def test_the_scores_of_the_first_live_week_do_not_change_when_later_purchases_ar
     differ: fewer customers have bought in the 52 weeks before them.
     """
     copy = without_the_purchases_from(built_world[0], LIVE[0], tmp_path / "copy.duckdb")
-    assert len(run_on(copy)) > 1
+    assert len(run_on(copy, today=written[RUN][0]["run_on"])) > 1
     found = tables_of_the_replay(copy)
 
     def of_the_first_week(rows: list[dict]) -> list[dict]:
@@ -692,7 +709,7 @@ def test_the_replay_changes_no_table_of_the_comparison(built_world, written, tmp
     copy = tmp_path / "copy.duckdb"
     shutil.copy(built_world[0], copy)
     before = tables_of_the_comparison(copy)
-    assert len(run_on(copy, run_again=True)) > 1
+    assert len(run_on(copy, run_again=True, today=written[RUN][0]["run_on"])) > 1
     assert tables_of_the_comparison(copy) == before
     # And the replay gives the same result twice: every table, every row, every digit.
     assert tables_of_the_replay(copy) == written
@@ -728,7 +745,7 @@ def test_the_replay_runs_again_only_if_something_has_changed(built_world, tmp_pa
 
     # Asked to run again, it does.
     run_on(copy, run_again=True)
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # One customer bought one piece more in a live week: a feature of a later week changed.
     set_the_day_of_the_run(copy, LONG_AGO)
@@ -739,14 +756,14 @@ def test_the_replay_runs_again_only_if_something_has_changed(built_world, tmp_pa
             [LIVE[5]],
         )
     assert len(run_on(copy)) > 1
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # The program of the replay has changed.
     set_the_day_of_the_run(copy, LONG_AGO)
     assert len(run_on(copy)) == 1
     monkeypatch.setattr(live_weeks, "code_of_the_replay", lambda: "another program")
     assert len(run_on(copy)) > 1
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
     monkeypatch.undo()
 
     # The comparison of the models ran again and wrote another code about itself.
@@ -756,7 +773,7 @@ def test_the_replay_runs_again_only_if_something_has_changed(built_world, tmp_pa
     with duckdb.connect(str(copy)) as connection:
         connection.execute("update ml.propensity_run set inputs_fingerprint = 'another one'")
     assert len(run_on(copy)) > 1
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # A table of the replay is missing.
     with duckdb.connect(str(copy)) as connection:

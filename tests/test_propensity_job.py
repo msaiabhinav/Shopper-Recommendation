@@ -107,6 +107,18 @@ def written(built_world) -> dict[str, list[dict]]:
     return tables_of_the_job(built_world[0])
 
 
+def is_the_day_of_a_new_run(day: date) -> bool:
+    """Today, or yesterday if midnight has passed since the job wrote the day.
+
+    The job writes the date of its machine, and GitHub's machines keep world time. The
+    made-up world is built once for all tests, so a test can read the day of a run a while
+    after the run. When the tests run across midnight, that day is yesterday. Found on
+    29 Dec 2026: the tests were started six minutes before midnight of world time, and ten
+    of them failed for no other reason.
+    """
+    return date.today() - day in (timedelta(0), timedelta(days=1))
+
+
 # ----------------------------------------------------------------------------------------
 # The second calculation. It reads the raw rows, never a table that dbt built, and it works
 # with plain lists where the job works with arrays and the SQL with ntile(100).
@@ -407,7 +419,7 @@ def test_the_one_row_about_the_run(written, scored):
     (last_run,) = written[RUN]
     training = [row for week in PLAN.training_weeks for row in scored[week]]
     selection = [row for week in PLAN.selection_weeks for row in scored[week]]
-    assert last_run["run_on"] == date.today()
+    assert is_the_day_of_a_new_run(last_run["run_on"])
     assert (last_run["first_training_week"], last_run["last_training_week"]) == (
         PLAN.training_weeks[0],
         PLAN.training_weeks[-1],
@@ -588,7 +600,8 @@ def test_the_table_about_the_best_model(bench, written, scored):
         "scored_weeks": 12,
         "scored_customer_weeks": len(to_score),
         "scores_fingerprint": written[SCORED_WEEKS][0]["scores_fingerprint"],
-        "run_on": date.today(),
+        # The day that the job wrote. That it is the day of the run is tested above.
+        "run_on": last_run["run_on"],
     }
     expected.update(
         {
@@ -661,12 +674,16 @@ def test_the_table_on_what_the_best_model_leans_on(bench, written):
 # ----------------------------------------------------------------------------------------
 
 
-def run_on(database: Path, train_again: bool = False) -> list[str]:
-    """Run the job on a test bench. Returns the lines that it printed."""
+def run_on(database: Path, train_again: bool = False, today: date | None = None) -> list[str]:
+    """Run the job on a test bench. Returns the lines that it printed.
+
+    A test that sets the new tables against the tables of the first run names the day of
+    that first run. Then the two agree also when midnight lies between the two runs.
+    """
     lines: list[str] = []
     warehouse = TestBench(database)
     try:
-        assert run(warehouse, say=lines.append, train_again=train_again) == 0
+        assert run(warehouse, say=lines.append, train_again=train_again, today=today) == 0
     finally:
         warehouse.close()
     return lines
@@ -699,7 +716,7 @@ def test_the_job_does_not_need_what_it_must_not_see(built_world, written, tmp_pa
         ).fetchone()[0]
         assert left == PLAN.selection_weeks[-1]
 
-    lines = run_on(copy, train_again=True)
+    lines = run_on(copy, train_again=True, today=written[RUN][0]["run_on"])
     assert any("are never read" in line for line in lines)
     # Every table, every row, every digit: also the two codes and the code of the scores.
     assert tables_of_the_job(copy) == written
@@ -716,7 +733,7 @@ def test_nothing_that_is_compared_or_learned_changes_when_later_purchases_are_re
     """
     first_judging_week = PLAN.judging_weeks[0]
     copy = without_the_purchases_from(built_world[0], first_judging_week, tmp_path / "copy.duckdb")
-    run_on(copy)
+    run_on(copy, today=written[RUN][0]["run_on"])
     found = tables_of_the_job(copy)
     assert found[CONTEST] == written[CONTEST]
     assert found[IMPORTANCE] == written[IMPORTANCE]
@@ -771,7 +788,7 @@ def test_the_job_runs_again_only_if_something_has_changed(built_world, tmp_path,
 
     # Asked to train again, it does.
     run_on(copy, train_again=True)
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # One customer bought one piece more in a training week: the features have changed.
     set_the_day_of_the_run(copy, LONG_AGO)
@@ -782,14 +799,14 @@ def test_the_job_runs_again_only_if_something_has_changed(built_world, tmp_path,
             [PLAN.training_weeks[5]],
         )
     assert len(run_on(copy)) > 1
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # The program of the job has changed.
     set_the_day_of_the_run(copy, LONG_AGO)
     assert len(run_on(copy)) == 1
     monkeypatch.setattr(compare_models, "code_of_the_recipe", lambda: "another program")
     assert len(run_on(copy)) > 1
-    assert day_of_the_run(copy) == date.today()
+    assert is_the_day_of_a_new_run(day_of_the_run(copy))
 
     # A table of the job is missing.
     monkeypatch.undo()
@@ -849,7 +866,7 @@ ALLOWED_LINES = [
 def test_the_log_says_nothing_about_how_good_a_model_is(built_world, written, tmp_path):
     copy = tmp_path / "copy.duckdb"
     shutil.copy(built_world[0], copy)
-    lines = run_on(copy, train_again=True)
+    lines = run_on(copy, train_again=True, today=written[RUN][0]["run_on"])
     # A number, with or without commas between its thousands, becomes N.
     shapes = [re.sub(r"[0-9]+(,[0-9]{3})*", "N", line) for line in lines]
     for shape in shapes:

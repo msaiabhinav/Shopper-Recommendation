@@ -1,0 +1,2 @@
+part_order,part,facts_held_fixed,cells,cells_compared,customers,customers_left_out,difference,difference_lowest,difference_highest
+1,Random part,3,6,6,181669,0,0.00296303,0.00126736,0.00465163

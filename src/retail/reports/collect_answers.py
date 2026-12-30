@@ -12,8 +12,9 @@ reports/customer_moves, the tables of the two simple lists of products into
 reports/simple_lists, the tables of the ranked list into reports/ranked_lists, the tables
 of the judgement on the live weeks into reports/judged_lists, the tables of the read-out of
 the voucher test into reports/voucher_test, the tables of the discount score into
-reports/discount_score and the totals of the final list into reports/final_list (answers.py
-lists the thirteen sets).
+reports/discount_score, the totals of the final list into reports/final_list and the tables
+of the yes or no rule for vouchers into reports/voucher_rule (answers.py lists the fourteen
+sets).
 
     uv run python -m retail.reports.collect_answers --log the_log.txt --run 1234567890
 

@@ -1,6 +1,6 @@
 {
   "what": "The judgement: the three lists on the live weeks, and example customers, as BigQuery held them.",
-  "github_run": "52549811499",
+  "github_run": "52632588940",
   "tables": {
     "judged_lists": {
       "rows": 3,

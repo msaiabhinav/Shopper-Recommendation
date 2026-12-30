@@ -1835,9 +1835,17 @@ def place_of(figure: str, text: str) -> int:
 
 
 def what_the_pages_typed_by_hand_say() -> dict[str, str]:
-    """The pieces of three pages that repeat results of this step, by the name of the page."""
+    """The pieces of three pages that repeat results of this step, by the name of the page.
+
+    On the front page the piece ends where the result of step 3.2 begins: since 29 Dec 2026
+    the paragraph on the yes or no rule for vouchers follows the one on the read-out.
+    """
     return {
-        "README.md": piece_of(text_of("README.md"), f"**{RAISED}.**", "**One idea did not hold up"),
+        "README.md": piece_of(
+            text_of("README.md"),
+            f"**{RAISED}.**",
+            "**The test cannot tell the rule from a random choice.**",
+        ),
         "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 3.1", "- The rules of step 3.1"),
         "docs/decisions.md": piece_of(
             text_of("docs/decisions.md"),
@@ -2132,8 +2140,9 @@ def test_the_status_names_the_page_and_keeps_the_figures_of_this_step_together()
     )
     assert "In progress: step 3.1" not in status
     # The step is done. Of the other steps of the stage, the first half of step 3.3 is
-    # done as well since 28 Dec 2026, and nothing else.
-    assert "Done: step 3.2" not in status
+    # done as well since 28 Dec 2026, and step 3.2 since 29 Dec 2026. The second half of
+    # step 3.3 is not.
+    assert status.count("Done: step 3.2") == 1
     assert status.count("Done: step 3.3") == status.count("Done: step 3.3, first half") == 1
 
 
@@ -2154,9 +2163,11 @@ def test_the_front_page_leads_to_the_page_of_the_step():
     assert "with one caution" in stage[0]
     # What came next was changed by the owner on 28 Dec 2026: H&M's own customers got a
     # discount score first, which is done since that day, and the yes or no rule on the
-    # voucher shop's customers moved behind the final list, which is built since 29 Dec 2026.
+    # voucher shop's customers moved behind the final list. Both are done since 29 Dec 2026,
+    # and the design of a test on one page is what the stage still lacks.
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
-    assert "Still to come: the yes or no rule on the customers of the voucher shop" in stage[0]
+    assert "Done as well: a yes or no rule for vouchers" in stage[0]
+    assert "Still to come: the design of a test on one page" in stage[0]
     assert "were read out, with one caution." in front_page
     # The project sends nothing, and the front page says so where it tells the result.
     piece = what_the_pages_typed_by_hand_say()["README.md"]

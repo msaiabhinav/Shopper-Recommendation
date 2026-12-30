@@ -544,7 +544,7 @@ tables of totals, never the list. The owner of the project starts each step.
   fail ([tests/test_final_list.py](../tests/test_final_list.py)).
 - The job "Build the final list" builds the list from the full data. The job "Print the answers"
   then prints the result tables: [this
-  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52549811499). Only totals
+  run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52632588940). Only totals
   are printed, and no count of 1 to 9 customers.
 - The printed tables are saved in [reports/final_list](../reports/final_list), each with a
   fingerprint, so a number changed by hand is noticed.

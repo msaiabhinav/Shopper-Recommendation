@@ -264,9 +264,13 @@ alone and ends with "PASS=39": 2 loaded files, 36 checks and that line.
 Since step 3.2 a build has nine parts. The job of the yes or no rule for vouchers runs after
 the two jobs of the final list: it learns on the voucher test and gives every customer of
 that test three scores. The first part also builds two views and three tables of that step
-and runs 32 more checks, and the last part builds four more result tables and runs 50 more.
-That makes 855 checks. The lines that those runs end with are added here once the logs of
-the runs have shown them.
+and runs 32 more checks, so it ends with "PASS=435": 10 views, 49 tables, 2 loaded files,
+373 checks and that line. The last part builds four more result tables and runs 50 more
+checks, so it ends with "PASS=530": 4 views, 43 tables, 482 checks and that line. That makes
+855 checks. The job "Build the discount tables" builds the tables of steps 3.1 and 3.2 alone,
+with the job of the rule between its two runs of dbt. The first run ends with "PASS=83":
+4 views, 6 tables, 72 checks and that line. The second ends with "PASS=55": 4 tables,
+50 checks and that line.
 
 ## What this costs
 
@@ -285,7 +289,8 @@ Nothing so far, and the figures below show how far the project is from the free 
   weeks, it was 7.59 GiB. Since step 3.1, with the two tables of the voucher test, it was
   7.71 GiB. Since step 3.3, with the discount scores of the live weeks and what their buyers
   paid, it was 8.33 GiB. Since step 5.1, with the final list, its scores and its products,
-  it is 8.57 GiB. BigQuery stores the first 10 GiB of a month for free.
+  it was 8.57 GiB. Since step 3.2, with the customers of the voucher test and their scores,
+  it is 8.63 GiB. BigQuery stores the first 10 GiB of a month for free.
 - **Reading.** BigQuery charges for the amount of data its queries read, and the first
   1,024 GiB of a month are free. In step 0.3 one run of the eleven checks read 5.98 GiB on the
   full tables and 0.63 GiB on the sample. dbt prints this figure at the end of every run.

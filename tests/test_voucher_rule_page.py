@@ -29,13 +29,14 @@ from __future__ import annotations
 import copy
 import math
 import re
+import shutil
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from scipy.stats import norm
+from scipy.stats import binomtest, norm
 from test_voucher_readout import counted
 from test_voucher_rule import (
     RUN_ON,
@@ -66,8 +67,9 @@ from retail.reports import (
     voucher_rule_charts,
     voucher_rule_page,
 )
-from retail.reports.answers import SMALLEST_GROUP, VOUCHER_RULE
-from retail.reports.findings import REPOSITORY, FindingsError
+from retail.reports.answers import SMALLEST_GROUP, VOUCHER_RULE, AnswersError, check_table
+from retail.reports.collect_answers import SOURCE_FILE, saved_answers
+from retail.reports.findings import REPOSITORY, FindingsError, whole
 from retail.reports.groups_charts import NOT_SHOWN
 from retail.reports.voucher_readout import BALANCE_LINE, newcombe_range, wilson_range
 from retail.reports.voucher_rule import (
@@ -2878,3 +2880,1735 @@ def test_the_scale_of_what_is_kept_always_holds_nothing_and_all():
     wide = scale([-300.0, 420.0])
     assert wide[0] <= -300 and wide[-1] >= 420 and 0 in wide and 100 in wide
     assert len(wide) <= voucher_rule_charts.MOST_STEPS_UPWARDS + 1
+
+
+# ----------------------------------------------------------------------------------------
+# What was mended after the first reading of the real page
+# ----------------------------------------------------------------------------------------
+#
+# Everything from here to the end of this file was added after the result was known. The
+# tests above were pushed with the code of the page, before anything was printed, and
+# none of them was changed afterwards.
+#
+# The first reading of the real page showed two sentences that the tables of the same page
+# contradict. Both were mended in code, and docs/decisions.md lists them. These tests hold
+# the mends in place, on made-up tables.
+
+THE_TWO_ANSWERS = "## The customers with a yes and the customers with a no"
+START_OF_THE_READING = (
+    'The rule "Two models" says yes to the upper half of each quarter and no to the lower '
+    "half. Whether a customer really got a voucher was decided by chance"
+)
+# The words that were pushed before the result: step one found nothing beyond chance.
+AS_PUSHED = (
+    f"{START_OF_THE_READING}, and has nothing to do with the answer. So each answer holds "
+    "customers who got a voucher and customers who got none, and the difference between "
+    "their shares who responded is what a voucher did for the customers with that answer."
+)
+# Step one found that the two hang together by more than chance gives, within the line.
+READ_WITH_THE_CAUTION = (
+    f"{START_OF_THE_READING}, so it should have nothing to do with the answer. Step one "
+    "found that the two hang together by more than chance gives, though by less than the "
+    "line. Each answer holds customers who got a voucher and customers who got none, and "
+    "the difference between their shares who responded is read as what a voucher did for "
+    "the customers with that answer. The caution of step one goes with that reading."
+)
+# Step one failed: the two hang together beyond the line.
+NOT_READ_AS_AN_EFFECT = (
+    f"{START_OF_THE_READING}, so it should have nothing to do with the answer. Step one "
+    "found that the two hang together beyond the line. Each answer still holds customers "
+    "who got a voucher and customers who got none, and the tables show the difference "
+    "between their shares who responded. But that difference cannot be read as what a "
+    "voucher did for the customers with that answer."
+)
+READINGS_OF_THE_ANSWERS = (AS_PUSHED, READ_WITH_THE_CAUTION, NOT_READ_AS_AN_EFFECT)
+
+# The sentence on the simple order as it was pushed, as it is written now, and the words
+# that send the reader to the figure of the check of that order.
+SAYS_WHERE = (
+    "An order by who responds says where the responses are, and not where a voucher adds one."
+)
+MADE_TO_SAY_WHERE = (
+    "An order by who responds is made to say where the responses are, and not where a "
+    "voucher adds one."
+)
+ITS_FIGURE_SAYS = (
+    "Whether the two go together in this test is what its figure of the check says, in the "
+    "table above."
+)
+
+# The ten groups in the order that finds a little, and more of the customers with a yes
+# got a voucher than of those with a no: 52 against 48 of 100. That is the made-up test
+# which comes out the way the real test did: within the line of step one, beyond chance,
+# and with a range of step two that holds zero. None of the outcomes above is of that kind.
+UNEVEN_AND_MIXED: Order = tuple(
+    (1040, with_responded, 960, without_responded)
+    if place < 5
+    else (960, with_responded, 1040, without_responded)
+    for place, (_, with_responded, _, without_responded) in enumerate(MIXED)
+)
+# The same customers as in GROUPS in all. The first and the last tenth are shown, and the
+# answer with a yes is not: only 5 of its customers responded without a voucher.
+ENDS_SHOWN: Order = (
+    (1000, 60, 1000, 0),
+    (1000, 60, 1000, 5),
+    *((1000, 60, 1000, 0),) * 3,
+    *((1000, 45, 1000, 62),) * 4,
+    (1000, 43, 1000, 62),
+)
+
+
+def reading_of_the_answers(world: World) -> str:
+    """How the page of a made-up test reads the difference inside an answer: one of the
+    three sentences, which stands once in its part and nowhere else on the page."""
+    page = page_of(world)
+    found = [words for words in READINGS_OF_THE_ANSWERS if words in part_of(page, THE_TWO_ANSWERS)]
+    assert len(found) == 1
+    assert sum(page.count(words) for words in READINGS_OF_THE_ANSWERS) == 1
+    assert page.count(START_OF_THE_READING) == 1
+    return found[0]
+
+
+def test_the_two_answers_are_read_by_what_step_one_found():
+    """The page had said for every outcome that the voucher "has nothing to do with the
+    answer". Step one of the check asks exactly that, so the sentence now follows it."""
+    # Nothing beyond chance: the words that were pushed before the result.
+    assert reading_of_the_answers(World()) == AS_PUSHED
+    # Another order hangs together with the voucher, and the rule of the step does not.
+    assert reading_of_the_answers(World(x_learner=UNEVEN)) == AS_PUSHED
+    # Step one cannot be worked out: an answer of the rule is not shown.
+    assert reading_of_the_answers(World(two_models=A_HIDDEN_YES)) == AS_PUSHED
+    # Beyond chance and within the line: the caution goes with the reading.
+    assert reading_of_the_answers(everywhere(UNEVEN)) == READ_WITH_THE_CAUTION
+    # Beyond the line: the difference is not read as what a voucher did.
+    assert reading_of_the_answers(everywhere(FAR_APART)) == NOT_READ_AS_AN_EFFECT
+
+
+@pytest.mark.parametrize("name", OUTCOMES)
+def test_every_outcome_reads_the_two_answers_in_one_way(name):
+    world, _ = OUTCOMES[name]
+    check = voucher_rule.the_check(world.tables)
+    # Worked out here from the two figures of step one, without asking the check.
+    limit = float(norm.isf(0.025))
+    known = None not in (check.standardised_difference, check.in_standard_errors, check.lowest)
+    if known and abs(check.standardised_difference) > BALANCE_LINE:
+        expected = NOT_READ_AS_AN_EFFECT
+    elif known and abs(check.in_standard_errors) > limit:
+        expected = READ_WITH_THE_CAUTION
+    else:
+        expected = AS_PUSHED
+    assert reading_of_the_answers(world) == expected
+    # The reading with the caution stands exactly where the caution itself is written.
+    assert (expected == READ_WITH_THE_CAUTION) == check.needs_a_caution
+    assert (expected == READ_WITH_THE_CAUTION) == ("**So a caution is written.**" in page_of(world))
+
+
+def test_the_outcomes_show_all_three_readings_of_the_two_answers():
+    found = {reading_of_the_answers(world) for world, _ in OUTCOMES.values()}
+    assert found == set(READINGS_OF_THE_ANSWERS)
+
+
+def test_a_made_up_test_that_comes_out_the_way_the_real_test_did(tmp_path):
+    """Within the line of step one, beyond chance, and a range of step two that holds zero.
+    The tests that were pushed with the code had a caution next to a rule that passes, and
+    a range that holds zero without a caution, but not the two together."""
+    for other, verdict in OUTCOMES.values():
+        together = voucher_rule.the_check(other.tables).needs_a_caution and verdict == CANNOT_TELL
+        assert not together
+    world = everywhere(UNEVEN_AND_MIXED)
+    assert added(UNEVEN_AND_MIXED) == added(UNEVEN)
+    tables = world.tables
+    check = voucher_rule.the_check(tables)
+    assert check.verdict == CANNOT_TELL and not check.passed
+    assert check.alike and check.beyond_chance and check.needs_a_caution
+    assert check.lowest < 0 < check.highest
+    # 52 of 100 customers with a voucher have a yes, and 48 of 100 customers without one.
+    among_with, among_without = 5200 / 10000, 4800 / 10000
+    spread = among_with * (1 - among_with), among_without * (1 - among_without)
+    in_errors = (among_with - among_without) / math.sqrt(sum(spread) / 10000)
+    assert check.in_standard_errors == pytest.approx(in_errors)
+    figure, lowest, highest = figure_of_the_check(UNEVEN_AND_MIXED)
+    assert (check.difference, check.lowest, check.highest) == pytest.approx(
+        (figure, lowest, highest)
+    )
+    page = voucher_rule_page.render(tables, NO_RUN, world.published)
+    assert [line for line in page.splitlines() if line.startswith("## ")] == HEADINGS
+    assert all(fits_the_width(line) for line in page.splitlines())
+    text = in_one_line(page)
+    short = part_of(text, "## In short")
+    assert short.startswith(f"## In short - **{CANNOT_TELL}.**")
+    assert (
+        f"the true figure lies in the range from {as_points(lowest)} to {as_points(highest)}. "
+        "That range holds zero, so the test cannot tell the two halves apart. It does not say "
+        "that the rule does not work."
+    ) in short
+    assert (
+        "- **A caution goes with that.** The share of customers with a yes is 52.00% among "
+        "the customers with a voucher and 48.00% among those without. The two differ by "
+        f"{in_errors:.2f} standard errors, where chance alone stays within 1.96 in 95 of 100 "
+        "draws. The line of the check, 0.1, is not crossed."
+    ) in short
+    assert "**So a caution is written.**" in part_of(text, STEP_ONE)
+    step_two = part_of(text, STEP_TWO)
+    assert f"**Step two: the range holds zero. {CANNOT_TELL}.**" in step_two
+    assert "The caution of step one goes with this verdict" in step_two
+    assert reading_of_the_answers(world) == READ_WITH_THE_CAUTION
+    for other in VERDICTS:
+        if other != CANNOT_TELL:
+            assert f"**{other}.**" not in text and f". {other}.**" not in text
+    assert len(voucher_rule_charts.draw_all(tables, tmp_path)) == page.count("![") == 6
+
+
+def ends_are_shown(tables: Tables) -> bool:
+    """True if the first and the last tenth of the rule and of the simple order give the
+    share who responded without a voucher: what the sentence on the simple order needs."""
+    by_tenth = voucher_rule.tenths(tables)
+    return all(
+        by_tenth[rule, tenth].share_without is not None
+        for rule in (TWO_MODELS, LIKELY_TO_RESPOND)
+        for tenth in (1, 10)
+    )
+
+
+@pytest.mark.parametrize("name", OUTCOMES)
+def test_an_order_by_who_responds_is_said_to_be_made_for_that(name):
+    """The page had said that an order by who responds "says where the responses are, and
+    not where a voucher adds one". That is what such an order is made for, and not what a
+    test has to find. The sentence now says so, and sends the reader to the figure of the
+    check of that order where the tables give one."""
+    world, _ = OUTCOMES[name]
+    tables = world.tables
+    page = page_of(world)
+    others = part_of(page, OTHER_ORDERS)
+    assert SAYS_WHERE not in page
+    shown = ends_are_shown(tables)
+    simple_is_known = voucher_rule.checks(tables)[LIKELY_TO_RESPOND].is_known
+    assert (MADE_TO_SAY_WHERE in others) == shown
+    assert (ITS_FIGURE_SAYS in others) == (shown and simple_is_known)
+    assert page.count(MADE_TO_SAY_WHERE) == int(shown)
+    assert page.count(ITS_FIGURE_SAYS) == int(shown and simple_is_known)
+    if shown and simple_is_known:
+        assert f"{MADE_TO_SAY_WHERE} {ITS_FIGURE_SAYS} The numbers:" in others
+
+
+def test_the_sentence_on_the_simple_order_does_not_follow_the_result():
+    """It is the same sentence whichever order lies ahead, and it claims nothing where the
+    simple order has no figure of the check."""
+    rule_ahead, simple_ahead = World(), World(two_models=MIXED, likely_to_respond=SORTED)
+    assert "the rule of the step lies ahead of the simple order" in page_of(rule_ahead)
+    assert "lies ahead of the rule of the step" in page_of(simple_ahead)
+    for world in (rule_ahead, simple_ahead):
+        assert f"{MADE_TO_SAY_WHERE} {ITS_FIGURE_SAYS}" in part_of(page_of(world), OTHER_ORDERS)
+    # The two end tenths of the simple order are shown, and its check cannot be worked out.
+    world = World(likely_to_respond=ENDS_SHOWN)
+    assert added(ENDS_SHOWN) == added(GROUPS)
+    tables = world.tables
+    assert ends_are_shown(tables)
+    assert not voucher_rule.checks(tables)[LIKELY_TO_RESPOND].is_known
+    assert voucher_rule.the_check(tables).verdict == FINDS
+    others = part_of(page_of(world), OTHER_ORDERS)
+    assert f"{MADE_TO_SAY_WHERE} The numbers:" in others
+    assert ITS_FIGURE_SAYS not in page_of(world)
+    # A tenth at the end that is not shown: nothing is said about who responds anyway.
+    hidden = page_of(World(likely_to_respond=ONE_SMALL_TENTH))
+    assert MADE_TO_SAY_WHERE not in hidden and ITS_FIGURE_SAYS not in hidden
+    assert "One more thing can be read from the tenths" not in hidden
+
+
+# ----------------------------------------------------------------------------------------
+# The page in the repository, and the saved tables it is written from
+# ----------------------------------------------------------------------------------------
+#
+# These tests hold three things together: the saved tables, the page that the code writes
+# from them, and the pages typed by hand that repeat a figure of the step.
+
+PAGE = ROOT / voucher_rule_page.PAGE
+SAVED = ROOT / VOUCHER_RULE.folder
+CHARTS = ROOT / voucher_rule_charts.FOLDER
+# The heading on the decisions page under which everything is listed that was changed on
+# the page of the step, or noticed about it, after its result was known.
+WHAT_HAPPENED = voucher_rule_page.WHAT_HAPPENED
+# The run that printed the tables of this step for the first time. A later step prints all
+# tables again, and the saved tables then name that later run. The decisions page tells
+# what happened when the rule was tried, so it keeps naming this one.
+FIRST_PRINT = "52632588940"
+ROWS_OF_THE_TABLES = {
+    "voucher_rule": 6,
+    "voucher_rule_check": 3,
+    "voucher_rule_by_tenth": 30,
+    "voucher_rule_model": 1,
+    "voucher_same_facts": 1,
+    "voucher_effect_within_facts": 1,
+}
+# The three orders as the tables of the page name them.
+IN_A_TABLE = {
+    TWO_MODELS: "Two models: the rule of the step",
+    X_LEARNER: "X-learner",
+    LIKELY_TO_RESPOND: "Likely to respond",
+}
+BOTH_ANSWERS = (voucher_rule.YES, voucher_rule.NO)
+# A percentage, or a count with a comma: the figures that a page typed by hand may repeat
+# only if they stand on the page of the step.
+FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
+
+
+@pytest.fixture(scope="module")
+def saved() -> tuple[Tables, str]:
+    """The saved tables of the yes or no rule for vouchers, as the page reads them, and
+    their run. The tests read them and change nothing in them."""
+    return saved_answers(VOUCHER_RULE, SAVED)
+
+
+@pytest.fixture(scope="module")
+def real_page() -> str:
+    return PAGE.read_text(encoding="utf-8")
+
+
+def counts_in(row: Row) -> Counts:
+    """The four counts of a row of an answer or of a tenth."""
+    return (
+        row["customers_with_voucher"],
+        row["customers_with_voucher_who_responded"],
+        row["customers_without_voucher"],
+        row["customers_without_voucher_who_responded"],
+    )
+
+
+def real_answers(tables: Tables, rule: int = TWO_MODELS) -> tuple[Counts, Counts]:
+    """The customers with a yes and with a no of one order of the real test."""
+    yes, no = (counts_in(answer_row(tables, answer, rule)) for answer in BOTH_ANSWERS)
+    return yes, no
+
+
+def real_order(tables: Tables, rule: int = TWO_MODELS) -> Order:
+    """The ten tenths of one order of the real test, the highest scores first."""
+    return tuple(counts_in(tenth_row(tables, tenth, rule)) for tenth in range(1, 11))
+
+
+def counts_of_the_test() -> Counts:
+    """The four counts that the authors publish for the random part of their test."""
+    published = voucher_rule_page.PUBLISHED
+    return (
+        published.with_voucher,
+        published.with_voucher_responded,
+        published.without_voucher,
+        published.without_voucher_responded,
+    )
+
+
+def range_by_scipy(responded: int, customers: int) -> tuple[float, float]:
+    """The Wilson range of a share, by a second program."""
+    theirs = binomtest(responded, customers).proportion_ci(confidence_level=0.95, method="wilson")
+    return theirs.low, theirs.high
+
+
+def difference_by_scipy(counts: Counts) -> tuple[float, float, float]:
+    """What a voucher did in a group of customers and Newcombe's range of it, written out
+    once more here, from the Wilson ranges of a second program."""
+    with_voucher, with_responded, without, without_responded = counts
+    share_with, share_without = with_responded / with_voucher, without_responded / without
+    lowest_with, highest_with = range_by_scipy(with_responded, with_voucher)
+    lowest_without, highest_without = range_by_scipy(without_responded, without)
+    difference = share_with - share_without
+    return (
+        difference,
+        difference - math.hypot(share_with - lowest_with, highest_without - share_without),
+        difference + math.hypot(highest_with - share_with, share_without - lowest_without),
+    )
+
+
+def check_by_scipy(yes: Counts, no: Counts) -> tuple[float, float, float]:
+    """The figure of the check and its range: what a voucher did with a yes minus what it
+    did with a no. The two ranges are put together by squaring and adding."""
+    with_a_yes, with_a_no = difference_by_scipy(yes), difference_by_scipy(no)
+    figure = with_a_yes[0] - with_a_no[0]
+    return (
+        figure,
+        figure - math.hypot(with_a_yes[0] - with_a_yes[1], with_a_no[2] - with_a_no[0]),
+        figure + math.hypot(with_a_yes[2] - with_a_yes[0], with_a_no[0] - with_a_no[1]),
+    )
+
+
+def step_one_of(yes: Counts, no: Counts) -> tuple[float, float, float, float]:
+    """Step one of the check, from the counts alone: the share with a yes among the
+    customers with a voucher and among those without, the standardised difference of the
+    two shares, and their difference in standard errors."""
+    with_voucher, without = yes[0] + no[0], yes[2] + no[2]
+    among_with, among_without = yes[0] / with_voucher, yes[2] / without
+    spread = among_with * (1 - among_with), among_without * (1 - among_without)
+    return (
+        among_with,
+        among_without,
+        (among_with - among_without) / math.sqrt(sum(spread) / 2),
+        (among_with - among_without) / math.sqrt(spread[0] / with_voucher + spread[1] / without),
+    )
+
+
+def signed(text: str) -> str:
+    """A figure with the minus sign of the page."""
+    return text.replace("-", MINUS)
+
+
+def test_the_saved_tables_are_complete_and_unchanged(saved):
+    tables, run = saved
+    assert run.isdigit()
+    names = [table.name for table in VOUCHER_RULE.tables]
+    assert names == list(ROWS_OF_THE_TABLES)
+    assert set(tables) == set(names)
+    files = sorted(path.name for path in SAVED.iterdir() if path.is_file())
+    assert files == sorted([SOURCE_FILE, *(f"{name}.csv" for name in names)])
+    for name, rows in ROWS_OF_THE_TABLES.items():
+        assert len(tables[name]) == rows, name
+    # Each of the three orders with each answer, with each tenth and with its check.
+    assert [RULES[rule] for rule in sorted(RULES)] == [
+        name.split(":")[0] for name in IN_A_TABLE.values()
+    ]
+    assert sorted(voucher_rule.answers(tables)) == [
+        (rule, answer) for rule in sorted(RULES) for answer in BOTH_ANSWERS
+    ]
+    assert sorted(voucher_rule.tenths(tables)) == [
+        (rule, tenth) for rule in sorted(RULES) for tenth in range(1, 11)
+    ]
+    assert sorted(voucher_rule.checks(tables)) == sorted(RULES)
+
+
+def test_a_number_changed_by_hand_in_a_saved_table_is_noticed(tmp_path):
+    folder = tmp_path / "copy"
+    shutil.copytree(SAVED, folder, ignore=shutil.ignore_patterns("charts"))
+    assert saved_answers(VOUCHER_RULE, folder)[1].isdigit()
+
+    file = folder / "voucher_rule.csv"
+    text = file.read_text(encoding="utf-8")
+    one_answer = ",90835,46607,1919,"
+    assert text.count(one_answer) == 1
+    file.write_text(text.replace(one_answer, ",90835,46607,1920,"), encoding="utf-8")
+    with pytest.raises(AnswersError, match=r"voucher_rule\.csv was changed"):
+        saved_answers(VOUCHER_RULE, folder)
+
+
+def test_the_page_is_exactly_what_the_code_writes_from_the_saved_tables(saved, real_page):
+    """If this fails, run: uv run python -m retail.reports.voucher_rule_page"""
+    tables, run = saved
+    assert voucher_rule_page.render(tables, run) == real_page
+
+
+def test_the_saved_counts_add_up_to_the_counts_that_the_authors_publish(saved):
+    """Every order puts the same customers into two answers and into ten tenths. So the
+    counts of each order add up to the four counts that the authors publish."""
+    tables, _ = saved
+    of_the_test = counts_of_the_test()
+    assert of_the_test == (94682, 3503, 86987, 2893)
+    sizes = []
+    for rule in RULES:
+        yes, no = real_answers(tables, rule)
+        order = real_order(tables, rule)
+        assert added((yes, no)) == of_the_test, RULES[rule]
+        assert added(order) == of_the_test, RULES[rule]
+        # The first five tenths are the customers with a yes, and the others those with a no.
+        assert added(order[:5]) == yes and added(order[5:]) == no, RULES[rule]
+        # The customers of a row are its two groups together.
+        for answer, counts in zip(BOTH_ANSWERS, (yes, no), strict=True):
+            assert answer_row(tables, answer, rule)["customers"] == counts[0] + counts[2]
+        for tenth, counts in enumerate(order, start=1):
+            assert tenth_row(tables, tenth, rule)["customers"] == counts[0] + counts[2]
+        sizes.append(tuple(counts[0] + counts[2] for counts in order))
+        assert check_row(tables, rule)["customers"] == sum(of_the_test[::2])
+    # The tenths are cut by place inside each of the four quarters. So they have the same
+    # sizes in every order, and no two of them differ by more than one customer a quarter.
+    assert sizes[0] == sizes[1] == sizes[2]
+    assert max(sizes[0]) - min(sizes[0]) <= rule_plan.QUARTERS
+    assert sum(sizes[0][:5]) - sum(sizes[0][5:]) == 1
+    # The run of the job scored every customer of the random part.
+    run = the_run(tables)
+    assert run["customers"] == voucher_rule_page.PUBLISHED.rows == 181669
+    assert (run["quarters"], run["inputs"]) == (rule_plan.QUARTERS, len(rule_plan.INPUT_FACTS))
+    assert (run["quarters"], run["inputs"], run["trees"], run["leaves"]) == (4, 57, 200, 15)
+    assert (
+        run["customers_in_the_smallest_quarter"]
+        < run["customers"] / run["quarters"]
+        < run["customers_in_the_largest_quarter"]
+    )
+    assert str(run["run_on"]) == "2026-12-29"
+    # The page makes the same comparison before it is written, and more.
+    voucher_rule_page.check_the_tables(tables)
+
+
+def test_every_range_of_the_saved_tables_is_the_range_of_a_second_program(saved):
+    """BigQuery worked the ranges out with the formulas of the SQL files. SciPy works them
+    out here from the counts alone."""
+    tables, _ = saved
+    for row in tables["voucher_rule"]:
+        with_voucher, with_responded, without, without_responded = counts_in(row)
+        assert row["share_with_voucher"] == pytest.approx(with_responded / with_voucher, abs=1e-15)
+        assert row["share_without_voucher"] == pytest.approx(without_responded / without, abs=1e-15)
+        assert (row["share_with_voucher_lowest"], row["share_with_voucher_highest"]) == (
+            pytest.approx(range_by_scipy(with_responded, with_voucher), abs=1e-9)
+        )
+        assert (row["share_without_voucher_lowest"], row["share_without_voucher_highest"]) == (
+            pytest.approx(range_by_scipy(without_responded, without), abs=1e-9)
+        )
+        difference, lowest, highest = difference_by_scipy(counts_in(row))
+        assert row["difference"] == pytest.approx(difference, abs=1e-12)
+        assert (row["difference_lowest"], row["difference_highest"]) == pytest.approx(
+            (lowest, highest), abs=1e-9
+        )
+        assert lowest < difference < highest
+    # A tenth has no range in its table: the page works one out, and a test further down
+    # compares it.
+    for row in tables["voucher_rule_by_tenth"]:
+        with_voucher, with_responded, without, without_responded = counts_in(row)
+        assert row["share_with_voucher"] == pytest.approx(with_responded / with_voucher, abs=1e-15)
+        assert row["share_without_voucher"] == pytest.approx(without_responded / without, abs=1e-15)
+        assert row["difference"] == pytest.approx(
+            with_responded / with_voucher - without_responded / without, abs=1e-12
+        )
+    for rule in RULES:
+        row = check_row(tables, rule)
+        yes, no = real_answers(tables, rule)
+        figure, lowest, highest = check_by_scipy(yes, no)
+        assert row["difference_with_a_yes"] == pytest.approx(difference_by_scipy(yes)[0], abs=1e-12)
+        assert row["difference_with_a_no"] == pytest.approx(difference_by_scipy(no)[0], abs=1e-12)
+        assert row["difference_of_differences"] == pytest.approx(figure, abs=1e-12)
+        assert (
+            row["difference_of_differences_lowest"],
+            row["difference_of_differences_highest"],
+        ) == pytest.approx((lowest, highest), abs=1e-9)
+        among_with, among_without, standardised, in_errors = step_one_of(yes, no)
+        assert row["share_with_a_yes_with_voucher"] == pytest.approx(among_with, abs=1e-15)
+        assert row["share_with_a_yes_without_voucher"] == pytest.approx(among_without, abs=1e-15)
+        assert row["standardised_difference"] == pytest.approx(standardised, abs=1e-12)
+        assert row["difference_in_standard_errors"] == pytest.approx(in_errors, abs=1e-9)
+        # What the order saves and keeps, from its ten tenths and not from its two answers.
+        line = of_a_line(real_order(tables, rule), 5)
+        assert row["share_of_vouchers_saved"] == pytest.approx(line["saved"], abs=1e-15)
+        assert row["share_responding_with_vouchers_for_all"] == pytest.approx(
+            line["for all"], abs=1e-12
+        )
+        assert row["share_responding_with_the_rule"] == pytest.approx(
+            line["with the line"], abs=1e-12
+        )
+        assert row["share_responding_with_no_vouchers"] == pytest.approx(
+            line["with none"], abs=1e-12
+        )
+        assert row["share_of_responses_kept"] == pytest.approx(line["kept"], abs=1e-12)
+
+
+def test_the_verdict_on_the_page_is_the_verdict_of_the_saved_tables(saved, real_page):
+    """Worked out here a second time, from the eight counts of the two answers of the rule
+    and with another program. The check of the step is asked only then."""
+    tables, _ = saved
+    yes, no = real_answers(tables)
+    among_with, among_without, standardised, in_errors = step_one_of(yes, no)
+    # Step one: within the line, and beyond what chance gives in 95 of 100 draws.
+    limit = float(norm.isf(0.025))
+    assert limit == pytest.approx(1.959963984540054, abs=1e-12)
+    assert abs(standardised) <= BALANCE_LINE and abs(in_errors) > limit
+    # Step two: the range of the figure of the check holds zero.
+    figure, lowest, highest = check_by_scipy(yes, no)
+    assert lowest < 0 < figure < highest
+    check = voucher_rule.the_check(tables)
+    assert check.rule == THE_RULE == TWO_MODELS
+    assert check.verdict == CANNOT_TELL and not check.passed
+    assert check.alike and check.beyond_chance and check.needs_a_caution
+    assert check.difference == pytest.approx(figure, abs=1e-12)
+    assert (check.lowest, check.highest) == pytest.approx((lowest, highest), abs=1e-9)
+    text = in_one_line(real_page)
+    assert f"## In short - **{CANNOT_TELL}.**" in text
+    assert f"**Step two: the range holds zero. {CANNOT_TELL}.**" in text
+    for other in VERDICTS:
+        if other != CANNOT_TELL:
+            assert f"**{other}.**" not in text and f". {other}.**" not in text
+    with_a_yes, with_a_no = difference_by_scipy(yes), difference_by_scipy(no)
+    shares = [
+        as_percent(responded / customers)
+        for customers, responded in (yes[:2], yes[2:], no[:2], no[2:])
+    ]
+    assert shares == ["4.12%", "3.69%", "3.29%", "2.94%"]
+    assert (
+        f"Among the {whole(yes[0] + yes[2])} customers with a yes, {shares[0]} responded with a "
+        f"voucher and {shares[1]} without one: a difference of {as_points(with_a_yes[0])} "
+        f"percentage points. Among the {whole(no[0] + no[2])} customers with a no it was "
+        f"{shares[2]} and {shares[3]}: a difference of {as_points(with_a_no[0])} points. The "
+        f"first difference minus the second is {as_points(figure)} percentage points, and "
+        "with 95 percent confidence the true figure lies in the range from "
+        f"{as_points(lowest)} to {as_points(highest)}. That range holds zero, so the test "
+        "cannot tell the two halves apart. It does not say that the rule does not work. The "
+        "rules of the step had said before any result that this test is small for the "
+        "question, and that this was the likely outcome."
+    ) in part_of(text, "## In short")
+    # The figures that the pages typed by hand repeat.
+    assert (as_points(with_a_yes[0]), as_points(with_a_no[0])) == ("0.42", "0.35")
+    assert (as_points(figure), as_points(lowest), as_points(highest)) == (
+        "0.07",
+        f"{MINUS}0.27",
+        "0.41",
+    )
+    assert (whole(yes[0] + yes[2]), whole(no[0] + no[2])) == ("90,835", "90,834")
+    # The caution stands in the list at the top and in step one, in the same words, and
+    # step two says that it goes with the verdict.
+    caution = (
+        f"The share of customers with a yes is {as_percent(among_with)} among the customers "
+        f"with a voucher and {as_percent(among_without)} among those without. The two differ "
+        f"by {abs(in_errors):.2f} standard errors, where chance alone stays within 1.96 in 95 "
+        "of 100 draws. The line of the check, 0.1, is not crossed. But the answer hangs "
+        "together with who got a voucher by more than chance gives, and the figures of step "
+        "two are less sure for it."
+    )
+    assert f"- **A caution goes with that.** {caution}" in part_of(text, "## In short")
+    assert f"**So a caution is written.** {caution}" in part_of(text, STEP_ONE)
+    assert text.count(caution) == 2
+    assert (
+        "The caution of step one goes with this verdict: the answer hangs together with who "
+        "got a voucher by more than chance gives, though by less than the line."
+    ) in part_of(text, STEP_TWO)
+    assert (as_percent(among_with), as_percent(among_without), f"{abs(in_errors):.2f}") == (
+        "49.22%",
+        "50.84%",
+        "6.90",
+    )
+
+
+def test_step_one_of_the_real_page_is_counted_again_for_every_order(saved, real_page):
+    tables, _ = saved
+    limit = float(norm.isf(0.025))
+    lines = real_page.splitlines()
+    beyond_chance = []
+    for rule, name in IN_A_TABLE.items():
+        yes, no = real_answers(tables, rule)
+        among_with, among_without, standardised, in_errors = step_one_of(yes, no)
+        assert abs(standardised) <= BALANCE_LINE, name
+        row = (
+            f"| {name} | {as_percent(among_with)} | {as_percent(among_without)} | "
+            f"{signed(f'{standardised:.3f}')} | {signed(f'{in_errors:+.2f}')} |"
+        )
+        assert row in lines, row
+        if abs(in_errors) > limit:
+            beyond_chance.append(rule)
+    # The two orders that are built from a difference of two models hang together with
+    # who got a voucher by more than chance gives. The simple order does not.
+    assert beyond_chance == [TWO_MODELS, X_LEARNER]
+    step_one = part_of(in_one_line(real_page), STEP_ONE)
+    assert (
+        "**Step one: the line is not crossed. The answer of the rule does not hang together "
+        "with who got a voucher beyond the line.**"
+    ) in step_one
+    assert (
+        'For "Likely to respond" the two shares lie within 1.96 standard errors of each '
+        'other. For "X-learner" they lie further apart than that, so the figures of that '
+        "order are less sure as well."
+    ) in step_one
+    # How far apart the two shares may lie before the line is crossed.
+    among_with, among_without, standardised, in_errors = step_one_of(*real_answers(tables))
+    spread = among_with * (1 - among_with), among_without * (1 - among_without)
+    apart = 100 * BALANCE_LINE * math.sqrt(sum(spread) / 2)
+    assert (
+        f"Here the line is crossed if the two shares lie more than about {apart:.1f} "
+        f"percentage points apart. For the rule of the step the measure is "
+        f"{signed(f'{standardised:.3f}')}."
+    ) in step_one
+    assert (
+        f"For the rule of the step it is {abs(in_errors):.2f} standard errors, which is "
+        "beyond that."
+    ) in step_one
+    # The 25 facts that differed in step 3.1 were left out to prevent this.
+    assert voucher_rule_page.FACTS_THAT_DIFFERED == 25
+    assert (
+        "Leaving out the 25 facts that differed in step 3.1 is meant to prevent that, and "
+        "this step shows whether it did."
+    ) in step_one
+
+
+def test_the_simple_order_came_out_ahead_and_the_verdict_stays_with_the_rule(saved, real_page):
+    """The project compares every model with something simple and says plainly when the
+    model does not win. Here the simple order lies ahead of the rule of the step."""
+    tables, _ = saved
+    figures = {rule: check_by_scipy(*real_answers(tables, rule)) for rule in RULES}
+    rule, x_learner, simple = (figures[key] for key in (TWO_MODELS, X_LEARNER, LIKELY_TO_RESPOND))
+    # The range of the simple order lies above zero. The two others hold zero.
+    assert simple[1] > 0
+    assert rule[1] < 0 < rule[2] and x_learner[1] < 0 < x_learner[2]
+    assert simple[0] > x_learner[0] > rule[0] > 0
+    by_rule = voucher_rule.checks(tables)
+    # Asked like the rule of the step, the simple order would pass. It is not the rule of
+    # the step: "Two models" was named before any result, and its verdict is the verdict.
+    assert by_rule[LIKELY_TO_RESPOND].verdict == FINDS
+    assert not by_rule[LIKELY_TO_RESPOND].needs_a_caution
+    assert by_rule[X_LEARNER].verdict == CANNOT_TELL and by_rule[X_LEARNER].needs_a_caution
+    assert voucher_rule_page.THE_SIMPLE_ORDER == LIKELY_TO_RESPOND
+    assert voucher_rule.the_check(tables) == by_rule[TWO_MODELS]
+    assert voucher_rule.the_check(tables).verdict == CANNOT_TELL
+    assert voucher_rule_page.another_order_looks_better(tables)
+    lines = real_page.splitlines()
+    kept = {}
+    for key, name in IN_A_TABLE.items():
+        yes, no = real_answers(tables, key)
+        figure, lowest, highest = figures[key]
+        kept[key] = of_a_line(real_order(tables, key), 5)["extra kept"]
+        assert by_rule[key].extra_responses_kept == pytest.approx(kept[key], abs=1e-9)
+        row = (
+            f"| {name} | {as_points(difference_by_scipy(yes)[0])} | "
+            f"{as_points(difference_by_scipy(no)[0])} | {as_points(figure)} | "
+            f"{as_points(lowest)} to {as_points(highest)} | {as_percent(kept[key], 1)} |"
+        )
+        assert row in lines, row
+    assert [as_percent(kept[key], 1) for key in IN_A_TABLE] == ["54.7%", "59.4%", "75.3%"]
+    text = in_one_line(real_page)
+    read = (
+        f"the figure of the check is {as_points(x_learner[0])} percentage points, with a "
+        f"range from {as_points(x_learner[1])} to {as_points(x_learner[2])} percentage points "
+        'that holds zero. For "Likely to respond"'
+    )
+    ahead = (
+        f"the figure of the check is {as_points(simple[0])} percentage points, with a range "
+        f"from {as_points(simple[1])} to {as_points(simple[2])} percentage points that lies "
+        'above zero. By the figure of the check, the simple order "Likely to respond" lies '
+        f"ahead of the rule of the step: {as_points(simple[0])} against {as_points(rule[0])} "
+        "percentage points. All orders are tried on the same customers, and this step has "
+        "no range for the gap between two orders, so nothing here says whether that gap is "
+        "more than chance."
+    )
+    for part in (part_of(text, "## In short"), part_of(text, OTHER_ORDERS)):
+        assert read in part and ahead in part
+        assert voucher_rule_page.NAMED_IN_ADVANCE in part
+    assert (as_points(simple[0]), as_points(simple[1]), as_points(simple[2])) == (
+        "0.36",
+        "0.02",
+        "0.70",
+    )
+    assert (as_points(x_learner[0]), as_points(x_learner[1]), as_points(x_learner[2])) == (
+        "0.15",
+        f"{MINUS}0.19",
+        "0.48",
+    )
+    # The verdict in bold is that of the rule of the step, and no other order has one.
+    assert text.count(f"**{CANNOT_TELL}.**") == 1
+    assert f"**{FINDS}" not in text
+
+
+def test_what_the_rule_saves_and_keeps_is_worked_out_again(saved, real_page):
+    """From the ten tenths of the rule, where the table of the check has it from the two
+    answers."""
+    tables, _ = saved
+    line = of_a_line(real_order(tables), 5)
+    lines = real_page.splitlines()
+    for row in (
+        f"| A voucher for everybody | 100.0% | {as_percent(line['for all'])} |",
+        f"| The rule: a voucher only with a yes | {as_percent(1 - line['saved'], 1)} | "
+        f"{as_percent(line['with the line'])} |",
+        f"| No vouchers | 0.0% | {as_percent(line['with none'])} |",
+    ):
+        assert row in lines, row
+    keeps = part_of(in_one_line(real_page), KEEPS)
+    assert (
+        f"The rule saves {as_percent(line['saved'], 1)} of the vouchers: the customers with a "
+        f"no, as a share of all customers. It keeps {as_percent(line['kept'], 1)} of the "
+        "responses: the second row divided by the first."
+    ) in keeps
+    vouchers_fewer = round(1000 * line["saved"])
+    responses_fewer = 1000 * (line["for all"] - line["with the line"])
+    assert (
+        f"for every 1,000 customers of the test the rule hands out {vouchers_fewer} vouchers "
+        f"fewer than a voucher for everybody, and {responses_fewer:.1f} responses fewer come in."
+    ) in keeps
+    without_any = line["with none"] / line["for all"]
+    assert (
+        f"{as_percent(without_any, 1)} of the responses come without any voucher: the last "
+        "row divided by the first."
+    ) in keeps
+    adds_for_all = line["for all"] - line["with none"]
+    adds_with_the_rule = line["with the line"] - line["with none"]
+    assert line["extra kept"] == pytest.approx(adds_with_the_rule / adds_for_all)
+    assert (
+        f"A voucher for everybody adds {as_points(adds_for_all)} percentage points to no "
+        f"vouchers at all. The rule adds {as_points(adds_with_the_rule)} points, which is "
+        f"{as_percent(line['extra kept'], 1)} of that."
+    ) in keeps
+    by_chance = 1 - line["saved"]
+    assert line["extra kept"] > by_chance
+    assert (
+        "Customers picked by chance would keep as large a share of the extra responses as "
+        f"their share of all customers, on average: {as_percent(by_chance, 1)}. The rule "
+        "keeps more than that. By the check above, the test cannot tell that gap from chance."
+    ) in keeps
+    # The figures that the pages typed by hand repeat.
+    assert [
+        as_percent(line["saved"], 1),
+        as_percent(line["for all"]),
+        as_percent(line["with the line"]),
+        as_percent(line["with none"]),
+        as_percent(line["kept"], 1),
+        as_percent(without_any, 1),
+        as_percent(line["extra kept"], 1),
+        as_percent(by_chance, 1),
+    ] == ["50.0%", "3.71%", "3.53%", "3.32%", "95.3%", "89.6%", "54.7%", "50.0%"]
+    assert (vouchers_fewer, f"{responses_fewer:.1f}") == (500, "1.8")
+
+
+def test_the_tenths_and_the_lines_of_the_real_page_are_worked_out_again(saved, real_page):
+    tables, _ = saved
+    order = real_order(tables)
+    lines = real_page.splitlines()
+    holding_zero = 0
+    for tenth, counts in enumerate(order, start=1):
+        difference, lowest, highest = difference_by_scipy(counts)
+        holding_zero += lowest <= 0 <= highest
+        row = (
+            f"| {tenth} | {'Yes' if tenth <= 5 else 'No'} | {whole(counts[0] + counts[2])} | "
+            f"{as_percent(counts[1] / counts[0])} | {as_percent(counts[3] / counts[2])} | "
+            f"{as_points(difference)} | {as_points(lowest)} to {as_points(highest)} |"
+        )
+        assert row in lines, row
+    assert holding_zero == 8
+    text = in_one_line(real_page)
+    assert "Of the ten ranges, eight hold zero." in part_of(text, THE_TENTHS)
+    # What each of the nine lines would save and keep.
+    for tenths_with_a_yes in range(1, 10):
+        line = of_a_line(order, tenths_with_a_yes)
+        name = f"{tenths_with_a_yes}: the line of the check" if tenths_with_a_yes == 5 else ""
+        row = (
+            f"| {name or tenths_with_a_yes} | {as_percent(line['saved'], 1)} | "
+            f"{as_percent(line['with the line'])} | {as_percent(line['kept'], 1)} | "
+            f"{as_percent(line['extra kept'], 1)} | {as_percent(1 - line['saved'], 1)} |"
+        )
+        assert row in lines, row
+    first, last = of_a_line(order, 1), of_a_line(order, 9)
+    assert [
+        as_percent(first["extra kept"], 1),
+        as_percent(1 - first["saved"], 1),
+        as_percent(last["extra kept"], 1),
+        as_percent(1 - last["saved"], 1),
+    ] == ["24.8%", "10.0%", "83.3%", "90.0%"]
+    assert (
+        "**A line that is picked from this table was chosen on the customers on whom it is shown.**"
+    ) in text
+    # The three orders tenth by tenth.
+    orders = [real_order(tables, rule) for rule in IN_A_TABLE]
+    for tenth in range(1, 11):
+        cells = " | ".join(
+            as_points(counts[1] / counts[0] - counts[3] / counts[2])
+            for counts in (of_an_order[tenth - 1] for of_an_order in orders)
+        )
+        assert f"| {tenth} | {cells} |" in lines, tenth
+    # How far an order sorts the customers by who responds anyway.
+    simple = real_order(tables, LIKELY_TO_RESPOND)
+    ends = [
+        as_percent(counts[3] / counts[2]) for counts in (simple[0], simple[9], order[0], order[9])
+    ]
+    assert ends == ["13.83%", "0.41%", "8.69%", "7.75%"]
+    assert (
+        f'In the first tenth of "Likely to respond", {ends[0]} of the customers without a '
+        f"voucher responded, and in its last tenth {ends[1]}. For the rule of the step the "
+        f"two shares are {ends[2]} and {ends[3]}."
+    ) in part_of(text, OTHER_ORDERS)
+
+
+def test_the_two_second_looks_of_the_real_page_are_read_again(saved, real_page):
+    tables, _ = saved
+    lines = real_page.splitlines()
+    text = in_one_line(real_page)
+    # The effect of the voucher among all customers, as step 3.1 read it out, by SciPy
+    # from the four counts that the authors publish.
+    of_the_test = difference_by_scipy(counts_of_the_test())
+    within = within_facts(tables)
+    assert [f"f{fact}" for fact in rule_plan.FACTS_HELD_FIXED] == ["f43", "f44", "f57"]
+    assert within["facts_held_fixed"] == len(rule_plan.FACTS_HELD_FIXED)
+    for row in (
+        f"| All customers of the test, as [step 3.1](voucher_test.md) read it out | "
+        f"{as_points(of_the_test[0])} | {as_points(of_the_test[1])} to "
+        f"{as_points(of_the_test[2])} |",
+        f"| Customers who are alike in `f43`, `f44` and `f57` | "
+        f"{as_points(within['difference'])} | {as_points(within['difference_lowest'])} to "
+        f"{as_points(within['difference_highest'])} |",
+    ):
+        assert row in lines, row
+    assert 0 < within["difference_lowest"] < within["difference"] < within["difference_highest"]
+    assert of_the_test[1] > 0
+    assert "Both ranges lie above zero." in part_of(text, READINGS)
+    assert [as_points(of_the_test[place]) for place in range(3)] == ["0.37", "0.20", "0.54"]
+    assert [
+        as_points(within[column])
+        for column in ("difference", "difference_lowest", "difference_highest")
+    ] == ["0.30", "0.13", "0.47"]
+    # Every combination of the three facts holds customers of both groups.
+    assert (within["cells"], within["cells_compared"], within["customers_left_out"]) == (6, 6, 0)
+    assert within["customers"] == voucher_rule_page.PUBLISHED.rows
+    assert (
+        "The three facts take 6 combinations of values among the customers of the test, and 6 "
+        "of them hold both customers with a voucher and customers without. No customer "
+        "stands in a combination that cannot be compared."
+    ) in text
+    assert "this page does not say which is right. No figure of step 3.1 is changed." in text
+    # The customers who are written alike.
+    same = same_facts(tables)
+    customers, sharing = same["customers"], same["customers_sharing_their_facts"]
+    assert customers == voucher_rule_page.PUBLISHED.rows
+    assert same["sets_of_facts"] == customers - sharing + same["sets_of_facts_shared"]
+    assert same["share_of_customers_sharing_their_facts"] == pytest.approx(sharing / customers)
+    # A set that is shared holds two customers or more, and the two counts "of them" are
+    # parts of the customers who share their facts.
+    assert sharing >= 2 * same["sets_of_facts_shared"]
+    assert same["customers_in_sets_with_both_groups"] <= sharing
+    assert same["customers_in_sets_of_ten_or_more"] <= sharing
+    for row in (
+        f"| Customers of the random part | {whole(customers)} |",
+        f"| Different sets of 83 facts among them | {whole(same['sets_of_facts'])} |",
+        f"| Sets that stand in two or more rows | {whole(same['sets_of_facts_shared'])} |",
+        f"| Customers who are written like at least one other customer | {whole(sharing)} |",
+        f"| The same as a share of all customers | {as_percent(sharing / customers, 1)} |",
+        "| Of them: in a set that holds both a customer with a voucher and one without | "
+        f"{whole(same['customers_in_sets_with_both_groups'])} |",
+        "| Of them: in a set of ten or more customers | "
+        f"{whole(same['customers_in_sets_of_ten_or_more'])} |",
+    ):
+        assert row in lines, row
+    assert (
+        f"{whole(sharing)} of the {whole(customers)} customers of the test, "
+        f"{as_percent(sharing / customers, 1)}, are written exactly like at least one other "
+        "customer in all 83 facts. Neither look decides anything, and no range on this page "
+        "is corrected with it."
+    ) in part_of(text, "## In short")
+    assert [
+        whole(sharing),
+        whole(customers),
+        as_percent(sharing / customers, 1),
+        whole(same["sets_of_facts"]),
+        whole(same["sets_of_facts_shared"]),
+        whole(same["customers_in_sets_with_both_groups"]),
+        whole(same["customers_in_sets_of_ten_or_more"]),
+    ] == ["3,427", "181,669", "1.9%", "179,232", "990", "2,355", "1,005"]
+
+
+def counts_of_customers(tables: Tables) -> list[int | None]:
+    """Every count of customers in the six tables. Their columns are the ones whose names
+    start with "customers": the tables count nothing else that is about customers."""
+    return [
+        value
+        for rows in tables.values()
+        for row in rows
+        for column, value in row.items()
+        if column.startswith("customers")
+    ]
+
+
+def test_no_saved_count_is_a_count_of_1_to_9_customers(saved):
+    tables, _ = saved
+    for table in VOUCHER_RULE.tables:
+        rows = tables[table.name]
+        names = list(rows[0])
+        as_rows = [tuple(row[name] for name in names) for row in rows]
+        check_table(table, names, as_rows, SMALLEST_GROUP)
+    # No cell of the six tables is left empty. So no row is hidden by the rule on small
+    # groups, and there is no number that the rows around it could give away.
+    cells = [value for rows in tables.values() for row in rows for value in row.values()]
+    assert None not in cells
+    assert small_counts_that_a_table_shows(tables) == []
+    counts = counts_of_customers(tables)
+    # Five counts in each row of an answer and of a tenth, three in each row of a check,
+    # and three, four and two in the tables of one row.
+    assert len(counts) == 6 * 5 + 3 * 3 + 30 * 5 + 3 + 4 + 2
+    # One count is a count of nobody: the customers who cannot be compared in the second
+    # look. Every other count is far from the limit.
+    assert counts.count(0) == 1 and within_facts(tables)["customers_left_out"] == 0
+    assert min(count for count in counts if count) == 36
+    # A reader can take the customers who responded from all customers of a group. That
+    # gives the customers who did not respond, and each of those numbers is in the
+    # thousands.
+    for name in ("voucher_rule", "voucher_rule_by_tenth"):
+        for row in tables[name]:
+            with_voucher, with_responded, without, without_responded = counts_in(row)
+            assert min(with_voucher - with_responded, without - without_responded) > 1_000
+
+
+def test_every_chart_of_the_real_page_is_in_the_repository(saved, tmp_path, real_page):
+    drawn = voucher_rule_charts.draw_all(saved[0], tmp_path)
+    names = sorted(path.name for path in drawn)
+    assert len(names) == 6
+    # The same pictures, no more and no fewer, are in the repository and on the page.
+    assert names == sorted(path.name for path in CHARTS.iterdir())
+    on_the_page = re.findall(r"\(([^)]+\.png)\)", real_page)
+    assert names == sorted(Path(target).name for target in on_the_page)
+    for path in drawn:
+        assert width_and_height(CHARTS / path.name) == width_and_height(path)
+
+
+def test_every_picture_and_every_link_of_the_real_page_leads_somewhere(real_page):
+    targets = re.findall(r"\]\(([^)\s]+)\)", real_page)
+    outside = [target for target in targets if target.startswith("https://")]
+    files = [target for target in targets if target not in outside]
+    assert outside and files
+    for target in files:
+        path, _, _ = target.partition("#")
+        found = (PAGE.parent / path).resolve()
+        assert found.exists(), f"The page links to {target}, which does not exist."
+        assert ROOT.resolve() in found.parents
+    for table in VOUCHER_RULE.tables:
+        assert f"/{table.name}.csv)" in real_page and f"/{table.name}.sql)" in real_page
+    # The paper behind the test, and the authors' page with their counts.
+    assert f"({voucher_page.PAPER})" in real_page
+    assert f"({voucher_page.AUTHORS_PAGE})" in real_page
+
+
+def test_the_real_page_says_that_the_rules_came_first(saved, real_page):
+    commits = (voucher_rule_page.RULES_COMMIT, voucher_rule_page.PAGE_CODE_COMMIT)
+    for commit in commits:
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        assert real_page.count(f"/commit/{commit})") == 1
+    # No commit lies between the rules and the build, so the page names these two only.
+    assert commits[0] != commits[1]
+    assert voucher_rule_page.COMMITS_BETWEEN == ()
+    assert real_page.count("/commit/") == 2
+    runs = (voucher_rule_page.FIRST_TRIAL, voucher_rule_page.FIRST_BUILD, saved[1])
+    for run in runs:
+        assert run.isdigit()
+        assert f"/actions/runs/{run})" in real_page
+    # GitHub numbers its runs as they start: the trial, the build, and then the print.
+    assert int(runs[0]) < int(runs[1]) < int(FIRST_PRINT) <= int(runs[2])
+    text = in_one_line(real_page)
+    rules = part_of(text, "## The rules were written first")
+    assert rules.index(commits[0]) < rules.index(runs[0]) < rules.index(runs[1])
+    assert rules.index(runs[1]) < rules.index(commits[1])
+    assert "No rule, setting, line or read-out was changed because of a result." in rules
+    assert "Its log shows counts and times only" in rules
+    assert "nobody looked at those tables" in rules
+    assert "Then the tables were built once in `reporting`" in rules
+    assert (
+        "The code that writes this page was pushed before any result was printed as well"
+    ) in rules
+    assert "This paragraph was added afterwards, because a commit cannot name itself." in rules
+    # The page sends its reader to the list of what happened after the result was known,
+    # so that list has to exist.
+    assert f'under "{WHAT_HAPPENED}"' in rules
+    decisions = in_one_line((ROOT / "docs" / "decisions.md").read_text(encoding="utf-8"))
+    assert decisions.count(f"**{WHAT_HAPPENED}.**") == 1
+
+
+def test_the_real_page_shows_every_figure_and_says_what_it_is_about(real_page):
+    """In the real tables no count is left empty. So the page has no figure that is "not
+    shown", and every sentence that needs a count is written."""
+    assert NOT_SHOWN not in real_page
+    assert real_page.startswith(f"{TITLE}\n")
+    assert [line for line in real_page.splitlines() if line.startswith("## ")] == HEADINGS
+    assert all(fits_the_width(line) for line in real_page.splitlines())
+    text = in_one_line(real_page)
+    assert not re.search(r"\b(None|nan|inf)\b", text.replace("None of these figures", ""))
+    assert f"[DESCN (Zhong and others, KDD 2022)]({voucher_page.PAPER})" in text
+    assert "The project sends nothing to anybody. No voucher, no e-mail and no message goes" in text
+    assert "Neither Lazada nor H&M has a part in it" in text
+    assert "it proves the method, and it says nothing about H&M's customers" in text
+    assert "The answer is judged for groups of customers and never for a single one." in text
+    assert "Nothing is counted in money." in text
+    assert "The owner of the project starts that step." in text
+    # What a range that holds zero does not say.
+    assert (
+        "**That the rule does not work.** A range that holds zero says that this test cannot "
+        "tell the rule from a random choice. A larger test might."
+    ) in text
+    # The line between yes and no is the owner's to place, and the page says so.
+    assert (
+        "The line between yes and no is the owner's to place, from the numbers of the part "
+        '"Tenth by tenth" above.'
+    ) in text
+
+
+def test_both_mended_sentences_stand_on_the_real_page(saved, real_page):
+    """What made the two sentences wrong is true of the saved tables: step one found more
+    than chance gives, and the figure of the check of the simple order lies above zero."""
+    tables, _ = saved
+    text = in_one_line(real_page)
+    assert voucher_rule.the_check(tables).beyond_chance
+    assert READ_WITH_THE_CAUTION in part_of(text, THE_TWO_ANSWERS)
+    assert [text.count(words) for words in READINGS_OF_THE_ANSWERS] == [0, 1, 0]
+    assert voucher_rule.checks(tables)[LIKELY_TO_RESPOND].lowest > 0
+    assert f"{MADE_TO_SAY_WHERE} {ITS_FIGURE_SAYS} The numbers:" in part_of(text, OTHER_ORDERS)
+    assert text.count(MADE_TO_SAY_WHERE) == text.count(ITS_FIGURE_SAYS) == 1
+    assert SAYS_WHERE not in text
+
+
+# The pages typed by hand
+# ----------------------------------------------------------------------------------------
+
+
+def text_of(name: str) -> str:
+    return in_one_line((ROOT / name).read_text(encoding="utf-8"))
+
+
+def piece_of(text: str, start: str, end: str) -> str:
+    """The piece of a page from some words up to other words that follow them."""
+    assert text.count(start) == 1, f"the words {start!r} do not stand on the page exactly once"
+    begin = text.index(start)
+    return text[begin : text.index(end, begin)]
+
+
+def place_of(figure: str, text: str) -> int:
+    """Where a figure stands in a text for the first time, or -1 if it does not.
+
+    It is looked for as a whole figure: 3.69% is not found in 13.69%.
+    """
+    found = re.search(rf"(?<![0-9.,]){re.escape(figure)}", text)
+    return -1 if found is None else found.start()
+
+
+def what_the_pages_typed_by_hand_say() -> dict[str, str]:
+    """The pieces of four pages that repeat results of this step, by the name of the page."""
+    return {
+        "README.md": piece_of(
+            text_of("README.md"), f"**{CANNOT_TELL}.**", "**One idea did not hold up"
+        ),
+        "CLAUDE.md": piece_of(text_of("CLAUDE.md"), "- Done: step 3.2", "- The rules of step 3.2:"),
+        "docs/decisions.md": piece_of(
+            text_of("docs/decisions.md"), f"**{WHAT_HAPPENED}.**", THE_NEXT_STAGE
+        ),
+        "docs/result_tables.md": piece_of(
+            text_of("docs/result_tables.md"),
+            "The six tables were built from the real test",
+            "**A job stands behind four of them.**",
+        ),
+    }
+
+
+def test_a_figure_of_this_step_is_looked_for_as_a_whole_figure():
+    assert place_of("3.69%", "of them 13.69%, of all 3.69%") == len("of them 13.69%, of all ")
+    assert place_of("3.69%", "of them 13.69%") == -1
+    assert FIGURE.findall("4.12% of 90,835 customers, 0.07 points, 6.90 standard errors") == [
+        "4.12%",
+        "90,835",
+    ]
+
+
+def test_the_pages_typed_by_hand_repeat_the_verdict_of_the_saved_tables(saved):
+    """Nobody may type a result that the saved tables do not hold. So these pieces of the
+    front page, of the status, of the decisions page and of the page on the result tables
+    are compared with the tables."""
+    tables, _ = saved
+    by_rule = voucher_rule.checks(tables)
+    check, simple = by_rule[TWO_MODELS], by_rule[LIKELY_TO_RESPOND]
+    assert check.verdict == CANNOT_TELL and check.needs_a_caution
+    shares = [as_percent(check.yes_among_with), as_percent(check.yes_among_without)]
+    lowest, highest = re.escape(as_points(check.lowest)), re.escape(as_points(check.highest))
+    pieces = what_the_pages_typed_by_hand_say()
+    for name, piece in pieces.items():
+        assert f"**{CANNOT_TELL}" in piece, f"{name} does not give the verdict"
+        for other in (WRONG_WAY, NOT_ALIKE, CANNOT_SAY):
+            assert other not in piece, f"{name} gives the wrong verdict"
+        # Step one holds by its line, and the caution goes with it: the two shares with a
+        # yes, the one among the customers with a voucher first, and how far they lie apart.
+        places = [place_of(value, piece) for value in shares]
+        assert -1 not in places, f"{name} does not give the two shares with a yes"
+        assert places == sorted(places), f"{name} does not give the shares in their order"
+        assert f"{abs(check.in_standard_errors):.2f} standard errors" in piece, name
+        assert "more than chance gives" in piece, name
+        assert re.search(r"[Aa] caution goes with it", piece), name
+        assert re.search(r"line (that was set in advance|of 0\.1)|by its line", piece), name
+        # Step two: the figure of the check, with its range, which holds zero.
+        assert f"{as_points(check.difference)} percentage points" in piece, name
+        assert re.search(rf"(from|between) {lowest} (to|and) {highest}", piece), (
+            f"{name} does not give the range of the figure of the check"
+        )
+        assert "holds zero" in piece, name
+        # The simple order came out ahead, and the verdict stays the one of the rule.
+        assert re.search(r"simpler? order came out ahead of the rule", piece), name
+        assert f"{as_points(simple.difference)} percentage points" in piece, name
+        assert f"{as_points(simple.lowest)} to {as_points(simple.highest)}" in piece, name
+        assert "lies above zero" in piece, name
+        assert re.search(r'The verdict (of the step )?stays the one of "Two models"', piece), name
+    # What a voucher did with a yes and with a no, in the three pieces that tell it.
+    for name in ("README.md", "CLAUDE.md", "docs/decisions.md"):
+        piece = pieces[name]
+        yes, no = real_answers(tables)
+        for counts in (yes, no):
+            assert place_of(whole(counts[0] + counts[2]), piece) != -1, name
+            for customers, responded in (counts[:2], counts[2:]):
+                assert place_of(as_percent(responded / customers), piece) != -1, name
+        assert f"{as_points(check.difference_with_a_yes)} percentage points" in piece, name
+        assert f"{as_points(check.difference_with_a_no)} points" in piece, name
+        # A range that holds zero is not a finding that the rule does not work.
+        assert re.search(
+            r'not the same as "the rule does not work"|does not say that the rule does not work',
+            piece,
+        ), name
+    # Only the decisions page names the verdict that would have counted as passed, once:
+    # where it says what the row in the table of the tests will hold.
+    assert pieces["docs/decisions.md"].count(FINDS) == 1
+    assert f'only "{FINDS}" counts as passed' in pieces["docs/decisions.md"]
+    for name in ("README.md", "CLAUDE.md", "docs/result_tables.md"):
+        assert FINDS not in pieces[name], name
+    # The test is another company's, and both pages say what the step proves and what not.
+    for name in ("README.md", "CLAUDE.md"):
+        assert re.search(
+            r"proves (is )?a method,? on another shop's customers",
+            pieces[name],
+        ), name
+        assert "It does not prove that the rule works" in pieces[name], name
+        assert "says nothing about H&M's customers" in pieces[name], name
+
+
+def test_every_figure_that_a_page_typed_by_hand_repeats_stands_on_the_page(real_page):
+    on_the_page = set(FIGURE.findall(in_one_line(real_page)))
+    of_the_read_out = set(FIGURE.findall(text_of("docs/voucher_test.md")))
+    for name, piece in what_the_pages_typed_by_hand_say().items():
+        typed = set(FIGURE.findall(piece))
+        assert typed, f"{name} gives no figure of the step"
+        elsewhere = typed - on_the_page
+        # The decisions page sets two shares of step 3.1 next to those of this step. They
+        # stand on the page of step 3.1. Every other figure stands on the page of this step.
+        allowed = {"3.70%", "3.33%"} if name == "docs/decisions.md" else set()
+        assert elsewhere <= allowed, (
+            f"{name} gives {sorted(elsewhere - allowed)}, which the page of the step does not"
+        )
+        assert elsewhere <= of_the_read_out
+
+
+def test_the_front_page_tells_the_result_and_leads_to_the_page_of_the_step(saved, real_page):
+    tables, _ = saved
+    check = voucher_rule.the_check(tables)
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8")
+    lines = front_page.splitlines()
+    # The table of findings has one row about the rule, between the row about the voucher
+    # test and the row about the discount score of H&M's customers.
+    rows = [line for line in lines if line.startswith("| A yes or no rule for vouchers,")]
+    assert len(rows) == 1, "the table of findings has no row about the rule, or several"
+    place = lines.index(rows[0])
+    assert lines[place - 1].startswith("| In a real test that another shop")
+    assert lines[place + 1].startswith("| Over 12 later weeks, a discount score")
+    assert (
+        f"A voucher did {as_points(check.difference_with_a_yes)} percentage points for the "
+        f"customers with a yes and {as_points(check.difference_with_a_no)} for those with a "
+        f"no. The gap is **{as_points(check.difference)}** points, with a range from "
+        f"{as_points(check.lowest)} to {as_points(check.highest)} that holds zero."
+    ) in rows[0]
+    assert "gives a yes to half of the customers" in rows[0]
+    assert (
+        f"{CANNOT_TELL}, which the rules had called the likely outcome: the test is small "
+        "for this question."
+    ) in rows[0]
+    assert (
+        "A simple order of the customers, by who responds at all, came out ahead of the rule."
+    ) in rows[0]
+    assert "not that this rule works" in rows[0]
+    assert "says nothing about H&M's customers" in rows[0]
+    # The chart of step two, with the words of the page, leads to its part of the page.
+    said = dict(
+        (Path(target).name, words)
+        for words, target in re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", real_page)
+    )
+    anchor = re.sub(r"[^a-z0-9 _-]", "", STEP_TWO.removeprefix("## ").lower()).replace(" ", "-")
+    assert (
+        f"[![{said['yes_against_no.png']}](reports/voucher_rule/charts/yes_against_no.png)]"
+        f"(docs/voucher_rule.md#{anchor})"
+    ) in lines
+    assert (ROOT / "reports/voucher_rule/charts/yes_against_no.png").is_file()
+    assert front_page.count("(docs/voucher_rule.md)") == 4
+    # The status block at the top, which is a quotation: every line starts with a mark.
+    status = " ".join(line.removeprefix(">").strip() for line in lines if line.startswith(">"))
+    assert (
+        "A yes or no rule for vouchers was then made from that test and judged on customers "
+        "that its models had not seen: the test cannot tell the rule from a random choice, "
+        "and a simple order of the customers came out ahead of it."
+    ) in status
+    # The roadmap says what is done of the stage and what comes next.
+    stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
+    assert len(stage) == 1
+    assert "In progress since 28 Dec 2026." in stage[0]
+    assert (
+        "Done as well: a yes or no rule for vouchers, made from the voucher test and judged "
+        f"on its customers. {CANNOT_TELL}, a simple order of the customers came out ahead of "
+        "it, and [its page](docs/voucher_rule.md) says so. Still to come: the design of a "
+        "test on one page"
+    ) in stage[0]
+    # How the results are kept honest: the rule was not renamed after the result.
+    text = in_one_line(front_page)
+    assert (
+        "- **A rule that the test cannot tell from chance is reported as that.** The yes or "
+        "no rule for vouchers was named before any result, with its settings. The test "
+        "cannot tell it from a random choice, and a simple order of the customers came out "
+        "ahead of it. Its page says both, and the verdict was not moved afterwards to the "
+        "order that looked best."
+    ) in text
+    # The project sends nothing, and the front page says so where it tells the result.
+    assert (
+        "The project sends nothing to anybody." in what_the_pages_typed_by_hand_say()["README.md"]
+    )
+
+
+def test_the_row_in_the_table_of_the_tests_waits_and_the_pages_say_so(saved):
+    """The row of this step in the table of the tests of the voucher shop is added on or
+    after 1 Jan 2027, when the month's free reading in BigQuery starts anew. Until then the
+    table holds the voucher test alone, and the pages say that the row follows. Change this
+    test together with the row."""
+    tables, _ = saved
+    seed = (ROOT / "dbt" / "seeds" / "project_tests_voucher.csv").read_text(encoding="utf-8")
+    rows = seed.splitlines()
+    assert len(rows) == 2 and rows[1].startswith("6,3.1,")
+    # By the rule that was set in advance, only one verdict counts as passed.
+    assert not voucher_rule.the_check(tables).passed
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8")
+    lines = front_page.splitlines()
+    status = " ".join(line.removeprefix(">").strip() for line in lines if line.startswith(">"))
+    assert (
+        "The test of the rule for vouchers is the eleventh, and its row follows in January 2027."
+    ) in status
+    assert (
+        "An eleventh test, the one of the yes or no rule for vouchers, gets its row in January "
+        "2027. By the rule that was set in advance it counts as failed."
+    ) in in_one_line(front_page)
+    decisions = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    assert "**The row of the step in the table of the tests waits for January.**" in decisions
+    assert 'the outcome of this test is "failed"' in decisions
+    assert "So the row is added on or after 1 Jan 2027" in decisions
+    assert "The owner was told in the report of the step and can ask for the row at once." in (
+        decisions
+    )
+    status = text_of("CLAUDE.md")
+    still_to_do = piece_of(status, "- Still to do for step 3.2:", "- Since 28 Dec 2026 GitHub")
+    assert 'its outcome is "failed"' in still_to_do
+    assert "**So the row is added on or after 1 Jan 2027**" in still_to_do
+    assert "The owner was told on 29 Dec 2026 and can ask for it at once." in still_to_do
+    assert 'Until then the table of the tests holds ten tests, and the pages say "ten".' in (
+        still_to_do
+    )
+    done = piece_of(status, "- Done: step 3.2", "- **Say this wherever the yes or no rule")
+    assert "The row of the step in the table of the tests is still to come" in done
+
+
+def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
+    """The page of the step sends its readers to that list, so each point has its line."""
+    piece = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    # The runs behind the result, and the two commits that came before it.
+    for run in (voucher_rule_page.FIRST_TRIAL, voucher_rule_page.FIRST_BUILD, FIRST_PRINT):
+        assert f"/actions/runs/{run})" in piece
+    for commit in (voucher_rule_page.RULES_COMMIT, voucher_rule_page.PAGE_CODE_COMMIT):
+        assert f"/commit/{commit})" in piece
+    assert "no commit lies between the rules and the run" in piece
+    assert "was pushed after that build and before anything was printed" in piece
+    assert (
+        "No quarter, input, setting, line, read-out or check was changed after the first "
+        "numbers were seen, and neither was the verdict."
+    ) in piece
+    leads = (
+        "The logs showed counts and times only, and none of them is a result.",
+        "The verdict is the one that the rules had called likely, and it was left as the "
+        "rules give it.",
+        "The caution of step one is written, by the rule that was set for it.",
+        "The simple order came out ahead of the rule of the step, and the pages say so plainly.",
+        "Why the simple order may be ahead: a reading, and no result.",
+        "What the rule saves and keeps, noticed on the page.",
+        "The tenths, noticed on the page.",
+        "The two second looks at the caution of step 3.1, noticed on the page.",
+        "The first reading of the real page showed two sentences to mend, and both were "
+        "mended in code.",
+        "Nothing else on the page was changed after the result was known, apart from one "
+        "paragraph: the one that names the commit with the code of the page.",
+        "No count is left empty, and none can be worked out.",
+        "The older pages were written again, and only the run they name changed.",
+        "What the step cost.",
+        "The row of the step in the table of the tests waits for January.",
+        "Four quarters in place of one cut, said to the owner.",
+        "Step 3.2 ends here, apart from that row.",
+    )
+    for words in leads:
+        assert f"**{words}**" in piece, words
+    # Every line of that list is dated by the day on which the tables were printed.
+    lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    start = next(n for n, line in enumerate(lines) if line.startswith(f"**{WHAT_HAPPENED}.**"))
+    end = next(n for n, line in enumerate(lines) if line.startswith(THE_NEXT_STAGE))
+    assert start < end
+    dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
+    assert len(dated) == len(leads) == 16
+    assert all(line.startswith("| 29 Dec 2026 | **") for line in dated)
+    # What Claude decided and the owner can change is marked as that: that the verdict
+    # stays with the rule that was named in advance, that the line stays at the half, that
+    # the row in the table of the tests waits, and the four quarters in place of one cut.
+    the_owners = [words for words in leads if words.startswith(("The simple order came out",))]
+    the_owners += [leads[6], leads[13], leads[14]]
+    for words in leads:
+        line = next(line for line in dated if f"**{words}**" in line)
+        if words in the_owners:
+            assert line.endswith("| Claude, the owner can change it |"), words
+        else:
+            assert line.endswith("| Claude |"), words
+    # The two mends, each with the words that were wrong.
+    mends = next(line for line in dated if f"**{leads[8]}**" in line)
+    assert '"has nothing to do with the answer"' in mends
+    assert f'"{SAYS_WHERE}"' in mends
+    assert (
+        "A sentence of the page is changed only to mend a mistake, never to suit the result."
+        in (mends)
+    )
+    assert "Tests hold both in place" in mends
+    # The step differs from the plan that the owner saw, and the list says so.
+    quarters = next(line for line in dated if f"**{leads[14]}**" in line)
+    assert "The report of the step says so, and the owner can ask for the one cut." in quarters
+
+
+def test_what_the_decisions_page_says_is_true_of_the_saved_tables(saved):
+    tables, _ = saved
+    piece = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
+    by_rule = voucher_rule.checks(tables)
+    check, x_learner, simple = (by_rule[key] for key in (TWO_MODELS, X_LEARNER, LIKELY_TO_RESPOND))
+    # The logs: the rows of the tables and the quarters.
+    run = the_run(tables)
+    assert (
+        f"`dim_voucher_customers` and `voucher_scores` have {whole(run['customers'])} rows "
+        "each, and the six result tables have 6, 3, 30, 1, 1 and 1 rows"
+    ) in piece
+    assert list(ROWS_OF_THE_TABLES.values()) == [6, 3, 30, 1, 1, 1]
+    assert (
+        f"from {whole(run['customers_in_the_smallest_quarter'])} to "
+        f"{whole(run['customers_in_the_largest_quarter'])}"
+    ) in piece
+    # The verdict, and how much of the extra responses the half with a yes carries.
+    line = of_a_line(real_order(tables), 5)
+    assert (
+        f"It carries {as_percent(line['extra kept'], 1)} of the extra responses, where "
+        f"customers picked by chance would keep {as_percent(1 - line['saved'], 1)} on average."
+    ) in piece
+    # The caution of step one, for the three orders.
+    assert (
+        f"the standardised difference of the two shares with a yes is "
+        f"{abs(check.standardised_difference):.3f} in size"
+    ) in piece
+    assert (
+        f'For "X-learner" the two shares are {as_percent(x_learner.yes_among_with)} and '
+        f"{as_percent(x_learner.yes_among_without)}, which is "
+        f'{abs(x_learner.in_standard_errors):.2f} standard errors apart. For "Likely to '
+        f'respond" they are {as_percent(simple.yes_among_with)} and '
+        f"{as_percent(simple.yes_among_without)}, which is "
+        f"{abs(simple.in_standard_errors):.2f} standard errors apart and within what chance gives."
+    ) in piece
+    assert x_learner.beyond_chance and not simple.beyond_chance
+    assert "**Leaving out the 25 facts that differed in step 3.1 did not prevent it.**" in piece
+    # The simple order, and the second way of learning.
+    kept = {key: of_a_line(real_order(tables, key), 5)["extra kept"] for key in IN_A_TABLE}
+    assert (
+        f"At the half that order keeps {as_percent(kept[LIKELY_TO_RESPOND], 1)} of the extra "
+        f"responses, where the rule of the step keeps {as_percent(kept[TWO_MODELS], 1)} and "
+        f'"X-learner" {as_percent(kept[X_LEARNER], 1)}. For "X-learner" the figure of the '
+        f"check is {as_points(x_learner.difference)} percentage points, with a range from "
+        f"{as_points(x_learner.lowest)} to {as_points(x_learner.highest)} that holds zero."
+    ) in piece
+    assert "Three orders were looked at" in piece
+    assert "it would need customers that no order was tried on" in piece
+    # Why the simple order may be ahead: the shares at the two ends of each order.
+    order, of_the_simple_order = real_order(tables), real_order(tables, LIKELY_TO_RESPOND)
+    ends = [
+        as_percent(counts[3] / counts[2])
+        for counts in (of_the_simple_order[0], of_the_simple_order[9], order[0], order[9])
+    ]
+    assert (
+        f"in its first tenth {ends[0]} of the customers without a voucher responded, and in "
+        f"its last tenth {ends[1]}."
+    ) in piece
+    assert (
+        f"in its first tenth {ends[2]} of the customers without a voucher responded, and in "
+        f"its last tenth {ends[3]}."
+    ) in piece
+    assert "Whether a voucher adds a like share for everybody was not looked at." in piece
+    # What the rule saves and keeps.
+    assert (
+        f"The rule saves {as_percent(line['saved'], 1)} of the vouchers, by its line. As far "
+        f"as the test can say, {as_percent(line['for all'])} of all customers respond if "
+        f"everybody gets a voucher, {as_percent(line['with the line'])} with the rule and "
+        f"{as_percent(line['with none'])} if nobody gets one. So the rule keeps "
+        f"{as_percent(line['kept'], 1)} of the responses. That figure flatters every rule: "
+        f"{as_percent(line['with none'] / line['for all'], 1)} of the responses come without "
+        "any voucher."
+    ) in piece
+    # The three shares are weighted by the answers, so they differ in the last digit from
+    # the two shares of step 3.1, which the decisions page sets next to them.
+    of_the_test = counts_of_the_test()
+    of_step_3_1 = [
+        as_percent(of_the_test[1] / of_the_test[0]),
+        as_percent(of_the_test[3] / of_the_test[2]),
+    ]
+    assert f"from the {of_step_3_1[0]} and {of_step_3_1[1]} of step 3.1" in piece
+    assert of_step_3_1 != [as_percent(line["for all"]), as_percent(line["with none"])]
+    # The tenths and the lines.
+    holding_zero = sum(
+        lowest <= 0 <= highest for _, lowest, highest in map(difference_by_scipy, order)
+    )
+    first, last = of_a_line(order, 1), of_a_line(order, 9)
+    assert holding_zero == 8
+    assert (
+        "Of the ten ranges of the tenths of the rule, eight hold zero. A line that says yes "
+        f"to the first tenth alone would keep {as_percent(first['extra kept'], 1)} of the "
+        f"extra responses with {as_percent(1 - first['saved'], 1)} of the vouchers, and a "
+        f"line that says yes to the first nine tenths {as_percent(last['extra kept'], 1)} "
+        f"with {as_percent(1 - last['saved'], 1)}."
+    ) in piece
+    assert "The line of the check stays at the half." in piece
+    # The two second looks.
+    within, same = within_facts(tables), same_facts(tables)
+    effect = difference_by_scipy(of_the_test)
+    assert (
+        "Among customers who are alike in `f43`, `f44` and `f57` the voucher made a "
+        f"difference of {as_points(within['difference'])} percentage points, with a range "
+        f"from {as_points(within['difference_lowest'])} to "
+        f"{as_points(within['difference_highest'])}. For all customers together it is "
+        f"{as_points(effect[0])}, with a range from {as_points(effect[1])} to "
+        f"{as_points(effect[2])}."
+    ) in piece
+    assert (within["cells"], within["cells_compared"], within["customers_left_out"]) == (6, 6, 0)
+    assert (
+        "The three facts take six combinations of values, all six hold customers with a "
+        "voucher and customers without, and nobody is left out."
+    ) in piece
+    sharing = same["customers_sharing_their_facts"]
+    assert (
+        f"{whole(sharing)} of the {whole(same['customers'])} customers, "
+        f"{as_percent(sharing / same['customers'], 1)}, are written exactly like at least one "
+        "other customer in all 83 facts: the random part holds "
+        f"{whole(same['sets_of_facts'])} different sets of facts. "
+        f"{whole(same['customers_in_sets_with_both_groups'])} of the {whole(sharing)} stand in "
+        "a set that holds both a customer with a voucher and one without, and "
+        f"{whole(same['customers_in_sets_of_ten_or_more'])} in a set of ten or more."
+    ) in piece
+    # No count is left empty, and the smallest count of customers.
+    counts = counts_of_customers(tables)
+    assert None not in counts
+    assert (
+        "Apart from one count of nobody, the customers who cannot be compared in the second "
+        f"look, the smallest count of customers in the tables is {min(filter(None, counts))}."
+    ) in piece
+    # The older pages: all 72 older tables, and the pages that name the run.
+    assert "all fourteen older pages were written again from the new print" in piece
+    assert "All 72 older tables came out the same in every digit" in piece
+
+
+def test_what_the_status_says_in_words_is_true_of_the_saved_tables(saved):
+    """The status is typed by hand and long. Each of its statements about the rule is worked
+    out here from the saved tables."""
+    tables, _ = saved
+    status = text_of("CLAUDE.md")
+    done = piece_of(status, "- Done: step 3.2", "- **Say this wherever the yes or no rule")
+    found = piece_of(status, "- Found in step 3.2", "- The rules and the code of step 3.2")
+    by_rule = voucher_rule.checks(tables)
+    check, x_learner, simple = (by_rule[key] for key in (TWO_MODELS, X_LEARNER, LIKELY_TO_RESPOND))
+    yes, no = real_answers(tables)
+    # Done: the two steps of the check.
+    assert (
+        f"the share of customers with a yes is {as_percent(check.yes_among_with)} among the "
+        f"customers with a voucher and {as_percent(check.yes_among_without)} among those "
+        f"without, a standardised difference of {abs(check.standardised_difference):.3f} in "
+        "size, where the line is 0.1."
+    ) in done
+    assert (
+        f"**The caution:** those two shares differ by {abs(check.in_standard_errors):.2f} "
+        "standard errors"
+    ) in done
+    assert (
+        f"among the {whole(yes[0] + yes[2])} customers with a yes, "
+        f"{as_percent(yes[1] / yes[0])} responded with a voucher and "
+        f"{as_percent(yes[3] / yes[2])} without one, a difference of "
+        f"{as_points(check.difference_with_a_yes)} percentage points. Among the "
+        f"{whole(no[0] + no[2])} customers with a no it was {as_percent(no[1] / no[0])} and "
+        f"{as_percent(no[3] / no[2])}, a difference of {as_points(check.difference_with_a_no)} "
+        f"points. The figure of the check is {as_points(check.difference)} percentage points, "
+        f"and its 95 percent range runs from {as_points(check.lowest)} to "
+        f"{as_points(check.highest)}, so it holds zero."
+    ) in done
+    effect = difference_by_scipy(counts_of_the_test())
+    assert f"the whole effect of the voucher is {as_points(effect[0])} percentage points" in done
+    assert (
+        f'for "Likely to respond", the order by who responds at all, the figure of the check '
+        f"is {as_points(simple.difference)} percentage points, with a range from "
+        f"{as_points(simple.lowest)} to {as_points(simple.highest)} that lies above zero."
+    ) in done
+    assert "`docs/voucher_rule.md` is the page of the step, with six charts." in done
+    assert len(voucher_rule_charts.CHARTS) == 6
+    assert "The owner starts the next step: the second half of step 3.3" in done
+    # Found: what the rule saves and keeps.
+    line = of_a_line(real_order(tables), 5)
+    assert (
+        f"it saves {as_percent(line['saved'], 1)} of the vouchers. As far as the test can "
+        f"say, {as_percent(line['for all'])} of all customers respond if everybody gets a "
+        f"voucher, {as_percent(line['with the line'])} with the rule and "
+        f"{as_percent(line['with none'])} if nobody gets one. So the rule keeps "
+        f"{as_percent(line['kept'], 1)} of the responses, a figure that flatters every rule: "
+        f"{as_percent(line['with none'] / line['for all'], 1)} of the responses come without "
+        f"any voucher. Of the extra responses that vouchers bring, the rule keeps "
+        f"{as_percent(line['extra kept'], 1)}, where customers picked by chance would keep "
+        f"{as_percent(1 - line['saved'], 1)} on average"
+    ) in found
+    # Found: the two other orders.
+    kept = {key: of_a_line(real_order(tables, key), 5)["extra kept"] for key in IN_A_TABLE}
+    assert (
+        f'for "X-learner" the figure of the check is {as_points(x_learner.difference)} '
+        f"percentage points, with a range from {as_points(x_learner.lowest)} to "
+        f"{as_points(x_learner.highest)} that holds zero, and it keeps "
+        f'{as_percent(kept[X_LEARNER], 1)} of the extra responses. For "Likely to respond" a '
+        f"voucher did {as_points(simple.difference_with_a_yes)} points with a yes and "
+        f"{as_points(simple.difference_with_a_no)} with a no, and the order keeps "
+        f"{as_percent(kept[LIKELY_TO_RESPOND], 1)} of the extra responses."
+    ) in found
+    assert "Do not rename the rule of the step" in found
+    order, of_the_simple_order = real_order(tables), real_order(tables, LIKELY_TO_RESPOND)
+    ends = [
+        as_percent(counts[3] / counts[2])
+        for counts in (of_the_simple_order[0], of_the_simple_order[9], order[0], order[9])
+    ]
+    assert (
+        f'In the first tenth of "Likely to respond" {ends[0]} of the customers without a '
+        f"voucher responded, and in its last tenth {ends[1]}."
+    ) in found
+    assert f"with {ends[2]} in its first tenth and {ends[3]} in its last" in found
+    # Found: the balance of the answers of the two other orders.
+    assert (
+        f'for "X-learner" the two shares with a yes are {as_percent(x_learner.yes_among_with)} '
+        f"and {as_percent(x_learner.yes_among_without)}, "
+        f'{abs(x_learner.in_standard_errors):.2f} standard errors apart, and for "Likely to '
+        f'respond" {as_percent(simple.yes_among_with)} and '
+        f"{as_percent(simple.yes_among_without)}, {abs(simple.in_standard_errors):.2f} "
+        "standard errors apart, which is within what chance gives."
+    ) in found
+    # Found: the tenths, the line, and the two second looks.
+    holding_zero = sum(
+        lowest <= 0 <= highest for _, lowest, highest in map(difference_by_scipy, order)
+    )
+    assert holding_zero == 8
+    assert "of the ten ranges of the tenths of the rule, eight hold zero" in found
+    assert "**The line** between yes and no stays at the half, the line of the check." in found
+    within, same = within_facts(tables), same_facts(tables)
+    assert (
+        "among customers who are alike in `f43`, `f44` and `f57` the voucher made a "
+        f"difference of {as_points(within['difference'])} percentage points, with a range "
+        f"from {as_points(within['difference_lowest'])} to "
+        f"{as_points(within['difference_highest'])}, against {as_points(effect[0])} with a "
+        f"range from {as_points(effect[1])} to {as_points(effect[2])} for all customers."
+    ) in found
+    sharing = same["customers_sharing_their_facts"]
+    assert (
+        f"{whole(sharing)} of the {whole(same['customers'])} customers, "
+        f"{as_percent(sharing / same['customers'], 1)}, are written exactly like at least one "
+        "other customer in all 83 facts"
+    ) in found
+    # Found: no count is left empty, and the smallest one.
+    counts = counts_of_customers(tables)
+    assert None not in counts
+    assert (
+        "**No count of the six tables is left empty**, so no hidden number can be worked out: "
+        "apart from one count of nobody, the smallest count of customers is "
+        f"{min(filter(None, counts))}."
+    ) in found
+    # Found: what differs from the plan that the owner saw.
+    assert (
+        "four quarters in place of one cut into customers to learn from and customers to "
+        "judge on. The report of the step said so."
+    ) in found
+
+
+def test_the_status_keeps_the_parts_of_this_step_together_and_in_order(saved):
+    tables, _ = saved
+    status = text_of("CLAUDE.md")
+    # The parts of the step stay apart and in order: the tests read the status piece by piece.
+    assert (
+        status.index("- Done: step 3.2")
+        < status.index("- **Say this wherever the yes or no rule for vouchers is shown:")
+        < status.index("- Found in step 3.2")
+        < status.index("- The rules and the code of step 3.2")
+        < status.index("- The rules of step 3.2:")
+        < status.index("- What the yes or no rule for vouchers is not")
+        < status.index("- The job and the SQL of step 3.2:")
+        < status.index("- Still to do for step 3.2:")
+    )
+    assert status.count("Done: step 3.2") == 1
+    assert "In progress: step 3.2" not in status
+    # What has to be said wherever the rule is shown is true of the saved tables.
+    by_rule = voucher_rule.checks(tables)
+    assert by_rule[TWO_MODELS].verdict == CANNOT_TELL
+    assert by_rule[LIKELY_TO_RESPOND].difference > by_rule[TWO_MODELS].difference
+    assert (
+        "- **Say this wherever the yes or no rule for vouchers is shown: the test cannot tell "
+        "the rule from a random choice, and the simple order by who responds came out ahead "
+        "of it.**"
+    ) in status
+    # The rules and the code: the commits, the lines of the build, and the two mends.
+    pushed = piece_of(status, "- The rules and the code of step 3.2", "- The rules of step 3.2:")
+    assert "all 138 lines of its two runs of dbt passed" in pushed
+    assert "**The first reading of the real page showed two sentences to mend**" in pushed
+    assert '"has nothing to do with the answer"' in pushed
+    assert '"not where a voucher adds one"' in pushed
+    assert "All six charts were left as they were drawn." in pushed
+    assert f'under "{WHAT_HAPPENED}"' in pushed
+    # The checks: the status says how the page is tested, with the numbers of this file.
+    checks_of_the_page = piece_of(
+        status,
+        "The page of step 3.2 is tested in `tests/test_voucher_rule_page.py`.",
+        "`docs/erd.md` has two pictures",
+    )
+    assert f"it writes the page for {len(OUTCOMES)} outcomes" in checks_of_the_page
+    assert f"It changes {len(CHANGES)} figures on purpose" in checks_of_the_page
+    assert "run `uv run python -m retail.reports.voucher_rule_page`" in checks_of_the_page
+    assert "`README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`" in (
+        checks_of_the_page
+    )
+    assert "Change a sentence of it only to mend a mistake, never to suit the result." in (
+        checks_of_the_page
+    )
+
+
+def test_the_page_on_the_result_tables_describes_the_saved_tables(saved):
+    tables, run = saved
+    result_tables = text_of("docs/result_tables.md")
+    piece = piece_of(
+        result_tables,
+        "## The tables of the yes or no rule for vouchers",
+        "## How the tables are checked",
+    )
+    for name, rows in ROWS_OF_THE_TABLES.items():
+        assert re.search(rf"\| `{name}` \| [^|]+ \| {rows} \|", piece), name
+    assert f"/actions/runs/{voucher_rule_page.FIRST_BUILD})" in piece
+    assert "all 138 lines of its two runs of dbt passed" in piece
+    assert "(voucher_rule.md)" in piece
+    # No count is left empty, and the smallest count of customers.
+    counts = counts_of_customers(tables)
+    assert None not in counts
+    assert (
+        "No count is left empty. Apart from one count of nobody, every count of customers in "
+        f"the six tables is at least {min(filter(None, counts))}."
+    ) in piece
+    # The run that printed the saved tables is named where the page compares the builds.
+    assert f"/actions/runs/{run})" in result_tables
+    # This part is the last one about tables of a step, after the part of the table of the tests.
+    assert result_tables.index("## The table of the tests") < result_tables.index(
+        "## The tables of the yes or no rule for vouchers"
+    )
+    # From BigQuery to the pages: the fourteenth set of saved tables and the fourteenth page.
+    assert "`reports/discount_score`, `reports/final_list` and `reports/voucher_rule`" in (
+        result_tables
+    )
+    assert "`voucher_rule_page.py` for [voucher_rule.md](voucher_rule.md)" in result_tables
+    assert "Draw the charts and write the fourteen pages" in result_tables
+    assert "uv run python -m retail.reports.voucher_rule_page" in result_tables
+    # What it costs, as the logs of the two runs give it.
+    costs = piece_of(result_tables, "## What this costs", "## What these tables cannot tell")
+    assert "The 78 result tables are too small to show in BigQuery's figures." in costs
+    assert "takes 8.63 GiB, which is 86% of the 10 GiB" in costs
+    assert "With the 855 checks of step 3.2 one would read about 113.3 GiB" in costs
+    assert "2.14 GiB in all" in costs
+    assert "The checks on every change read 18.51 GiB since step 3.2" in costs
+    assert f"/actions/runs/{voucher_rule_page.FIRST_TRIAL})" in costs
+    assert f"/actions/runs/{voucher_rule_page.FIRST_BUILD})" in costs
+
+
+def test_the_other_pages_typed_by_hand_follow_the_step_without_a_figure_of_their_own():
+    """The data card and the list of ideas are typed by hand, and no test compares their
+    figures with the saved tables. So what they say of the rule is said in words."""
+    card = text_of("docs/data_card.md")
+    added_by_the_rule = piece_of(
+        card, "**What the yes or no rule of step 3.2 added.**", "The targeted part shows why"
+    )
+    assert FIGURE.findall(added_by_the_rule) == []
+    assert "(voucher_rule.md)" in added_by_the_rule
+    assert "could not tell the model's rule from a random choice" in card
+    ideas = text_of("docs/improvements.md")
+    noted = ideas[ideas.index("Noted after the result of step 3.2:") :]
+    assert FIGURE.findall(noted) == []
+    assert ideas.count("Noted after the result of step 3.2:") == 1
+    # The page on the raw data gives the lines of the builds, as their logs showed them.
+    raw_data = text_of("docs/raw_data.md")
+    for words in ('"PASS=435"', '"PASS=530"', '"PASS=83"', '"PASS=55"', "That makes 855 checks."):
+        assert words in raw_data, words
+    assert "it is 8.63 GiB" in raw_data
+    # The page on the clean tables leads to the rules and to the page of the step.
+    clean_tables = text_of("docs/clean_tables.md")
+    assert "[voucher_rule.md](voucher_rule.md) is the page of the step." in clean_tables

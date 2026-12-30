@@ -242,3 +242,29 @@ Noted in step 3.2, the yes or no rule for vouchers:
   customers who are written alike in every fact. If there are many, the ranges of steps 3.1
   and 3.2 could be worked out a second time with each set of facts as one unit. That would
   be a new rule, written down before the look.
+
+Noted after the result of step 3.2:
+
+- The simple order, named in advance. In the test the order by who responds at all came out
+  ahead of the rule of the step. That order was looked at after the fact, next to two others,
+  so the test of this step cannot count as its test. On customers that no order was tried
+  on, it could be named as the rule before any result. The data holds no such customers: a
+  second published test would be a new data set, which the owner decides.
+- Which facts carry a trace of who got a voucher. The answer of the rule hangs together with
+  who got a voucher by more than chance gives, although the facts that differed most were
+  left out. A model that tries to tell from the facts who got a voucher would show whether
+  the facts that are left still say it, and which ones. It would be a new look at the test,
+  with a rule that is written down first: what counts as "the facts say it", and what
+  follows for the facts that a model may read.
+- A range for the gap between two orders. The step has a range for each order and none for
+  the gap between two of them, because all orders are tried on the same customers. Drawing
+  the customers anew many times, with every order kept on each draw, would give such a
+  range. Until then nothing says whether one order is ahead of another by more than chance.
+- The effect counted as a share, not in points. The check counts what a voucher adds in
+  percentage points. A voucher that raises everybody's chance by a like share then adds the
+  most points where the most customers respond anyway. A second read-out could ask where a
+  voucher raises the chance by the largest share. Which of the two a shop cares about
+  depends on what a response is worth and what a voucher costs, and the data holds neither.
+- A row in the table of the tests. The test of this step gets its row in the table of the
+  voucher shop when the month's free reading starts anew: the row changes files that the
+  checks in BigQuery read.
