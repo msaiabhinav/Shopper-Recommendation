@@ -69,7 +69,12 @@ THE_STEP = "**Step 3.3, second half: the one-page design of the test a retailer 
 AFTER_THE_STEP = "### During stage 5"
 # The head of the paragraph on the front page, and what follows it.
 ON_THE_FRONT_PAGE = "**Only a test can say what a discount changes, and its design is one page.**"
-AFTER_IT_ON_THE_FRONT_PAGE = "Read more:"
+# The head of the paragraph that follows it since 30 Dec 2026: the one on the ask-the-data
+# assistant, which has figures of its own.
+AFTER_IT_ON_THE_FRONT_PAGE = (
+    "**A small AI model can turn a question into a query, and code decides whether the query "
+    "may run.**"
+)
 
 # The walkthrough of the stage that ends with this step. It is typed by hand.
 WALKTHROUGH = "docs/walkthroughs/stage_3.md"
@@ -1265,7 +1270,7 @@ def test_the_front_page_tells_the_design_and_leads_to_the_page(saved, sides, rea
     assert f"where {customers:,} customers were not enough to judge a rule" in front
     assert "The page names no size of a discount, which stays a person's decision." in front
     assert "whether an offer pays is counted in a retailer's own money" in front
-    # The paragraph closes the findings: it follows the final list, whose customers it uses.
+    # The paragraph follows the one on the final list, whose customers it uses.
     assert front_page.index("**The final list puts the three answers into one table.**") < (
         front_page.index(ON_THE_FRONT_PAGE)
     )

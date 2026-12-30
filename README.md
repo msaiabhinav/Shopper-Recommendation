@@ -35,7 +35,11 @@ The aim is more sales without wasted discounts.
 > products. Nothing about that week can be checked, and the page of the list says so. One page now
 > sets every test of the project side by side: seven passed, one passed with a caution and two
 > failed. The test of the rule for vouchers is the eleventh, and its row follows in January 2027.
-> The dashboard is still to come. The [roadmap](#roadmap) shows each stage.
+> An assistant that answers questions about the results in plain words is built as well: a small
+> open AI model writes a query, code checks it, and only then BigQuery answers. It passed its test
+> on questions with known answers. That is the twelfth test, and its row follows in January too.
+> The weekly brief is being built. The dashboard is still to come. The [roadmap](#roadmap) shows
+> each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -64,6 +68,7 @@ no part in it.*
 | A yes or no rule for vouchers, learned from that test and judged on customers that its models had not seen, gives a yes to half of the customers. A voucher did 0.42 percentage points for the customers with a yes and 0.35 for those with a no. The gap is **0.07** points, with a range from −0.27 to 0.41 that holds zero. | The test cannot tell the rule from a random choice, which the rules had called the likely outcome: the test is small for this question. A simple order of the customers, by who responds at all, came out ahead of the rule. So the step proves a way of making such a rule and of judging it fairly, not that this rule works. One caution goes with the figures, and it is told below. The test is another company's and says nothing about H&M's customers. |
 | Over 12 later weeks, a discount score built from H&M's own purchases gives a yes to **4.5%** of the scored customers. Of them 1.3% bought in their week anyway, against 7.0% of all scored customers. But the second of its two tests held in 8 of 12 weeks, and 10 were asked for. | The score passed one of its two tests and missed the other. A yes says reliably that a customer seldom buys on their own. It does not say reliably that the customer buys at reduced prices. So a yes is a hint for a person to look at a customer, and no finding that a discount is needed. Nobody was offered a discount, so nothing here shows what a discount does. |
 | The final list holds **992,532** customers for the first week after the data ends: everybody who bought in the year before. Each has a place in the order of likely buyers, a discount score with a yes or a no, and twelve products. 37,400 of them, 3.8%, have a yes. | The three answers now stand side by side in one table that a person of the marketing team could read. Nothing about its week can be checked, because the data ends the day before. So the list has no verdict of its own: what speaks for it is what the three methods showed on earlier weeks. The discount score on it passed one of its two tests and missed the other, so a yes is a hint for a person to look at a customer, and no finding that a discount is needed. |
+| Asked 36 test questions about the results three times each, a small open AI model that runs inside a GitHub job was right **75** times of 108: it wrote a query that gave the known answer, or it declined where no answer may be given. A look-up without a model was right 6 times. | Asking the data in plain words works within limits. Of the answers that the model showed, about one in five was wrong. So code decides whether a query may run at all, and every answer shows the query behind it. |
 
 [![Curve of the share of all spend that comes from the best customers. The best 10% bring 51%, the best 20% bring 70% and the best 50% bring 92%.](reports/business_questions/charts/spend_by_best_customers.png)](docs/findings.md#5-how-much-of-the-sales-comes-from-the-best-customers)
 
@@ -337,6 +342,25 @@ enough to judge a rule. The page names no size of a discount, which stays a pers
 it says that a rise in buyers is no gain by itself: whether an offer pays is counted in a retailer's
 own money.
 
+**A small AI model can turn a question into a query, and code decides whether the query may run.**
+The [ask-the-data assistant](docs/ask_the_data.md) takes a question about the results of the project
+in plain words. A small open model writes one query for it, on a machine that holds no key. Code
+reads the query word by word, and only a query that passes is handed on to a second machine, where
+no model runs and BigQuery answers. The answer comes with the query behind it and with the cautions
+of the tables that it read. The model sees the names and the descriptions of the tables and never a
+figure, and no model writes a sentence about an answer. The model was chosen and judged by a test on
+72 questions with known answers, and the rules of that test were written down first. Four open
+models that run inside a GitHub job, without a graphics card and without a key, answered every
+question three times. One half of the questions named the model: Nemotron 3.5 Bolt E4B of NVIDIA.
+On the other half, 75 of its 108 answers were right, which is 69.4%. A look-up without a model, the
+simple thing to beat, was right 6 times of 108. **The assistant passes its test.** It is no oracle:
+15 of its answers were wrong and 18 times it gave no answer, so about one in five of the answers
+that it showed was wrong. That is why every answer shows its query. It declined all 18 times that it
+had to: a question about a single customer, about the size of a discount or about money gets no
+answer. The scores were worked out on saved copies of the result tables, and BigQuery has the last
+word in January 2027. The questions were written by the builder of the assistant, and a larger
+hosted model was not tried.
+
 Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
@@ -352,7 +376,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the discount score](docs/discount_score.md) ·
 [the final list](docs/final_list.md) ·
 [the test a retailer should run](docs/retailer_test.md) ·
-[every test and its outcome](docs/project_tests.md)
+[every test and its outcome](docs/project_tests.md) ·
+[asking the data](docs/ask_the_data.md)
 
 ## How it works
 
@@ -384,7 +409,8 @@ Dashed parts are planned. GitHub Actions runs every job: loading, building, mode
 | Charts | Matplotlib |
 | Automation | GitHub Actions |
 | Local testing | pytest, DuckDB, Ruff, uv |
-| Planned | Power BI dashboard on BigQuery, weekly brief, ask-the-data assistant |
+| AI | A small open model that runs inside a GitHub job with llama.cpp, without a key |
+| Planned | Power BI dashboard on BigQuery, weekly brief |
 
 The purchase model starts from 30 features per customer and week, all worked out in SQL from
 purchases before the week it predicts. Thirteen models learned from them, from logistic regression
@@ -507,7 +533,13 @@ are shown.
   The number of tests that passed is no score: the tests ask different things, and a pass is the
   pass of a rule, not a proof that something works in a shop. An eleventh test, the one of the yes
   or no rule for vouchers, gets its row in January 2027. By the rule that was set in advance it
-  counts as failed.
+  counts as failed. A twelfth, the test of the ask-the-data assistant, gets its row then as well.
+- **The AI part was tested like the models.** The model of the ask-the-data assistant was chosen on
+  one half of 72 questions with known answers and judged on the other half. The questions, the
+  code that scores an answer and the rule of the verdict were fixed before any model saw a
+  question, and a look-up without a model was the thing to beat. The logs of the test are public,
+  so anybody can score it again. And a model never runs on a machine that holds a key: what it
+  writes is checked as text from outside before BigQuery is asked.
 
 ## Run it yourself
 
@@ -574,14 +606,14 @@ pages and charts.
 | 3. Who needs a discount | Test read-out, a yes or no targeting rule and the design of a test | Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in January 2027. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the test](docs/retailer_test.md) that a retailer would have to run, on one page. The project itself runs no test and sends nothing to anybody |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI |
-| 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | Planned |
+| 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | In progress. Done: the ask-the-data assistant and the test of its model. A small open model writes a query, code checks it, and BigQuery answers. The assistant passed its test on questions with known answers, and [its page](docs/ask_the_data.md) says what it got wrong. Its code waits on the branch `claude/stage-6` until January 2027, when BigQuery also has the last word on the scores. Next: the weekly job and the weekly brief |
 | 7. Case study | The full story with final results | Planned |
 
 ## Documentation
 
 | Topic | Pages |
 | --- | --- |
-| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [A yes or no rule for vouchers](docs/voucher_rule.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [The test a retailer should run](docs/retailer_test.md) · [Every test and its outcome](docs/project_tests.md) |
+| Results | [Ten business questions](docs/findings.md) · [Markdown check](docs/markdown_check.md) · [Target and features](docs/target_and_features.md) · [Model comparison](docs/model_comparison.md) · [Replay](docs/replay.md) · [Customer groups](docs/customer_groups.md) · [Moves between the groups](docs/customer_moves.md) · [Two simple lists of products](docs/simple_lists.md) · [A ranked list of products](docs/ranked_lists.md) · [The judgement of the three lists](docs/judged_lists.md) · [The voucher test](docs/voucher_test.md) · [A yes or no rule for vouchers](docs/voucher_rule.md) · [The discount score](docs/discount_score.md) · [The final list](docs/final_list.md) · [The test a retailer should run](docs/retailer_test.md) · [Every test and its outcome](docs/project_tests.md) · [Asking the data](docs/ask_the_data.md) |
 | Design | [Design and build steps](docs/design.md) · [Decisions and reasons](docs/decisions.md) · [Ideas for later](docs/improvements.md) |
 | Data | [Data card](docs/data_card.md) · [Raw data](docs/raw_data.md) · [Clean tables](docs/clean_tables.md) · [Table diagram (ERD)](docs/erd.md) · [Result tables](docs/result_tables.md) |
 | Guides | [Setup](docs/setup.md) · [Walkthrough of stage 0](docs/walkthroughs/stage_0.md) · [Walkthrough of stage 1](docs/walkthroughs/stage_1.md) · [Walkthrough of stage 2](docs/walkthroughs/stage_2.md) · [Walkthrough of stage 2B](docs/walkthroughs/stage_2b.md) · [Walkthrough of stage 3](docs/walkthroughs/stage_3.md) · [Walkthrough of stage 4](docs/walkthroughs/stage_4.md) |
