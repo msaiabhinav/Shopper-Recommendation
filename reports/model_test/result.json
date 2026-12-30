@@ -1,0 +1,9 @@
+{
+  "what": "The outcome of the test of the models, worked out from the saved records.",
+  "rounds": 3,
+  "chosen": "nemotron-3.5-bolt-e4b",
+  "questions": 108,
+  "right": 75,
+  "right_of_the_look_up": 6,
+  "verdict": "The assistant passes its test"
+}

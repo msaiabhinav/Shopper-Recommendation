@@ -1,0 +1,29 @@
+{
+  "what": "The test of the models of the ask-the-data assistant: what each model wrote.",
+  "records": {
+    "nemotron-3.5-bolt-e4b": {
+      "github_run": "52842884228",
+      "records": 72,
+      "fingerprint": "6ffd9cea16347494"
+    },
+    "qwen3-4b": {
+      "github_run": "52842884228",
+      "records": 72,
+      "fingerprint": "ba09ba39864c6171"
+    },
+    "granite-4.2-3b": {
+      "github_run": "52842884228",
+      "records": 72,
+      "fingerprint": "ede69942898a43c0"
+    },
+    "qwen2.5-coder-7b": {
+      "github_run": "52842884228",
+      "records": 72,
+      "fingerprint": "197e934c67f010f7"
+    }
+  },
+  "sets": [
+    "selection",
+    "judging"
+  ]
+}
