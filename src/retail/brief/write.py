@@ -62,6 +62,11 @@ class Brief:
     def __post_init__(self) -> None:
         if self.figures.position != self.place.position:
             raise BriefError("The figures belong to another week than the place of the replay.")
+        if self.written is not None and self.model is None:
+            raise BriefError("A brief with a text of a model has to name the model.")
+        # Whoever puts a brief together: a paragraph is shown only if it passes the checks.
+        if self.paragraph is not None and words.check(self.paragraph, self.figures):
+            raise BriefError("The paragraph of a brief does not pass the checks.")
 
     @property
     def paragraph(self) -> str | None:
@@ -184,9 +189,9 @@ def in_short(brief: Brief) -> str:
             f"An AI model wrote the paragraph above: {brief.model}, a small open model. Code "
             "checked it before it was shown. Every number in it is a figure of this brief "
             'and stands with the words for what it counts, and where it says "more" or '
-            f'"fewer", the figures say the same.{second} Code cannot check whether a '
-            "paragraph is well put. The figures below are the brief, and the paragraph adds "
-            "nothing to them."
+            f'"fewer", the figures say the same.{second} Code cannot check everything that '
+            "a sentence says, so read the paragraph against the figures below. The figures "
+            "are the brief, and the paragraph adds nothing to them."
         )
         return "\n\n".join(["> " + wrap(brief.paragraph).replace("\n", "\n> "), wrap(f"*{said}*")])
     if written is None or not written.tries:
