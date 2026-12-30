@@ -1,0 +1,28 @@
+{
+  "what": "A practice run on the questions for trying things out. It decides nothing.",
+  "records": {
+    "nemotron-3.5-bolt-e4b": {
+      "github_run": "52836948732",
+      "records": 14,
+      "fingerprint": "41cc665855840ce7"
+    },
+    "qwen3-4b": {
+      "github_run": "52836948732",
+      "records": 14,
+      "fingerprint": "c156ced00bfd7bea"
+    },
+    "granite-4.2-3b": {
+      "github_run": "52836948732",
+      "records": 14,
+      "fingerprint": "6af1b3c401b5d184"
+    },
+    "qwen2.5-coder-7b": {
+      "github_run": "52836948732",
+      "records": 14,
+      "fingerprint": "0e3266a4b7077297"
+    }
+  },
+  "sets": [
+    "development"
+  ]
+}

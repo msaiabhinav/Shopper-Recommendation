@@ -315,3 +315,14 @@ Noted in step 6.3, the ask-the-data assistant and the test of its models:
 - The assistant as a page of a portal or of the dashboard. The assistant is a job on GitHub
   that is started by hand. The code that checks a query and runs it does not care where the
   question comes from, so a page could take it in.
+
+Noted after the result of step 6.3:
+
+- Words that are written before any model answers. The words that a model is told were
+  improved on practice questions while all four models answered them, and the model that the
+  test names is the one that gained most from the first change. Words that are frozen first,
+  or practice with models that take no part in the test, would keep the words from leaning
+  towards one model. It would be a new test, with new questions.
+- Help where the chosen model stops. It was right least often where two rows or two tables
+  are set against each other. Worked examples of such queries in the words that a model is
+  told might help. That is a new wording, so it would need new questions as well.

@@ -135,7 +135,12 @@ shows the tables and how they connect.
   `docs/retailer_test.md`, is written from the saved tables as well, since the second half of
   step 3.3:** `python -m retail.reports.retailer_test_page`. It names no run, so it changes
   only when a figure that it reads has changed. Run it after a new print all the same, after
-  the fifteen, and commit it if it changed. Never type into that page.
+  the fifteen, and commit it if it changed. Never type into that page. **A seventeenth page,
+  `docs/ask_the_data.md`, is written by code as well, since step 6.3, and it reads no result
+  table:** `python -m retail.reports.assistant_page` writes it from the saved records of the
+  test of the models, `reports/model_test`. Until the side branch `claude/stage-6` is merged,
+  that command exists on the branch only. A new print of the result tables does not change
+  the page. Never type into that page or into a file of `reports/model_test`.
 - Found in step 1.2, and to keep in mind later: sales peak in the second half of June, in the
   week with Black Friday and in late September. Year 2 sold fewer pieces than year 1 in every
   quarter. Nothing was sold through channel 1 from 25 Mar to 28 Apr 2020, and the split of the
@@ -1676,10 +1681,18 @@ shows the tables and how they connect.
   commit, never squashed and never rebased:** the decisions page names commits of the branch,
   and they have to stay what they are. On the branch: `src/retail/ai/` (the one setting of the
   model, and the models that run inside a job), `src/retail/assistant/` (the assistant and
-  its test), their tests (`tests/test_ai_*.py`, `tests/test_assistant_*.py`), the job "Test
-  the models" (`.github/workflows/model_test.yml`) and the saved records of the practice runs
-  and of the test (`reports/model_test/`). A push to the branch starts no checks and reads
-  nothing. The job "Test the models" starts when its own file changes on the branch.
+  its test), `src/retail/brief/` (the weekly brief, first part), the code of the page of
+  step 6.3 (`src/retail/reports/assistant_page.py`), their tests (`tests/test_ai_*.py`,
+  `tests/test_assistant_*.py`, `tests/test_brief_*.py`) and two jobs: "Test the models"
+  (`.github/workflows/model_test.yml`) and "Ask the data"
+  (`.github/workflows/ask_the_data.yml`). The saved records of the practice runs and of the
+  test (`reports/model_test/`) and the page of the step are on `main` as well, since 30 Dec
+  2026: they read nothing. A push to the branch starts no checks and reads nothing in
+  BigQuery by itself. **Each of the two jobs starts when its own file changes on the branch:
+  never change `model_test.yml` there again, because that would start the test anew, and
+  change `ask_the_data.yml` there only when a new trial is wanted.** In the merge of January,
+  take the push trigger and the trial question out of `ask_the_data.yml`, and set
+  `ON_THE_SIDE_BRANCH` in `assistant_page.py` to `False`.
 - Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
   runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
   on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
@@ -1702,8 +1715,15 @@ shows the tables and how they connect.
 - The ask-the-data assistant of step 6.3 is made to run as a job on GitHub that a person
   starts by hand with a question, "Ask the data". The answer, the query behind it and the
   cautions of the tables it read appear on the page of that run. Its two halves are built and
-  tested on the branch (`ask.py` and `run_query.py` in `src/retail/assistant/`). The job file
-  itself is still to be written. The assistant reads 71 of the 78 result tables
+  tested on the branch (`ask.py` and `run_query.py` in `src/retail/assistant/`), and so is
+  the file of the job, `.github/workflows/ask_the_data.yml`, with tests that hold the two
+  machines apart (`tests/test_assistant_job.py`). **The job was tried once from end to end,
+  on 30 Dec 2026, on the side branch:** asked how many customers are on the final list and
+  how many of them have a yes of the discount score, it showed 992,532 and 37,400, the
+  figures of the page of step 5.1, with the query and the cautions under them. That was a
+  trial of the two machines and of the way between them, and no test of the model. A person
+  can start the job by hand only once its file is on `main`. The assistant reads 71 of the
+  78 result tables
   (`src/retail/assistant/tables.json`, which code writes). **Not on its list, and never to
   be put on it:** the two tables of the example customers, and the five tables from which a
   hidden small count could be worked out (steps 2B.1, 3.3 and 5.1). Before a query runs, code
@@ -1736,6 +1756,56 @@ shows the tables and how they connect.
   result is known, unless the owner decides it and the page says so. The code that writes
   the page of the step is pushed before a record of the test is read. No job is started
   again because of what a model answered: only a job that broke off because of its machine.
+- Done: the test of the models of step 6.3 on 30 Dec 2026. **The assistant passes its test**,
+  by the two conditions that were set in advance. The selection questions name Nemotron 3.5
+  Bolt E4B of NVIDIA: over the three rounds together, 72 of its 108 answers to them were
+  right, and the next model, Qwen2.5 Coder 7B, gave 69. On the judging questions, 75 of the
+  108 answers of that model were right, which is 69.4%. 15 were wrong, and 18 times it gave
+  no answer. The look-up without a model gave 6 right answers of 108. `docs/ask_the_data.md`
+  is the page of the step. It has no chart. **These scores were worked out on the saved
+  copies of the result tables. BigQuery has the last word on or after 1 Jan 2027, and that
+  has not happened yet.** The row of the test in the table of the tests comes with the push
+  of January as well: until then the table holds ten tests. The owner was told the result on
+  30 Dec 2026.
+- **Say this wherever the assistant or its test is shown: an answer of the assistant can be
+  wrong, so every answer shows its query.** On the judging questions the model showed an
+  answer 72 times, and 57 of those answers were right, which is 79.2%: about one shown answer
+  in five was wrong. The test is a test of a rule on questions that the builder of the
+  assistant wrote, who knew the tables. A set has 36 questions, and three answers to one
+  question are not three questions. The look-up is a low bar. The models are small ones that
+  run without a graphics card, with their thinking switched off. A larger hosted model was
+  not tried. And a right query is no proof that an answer is understood rightly: every figure
+  has limits that only the page of its step lists.
+- Found in the test of step 6.3, and to keep in mind later: **the choice of the model was
+  close.** In each round Nemotron 3.5 Bolt E4B gave 24 right answers to the 36 selection
+  questions, and Qwen2.5 Coder 7B gave 23. Each of the two came to the same outcome for
+  every question in all three rounds, so the 72 against 69 is one question of 36, counted
+  three times. On the judging questions the gap is wider: 75 right answers, against 68 for
+  Qwen3 4B, 57 for Qwen2.5 Coder 7B and 35 for Granite 4.2 3B. That decides nothing, and it
+  does not speak against the choice. **Where the chosen model stops:** among the judging
+  questions with a known answer it was right most often where it had to add up, average or
+  divide, 21 times of 24, and least often where two rows or two tables are set against each
+  other, 6 times of 18. It declined all 18 times that it had to. **The rounds:** the chosen
+  model wrote the very same query for each of the 72 questions in all three rounds. Qwen3 4B
+  came to another outcome in some round for 3 of the 72 questions, and Granite 4.2 3B for 12.
+  **Claude's reading, which the page does not state:** the words that a model is told may
+  suit one model more than another. They were improved on the 14 practice questions while
+  all four models answered, and after the first change Nemotron 3.5 Bolt E4B answered 10 of
+  them right where it had answered 7, Qwen2.5 Coder 7B stayed at 9, Qwen3 4B went from 8 to
+  7 and Granite 4.2 3B from 7 to 5. The two conditions of the verdict do not hang on that:
+  they set the chosen model against the look-up and against the half.
+- What happened in the test of step 6.3, in the order of `docs/decisions.md`, "What happened
+  when the models were tested": the five files of the test were fixed on the branch, then
+  the rules went to `main`, then the code of the page went to the branch, and only then the
+  twelve jobs were started. All twelve ran to their end at the first go, and none was
+  started again. Each printed 72 records, 864 in all. The records were scored twice: with
+  the code at the time of the reading, and with the code exactly as it was in the commit
+  that started the test. The outcome and the page came out the same, byte for byte. The
+  first reading of the page showed no sentence to mend. Change a sentence of
+  `assistant_page.py` only to mend a mistake, never to suit the result, and add every such
+  change to that list. The five files of the test stay as they are: `questions.json`,
+  `prompt.py`, `score.py`, `baseline.py` and `tables.json` in `src/retail/assistant/`. A
+  test on the branch holds their fingerprints.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -1834,6 +1904,11 @@ Update this section with every step.
   into `docs/retailer_test.md`. No page, card or message may read as if this project ran a
   test, offered a discount or sent something: say what a retailer with customers of its own
   would do. The page names no size of a discount and no currency.
+- The page of step 6.3 is written by code from the saved records of the test of the models.
+  Never type into `docs/ask_the_data.md`, into a file of `reports/model_test` or into
+  `reports/model_test/result.json`. The ask-the-data assistant never reads a table about
+  single customers or one of the five tables from which a hidden small count could be worked
+  out, no model is shown a row or a figure, and no model runs on a machine that holds a key.
 - BigQuery's result is the reference. DuckDB is a local test bench.
 - Never sort, rank or cut by a sum of decimal numbers. BigQuery adds in another order on every
   build, so the last digits of such a sum change, and rows that are level change places. Sort by
@@ -2358,6 +2433,20 @@ retail.reports.retailer_test_page` and commit the page with the code. If the pag
 it once more and make sure that it still fits on one sheet: `docs/decisions.md` says how that
 was measured. No name of that module may start with `test`: pytest would run it as a test if a
 test file imported it.
+
+What the pages say about the test of the models of step 6.3 is tested on `main` in
+`tests/test_ask_the_data_pages.py`. That file needs no code of the side branch. It reads the
+saved outcome (`reports/model_test/result.json`), the page that code wrote
+(`docs/ask_the_data.md`) and the saved records. The rule that names the model and the two
+conditions of the verdict are worked out a second time from the tables of the page. The
+records have to be whole: three rounds, four models, 72 records each, with the fingerprint
+that the job printed at their end, and no record may hold more than what a model wrote. And
+the pages typed by hand repeat the outcome, the figures and that BigQuery has not had the last
+word yet: `README.md`, this file and `docs/decisions.md`. After a new scoring those three have
+to be typed anew, for example when BigQuery has had the last word. The tests of the code of
+the assistant, of the page and of the brief (`tests/test_ai_*.py`, `tests/test_assistant_*.py`,
+`tests/test_brief_*.py`) are on the side branch until it is merged. They also write the page
+once more from the records and compare it with `docs/ask_the_data.md`.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four
