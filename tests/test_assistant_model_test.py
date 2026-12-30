@@ -112,6 +112,46 @@ def test_a_record_keeps_what_the_model_wrote_also_when_no_query_came_of_it(try_o
     assert record.picked == ("kpi_weekly",)
 
 
+def test_a_request_without_a_usable_answer_costs_one_question_and_not_the_job(try_out):
+    """The job goes on with the next question, and the record says what happened."""
+    knows = a_model_that_knows_the_answers()
+    with_an_answer = [one for one in DEVELOPMENT if one.has_an_answer]
+    no_pick, no_query = with_an_answer[0], with_an_answer[1]
+
+    def answer(messages, most_tokens):
+        one = question_of(messages)
+        picking = most_tokens == prompt.TOKENS_TO_PICK
+        if (one.id, picking) in ((no_pick.id, True), (no_query.id, False)):
+            raise setting.NoUsableAnswer("The model answered with status 400: too long")
+        return knows(messages, most_tokens)
+
+    records = model_test.answers_of(DEVELOPMENT, LISTED, answer, try_out, say=silent)
+    by_id = {record.id: record for record in records}
+    assert [record.id for record in records] == [one.id for one in DEVELOPMENT]
+    assert by_id[no_pick.id] == model_test.Record(no_pick.id, (), "", ask.NO_REPLY, (), (), 0)
+    assert by_id[no_query.id].picked and by_id[no_query.id].sql == ""
+    assert by_id[no_query.id].refusal == ask.NO_REPLY
+    # Every other question came out as if nothing had happened.
+    untouched = model_test.answers_of(DEVELOPMENT, LISTED, knows, try_out, say=silent)
+    for record, other in zip(records, untouched, strict=True):
+        if record.id not in (no_pick.id, no_query.id):
+            assert (record.picked, record.sql, record.refusal) == (
+                other.picked,
+                other.sql,
+                other.refusal,
+            )
+    # The records read back from a log, like all others.
+    assert model_test.from_log("\n".join(model_test.printed(records))) == records
+
+
+def test_a_model_that_does_not_answer_at_all_stops_the_job(try_out):
+    def answer(messages, most_tokens):
+        raise setting.ModelError("The model did not answer: URLError.")
+
+    with pytest.raises(setting.ModelError, match="did not answer"):
+        model_test.answers_of(DEVELOPMENT, LISTED, answer, try_out, say=silent)
+
+
 def test_the_time_of_a_question_is_the_time_of_its_pick_and_of_its_query(try_out):
     ticks = iter(range(0, 1000, 7))
     (record,) = model_test.answers_of(

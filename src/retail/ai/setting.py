@@ -49,6 +49,15 @@ class ModelError(Exception):
     """The model did not give an answer that can be used."""
 
 
+class NoUsableAnswer(ModelError):
+    """The server of the model answered, and what it sent is no answer to the request.
+
+    That happens, for example, when a request is longer than the model can read. It is a
+    matter of this one request, and the next request may well be answered. A server that
+    does not answer at all is another matter: that raises a plain ModelError.
+    """
+
+
 @dataclass(frozen=True)
 class Setting:
     """Where the model answers, what it is called there, and where its key is found."""
@@ -149,16 +158,18 @@ def ask(
         return text.replace(key, "<the key>") if key else text
 
     if status != 200:
-        raise ModelError(f"The model answered with status {status}: {shown(content)}")
+        raise NoUsableAnswer(f"The model answered with status {status}: {shown(content)}")
     try:
         answer = json.loads(content)
         choice = answer["choices"][0]
         text = choice["message"].get("content") or ""
         stopped_because = str(choice.get("finish_reason") or "")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-        raise ModelError(f"The answer of the model has another form: {shown(content)}") from None
+        raise NoUsableAnswer(
+            f"The answer of the model has another form: {shown(content)}"
+        ) from None
     if not isinstance(text, str):
-        raise ModelError("The answer of the model is not text.")
+        raise NoUsableAnswer("The answer of the model is not text.")
     usage = answer.get("usage") if isinstance(answer, dict) else None
     usage = usage if isinstance(usage, dict) else {}
     timings = answer.get("timings") if isinstance(answer, dict) else None

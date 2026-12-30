@@ -55,6 +55,7 @@ BOTH_SHOPS = (
     "The assistant never reads the two together."
 )
 NO_QUERY = "The model says that the tables cannot answer the question."
+NO_REPLY = "The model gave no answer that can be used."
 MAY_NOT_RUN = "The query that the model wrote may not run. "
 DOES_NOT_RUN = "The query that the model wrote does not run. "
 
@@ -130,7 +131,10 @@ def write(
     written: list[str] = []
     reasons: list[str] = []
     for _ in range(TRIES):
-        answer = ask(messages, prompt.TOKENS_TO_WRITE)
+        try:
+            answer = ask(messages, prompt.TOKENS_TO_WRITE)
+        except setting.NoUsableAnswer:
+            return Draft(question, picked, "", NO_REPLY, tuple(written), tuple(reasons))
         query = prompt.query_from(answer)
         written.append(plain_text(answer))
         if not query:
@@ -159,7 +163,11 @@ def draft(
 ) -> Draft:
     """Let the model pick the tables and write the query, and check what it wrote."""
     question = tidy_question(question)
-    return write(question, pick(question, listed, ask), listed, ask, try_out)
+    try:
+        picked = pick(question, listed, ask)
+    except setting.NoUsableAnswer:
+        return Draft(question, (), "", NO_REPLY)
+    return write(question, picked, listed, ask, try_out)
 
 
 def as_text(one: Draft, model: str) -> str:

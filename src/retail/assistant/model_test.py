@@ -29,7 +29,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from retail.ai import local
+from retail.ai import local, setting
 from retail.assistant import ask, bench, questions, tables
 
 # How a record is printed, and how the end of the records is marked.
@@ -68,9 +68,17 @@ def answers_of(
     """Let the model answer every question: first all picks, then all queries."""
     picked = {}
     seconds = {}
+    # The questions for which the server of the model sent no answer that can be used. It
+    # is a matter of the one request, so the job goes on, as the assistant would for the
+    # next person. A server that does not answer at all stops the job.
+    without_a_reply = set()
     for place, one in enumerate(asked, start=1):
         started = clock()
-        picked[one.id] = ask.pick(ask.tidy_question(one.question), listed, ask_the_model)
+        try:
+            picked[one.id] = ask.pick(ask.tidy_question(one.question), listed, ask_the_model)
+        except setting.NoUsableAnswer:
+            picked[one.id] = ()
+            without_a_reply.add(one.id)
         seconds[one.id] = clock() - started
         say(f"Picked for question {place} of {len(asked)}.")
     drafts = {}
@@ -78,9 +86,11 @@ def answers_of(
     in_turn = sorted(asked, key=lambda one: (picked[one.id], one.id))
     for place, one in enumerate(in_turn, start=1):
         started = clock()
-        drafts[one.id] = ask.write(
-            ask.tidy_question(one.question), picked[one.id], listed, ask_the_model, try_out
-        )
+        question = ask.tidy_question(one.question)
+        if one.id in without_a_reply:
+            drafts[one.id] = ask.Draft(question, (), "", ask.NO_REPLY)
+        else:
+            drafts[one.id] = ask.write(question, picked[one.id], listed, ask_the_model, try_out)
         seconds[one.id] += clock() - started
         say(f"Wrote for question {place} of {len(asked)}.")
     return [

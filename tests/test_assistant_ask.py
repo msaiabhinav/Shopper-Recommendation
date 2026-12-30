@@ -443,6 +443,49 @@ def test_a_good_query_becomes_the_draft(try_out):
     assert model.told[1][0] == prompt.to_write(QUESTION, [LISTED["replay_weekly"]])
 
 
+def failing(problem: Exception, after: int = 0, *answers: str):
+    """A stand-in for a model that answers a few times and then fails."""
+    left = list(answers)
+    asked = []
+
+    def answer(messages: prompt.Messages, most_tokens: int) -> str:
+        asked.append(most_tokens)
+        if len(asked) > after:
+            raise problem
+        return left.pop(0)
+
+    answer.asked = asked
+    return answer
+
+
+def test_a_request_that_the_model_cannot_answer_ends_in_a_draft_without_a_query(try_out):
+    """One request without a usable answer is no reason to fail: the draft says so."""
+    problem = setting.NoUsableAnswer("The model answered with status 400: too long")
+    # While picking.
+    model = failing(problem)
+    assert ask.draft(QUESTION, LISTED, model, try_out) == ask.Draft(QUESTION, (), "", ask.NO_REPLY)
+    assert model.asked == [prompt.TOKENS_TO_PICK]
+    # While writing.
+    model = failing(problem, 1, "replay_weekly")
+    one = ask.draft(QUESTION, LISTED, model, try_out)
+    assert one == ask.Draft(QUESTION, ("replay_weekly",), "", ask.NO_REPLY)
+    # At the second try: what was written before is kept.
+    model = failing(problem, 2, "replay_weekly", REFUSED)
+    one = ask.draft(QUESTION, LISTED, model, try_out)
+    assert (one.sql, one.refusal, one.written) == ("", ask.NO_REPLY, (REFUSED,))
+    assert len(one.reasons) == 1 and one.reasons[0].startswith(ask.MAY_NOT_RUN)
+    # The words of the server are not kept: they are not words about the question.
+    assert "status 400" not in ask.as_text(one, "a model")
+
+
+def test_a_model_that_does_not_answer_at_all_stops_the_draft(try_out):
+    """That is a matter of the machine, and no answer of the model to this question."""
+    problem = setting.ModelError("The model did not answer: URLError.")
+    for after, answers in ((0, ()), (1, ("replay_weekly",))):
+        with pytest.raises(setting.ModelError, match="did not answer"):
+            ask.draft(QUESTION, LISTED, failing(problem, after, *answers), try_out)
+
+
 def test_the_model_is_told_about_the_tables_that_it_picked_and_about_no_other(try_out):
     model = stand_in("kpi_weekly, replay_weekly", GOOD)
     one = ask.draft(QUESTION, LISTED, model, try_out)
