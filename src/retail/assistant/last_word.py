@@ -540,6 +540,11 @@ def collect(
     listed: Mapping[str, tables.Table] | None = None,
 ) -> int:
     """Save the lines of the second look from the log of its job. Returns how many there are."""
+    if is_saved(folder):
+        # The second look is one run, and whatever it gives stands.
+        raise LastWordError(
+            "A second look is saved already. It is one run, and its lines are not written over."
+        )
     if not judged.RUN_NUMBER.fullmatch(run):
         raise LastWordError("The number of the run on GitHub has to be a plain number.")
     sets = questions.load() if sets is None else sets
@@ -786,6 +791,12 @@ def take(
         raise LastWordError(
             "The second look waits for January 2027, when BigQuery's free allowance of a "
             "month starts anew."
+        )
+    if is_saved(folder):
+        # The rules say that the second look is one run. Without this, a person could
+        # start the job once more by hand as soon as its file is on the main branch.
+        raise LastWordError(
+            "The second look has been taken, and its lines are saved. It is one run."
         )
     sets = questions.load() if sets is None else sets
     listed = tables.load() if listed is None else listed

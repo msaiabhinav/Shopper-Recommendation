@@ -505,6 +505,30 @@ def test_the_second_look_does_not_start_if_it_would_read_too_much(monkeypatch):
         last_word.take(NeverAsked(), say=lambda row: None, now=lambda: IN_JANUARY)
 
 
+def test_the_second_look_is_one_run(unchanged):
+    """Once a second look is saved, the job does not start again and nothing takes its place."""
+    folder, _, log = unchanged
+    assert last_word.is_saved(folder)
+    with pytest.raises(last_word.LastWordError, match="has been taken"):
+        last_word.take(NeverAsked(), folder, say=lambda row: None, now=lambda: IN_JANUARY)
+    where = last_word.folder_of(folder)
+    before = {path.name: path.read_bytes() for path in where.iterdir()}
+    assert sorted(before) == sorted([last_word.LINES_FILE, last_word.SOURCE_FILE])
+    with pytest.raises(last_word.LastWordError, match="is saved already"):
+        last_word.collect("\n".join(log), "2", folder)
+    assert {path.name: path.read_bytes() for path in where.iterdir()} == before
+
+
+def test_the_program_does_not_start_once_a_second_look_is_saved(unchanged, monkeypatch, capsys):
+    from google.cloud import bigquery
+
+    folder, _, _ = unchanged
+    monkeypatch.setattr(bigquery, "Client", lambda location: NeverAsked())
+    monkeypatch.setattr(last_word, "NOT_BEFORE", datetime(2000, 1, 1, tzinfo=UTC))
+    assert last_word.main(["--look", "--folder", str(folder)]) == 1
+    assert "Stopped: The second look has been taken" in capsys.readouterr().out
+
+
 # ----------------------------------------------------------------------------------------
 # What is kept
 # ----------------------------------------------------------------------------------------

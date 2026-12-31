@@ -1992,19 +1992,23 @@ shows the tables and how they connect.
   `src/retail/assistant/last_word.py`, its file on GitHub is `.github/workflows/second_look.yml`
   ("Let BigQuery have the last word"), and `src/retail/reports/assistant_page.py` holds what the
   page says for each way in which the job can come out. `docs/decisions.md` tells it under "What
-  happened when the job of the second look was built". **Nothing was read in BigQuery: the job
-  was tried with a stand-in only.** While no second look is saved, the page and the saved
-  outcome come out exactly as they are. **How the one run is started and saved, on or after 1
-  Jan 2027, on the side branch:** add `push` with `branches: ["claude/stage-6"]` and `paths:`
-  the file itself to `second_look.yml`, in a commit that changes nothing else, and push the
-  branch. That starts the job once: never change that file on the branch again afterwards. When
-  the job has ended, save a copy of its log outside the repository and run `uv run python -m
-  retail.assistant.last_word --log <the log> --run <the number of the run>`, then `uv run python
-  -m retail.assistant.judged --result`, then `uv run python -m retail.reports.every_page`. If
-  the log says "Stopped:", nothing was scored: find the cause and start the job again by one
-  more change to its file. Never start it again because of an outcome. Then type the pages anew
-  that repeat the outcome by hand: the row of step 6.3 in "The case in short", the Status of
-  this file, the decisions page and the walkthrough of stage 6, with their tests.
+  happened when the job of the second look was built". **Nothing was read in BigQuery: the job was
+  tried with a stand-in only.** While no second look is saved, the page and the saved outcome come
+  out exactly as they are. **Since 31 Dec 2026 the code holds the rule that the second look is one
+  run:** once a second look is saved, the job does not start again, and `last_word --log` does not
+  write over the saved lines. If the saving itself went wrong, for example with a wrong number of
+  the run, take the folder `reports/model_test/bigquery` away and save the same log again, never
+  the log of another run. **How the one run is started and saved, on or after 1 Jan 2027, on the
+  side branch:** add `push` with `branches: ["claude/stage-6"]` and `paths:` the file itself to
+  `second_look.yml`, in a commit that changes nothing else, and push the branch. That starts the
+  job once: never change that file on the branch again afterwards. When the job has ended, save a
+  copy of its log outside the repository and run `uv run python -m retail.assistant.last_word
+  --log <the log> --run <the number of the run>`, then `uv run python -m retail.assistant.judged
+  --result`, then `uv run python -m retail.reports.every_page`. If the log says "Stopped:",
+  nothing was scored: find the cause and start the job again by one more change to its file. Never
+  start it again because of an outcome. Then type the pages anew that repeat the outcome by hand:
+  the row of step 6.3 in "The case in short", the Status of this file, the decisions page and the
+  walkthrough of stage 6, with their tests.
 - Done on 30 Dec 2026, on the side branch: **the table of the tests holds twelve tests.** Code
   wrote the rows of steps 3.2 and 6.3, as the rules of step 5.2 had foreseen for a later step
   that brings a test. **Eight tests passed, one passed with a caution and three failed.** The
@@ -2716,19 +2720,20 @@ the assistant, of the page and of the brief (`tests/test_ai_*.py`, `tests/test_a
 `tests/test_brief_*.py`) are on the side branch until it is merged. They also write the page
 once more from the records and compare it with `docs/ask_the_data.md`.
 
-The second look at the test of the models is tested in `tests/test_assistant_last_word.py`, on
-the side branch until it is merged. No test reaches BigQuery: a stand-in plays its client, and
-the saved copies of the result tables play its tables. Through the stand-in the second look has
-to give exactly the outcomes of the saved copies, and each different query is put to it once,
-after its trial. A query that the stand-in calls invalid shows no answer, and a known query that
-it does not run keeps the known answer of the saved copies. Seven errors that say nothing about
-a query stop the job, at each of four calls, and so do rows that break off while they are read.
-The log may hold lines and counts and no word of BigQuery. The job may not start before its day
-or above its limit. Lines that were changed, that are missing, that stand at another place or
-that were made from other records are refused. The page is written for five outcomes: no outcome
-changed, outcomes changed, another model, another verdict, a known query that did not run. And
-the file of the job is held to its plan: the key, no model, pinned actions, nothing kept. The
-file takes about six minutes, because each outcome is a whole second look.
+The second look at the test of the models is tested in `tests/test_assistant_last_word.py`, on the
+side branch until it is merged. No test reaches BigQuery: a stand-in plays its client, and the saved
+copies of the result tables play its tables. Through the stand-in the second look has to give
+exactly the outcomes of the saved copies, and each different query is put to it once, after its
+trial. A query that the stand-in calls invalid shows no answer, and a known query that it does not
+run keeps the known answer of the saved copies. Seven errors that say nothing about a query stop the
+job, at each of four calls, and so do rows that break off while they are read. The log may hold
+lines and counts and no word of BigQuery. The job may not start before its day or above its limit.
+Once a second look is saved, the job may not start again, and the saved lines may not be written
+over. Lines that were changed, that are missing, that stand at another place or that were made from
+other records are refused. The page is written for five outcomes: no outcome changed, outcomes
+changed, another model, another verdict, a known query that did not run. And the file of the job is
+held to its plan: the key, no model, pinned actions, nothing kept. The file takes about seven
+minutes, because each outcome is a whole second look.
 
 What the pages say about the trial of the weekly brief and about the weekly run is tested on
 `main` in `tests/test_weekly_brief_pages.py`. That file needs no code of the side branch either.
