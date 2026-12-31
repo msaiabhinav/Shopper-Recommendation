@@ -1,0 +1,178 @@
+# The weekly run: steps 6.1 and 6.2.
+#
+# The project treats the last weeks of the data as if they were happening now. Once in a
+# real week this job moves that replay forward by one week of the data and writes a brief
+# for it: a page for a person to read, kept in the folder briefs/. Nothing is sent to
+# anybody.
+#
+# The run has three jobs on three machines, and they are kept apart on purpose.
+#
+# 1. "The replay moves" holds the key for BigQuery, and no model runs there. It reads where
+#    the replay stood (ops.replay_state), compares the result tables that a brief shows
+#    with their saved copies, moves the replay by one week and adds a line to the run log
+#    (ops.run_log). It reads whole small tables and loads single rows, which BigQuery does
+#    not count as queries. If a table differs from its saved copy, the run stops here.
+# 2. "A model writes the opening paragraph" holds no key and may change nothing. It fetches
+#    a program and one model file, checks their fingerprints against the list in
+#    src/retail/ai/local.py, and starts the model. The model is shown the figures of the
+#    week and writes one paragraph.
+# 3. "The brief is written" may write to the repository, and no model runs there. It works
+#    the figures out again, checks every word of the paragraph again, writes the brief and
+#    saves it. If the paragraph does not pass, or the second job broke off, the brief
+#    appears with its figures only and says so.
+#
+# What the model wrote travels from the second machine to the third as one line of letters
+# and digits in an environment variable. It is never pasted into a command.
+#
+# The job starts by itself on Wednesdays at 09:17 world time, which is the first day of a
+# week of the project. A person can start it by hand as well. A second run in the same real
+# week moves nothing and changes no brief, so a late or repeated run does no harm.
+#
+# The brief is saved with the token that GitHub gives every job. A push with that token
+# starts no other job, so saving a brief reads nothing in BigQuery.
+#
+# The run was tried once from end to end on 30 Dec 2026, on the side branch, before its
+# schedule began. For that one trial this file had a start by a push, which is taken out
+# again. docs/weekly_brief.md says how the brief is made and how it was tried.
+name: Weekly run
+
+on:
+  schedule:
+    - cron: "17 9 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-run
+  cancel-in-progress: false
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  numbers:
+    name: The replay moves
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      cycle: ${{ steps.replay.outputs.cycle }}
+      position: ${{ steps.replay.outputs.position }}
+      real_week: ${{ steps.replay.outputs.real_week }}
+      brief: ${{ steps.replay.outputs.brief }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Move the replay and compare the tables with their saved copies
+        # The log shows counts, days and the names of tables.
+        id: replay
+        run: uv run python -m retail.brief.numbers
+
+  words:
+    name: A model writes the opening paragraph
+    needs: numbers
+    if: ${{ needs.numbers.outputs.brief == 'to write' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      texts: ${{ steps.texts.outputs.texts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Fetch the model, start it and let it write the paragraph
+        # The log shows times and the kinds of fault that the checks found, and no text of
+        # the model.
+        env:
+          POSITION: ${{ needs.numbers.outputs.position }}
+        run: >
+          uv run python -m retail.brief.summary
+          --position "$POSITION"
+          --folder "$RUNNER_TEMP/model"
+          --out "$RUNNER_TEMP/texts.json"
+      - name: Hand what the model wrote to the third machine
+        # A small file with one paragraph or two. It travels as one line of letters and
+        # digits, so that nothing in it can be read as a command.
+        id: texts
+        run: echo "texts=$(base64 -w0 "$RUNNER_TEMP/texts.json")" >> "$GITHUB_OUTPUT"
+
+  brief:
+    name: The brief is written
+    needs: [numbers, words]
+    # Also when the second job broke off: then the brief appears with its figures only.
+    if: ${{ !cancelled() && needs.numbers.result == 'success' && needs.numbers.outputs.brief == 'to write' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      CYCLE: ${{ needs.numbers.outputs.cycle }}
+      POSITION: ${{ needs.numbers.outputs.position }}
+      REAL_WEEK: ${{ needs.numbers.outputs.real_week }}
+    steps:
+      # This copy of the repository keeps the token of the job, because the last step saves
+      # the brief with it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Check the paragraph once more and write the brief
+        # The log shows which file was written and the kinds of fault that the checks
+        # found, and no text of the model.
+        env:
+          TEXTS: ${{ needs.words.outputs.texts }}
+        run: >
+          uv run python -m retail.brief.publish
+          --cycle "$CYCLE"
+          --position "$POSITION"
+          --real-week "$REAL_WEEK"
+      - name: Save the brief in the repository
+        # Only the folder briefs/ is saved. If the branch has moved in the meantime, the
+        # new commits are fetched and the brief is put on top of them.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add briefs
+          if git diff --cached --quiet; then
+            echo "There is no new brief to save."
+            exit 0
+          fi
+          git commit --quiet -m "Weekly brief: round $CYCLE of the replay, week $POSITION of 13"
+          for attempt in 1 2 3; do
+            if git push --quiet origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "The brief is saved in the repository."
+              exit 0
+            fi
+            echo "The branch has moved. Fetching it and trying once more."
+            git pull --quiet --rebase origin "$GITHUB_REF_NAME"
+          done
+          echo "::error::The brief could not be saved in the repository."
+          exit 1

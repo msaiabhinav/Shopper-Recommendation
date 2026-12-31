@@ -217,12 +217,15 @@ vars:
   discount_known_high_from_pieces: 10
   discount_known_medium_from_pieces: 4
   # Step 5.2: the table of every test of the project and its outcome. The tests have the
-  # places 1 to this number, in the order of the steps of the design. One of the places
-  # belongs to the voucher test of another shop, which is kept in a table of its own
+  # places 1 to this number, in the order of the steps of the design. Two of the places
+  # belong to the tests on the data of another shop, the voucher test and the yes or no
+  # rule that was made from it, which are kept in a table of their own
   # (seeds/project_tests_voucher.csv). src/retail/reports/project_tests.py holds the same
-  # two numbers, and a test makes sure that the two agree.
-  project_tests: 10
-  place_of_the_voucher_test: 6
+  # numbers, and a test makes sure that the two agree. The table had ten tests when it was
+  # built, with the voucher test alone at place 6. The tests of steps 3.2 and 6.3 got
+  # their rows afterwards.
+  project_tests: 12
+  places_of_the_voucher_tests: [6, 7]
 
 # What dbt builds from each folder of models, and where it goes.
 # macros/generate_schema_name.sql turns "staging", "marts" and "reporting" into the names of

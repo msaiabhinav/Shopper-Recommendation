@@ -1,0 +1,64 @@
+# The second look at the test of the models: BigQuery has the last word.
+#
+# The test of the ask-the-data assistant was scored on saved copies of the result tables.
+# This job runs every query of that test in BigQuery as well: the known queries, the
+# queries that the models wrote and the queries of the look-up. The same code scores what
+# BigQuery gives. docs/decisions.md has the rules, under "Step 6.3: the second look".
+#
+# One job on one machine. It holds the key for BigQuery, and no AI model runs in it: the
+# queries are the saved ones, and code checks each of them again before BigQuery sees it.
+#
+# The job prints one line for each answer. It prints no row of an answer, no figure of one
+# and no word of BigQuery. It keeps nothing. The lines are saved from its log, with
+#
+#     uv run python -m retail.assistant.last_word --log the_log.txt --run <number>
+#
+# The second look is one run, and it has been taken: run 53012235710 of 31 Dec 2026. A
+# start by a push from the side branch was added to this file for that one run, and taken
+# out again. Its lines are saved in reports/model_test/bigquery.
+#
+# The code takes no second look where one is saved. Started again, the job stops before
+# it asks BigQuery anything.
+name: Let BigQuery have the last word
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  look:
+    name: Run every query of the model test in BigQuery
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Put every query of the test to BigQuery and score what it gives
+        # The log shows one line for each answer, and counts. It shows no row of an
+        # answer, no figure of one and no word of BigQuery.
+        run: uv run python -m retail.assistant.last_word --look

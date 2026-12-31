@@ -7,6 +7,11 @@ that dbt loads into BigQuery for the dashboard: retail.reports.project_tests ask
 of every step for its verdict, on the saved result tables, and this file turns those rows
 into a page. So the page brings no figure and no verdict of its own.
 
+The page was first written for ten tests. The tests of steps 3.2 and 6.3 got their rows
+afterwards, and the sentences that count the tests, that name the tests on another shop's
+data and that say what is no test were changed with them. docs/decisions.md lists each
+change.
+
 Every sentence that depends on an outcome is written for every outcome: a test that passed,
 one that failed, one that passed with a caution, and none of a kind at all.
 tests/test_project_tests.py writes the page once more and compares, so the page and the
@@ -31,7 +36,9 @@ from retail.reports.project_tests import (
     PROBLEMS,
     SEED_OF_H_AND_M,
     SEED_OF_THE_VOUCHER_TEST,
-    STEP_OF_THE_VOUCHER_TEST,
+    STEP_OF_THE_ASSISTANT,
+    STEPS_ADDED_LATER,
+    STEPS_ON_THE_VOUCHER_SHOP,
     ProjectTest,
     in_their_order,
     saved_tests,
@@ -51,9 +58,9 @@ WHAT_A_COLUMN_HOLDS = {
     "step": "the step of the design that ran the test",
     "part": "the part of the project that the step belongs to",
     "test": "what was tested, in a few words",
-    "judged_on": "the weeks, the days or the customers that the test was judged on",
+    "judged_on": "the weeks, the days, the customers or the questions that the test was judged on",
     "what_had_to_hold": "the rule of the test, as it was written down before the result",
-    "result": "what came out, with the shares and the numbers of weeks of the page",
+    "result": "what came out, with the shares and the numbers of weeks or of answers of the page",
     "conditions": "how many things had to hold",
     "conditions_that_hold": "how many of them hold",
     "outcome": f'"{PASSED}", "{FAILED}" or "{PASSED_WITH_A_CAUTION}"',
@@ -124,6 +131,16 @@ def conditions_in_words(row: ProjectTest) -> str:
     )
 
 
+def on_the_voucher_shop(tests: Sequence[ProjectTest]) -> list[ProjectTest]:
+    """The tests on the data of another shop: the voucher test, and the rule made from it."""
+    return [row for row in tests if row.step in STEPS_ON_THE_VOUCHER_SHOP]
+
+
+def of_the_assistant(tests: Sequence[ProjectTest]) -> list[ProjectTest]:
+    """The test that is on no shop's data: the one of the ask-the-data assistant."""
+    return [row for row in tests if row.step == STEP_OF_THE_ASSISTANT]
+
+
 def check_the_rows(tests: Sequence[ProjectTest]) -> None:
     """The page is written only from rows that are whole: every test once, in its order."""
     holds(
@@ -131,8 +148,13 @@ def check_the_rows(tests: Sequence[ProjectTest]) -> None:
         f"The page shows all {NUMBER_OF_TESTS} tests, each once and in the order of the steps.",
     )
     holds(
-        [row.step == STEP_OF_THE_VOUCHER_TEST for row in tests].count(True) == 1,
-        "One of the tests is the voucher test of another shop.",
+        sorted(row.step for row in on_the_voucher_shop(tests)) == sorted(STEPS_ON_THE_VOUCHER_SHOP),
+        "Two of the tests are on the data of another shop: the voucher test, and the yes or "
+        "no rule that was made from it.",
+    )
+    holds(
+        len(of_the_assistant(tests)) == 1,
+        "One of the tests is the test of the ask-the-data assistant.",
     )
     holds(
         len({row.page for row in tests}) == len(tests),
@@ -263,20 +285,26 @@ def no_tests() -> str:
             'still ahead of the best-sellers on the live weeks, the simple rule "part 2 '
             'alone" next to the discount score, and the look at how much is known about the '
             "customers with a yes.",
-            "**What is not built yet.** A later step that brings a test gets a row here, "
-            "such as the yes or no rule on the customers of the voucher shop (step 3.2).",
+            "**The design of a test and the weekly brief.** The second half of step 3.3 is a "
+            "design on paper: the project runs no test, so nothing was judged "
+            "([retailer_test.md](retailer_test.md)). The trial of the weekly brief of step "
+            "6.2 has no pass line and no verdict: it shows what a small model wrote for each "
+            "week of the replay, and a reading by hand that decides nothing "
+            "([weekly_brief.md](weekly_brief.md)).",
         ]
     )
 
 
 def cannot_say(tests: Sequence[ProjectTest]) -> str:
-    voucher_test = next(row for row in tests if row.step == STEP_OF_THE_VOUCHER_TEST)
+    voucher_tests = in_words([str(row.test_order) for row in on_the_voucher_shop(tests)])
+    assistant = of_the_assistant(tests)[0]
     return bullets(
         [
             "**A pass is the pass of a rule, and no proof that something works in a shop.** "
-            "Every test looks back at purchases that were made anyway. Nobody was shown a "
-            "list of products and nobody was offered a discount, so no test here measures "
-            "what a list or a discount changes. The project sends nothing to anybody.",
+            "The tests on H&M's data look back at purchases that were made anyway. Nobody "
+            "was shown a list of products and nobody was offered a discount, so no test on "
+            "that data measures what a list or a discount changes. The project sends "
+            "nothing to anybody.",
             "**Each test has limits that only its own page lists.** A row of this page is a "
             "summary. Before a verdict is used, read the part of its page that says what the "
             "test cannot say.",
@@ -284,10 +312,17 @@ def cannot_say(tests: Sequence[ProjectTest]) -> str:
             f"judged on the same {LIVE_WEEKS} live weeks, one summer of a year that was no "
             "ordinary one. They are three looks at one stretch of time, and not three "
             "independent confirmations.",
-            f"**Test {voucher_test.test_order} is not about H&M's customers.** The voucher "
-            f"test is the data of another shop, published with the paper [DESCN]({PAPER}) "
-            "(KDD 2022). It shows that the method can be checked on a real test with a "
-            "draw, and says nothing about how H&M's customers answer a discount.",
+            f"**Tests {voucher_tests} are not about H&M's customers.** Both are on the data "
+            f"of another shop, published with the paper [DESCN]({PAPER}) (KDD 2022): the "
+            "voucher test, and the yes or no rule that was made from it and judged on its "
+            "customers. They show that the method can be checked on a real test with a "
+            "draw, and say nothing about how H&M's customers answer a discount.",
+            f"**Test {assistant.test_order} is a test of a tool, on questions that its "
+            "builder wrote.** It is on no shop's data: it counts right answers to questions "
+            "about the result tables, and a few of those questions are about the result "
+            "tables of the voucher shop. An answer of the assistant can be wrong, so every "
+            "answer shows its query. The look-up without a model is a low bar, the models "
+            "are small ones, and a larger hosted model was not tried.",
             "**The number of tests that passed is no score of the project.** The tests ask "
             "different things, and some depend on others: the ranked list was looked at "
             "first on weeks that were not unseen, and then judged on the live weeks. Count "
@@ -297,15 +332,19 @@ def cannot_say(tests: Sequence[ProjectTest]) -> str:
 
 
 def the_two_tables(tests: Sequence[ProjectTest]) -> str:
-    on_h_and_m = [row for row in tests if row.step != STEP_OF_THE_VOUCHER_TEST]
+    voucher_tests = on_the_voucher_shop(tests)
+    apart = [row.step for row in voucher_tests + of_the_assistant(tests)]
+    on_h_and_m = [row for row in tests if row.step not in apart]
     columns = [[f"`{name}`", WHAT_A_COLUMN_HOLDS[name]] for name in COLUMNS]
     return "\n\n".join(
         [
             wrap(
                 "The dashboard reads tables and no pages, so the same rows are in BigQuery, "
                 f"in the dataset `reporting`. `{TABLE_OF_H_AND_M}` holds the "
-                f"{in_a_word(len(on_h_and_m))} tests on H&M's data, and "
-                f"`{TABLE_OF_THE_VOUCHER_TEST}` the one test on the data of another shop. "
+                f"{in_a_word(len(on_h_and_m))} tests on H&M's data and the test of the "
+                "ask-the-data assistant, which is on no shop's data, and "
+                f"`{TABLE_OF_THE_VOUCHER_TEST}` the {in_a_word(len(voucher_tests))} tests on "
+                "the data of another shop. "
                 "They are two tables because the voucher test is another company's data, "
                 "which this project keeps apart from H&M's data everywhere. Both have the "
                 "same columns, and the numbers of the tests run through both, so a page of "
@@ -313,7 +352,8 @@ def the_two_tables(tests: Sequence[ProjectTest]) -> str:
             ),
             table(["Column", "What it holds"], columns, words=2),
             wrap(
-                "The sentences in the tables hold shares and numbers of weeks, never a count "
+                "The sentences in the tables hold shares, numbers of weeks and numbers of "
+                "answers of a model, never a count "
                 "of customers. On a build from a tenth of the customers the two tables hold "
                 "the same rows as on a full build: they are loaded from two files, and not "
                 "worked out from the data of that build."
@@ -330,7 +370,9 @@ def can_change() -> str:
             f'The three outcomes and their words, and whether "{PASSED_WITH_A_CAUTION}" is '
             "an outcome of its own.",
             "The order of the tests, the names of the parts, and the words of every sentence.",
-            "Whether the voucher test is shown next to the tests on H&M's data at all.",
+            "Whether the two tests on the data of the voucher shop are shown next to the "
+            "tests on H&M's data at all, and in which of the two tables the test of the "
+            "assistant stands.",
         ]
     )
 
@@ -342,6 +384,10 @@ def how_made(run: str) -> str:
             "result tables and gives the verdict. `src/retail/reports/project_tests.py` asks "
             "each of those checks for its verdict, on the saved result tables, and writes "
             "one row for each test. It decides nothing itself.",
+            "The check of the assistant is the one that reads no result table. Its row is "
+            "written from the saved outcome of the test of the models, "
+            "[result.json](../reports/model_test/result.json), which code works out from "
+            "the saved records of that test.",
             f"The rows go into two files, [{SEED_OF_H_AND_M.name}]"
             f"(../{SEED_OF_H_AND_M.as_posix()}) and [{SEED_OF_THE_VOUCHER_TEST.name}]"
             f"(../{SEED_OF_THE_VOUCHER_TEST.as_posix()}), and dbt loads each into the dataset "
@@ -358,12 +404,16 @@ def how_made(run: str) -> str:
             f"The saved tables were printed by [this run]({REPOSITORY}/actions/runs/{run}).",
             "`uv run python -m retail.reports.project_tests` writes the two files, and `uv "
             "run python -m retail.reports.project_tests_page` writes this page.",
+            "The table held ten tests when it was built, on 29 Dec 2026. The rows of steps "
+            f"{in_words(list(STEPS_ADDED_LATER))} were added afterwards, as its rules had "
+            "foreseen for a later step that brings a test. [decisions.md](decisions.md) says "
+            "when, and which sentences of this page were changed with the two rows.",
         ]
     )
 
 
 def render(tests: Sequence[ProjectTest], run: str) -> str:
-    """The whole page as text, from the rows of all ten tests in their order."""
+    """The whole page as text, from the rows of all tests in their order."""
     check_the_rows(tests)
     blocks = [
         "# Every test of the project, and what came out",
@@ -386,9 +436,11 @@ def render(tests: Sequence[ProjectTest], run: str) -> str:
         ),
         wrap(
             "It is a personal project on the data that H&M published for a competition on "
-            "Kaggle, and H&M has no part in it. One of the tests is not on H&M's data: the "
-            "voucher test of another shop, which is kept apart from H&M's data here as "
-            "everywhere else."
+            "Kaggle, and H&M has no part in it. Two of the tests are not on H&M's data: the "
+            "voucher test of another shop and the yes or no rule that was made from it, "
+            "which are kept apart from H&M's data here as everywhere else. And one test is "
+            "on no shop's data: the test of the ask-the-data assistant, which is judged on "
+            "questions about the result tables."
         ),
         "## In short",
         in_short(tests),

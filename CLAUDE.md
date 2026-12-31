@@ -138,13 +138,13 @@ shows the tables and how they connect.
   the fifteen, and commit it if it changed. Never type into that page. **A seventeenth page,
   `docs/ask_the_data.md`, is written by code as well, since step 6.3, and it reads no result
   table:** `python -m retail.reports.assistant_page` writes it from the saved records of the
-  test of the models, `reports/model_test`. Until the side branch `claude/stage-6` is merged,
-  that command exists on the branch only. A new print of the result tables does not change
+  test of the models, `reports/model_test`. The command came to `main` on 31 Dec 2026, with the
+  merge of the side branch `claude/stage-6`. A new print of the result tables does not change
   the page. Never type into that page or into a file of `reports/model_test`.
   **An eighteenth page, `docs/weekly_brief.md`, is written by code as well, since steps 6.1 and
   6.2:** `python -m retail.reports.brief_page` writes it from the saved records of the trial of
   the brief, `reports/brief_trial`, and from the reading by hand in that folder. The command,
-  the page and the briefs are on the side branch until it is merged. It reads the saved copies
+  the page and the briefs came to `main` with that merge. It reads the saved copies
   of the eight result tables of the brief as well, to write each brief of the trial once more. A
   new print of the result tables changes nothing on the page. If a figure of a brief came out
   differently in a new print, the page would refuse to be written, because a saved brief would
@@ -1340,18 +1340,22 @@ shows the tables and how they connect.
   `docs/decisions.md` tells it under "What happened when the table of tests was built".
   The owner starts the next step. By the order further up, the pages of the dashboard,
   the look-up page and the check of the figures on screen come before step 3.2.
-- What step 5.2 built: **the project put ten questions to a test, and one table sets them
-  side by side.** Seven tests passed, one passed with a caution and two failed. Failed: the
+- What step 5.2 built: **by then the project had put ten questions to a test, and one table
+  sets them side by side.** Seven tests passed, one passed with a caution and two failed.
+  Failed: the
   markdown check of step 1.3, where 2 of the 4 pass lines hold, and the discount score of
   step 3.3, which passed one of its two pass lines and missed the other. Passed with a
   caution: the voucher test of step 3.1. Passed: the tests of steps 2.2, 2.3, 2B.1, 2B.2,
   4.1, 4.2 and 4.3. The step brings no result of its own: each row repeats the verdict of
   the page of its step. `docs/project_tests.md` is the page of the step. It has no chart.
-  The final list of step 5.1 has no row, because it has no test.
+  The final list of step 5.1 has no row, because it has no test. **Two more tests got their
+  rows afterwards, those of steps 3.2 and 6.3, so the table holds twelve tests today.** The
+  item "The table of the tests holds twelve tests" further down has the count of today.
 - The rules of step 5.2 (`docs/decisions.md`, "During stage 5", "Step 5.2"): a test is a
   question whose rule was written down before its result and whose verdict a check in code
-  decides. There are ten, in the order of the steps: 1.3, 2.2, 2.3, 2B.1, 2B.2, 3.1, 3.3,
-  4.1, 4.2 and 4.3. No row: steps 1.2, 2.1 and 5.1, and every read-out that decides
+  decides. There were ten when the rules were written, in the order of the steps: 1.3, 2.2,
+  2.3, 2B.1, 2B.2, 3.1, 3.3, 4.1, 4.2 and 4.3. No row: steps 1.2, 2.1 and 5.1, and every
+  read-out that decides
   nothing. Three outcomes: "passed", "failed" and "passed with a caution", which is a pass
   whose own page carries a caution that code writes under a condition of its own. Limits
   that the rules named in advance are no cautions. For the voucher test "passed" means the
@@ -1361,9 +1365,9 @@ shows the tables and how they connect.
   So the table decides nothing: `src/retail/reports/project_tests.py` asks the check of
   each step for its verdict, on the saved result tables, and stops if its own count of the
   conditions does not agree. The owner can change what counts as a test, the outcomes and
-  their words, what "passed" means for the voucher test, the order, the names of the five
-  parts, the sentences, and whether the voucher test is shown next to the others. A later
-  step that brings a test gets a row: step 3.2 will.
+  their words, what "passed" means for the voucher test, the order, the names of the
+  parts, the sentences, and whether the tests on the voucher shop are shown next to the
+  others. A later step that brings a test gets a row: steps 3.2 and 6.3 did, on 30 Dec 2026.
 - What the table of the tests is not, to say wherever it is shown: a pass is the pass of a
   rule, and no proof that something works in a shop. Nobody was shown a list and nobody was
   offered a discount, and nothing is sent to anybody. Each test has limits that only its
@@ -1372,13 +1376,17 @@ shows the tables and how they connect.
   about H&M's customers. And the number of tests that passed is no score of the project.
 - The files, the SQL and the job of step 5.2: `python -m retail.reports.project_tests`
   writes two files from the saved result tables, `dbt/seeds/project_tests.csv` (the nine
-  tests on H&M's data) and `dbt/seeds/project_tests_voucher.csv` (the voucher test). dbt
+  tests on H&M's data, and since 30 Dec 2026 the test of the assistant) and
+  `dbt/seeds/project_tests_voucher.csv` (the voucher test, and since 30 Dec 2026 the rule for
+  vouchers). dbt
   loads each as it is, into `reporting.project_tests` and `reporting.project_tests_voucher`:
   dbt calls such a file a seed. **They are two tables because the voucher test is another
   company's data.** No table, view or check reads both, and a test makes sure of it. A page
   of the dashboard may set the rows of the two below each other. `dbt/dbt_project.yml`
   names the kind of value of every column (`+column_types`) and holds the two settings
-  `project_tests` (10) and `place_of_the_voucher_test` (6). The two tables are no result
+  `project_tests` (12) and `places_of_the_voucher_tests` (6 and 7). When step 5.2 built the
+  tables they were `project_tests` (10) and `place_of_the_voucher_test` (6). The two tables
+  are no result
   tables: they have no line in `answers.py`, no job prints them, and the result tables stay
   72. On the sample and on the test bench they hold the verdicts of the full data. 36 new
   checks, 773 in all: 34 short ones in `dbt/seeds/seeds.yml`, and two longer ones,
@@ -1418,8 +1426,8 @@ shows the tables and how they connect.
   all, the figure of the check is 0.36 percentage points, with a range from 0.02 to 0.70
   that lies above zero. The verdict stays the one of "Two models", which was named as the
   rule of the step before any result. `docs/voucher_rule.md` is the page of the step, with
-  six charts. The row of the step in the table of the tests is still to come: an item
-  further down says when. The owner started the next step on 30 Dec 2026: the second half of
+  six charts. The row of the step in the table of the tests was written on 30 Dec 2026: an
+  item further down says how. The owner started the next step on 30 Dec 2026: the second half of
   step 3.3, the one-page design of a test, which closes stage 3 with its walkthrough.
 - **Say this wherever the yes or no rule for vouchers is shown: the test cannot tell the rule
   from a random choice, and the simple order by who responds came out ahead of it.** The
@@ -1589,17 +1597,19 @@ shows the tables and how they connect.
   of an answer or of a tenth is left empty by the rule on small groups, its counts could
   be worked out from the other rows and from the totals of step 3.1: never write such a
   number anywhere.
-- Still to do for step 3.2: the row of the step in the table of the tests of the voucher
-  shop (`dbt/seeds/project_tests_voucher.csv`, the setting `project_tests`,
-  `src/retail/reports/project_tests.py` and its tests). Code writes that row, and by the
-  rule that was set in advance its outcome is "failed": only "The rule finds the customers
-  for whom a voucher does more" counts as passed. The row changes files that the data checks
-  read, so its push reads about 18.5 GiB in BigQuery, and "Load the table of tests" 0.35 GiB
-  more. About 985 GiB of the 1,024 GiB that are free in a month had been read in December
-  2026 when step 3.2 was done, and the owner's own dashboard draws on the same allowance.
-  **So the row is added on or after 1 Jan 2027**, when the count starts anew. The owner was
-  told on 29 Dec 2026 and can ask for it at once. Until then the table of the tests holds
-  ten tests, and the pages say "ten".
+- The row of step 3.2 in the table of the tests: written by code on 30 Dec 2026, on the side
+  branch `claude/stage-6`. It stands in the table of the voucher shop
+  (`dbt/seeds/project_tests_voucher.csv`), at place 7, and its outcome is "failed": only "The
+  rule finds the customers for whom a voucher does more" counts as passed. A test that failed
+  carries no caution in the table. So the row says in its result that the two shares with a
+  yes differ by more than chance gives, and where the simple order stands next to the rule.
+  **The row had waited for January**, because a change to the files of the table lets GitHub's
+  checks read about 18.5 GiB in BigQuery, and "Load the table of tests" 0.35 GiB more. About
+  985 GiB of the 1,024 GiB that are free in a month had been read in December 2026 when step
+  3.2 was done, and the owner's own dashboard draws on the same allowance. The owner was told
+  on 29 Dec 2026. **The row came to `main` on 31 Dec 2026, with the merge of the side branch.
+  BigQuery gets it when "Load the table of tests" has run after the merge.** The item "The
+  table of the tests holds twelve tests" further down has the rest.
 - Done: step 3.3, second half (the one-page design of the test a retailer should run, and the
   walkthrough of stage 3) on 30 Dec 2026, started by the owner's "continue" of that day. **The
   step has no test and no verdict, and it brings no result from data**: it is a design on
@@ -1607,8 +1617,9 @@ shows the tables and how they connect.
   nothing to anybody. `docs/retailer_test.md` is the page of the step. It has no chart, one
   small table of arithmetic and 720 words, and it prints on one sheet of paper. Code writes it
   from the saved result tables of steps 3.1, 3.2, 3.3 and 5.1
-  (`src/retail/reports/retailer_test_page.py`). **Stage 3 is finished, apart from the row of
-  step 3.2 in the table of the tests:** `docs/walkthroughs/stage_3.md` is the walkthrough. The
+  (`src/retail/reports/retailer_test_page.py`). **Stage 3 is finished:**
+  `docs/walkthroughs/stage_3.md` is the walkthrough. The row of step 3.2 in the table of the
+  tests was written later on that day. The
   step read nothing in BigQuery and stored nothing: it changed pages, tests and the code of one
   page. The owner starts the next step.
 - **Say this wherever the design of the test is shown: it is a design on paper, and the project
@@ -1687,41 +1698,40 @@ shows the tables and how they connect.
   day: built outside this repository, not finished, not published, and set aside by the
   owner. **What it says of the dashboard was reported from that work and cannot be checked
   from here**, so it shows no picture and no figure of the dashboard. Its sentence on the
-  tests counts them as they were when step 5.2 was built, so it stays true when the two
-  rows of January are added. If the owner takes the dashboard up again, the walkthrough
+  tests counts them as they were when step 5.2 was built, so it stayed true when two more
+  rows were added to the table. If the owner takes the dashboard up again, the walkthrough
   gets its part. The front page still says "The dashboard is still to come.", which is
   true, and tests hold that sentence in place.
-- Stage 6 is being built, and **its code waits on the side branch `claude/stage-6` until January
-  2027.** A change to code or to a job on `main` lets GitHub's checks read about 18.5 GiB in
-  BigQuery, and December's allowance is nearly used up. So in December `main` gets only what
-  reads nothing: the rules on `docs/decisions.md`, pages and saved records. The branch is merged
-  into `main` on or after 1 Jan 2027, in one push, together with the row of step 3.2 in the
-  table of the tests. **Merge it with a merge commit, never squashed and never rebased:** the
-  decisions page names commits of the branch, and they have to stay what they are. On the
-  branch: `src/retail/ai/` (the one setting of the model, and the models that run inside a job),
-  `src/retail/assistant/` (the assistant and its test), `src/retail/brief/` (the weekly brief
-  and the weekly run), the code of the page of step 6.3 (`src/retail/reports/assistant_page.py`)
-  and of the page of steps 6.1 and 6.2 (`src/retail/reports/brief_page.py`), that second page
-  itself (`docs/weekly_brief.md`), the briefs (`briefs/`), their tests (`tests/test_ai_*.py`,
-  `tests/test_assistant_*.py`, `tests/test_brief_*.py`) and four jobs: "Test the models"
+- Stage 6 was built on a side branch, `claude/stage-6`, and **its code came to `main` on 31 Dec
+  2026, with a merge commit.** It had waited on the branch because a change to code or to a job
+  on `main` lets GitHub's checks read about 18.5 GiB in BigQuery, and December's allowance was
+  nearly used up. So in December `main` got only what reads nothing: the rules on
+  `docs/decisions.md`, pages and saved records. Before the merge `main` held the saved records
+  of the test of the models and of its practice runs (`reports/model_test/`), the page of step
+  6.3, and the saved records of the trial of the brief and of its practice runs
+  (`reports/brief_trial/`). The merge brought the rest: `src/retail/ai/` (the one setting of the
+  model, and the models that run inside a job), `src/retail/assistant/` (the assistant, its test
+  and the second look), `src/retail/brief/` (the weekly brief and the weekly run), the code of
+  the page of step 6.3 (`src/retail/reports/assistant_page.py`) and of the page of steps 6.1 and
+  6.2 (`src/retail/reports/brief_page.py`), that second page itself (`docs/weekly_brief.md`),
+  the briefs (`briefs/`), their tests (`tests/test_ai_*.py`, `tests/test_assistant_*.py`,
+  `tests/test_brief_*.py`), the rows of steps 3.2 and 6.3 in the table of the tests, which code
+  had written on the branch on 30 Dec 2026, and five jobs: "Test the models"
   (`.github/workflows/model_test.yml`), "Ask the data" (`.github/workflows/ask_the_data.yml`),
-  "Try the weekly brief" (`.github/workflows/brief_trial.yml`) and "Weekly run"
-  (`.github/workflows/weekly.yml`). On `main` as well, since 30 Dec 2026, because they read
-  nothing: the saved records of the test of the models and of its practice runs
-  (`reports/model_test/`), the page of step 6.3, and the saved records of the trial of the brief
-  and of its practice runs (`reports/brief_trial/`). A push to the branch starts no checks and
-  reads nothing in BigQuery by itself. **Each of the first three jobs starts when its own file
-  changes on the branch: never change `model_test.yml` there again, because that would start the
-  test anew, and change `ask_the_data.yml` there only when a new trial is wanted. Never change
-  `brief_trial.yml` on the branch again either: the trial of the brief has run, and a change
-  would start it anew.** The file of the weekly run had a start by a push for one trial, and it
-  was taken out again. The branch holds one commit of GitHub's bot, which saved the first brief
-  of the weekly run: fetch the branch before you push to it. In the merge of January, take the
-  push trigger and the trial question out of `ask_the_data.yml`, make sure that the push
-  triggers of `model_test.yml` and `brief_trial.yml` cannot start a job from `main`, set
-  `ON_THE_SIDE_BRANCH` in `assistant_page.py` and in `brief_page.py` to `False`, and put the
-  folder `briefs/` on the lists of `which_checks.py`. The side branch has done that last thing
-  already, with its tests, so the merge brings it.
+  "Try the weekly brief" (`.github/workflows/brief_trial.yml`), "Weekly run"
+  (`.github/workflows/weekly.yml`) and "Let BigQuery have the last word"
+  (`.github/workflows/second_look.yml`). **The branch was merged with a merge commit, not
+  squashed and not rebased:** the decisions page names commits of the branch, and they have to
+  stay what they are. **Leave the branch `claude/stage-6` as it is, and push nothing to it.**
+  "Test the models" and "Try the weekly brief" start only when their own file changes on that
+  branch, and each has had its one run: a push to `main` cannot start them, and neither can a
+  person by hand. For the merge, the push trigger and the trial question were taken out of
+  `ask_the_data.yml`, so a person starts "Ask the data" by hand with a question, and the start
+  by a push was taken out of `second_look.yml`. `ON_THE_SIDE_BRANCH` is `False` in
+  `assistant_page.py` and in `brief_page.py`, and the folder `briefs/` is on the lists of
+  `which_checks.py`, so a new brief does not start the data checks. **Since the merge the weekly
+  run saves a brief on `main` every Wednesday, as a commit of GitHub's bot: fetch `main` before
+  you commit, and never change a brief that is written.**
 - Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
   runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
   on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
@@ -1743,15 +1753,16 @@ shows the tables and how they connect.
   the last day of a column of days. It is never shown a row or a figure.
 - The ask-the-data assistant of step 6.3 is made to run as a job on GitHub that a person
   starts by hand with a question, "Ask the data". The answer, the query behind it and the
-  cautions of the tables it read appear on the page of that run. Its two halves are built and
-  tested on the branch (`ask.py` and `run_query.py` in `src/retail/assistant/`), and so is
-  the file of the job, `.github/workflows/ask_the_data.yml`, with tests that hold the two
-  machines apart (`tests/test_assistant_job.py`). **The job was tried once from end to end,
+  cautions of the tables it read appear on the page of that run. Its two halves are `ask.py`
+  and `run_query.py` in `src/retail/assistant/`, the file of the job is
+  `.github/workflows/ask_the_data.yml`, and tests hold the two machines apart
+  (`tests/test_assistant_job.py`). **The job was tried once from end to end,
   on 30 Dec 2026, on the side branch:** asked how many customers are on the final list and
   how many of them have a yes of the discount score, it showed 992,532 and 37,400, the
   figures of the page of step 5.1, with the query and the cautions under them. That was a
-  trial of the two machines and of the way between them, and no test of the model. A person
-  can start the job by hand only once its file is on `main`. The assistant reads 71 of the
+  trial of the two machines and of the way between them, and no test of the model. The file
+  of the job is on `main` since the merge of 31 Dec 2026, so a person who may write to the
+  repository can start the job by hand, on the page "Actions". The assistant reads 71 of the
   78 result tables
   (`src/retail/assistant/tables.json`, which code writes). **Not on its list, and never to
   be put on it:** the two tables of the example customers, and the five tables from which a
@@ -1778,8 +1789,9 @@ shows the tables and how they connect.
   then the one with the smaller file. **The assistant passes its test if that model gave
   more right answers to the judging questions than the look-up, and if at least half of its
   answers were right, over the three rounds together.** The scores are first worked out on
-  the saved copies of the result tables. BigQuery has the last word: on or after 1 Jan 2027 a
-  job runs every query in BigQuery, and where an outcome differs, BigQuery's counts. Do not
+  the saved copies of the result tables. BigQuery has the last word: a job runs every query
+  in BigQuery, and where an outcome differs, BigQuery's counts. The rules said on or after 1
+  Jan 2027, and the owner's words of 31 Dec 2026 moved it to that day. Do not
   change a question, a known answer, the words that a model is told, a setting, the number
   of rounds, the scoring, the look-up, the rule that names the model or the verdict after a
   result is known, unless the owner decides it and the page says so. The code that writes
@@ -1788,14 +1800,15 @@ shows the tables and how they connect.
 - Done: the test of the models of step 6.3 on 30 Dec 2026. **The assistant passes its test**,
   by the two conditions that were set in advance. The selection questions name Nemotron 3.5
   Bolt E4B of NVIDIA: over the three rounds together, 72 of its 108 answers to them were
-  right, and the next model, Qwen2.5 Coder 7B, gave 69. On the judging questions, 75 of the
+  right, and the next model, Qwen2.5 Coder 7B, gave 66. On the judging questions, 75 of the
   108 answers of that model were right, which is 69.4%. 15 were wrong, and 18 times it gave
   no answer. The look-up without a model gave 6 right answers of 108. `docs/ask_the_data.md`
-  is the page of the step. It has no chart. **These scores were worked out on the saved
-  copies of the result tables. BigQuery has the last word on or after 1 Jan 2027, and that
-  has not happened yet.** The row of the test in the table of the tests comes with the push
-  of January as well: until then the table holds ten tests. The owner was told the result on
-  30 Dec 2026.
+  is the page of the step. It has no chart. **These scores are BigQuery's. They were first
+  worked out on the saved copies of the result tables. On 31 Dec 2026 BigQuery had the last
+  word, in run 53012235710, and 12 of the 1,080 outcomes of the test changed.** The model and
+  the verdict are the same. The row of the test in the table of the tests was first written on
+  30 Dec 2026. Code wrote it again on 31 Dec 2026, from the saved outcome, and it says that
+  the answers were scored in BigQuery. The owner was told the first result on 30 Dec 2026.
 - **Say this wherever the assistant or its test is shown: an answer of the assistant can be
   wrong, so every answer shows its query.** On the judging questions the model showed an
   answer 72 times, and 57 of those answers were right, which is 79.2%: about one shown answer
@@ -1807,10 +1820,11 @@ shows the tables and how they connect.
   has limits that only the page of its step lists.
 - Found in the test of step 6.3, and to keep in mind later: **the choice of the model was
   close.** In each round Nemotron 3.5 Bolt E4B gave 24 right answers to the 36 selection
-  questions, and Qwen2.5 Coder 7B gave 23. Each of the two came to the same outcome for
-  every question in all three rounds, so the 72 against 69 is one question of 36, counted
-  three times. On the judging questions the gap is wider: 75 right answers, against 68 for
-  Qwen3 4B, 57 for Qwen2.5 Coder 7B and 35 for Granite 4.2 3B. That decides nothing, and it
+  questions, and Qwen2.5 Coder 7B gave 22. Each of the two came to the same outcome for every
+  question in all three rounds, so the 72 against 66 is two questions of 36, counted three
+  times. On the saved copies it had been 72 against 69, one question. On the judging
+  questions the gap is wider: 75 right answers, against 65 for Qwen3 4B, 57 for Qwen2.5 Coder
+  7B and 35 for Granite 4.2 3B. That decides nothing, and it
   does not speak against the choice. **Where the chosen model stops:** among the judging
   questions with a known answer it was right most often where it had to add up, average or
   divide, 21 times of 24, and least often where two rows or two tables are set against each
@@ -1834,7 +1848,7 @@ shows the tables and how they connect.
   `assistant_page.py` only to mend a mistake, never to suit the result, and add every such
   change to that list. The five files of the test stay as they are: `questions.json`,
   `prompt.py`, `score.py`, `baseline.py` and `tables.json` in `src/retail/assistant/`. A
-  test on the branch holds their fingerprints.
+  test holds their fingerprints, `tests/test_assistant_page.py`.
 - The rules of the weekly brief (step 6.2) and of the weekly run (step 6.1) were written
   down on 30 Dec 2026, before the model wrote for the trial of the brief:
   `docs/decisions.md`, "During stage 6", "Step 6.2: the weekly brief" and "Step 6.1: the
@@ -1869,11 +1883,11 @@ shows the tables and how they connect.
   holds the Google key and runs no model, the second runs the model and holds no key, and
   the third checks the text again, writes the brief and saves it in the repository. A brief
   that is written is never changed. The run is scheduled for Wednesdays at 09:17 world time
-  and can be started by hand. GitHub runs a schedule only from `main`, so it starts with the
-  merge of January. GitHub can start a scheduled run late or drop it, and it switches a
-  schedule off after 60 days without activity in the repository. And the first job fails
-  once Google has stopped the project, which happens if the owner has not activated the full
-  account before about 24 Mar 2027.
+  and can be started by hand. GitHub runs a schedule only from `main`, so the schedule began
+  with the merge of 31 Dec 2026. GitHub can start a scheduled run late or drop it, and it
+  switches a schedule off after 60 days without activity in the repository. And the first
+  job fails once Google has stopped the project, which happens if the owner has not
+  activated the full account before about 24 Mar 2027.
 - Done: step 6.2 (the weekly brief and its trial) and step 6.1 (the weekly run, tried once from
   end to end) on 30 Dec 2026. **All 13 briefs of the trial show a paragraph of the model, each
   written at the first try**, and the checks found no fault in any paragraph. **The trial has no
@@ -1883,13 +1897,12 @@ shows the tables and how they connect.
   259 seconds in all. Read by hand, all 13 paragraphs say what the figures of their briefs say.
   The trial ran in run 52870065999 on the side branch. `docs/weekly_brief.md` is the page of the
   step. Code writes it from the saved records, and it has no chart. **The page, the 13 briefs of
-  the trial (`briefs/trial/`), the first brief of the weekly run and all code are on the side
-  branch until the merge of January.** On `main`: the saved records of the trial and of the four
-  practice runs, the outcome that code worked out from them and the reading by hand, all in
-  `reports/brief_trial/`. The folder `briefs/` is not yet on the lists of `which_checks.py`, so
-  a brief on `main` would start the data checks, and a test on `main` makes sure that none is
-  there before the lists hold the folder. The report of the step tells the owner the outcome and
-  what the owner can change.
+  the trial (`briefs/trial/`), the first brief of the weekly run and all code came to `main` on
+  31 Dec 2026, with the merge of the side branch.** Until then `main` held only the saved
+  records of the trial and of the four practice runs, the outcome that code worked out from them
+  and the reading by hand, all in `reports/brief_trial/`. The folder `briefs/` is on the lists
+  of `which_checks.py` since the merge, so a new brief on `main` does not start the data checks.
+  The report of the step tells the owner the outcome and what the owner can change.
 - **Say this wherever a weekly brief, its paragraph or the trial is shown: the figures are the
   brief, and a paragraph that passes the checks can still leave out what a reader needs.** Code
   checks that a figure stands next to the right words. It cannot check what a sentence means.
@@ -1925,38 +1938,44 @@ shows the tables and how they connect.
   checks, word for word the one of the trial for that week, and the third machine saved the
   first brief of the weekly run on the side branch, as a commit of GitHub's bot. Three tests of
   the branch had taken for granted that the repository holds no weekly brief, and they were
-  mended: no program was changed. **The replay stands at its first place. The first scheduled
-  run comes on the first Wednesday after the merge.** Change a sentence of `brief_page.py` only
-  to mend a mistake, never to suit the outcome, and add every such change to the list on the
-  decisions page. The reading by hand, `reports/brief_trial/read_by_hand.json`, is the one file
-  of that folder that a person types.
+  mended: no program was changed. **The trial left the replay at its first place. The schedule
+  began with the merge of 31 Dec 2026, and its first run is due on Wednesday 6 Jan 2027.**
+  Change a sentence of `brief_page.py` only to mend a mistake, never to suit the outcome, and
+  add every such change to the list on the decisions page. The reading by hand,
+  `reports/brief_trial/read_by_hand.json`, is the one file of that folder that a person types.
 - Done: the walkthrough of stage 6 on 30 Dec 2026, `docs/walkthroughs/stage_6.md`. It tells
   steps 6.3, 6.2 and 6.1 in the order in which they were built. It was written before the
-  things of January 2027 are done, and it says what waits. Until the merge it leads to the
-  page of the weekly brief and to the briefs by full addresses that name a commit of the side
-  branch. **Bring it up to date with the merge of January:** the links, the two rows in the
-  table of the tests, BigQuery's last word and the start of the schedule.
+  things that had waited for January 2027 were done, and it was brought up to date for the
+  merge of 31 Dec 2026: it says that the code is on `main` and that the schedule has begun,
+  and it leads to the page of the weekly brief and to the briefs by plain links. On 31 Dec
+  2026 it was brought up to date for BigQuery's last word on the test of the models as
+  well. **Bring it up to date once more** when the two new rows of the table of the tests
+  are in BigQuery.
 - Done: stage 7 (the case study) on 30 Dec 2026, under the owner's words of that day that the
   project is to be finished without waiting. **The stage adds no result, and it read nothing
   in BigQuery.** Step 7.1: the part "The case in short" at the top of `README.md`, with the
   problem, the data, what was built, one table with the twelve questions that were put to a
   test, what did not work, what the project cannot say, and how it was built. Of the twelve
-  tests, eight passed, one passed with a caution and three failed: the ten of the table of
-  the tests, the rule for vouchers, which counts as failed, and the assistant, which passed
-  on saved copies of the tables. Step 7.2: the material for presenting the project, which the
-  design keeps outside this repository. `docs/walkthroughs/stage_7.md` is the walkthrough. It
-  looks back at the whole project and goes through the design's list of how results are
-  verified, line by line: six of the eight lines hold, one holds in part, and one is open,
-  because nothing in this repository checks a number on a screen. `docs/decisions.md` has the
-  decisions under "During stage 7". All of them are Claude's, and the owner can change each.
-  The report of the stage tells the owner what was made and what the owner can change.
-- **Stage 7 is the last stage, and the build is not complete with it.** Four things wait for
-  January 2027: the merge of the side branch `claude/stage-6`, the two rows in the table of
-  the tests (step 3.2 and step 6.3), BigQuery's last word on the test of the models, and the
-  start of the weekly schedule. Steps 5.3 to 5.5 of the design, the dashboard, the look-up
-  page and their deployment, are built outside this repository, and the owner has set the
-  dashboard aside. With stage 7 the ideas in `docs/improvements.md` no longer wait for a
-  stage, but none of them is started without the owner's word.
+  tests, eight passed, one passed with a caution and three failed. All twelve have a row in
+  the table of the tests: the rule for vouchers counts as failed, and the assistant passed,
+  with BigQuery's last word of 31 Dec 2026. Step 7.2: the material for presenting the
+  project, which the design keeps outside this repository. `docs/walkthroughs/stage_7.md` is
+  the walkthrough. It looks back at the whole project and goes through the design's list of
+  how results are verified, line by line: six of the eight lines hold, one holds in part, and
+  one is open, because nothing in this repository checks a number on a screen.
+  `docs/decisions.md` has the decisions under "During stage 7". All of them are Claude's, and
+  the owner can change each. The report of the stage tells the owner what was made and what
+  the owner can change.
+- **Stage 7 is the last stage, and the build is not complete with it.** Four things had
+  waited for January 2027. Three are done: BigQuery had the last word on the test of the
+  models on 31 Dec 2026, the side branch `claude/stage-6` was merged into `main` on 31 Dec
+  2026, and the weekly schedule began with the merge. One is still to come: the load of the
+  table of the tests into BigQuery with its two new rows (step 3.2 and step 6.3).
+  `docs/decisions.md` tells what happened, under "The things that had waited for January
+  2027". Steps 5.3 to 5.5 of the design, the dashboard, the look-up page and their
+  deployment, are built outside this repository, and the owner has set the dashboard aside.
+  With stage 7 the ideas in `docs/improvements.md` no longer wait for a stage, but none of
+  them is started without the owner's word.
 - The rules of the second look at the test of the models, in which BigQuery has the last word,
   were written down on 30 Dec 2026, before its job was built: `docs/decisions.md`, "During stage
   6", "Step 6.3: the second look". In short. One job on one machine, which holds the key and
@@ -1970,36 +1989,72 @@ shows the tables and how they connect.
   query. The job prints one line for each answer, and no row, no figure and no word of BigQuery.
   Its lines are saved in `reports/model_test/bigquery`, and from then on they are the scores of
   the test: the saved outcome and the page are written from them. **The second look is one run,
-  and whatever it gives stands. The job is started from the side branch, before the merge, on or
-  after 1 Jan 2027: it refuses to start earlier.** The code of the job and of the page for every
+  and whatever it gives stands. The job is started from the side branch, before the merge.** At
+  first it was to run on or after 1 Jan 2027, and the code refused an earlier start. **On 31 Dec
+  2026 the owner asked for the last steps to be quick. Claude read that as "on this day", and the
+  moment in the code was moved to that day, before the job ran:** the last row of the rules on
+  the decisions page tells it. The code of the job and of the page for every
   outcome is pushed to the side branch before the job runs. Do not change a rule of the second
   look after its result is known, unless the owner decides it and the page says so.
-- Built on 30 Dec 2026, on the side branch, and not run: the job of the second look. Its code is
-  `src/retail/assistant/last_word.py`, its file on GitHub is `.github/workflows/second_look.yml`
-  ("Let BigQuery have the last word"), and `src/retail/reports/assistant_page.py` holds what the
-  page says for each way in which the job can come out. `docs/decisions.md` tells it under "What
-  happened when the job of the second look was built". **Nothing was read in BigQuery: the job
-  was tried with a stand-in only.** While no second look is saved, the page and the saved
-  outcome come out exactly as they are. **How the one run is started and saved, on or after 1
-  Jan 2027, on the side branch:** add `push` with `branches: ["claude/stage-6"]` and `paths:`
-  the file itself to `second_look.yml`, in a commit that changes nothing else, and push the
-  branch. That starts the job once: never change that file on the branch again afterwards. When
-  the job has ended, save a copy of its log outside the repository and run `uv run python -m
-  retail.assistant.last_word --log <the log> --run <the number of the run>`, then `uv run python
-  -m retail.assistant.judged --result`, then `uv run python -m retail.reports.every_page`. If
-  the log says "Stopped:", nothing was scored: find the cause and start the job again by one
-  more change to its file. Never start it again because of an outcome. Then type the pages anew
-  that repeat the outcome by hand: the row of step 6.3 in "The case in short", the Status of
-  this file, the decisions page and the walkthrough of stage 6, with their tests.
+- Built on 30 Dec 2026 on the side branch, and run once, on 31 Dec 2026: the job of the second
+  look. Its code is `src/retail/assistant/last_word.py`, its file on GitHub is
+  `.github/workflows/second_look.yml` ("Let BigQuery have the last word"), and
+  `src/retail/reports/assistant_page.py` holds what the page says for each way in which the job
+  can come out. `docs/decisions.md` tells how the job was built and what its run gave, under "What
+  happened when the job of the second look was built". **The one run is run 53012235710 of 31 Dec
+  2026, and 12 of the 1,080 outcomes of the test changed.** Where an outcome differed, BigQuery's
+  counts. The model and the verdict stayed the same. The models and the look-up had written 338
+  different queries. BigQuery ran 333 of them and did not run 5, and a query that BigQuery does
+  not run shows no answer. It also ran all 70 known queries. **Each of the 5 names a column
+  `group`**: BigQuery keeps that word for itself, like `groups` and `new`, and the test bench does
+  not notice. That is Claude's reading of the saved queries, because the log gives no reason. The
+  12 changed outcomes are answers of Qwen3 4B and of Qwen2.5 Coder 7B, and none of the chosen
+  model. **GitHub hides the two braces of every line that a job with the key prints as JSON**,
+  because the key has lines that are a single brace: `last_word.py` puts them back, and the
+  fingerprint that the job printed decides. The lines of the job are saved in
+  `reports/model_test/bigquery`, and the saved outcome, the row of the test in the table of the
+  tests and the page of the step were written again from them. **The second look is one run: never
+  start the job again, and never write over the saved lines.** The code holds that rule since 31
+  Dec 2026: once a second look is saved, the job does not start, and `last_word --log` saves
+  nothing. The start by a push, which was added to `second_look.yml` for the one run, was taken
+  out again before the merge. A person can start the job by hand from `main`, and the code then
+  stops before it asks BigQuery anything. The tests of the job start from a copy of the records
+  without the saved lines, so they pass whatever BigQuery gave, and one test holds the saved
+  outcome and the page to the saved lines. What follows the run had been rehearsed on 31 Dec 2026,
+  on a copy outside the repository, with a stand-in for BigQuery.
+- Done on 30 Dec 2026, on the side branch: **the table of the tests holds twelve tests.** Code
+  wrote the rows of steps 3.2 and 6.3, as the rules of step 5.2 had foreseen for a later step
+  that brings a test. **Eight tests passed, one passed with a caution and three failed.** The
+  yes or no rule for vouchers of step 3.2 stands in the table of the voucher shop, at place 7,
+  with the outcome "failed". The test of the assistant of step 6.3 stands in the first table,
+  at place 12, in a sixth part, "Automation and AI", with the outcome "passed".
+  `project_tests.py` writes that row from the saved outcome of the test of the models,
+  `reports/model_test/result.json`, and the row says where the answers were scored: on saved
+  copies of the result tables, or in BigQuery. **The row was written again on 31 Dec 2026,
+  after the second look, and it says that the answers were scored in BigQuery.** The row of
+  the assistant stands in the first table because its test is a test of a tool: the row holds
+  numbers of answers and nothing of either shop's data. Two of the 36 judging questions and
+  three of the 36 selection questions ask about result tables of the voucher shop, and the
+  page of the table says that a few do. Where the row stands is Claude's decision, and the
+  owner can change it. The setting of dbt that named one place is a list now,
+  `places_of_the_voucher_tests` (6 and 7). No check and no result table was added: 36 checks
+  on the two tables, 855 in all, 78 result tables. `docs/decisions.md` has the decisions and
+  the sentences of the page that were changed with the rows, under "During stage 6", "The two
+  rows that the table of the tests got later". **The rows came to `main` on 31 Dec 2026, with
+  the merge of the side branch. They reach BigQuery only when "Load the table of tests" has
+  run after the merge:** until then `reporting.project_tests` has 9 rows and
+  `reporting.project_tests_voucher` has 1 there. Start that job once GitHub's checks on the
+  merge have passed.
 - **The case study is typed by hand, and `tests/test_case_study.py` holds it to the results.**
   Change a figure or a verdict of "The case in short" only together with what code wrote. Its
   table leads to the summary of each page (`#in-short`), not to the top of the page: tests of
   earlier steps count how often the front page leads to some pages, so add no plain link to
   `docs/simple_lists.md`, `docs/ranked_lists.md`, `docs/judged_lists.md`,
   `docs/voucher_rule.md`, `docs/retailer_test.md` or `docs/project_tests.md` on the front
-  page. When the two rows of January are in the table of the tests, empty
-  `ROW_STILL_TO_COME` in that test, and when BigQuery has had the last word on the test of
-  the models, type the row of step 6.3 anew and change its test with it.
+  page. All twelve tests have a row in the table of the tests since 30 Dec 2026, and the
+  test compares every row of the case study with it. The row of step 6.3 was typed anew on 31
+  Dec 2026, when BigQuery had had the last word on the test of the models, and its test was
+  changed with it.
 - **The case study says who did what:** the owner set the goal, chose the data and the tools
   and decided each change of the frozen design up to stage 5, and Claude wrote the code, the
   SQL and the pages and made the smaller choices and the choices of stages 6 and 7. That the
@@ -2007,14 +2062,14 @@ shows the tables and how they connect.
   report of the stage. If the owner wants the paragraph worded anew or taken out, do that
   first, and change `test_the_case_says_who_did_what` with it.
 - One command writes every result page again, since stage 7: `uv run python -m
-  retail.reports.every_page`. It runs the seventeen commands of the pages in their order and
-  stops at the first that reports a problem. After a new print, run it in place of the
-  seventeen, after `collect_answers`. It was run once on the saved tables on 30 Dec 2026, and
+  retail.reports.every_page`. It runs the commands of the pages in their order and stops at
+  the first that reports a problem. After a new print, run it in place of the single
+  commands, after `collect_answers`. It was run once on the saved tables on 30 Dec 2026, and
   no file changed. Its name ends in `_page.py`, so a change to it skips the data checks like
-  the pages it writes. **On the side branch its list `IN_THIS_ORDER` holds `assistant_page`
-  and `brief_page` as well, nineteen commands in all**, so the merge of January brings them:
-  the test of the command fails as long as a module whose name ends in `_page` is not on
-  the list.
+  the pages it writes. **Its list `IN_THIS_ORDER` held seventeen commands when it was
+  written, and it holds nineteen since the merge of 31 Dec 2026, which brought
+  `assistant_page` and `brief_page`.** The test of the command fails as long as a module
+  whose name ends in `_page` is not on the list.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -2107,8 +2162,8 @@ Update this section with every step.
   included, without the owner's word.
 - The table of the tests of step 5.2 is written by code, like a result page. Never type a
   verdict, an outcome or a sentence into `dbt/seeds/project_tests.csv`,
-  `dbt/seeds/project_tests_voucher.csv` or `docs/project_tests.md`. The row of the voucher
-  test stays in a table of its own, and nothing reads the two tables together.
+  `dbt/seeds/project_tests_voucher.csv` or `docs/project_tests.md`. The rows of the two tests
+  on the voucher shop stay in a table of their own, and nothing reads the two tables together.
 - The design of the test of step 3.3 is a design on paper, and code writes its page. Never type
   into `docs/retailer_test.md`. No page, card or message may read as if this project ran a
   test, offered a discount or sent something: say what a retailer with customers of its own
@@ -2560,10 +2615,16 @@ and the page have to be exactly what the code writes from the saved tables. Ever
 compared with the check of its step, asked directly, and every verdict has to stand in bold
 on the page of its step. Every percentage of a row has to stand on that page too, no row may
 hold a count of customers, and every cell is one line of plain characters. For each of the
-ten tests a result is changed on purpose in a copy of the saved tables, and the row has to
+twelve tests a result is changed on purpose in a copy of the saved tables, or of the saved
+outcome of the test of the models, and the row has to
 follow the check of its step: fewer conditions hold, the outcome becomes "failed", and the
 verdict becomes the other sentence of the page. A voucher test without a fact that lies far
-from zero passes without a caution, and one whose range holds zero fails. A row that does not
+from zero passes without a caution, and one whose range holds zero fails. A rule for vouchers
+whose range lies above zero passes, with a caution if its two shares with a yes differ by more
+than chance gives. An outcome of the test of the models that is not whole, or whose verdict
+does not follow from its counts, is refused. One test holds in view that the table grew by
+the two tests that its rules had foreseen, and how the ten of the first day came out. A row
+that does not
 fit together is refused, and the page is written for every mix of outcomes. dbt loads the two
 files on an empty test bench, the tables have to hold exactly what the files hold, and each
 rule of the two longer checks is broken by itself, twelve faults in all. One test reads dbt's
@@ -2631,8 +2692,9 @@ of 1 to 9 customers, and none is left empty. And the pages typed by hand repeat 
 the figures and the caution of the saved tables, and say that the simple order came out
 ahead: `README.md`, this file, `docs/decisions.md` and `docs/result_tables.md`. After a new
 build of the tables of the rule those four have to be typed anew. One test holds in view that
-the row of the step in the table of the tests is still to come: change that test together
-with the row. After a change to `src/retail/reports/voucher_rule_page.py` or
+the row of the step stands in the table of the tests of the voucher shop, with the outcome
+"failed", and that the pages say so. After a change to
+`src/retail/reports/voucher_rule_page.py` or
 `voucher_rule_charts.py`, run `uv run python -m retail.reports.voucher_rule_page` and commit
 the page and the charts with the code. The code of the page was pushed before any result was
 printed. Change a sentence of it only to mend a mistake, never to suit the result.
@@ -2659,36 +2721,42 @@ it once more and make sure that it still fits on one sheet: `docs/decisions.md` 
 was measured. No name of that module may start with `test`: pytest would run it as a test if a
 test file imported it.
 
-What the pages say about the test of the models of step 6.3 is tested on `main` in
-`tests/test_ask_the_data_pages.py`. That file needs no code of the side branch. It reads the
+What the pages say about the test of the models of step 6.3 is tested in
+`tests/test_ask_the_data_pages.py`. That file needs no code of the assistant: it was on `main`
+while the code still waited on the side branch. It reads the
 saved outcome (`reports/model_test/result.json`), the page that code wrote
 (`docs/ask_the_data.md`) and the saved records. The rule that names the model and the two
 conditions of the verdict are worked out a second time from the tables of the page. The
 records have to be whole: three rounds, four models, 72 records each, with the fingerprint
 that the job printed at their end, and no record may hold more than what a model wrote. And
-the pages typed by hand repeat the outcome, the figures and that BigQuery has not had the last
-word yet: `README.md`, this file and `docs/decisions.md`. After a new scoring those three have
-to be typed anew, for example when BigQuery has had the last word. The tests of the code of
-the assistant, of the page and of the brief (`tests/test_ai_*.py`, `tests/test_assistant_*.py`,
-`tests/test_brief_*.py`) are on the side branch until it is merged. They also write the page
-once more from the records and compare it with `docs/ask_the_data.md`.
+the pages typed by hand repeat the outcome, the figures and that BigQuery has had the last
+word: `README.md`, this file and `docs/decisions.md`. After a new scoring those three have
+to be typed anew, as they were on 31 Dec 2026, when BigQuery had had the last word. The
+tests of the code of the assistant, of the page and of the brief (`tests/test_ai_*.py`,
+`tests/test_assistant_*.py`, `tests/test_brief_*.py`) came to `main` with the merge of 31
+Dec 2026. They also write the page once more from the records and compare it with
+`docs/ask_the_data.md`.
 
-The second look at the test of the models is tested in `tests/test_assistant_last_word.py`, on
-the side branch until it is merged. No test reaches BigQuery: a stand-in plays its client, and
-the saved copies of the result tables play its tables. Through the stand-in the second look has
-to give exactly the outcomes of the saved copies, and each different query is put to it once,
-after its trial. A query that the stand-in calls invalid shows no answer, and a known query that
-it does not run keeps the known answer of the saved copies. Seven errors that say nothing about
-a query stop the job, at each of four calls, and so do rows that break off while they are read.
-The log may hold lines and counts and no word of BigQuery. The job may not start before its day
-or above its limit. Lines that were changed, that are missing, that stand at another place or
-that were made from other records are refused. The page is written for five outcomes: no outcome
-changed, outcomes changed, another model, another verdict, a known query that did not run. And
-the file of the job is held to its plan: the key, no model, pinned actions, nothing kept. The
-file takes about six minutes, because each outcome is a whole second look.
+The second look at the test of the models is tested in `tests/test_assistant_last_word.py`. No test
+reaches BigQuery: a stand-in plays its client, and the saved copies of the result tables play its
+tables. Through the stand-in the second look has to give exactly the outcomes of the saved copies,
+and each different query is put to it once, after its trial. A query that the stand-in calls invalid
+shows no answer, and a known query that it does not run keeps the known answer of the saved copies.
+Seven errors that say nothing about a query stop the job, at each of four calls, and so do rows that
+break off while they are read. The log may hold lines and counts and no word of BigQuery. The job
+may not start before its day or above its limit.
+Once a second look is saved, the job may not start again, and the saved lines may not be written
+over. Lines that were changed, that are missing, that stand at another place or that were made from
+other records are refused. The page is written for five outcomes: no outcome changed, outcomes
+changed, another model, another verdict, a known query that did not run. And the file of the job is
+held to its plan: the key, no model, pinned actions, nothing kept. The file takes about seven
+minutes, because each outcome is a whole second look. Every test starts from a copy of the saved
+records that leaves out the lines of a saved second look, so the file passes before the real second
+look and after it. One test holds the state after it: the saved outcome and the page are then the
+ones that the code makes of the saved lines.
 
-What the pages say about the trial of the weekly brief and about the weekly run is tested on
-`main` in `tests/test_weekly_brief_pages.py`. That file needs no code of the side branch either.
+What the pages say about the trial of the weekly brief and about the weekly run is tested in
+`tests/test_weekly_brief_pages.py`. That file needs no code of the brief either.
 It reads the saved records of the trial and of the four practice runs (`reports/brief_trial/`),
 the outcome that code worked out from them, the reading by hand, and the saved table of the
 weeks of the discount score. The records have to be whole: 13 records with the fingerprint that
@@ -2697,10 +2765,10 @@ has to fit the records, and the reading has to cover exactly the paragraphs that
 test counts a second time in how many briefs the paragraph leaves out the higher of two shares,
 and how many different texts the paragraphs are once their numbers are taken out. And the pages
 typed by hand repeat those figures and tell what happened in its order: `README.md`, this file
-and `docs/decisions.md`. After a new trial those three have to be typed anew. One test makes
-sure that no brief is on `main` before the folder `briefs/` is on the lists of
-`which_checks.py`. The tests of the code of the brief and of its page (`tests/test_brief_*.py`)
-are on the side branch until it is merged. On the branch, the tests of the first machine of the
+and `docs/decisions.md`. After a new trial those three have to be typed anew. One test made sure
+that no brief was on `main` before the folder `briefs/` was on the lists of `which_checks.py`:
+since the merge it has nothing left to hold. The tests of the code of the brief and of its page
+(`tests/test_brief_*.py`) came to `main` with the merge. Those of the first machine of the
 weekly run work in a copy of the saved tables that holds no brief: the repository gets a new
 brief in every real week, so a test that read its folder of briefs would change its answer with
 the weeks.
@@ -2709,13 +2777,13 @@ The walkthrough of stage 6 is typed by hand and tested in `tests/test_walkthroug
 Every figure of its part on the assistant has to stand on `docs/ask_the_data.md` or on
 `docs/final_list.md`. What it says of the test of the models is compared with the saved outcome
 and with the table of the verdict on the page, and what it says of the trial of the brief with
-the saved records of the trial. It has to say what the stage is not, where the code waits, and
-it has to lead to the four runs. Until the merge of January it has to lead to the page of the
-weekly brief by a full address: change that test together with the links.
+the saved records of the trial. It has to say what the stage is not and where the code is, and
+it has to lead to the four runs and, by plain links, to the page of the weekly brief and to the
+list of the briefs.
 
 The case study of stage 7 is typed by hand and tested in `tests/test_case_study.py`. The test
-reads the part "The case in short" of `README.md`. For the ten tests with a row in the table
-of the tests, the verdict has to be the outcome of that row, the link has to lead to the page
+reads the part "The case in short" of `README.md`. For each of the twelve tests, the verdict
+has to be the outcome of its row in the table of the tests, the link has to lead to the page
 that the row names, and every number in the column "What came out" has to be one that code
 wrote for that test. Every figure of a row has to stand on the page that the row leads to. The
 rule for vouchers is compared with its page and the assistant with the saved outcome of the

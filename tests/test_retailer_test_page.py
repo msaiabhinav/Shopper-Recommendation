@@ -1288,16 +1288,17 @@ def test_the_front_page_tells_the_design_and_leads_to_the_page(saved, sides, rea
         "show what a discount changes. The project itself runs no test and sends nothing to "
         "anybody."
     ) in at_the_top
-    # The roadmap: the stage is done, apart from the row of step 3.2 in the table of the tests.
+    # The roadmap: the stage is done. The row of step 3.2 in the table of the tests, which
+    # the roadmap had said to follow in January 2027, was written on 30 Dec 2026 as well.
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
     assert cells_of(stage[0])[1] == (
         "Test read-out, a yes or no targeting rule and the design of a test"
     )
     assert cells_of(stage[0])[2].startswith(
-        "Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in "
-        "January 2027."
+        "Done on 30 Dec 2026. Done: the read-out of a real voucher test"
     )
+    assert "apart from one row" not in stage[0]
     assert stage[0].endswith(
         "Done as well: [the design of the test](docs/retailer_test.md) that a retailer would "
         "have to run, on one page. The project itself runs no test and sends nothing to "
@@ -1319,7 +1320,7 @@ def test_the_status_tells_the_step_and_keeps_its_parts_in_order(saved, sides):
     places = [status.index(head) for head in heads]
     assert places == sorted(places)
     assert all(status.count(head) == 1 for head in heads)
-    assert status.index("- Still to do for step 3.2:") < places[0]
+    assert status.index("- The row of step 3.2 in the table of the tests:") < places[0]
     assert "In progress: step 3.3" not in status
     # Done: what the step is, and that it is a design on paper.
     done = piece_of(status, heads[0], heads[1])
@@ -1330,10 +1331,8 @@ def test_the_status_tells_the_step_and_keeps_its_parts_in_order(saved, sides):
         "sends nothing to anybody."
     ) in done
     assert "`docs/retailer_test.md` is the page of the step. It has no chart" in done
-    assert (
-        "**Stage 3 is finished, apart from the row of step 3.2 in the table of the tests:** "
-        "`docs/walkthroughs/stage_3.md` is the walkthrough."
-    ) in done
+    assert "**Stage 3 is finished:** `docs/walkthroughs/stage_3.md` is the walkthrough." in done
+    assert "The row of step 3.2 in the table of the tests was written later on that day." in done
     assert "The step read nothing in BigQuery and stored nothing" in done
     # What has to be said wherever the design is shown.
     say_this = piece_of(status, heads[1], heads[2])
@@ -1546,10 +1545,15 @@ def test_the_walkthrough_of_stage_3_tells_the_four_steps_and_what_is_still_open(
         in (steps["docs/voucher_test.md"])
     )
     assert "[DESCN](https://arxiv.org/abs/2207.09920) (KDD 2022)" in walkthrough
-    # What is still open: the row of step 3.2, and the owner's answer on the score.
+    # What is still open: the row of step 3.2 in BigQuery, and the owner's answer on the
+    # score. The row itself is written, and BigQuery gets it with the load of January.
     still_open = piece_of(walkthrough, "## What is still open", "## Words used in this stage")
-    assert "The test of step 3.2 gets its row on or after 1 Jan 2027" in still_open
+    assert "**The row of step 3.2 is not in BigQuery yet.**" in still_open
+    assert (
+        "Code wrote the row of the test of step 3.2 in the table of all tests on 30 Dec 2026."
+    ) in still_open
     assert 'its outcome is "failed"' in still_open
+    assert "BigQuery gets the row in January 2027" in still_open
     assert "**How to go on with the discount score.**" in still_open
     assert "Until the owner answers, it stays as it was tested." in still_open
     assert "before about 24 Mar 2027" in still_open

@@ -5,8 +5,11 @@
 Code writes the result pages from the saved result tables in `reports/`. Each page has a
 command of its own, and after a new print of the tables all of them have to run, in a fixed
 order: the fourteen result pages first, then the two files of the table of the tests, then
-the page of that table, and last the page of the test design. This module runs them one
-after the other and stops at the first one that reports a problem.
+the page of that table, and then the page of the test design. The last two are the pages of
+stage 6. They read no result table: the page of the assistant is written from the saved
+records of the test of the models, and the page of the weekly brief from the saved records
+of its trial. This module runs all of them one after the other and stops at the first one
+that reports a problem.
 
 It reads nothing in BigQuery and needs no account and no key, so a fresh clone of the
 repository can run it. If the saved tables are the ones that the pages were written from,
@@ -42,6 +45,8 @@ IN_THIS_ORDER = (
     "project_tests",
     "project_tests_page",
     "retailer_test_page",
+    "assistant_page",
+    "brief_page",
 )
 
 

@@ -1,0 +1,113 @@
+# Ask the data: the assistant of step 6.3.
+#
+# A person starts this job by hand and types a question about the results of the project.
+# The answer, the query behind it and what to keep in mind appear on the page of the run.
+# That page is public, and so is the question.
+#
+# The job has two halves on two machines, and they are kept apart on purpose.
+#
+# 1. "A model writes the query" holds no key. It fetches a program and one model file,
+#    checks their fingerprints against the list in src/retail/ai/local.py, and starts the
+#    model. The model picks the tables and writes one query. Code checks the query and
+#    tries it out on the saved public copies of the result tables.
+# 2. "BigQuery answers" holds the key for BigQuery, and no model runs there. It takes the
+#    draft of the first half as text, checks it all over again, asks BigQuery how much the
+#    query would read, and only then lets it run.
+#
+# The model is the one that the test of the models chose: reports/model_test/result.json.
+# docs/ask_the_data.md says how the assistant works and how it was tested.
+#
+# The question and the draft are handed to the code in environment variables. Neither is
+# ever pasted into a command.
+#
+# Until 31 Dec 2026 the job lived on a side branch. GitHub lets a person start a job by
+# hand only once its file is on the main branch. So the job had one more start there, by
+# a change to this file, with a trial question: how many customers are on the final
+# list, and how many of them have a yes of the discount score. It ran once, on
+# 30 Dec 2026. That was a trial of the two machines and of the way between them, and no
+# test of the model. The start and the question were taken out when the job came to the
+# main branch.
+name: Ask the data
+run-name: "Ask the data: ${{ inputs.question }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: "Your question, in at most 300 characters. It is shown on a public page."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  write:
+    name: A model writes the query
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      draft: ${{ steps.draft.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Fetch the model, start it and let it write the query
+        # The log shows counts, times and the reasons of the checks, and no other text of
+        # the model.
+        env:
+          QUESTION: ${{ inputs.question }}
+        run: >
+          uv run python -m retail.assistant.ask
+          --folder "$RUNNER_TEMP/model"
+          --out "$RUNNER_TEMP/draft.json"
+      - name: Hand the draft to the second machine
+        # The draft is a small file with the question and the query. It travels as one
+        # line of letters and digits, so that nothing in it can be read as a command.
+        id: draft
+        run: echo "draft=$(base64 -w0 "$RUNNER_TEMP/draft.json")" >> "$GITHUB_OUTPUT"
+
+  answer:
+    name: BigQuery answers
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Google secret is saved
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::The repository secret GCP_SERVICE_ACCOUNT_KEY is not saved yet. See docs/setup.md."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Sign in to Google Cloud
+        # Writes the key to a temporary file and tells the tools where it is.
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+      - name: Check the draft once more and let BigQuery answer
+        # The answer is rows of public tables of totals. It goes to the page of the run and
+        # into this log. A query may read 100 MiB at most.
+        env:
+          DRAFT: ${{ needs.write.outputs.draft }}
+        run: |
+          printf '%s' "$DRAFT" | base64 -d > "$RUNNER_TEMP/draft.json"
+          uv run python -m retail.assistant.run_query --draft "$RUNNER_TEMP/draft.json"

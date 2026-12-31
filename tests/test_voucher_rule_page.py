@@ -4107,15 +4107,14 @@ def test_the_front_page_tells_the_result_and_leads_to_the_page_of_the_step(saved
         "that its models had not seen: the test cannot tell the rule from a random choice, "
         "and a simple order of the customers came out ahead of it."
     ) in status
-    # The roadmap says what is done of the stage. Since 30 Dec 2026 that is all of it but
-    # the row of this step in the table of the tests: the design of a test closed the stage.
+    # The roadmap says what is done of the stage. Since 30 Dec 2026 that is all of it: the
+    # design of a test closed the stage, and the row of this step in the table of the tests
+    # was written on that day as well.
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
     assert "In progress" not in stage[0] and "Still to come" not in stage[0]
-    assert (
-        "Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in "
-        "January 2027."
-    ) in stage[0]
+    assert "| Done on 30 Dec 2026. Done: the read-out of a real voucher test" in stage[0]
+    assert "apart from one row" not in stage[0]
     assert (
         "Done as well: a yes or no rule for vouchers, made from the voucher test and judged "
         f"on its customers. {CANNOT_TELL}, a simple order of the customers came out ahead of "
@@ -4137,27 +4136,33 @@ def test_the_front_page_tells_the_result_and_leads_to_the_page_of_the_step(saved
     )
 
 
-def test_the_row_in_the_table_of_the_tests_waits_and_the_pages_say_so(saved):
-    """The row of this step in the table of the tests of the voucher shop is added on or
-    after 1 Jan 2027, when the month's free reading in BigQuery starts anew. Until then the
-    table holds the voucher test alone, and the pages say that the row follows. Change this
-    test together with the row."""
+def test_the_row_in_the_table_of_the_tests_is_written_and_the_pages_say_so(saved):
+    """The row of this step stands in the table of the tests of the voucher shop, next to
+    the voucher test. It had waited: when the step was done, the pages said that the row
+    follows in January 2027, because a change to the files of the table lets GitHub's checks
+    read in BigQuery. Code wrote it on 30 Dec 2026, on the side branch, and the pages say
+    that and what the row says."""
     tables, _ = saved
     seed = (ROOT / "dbt" / "seeds" / "project_tests_voucher.csv").read_text(encoding="utf-8")
     rows = seed.splitlines()
-    assert len(rows) == 2 and rows[1].startswith("6,3.1,")
+    assert len(rows) == 3
+    assert rows[1].startswith("6,3.1,") and rows[2].startswith("7,3.2,")
     # By the rule that was set in advance, only one verdict counts as passed.
-    assert not voucher_rule.the_check(tables).passed
+    check = voucher_rule.the_check(tables)
+    assert not check.passed
+    assert f',failed,"{check.verdict}",' in rows[2] or f",failed,{check.verdict}," in rows[2]
+    assert rows[2].endswith(",voucher_rule.md")
     front_page = (ROOT / "README.md").read_text(encoding="utf-8")
     lines = front_page.splitlines()
     status = " ".join(line.removeprefix(">").strip() for line in lines if line.startswith(">"))
+    assert "The test of the rule for vouchers is one of the three that failed." in status
+    assert "its row follows in January 2027" not in status
     assert (
-        "The test of the rule for vouchers is the eleventh, and its row follows in January 2027."
-    ) in status
-    assert (
-        "An eleventh test, the one of the yes or no rule for vouchers, gets its row in January "
-        "2027. By the rule that was set in advance it counts as failed."
+        "The test of the yes or no rule for vouchers and the test of the ask-the-data "
+        "assistant got their rows afterwards. The test cannot tell the rule for vouchers from "
+        "a random choice. By the rule that was set in advance it counts as failed."
     ) in in_one_line(front_page)
+    # The decisions page keeps what was decided on the day of the step: the row waited.
     decisions = what_the_pages_typed_by_hand_say()["docs/decisions.md"]
     assert "**The row of the step in the table of the tests waits for January.**" in decisions
     assert 'the outcome of this test is "failed"' in decisions
@@ -4165,16 +4170,30 @@ def test_the_row_in_the_table_of_the_tests_waits_and_the_pages_say_so(saved):
     assert "The owner was told in the report of the step and can ask for the row at once." in (
         decisions
     )
-    status = text_of("CLAUDE.md")
-    still_to_do = piece_of(status, "- Still to do for step 3.2:", "- Done: step 3.3, second half")
-    assert 'its outcome is "failed"' in still_to_do
-    assert "**So the row is added on or after 1 Jan 2027**" in still_to_do
-    assert "The owner was told on 29 Dec 2026 and can ask for it at once." in still_to_do
-    assert 'Until then the table of the tests holds ten tests, and the pages say "ten".' in (
-        still_to_do
+    # And it says further down, under stage 6, that the row was written and where it stands.
+    whole = text_of("docs/decisions.md")
+    later = piece_of(
+        whole, "**The two rows that the table of the tests got later.**", "### During stage 7"
     )
+    assert "Code wrote both rows on 30 Dec 2026, on the side branch." in later
+    assert "**The rule for vouchers stands in the table of the voucher shop, at place 7.**" in later
+    assert '**The outcome of the rule for vouchers is "failed".**' in later
+    status = text_of("CLAUDE.md")
+    the_row = piece_of(
+        status, "- The row of step 3.2 in the table of the tests:", "- Done: step 3.3, second half"
+    )
+    assert "written by code on 30 Dec 2026, on the side branch `claude/stage-6`" in the_row
+    assert 'its outcome is "failed"' in the_row
+    assert "**The row had waited for January**" in the_row
+    assert "The owner was told on 29 Dec 2026." in the_row
+    assert (
+        "**The row came to `main` on 31 Dec 2026, with the merge of the side branch. BigQuery "
+        'gets it when "Load the table of tests" has run after the merge.**'
+    ) in the_row
+    assert "holds ten tests" not in the_row
     done = piece_of(status, "- Done: step 3.2", "- **Say this wherever the yes or no rule")
-    assert "The row of the step in the table of the tests is still to come" in done
+    assert "The row of the step in the table of the tests was written on 30 Dec 2026" in done
+    assert "is still to come" not in done
 
 
 def test_the_decisions_page_lists_what_happened_after_the_result_was_known():
@@ -4518,7 +4537,7 @@ def test_the_status_keeps_the_parts_of_this_step_together_and_in_order(saved):
         < status.index("- The rules of step 3.2:")
         < status.index("- What the yes or no rule for vouchers is not")
         < status.index("- The job and the SQL of step 3.2:")
-        < status.index("- Still to do for step 3.2:")
+        < status.index("- The row of step 3.2 in the table of the tests:")
     )
     assert status.count("Done: step 3.2") == 1
     assert "In progress: step 3.2" not in status

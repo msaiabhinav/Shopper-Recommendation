@@ -1139,7 +1139,8 @@ about single customers of that shop, so nothing public reads it.
   voucher test with their place and their tenth in each of the three orders. dbt pastes
   them into each table that uses them. They are not tables in BigQuery, so the second
   picture has no box for them.
-- **The two tables of the tests.** Step 5.2 put the verdicts of the ten tests of the project
+- **The two tables of the tests.** Step 5.2 put the verdicts of the tests of the project,
+  ten by then and twelve today,
   into two small tables of `reporting`, `project_tests` and `project_tests_voucher`. dbt loads
   them from two files of the repository and builds them from no other table. So no arrow leads
   to them, and nothing is built from them.

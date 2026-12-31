@@ -8,8 +8,9 @@ looks back at the whole project and goes through the design's list of how result
 line by line.
 
 **The stage was built on 30 Dec 2026**, after the owner had asked for the rest of the project to be
-finished without waiting. **The build is not complete with it.** Four things wait for January 2027,
-and the dashboard is set aside: the part [What is still open](#what-is-still-open) lists them.
+finished without waiting. **The build is not complete with it.** Four things had waited for January
+2027, and the dashboard is set aside: the part [What is still open](#what-is-still-open) says where
+each of them stands.
 
 It is a personal project on the data that H&M published for a competition on Kaggle, and H&M has no
 part in it. **Nothing is sent to anybody.**
@@ -30,8 +31,9 @@ part in it. **Nothing is sent to anybody.**
   test compares it with what code wrote. The part
   [How the work was checked](#how-the-work-was-checked) says how.
 - **One command for all result pages.** `uv run python -m retail.reports.every_page` runs the
-  seventeen commands that write the result pages, the table of the tests and their charts from the
-  saved result tables, in the order in which they have to run.
+  commands that write the result pages, the table of the tests and their charts from the saved
+  result tables, in the order in which they have to run. There were seventeen when it was written,
+  and there are nineteen since the two pages of stage 6 came to the main branch.
 - **A walkthrough for every stage.** This one is the last. The others:
   [stage 0](stage_0.md), [stage 1](stage_1.md), [stage 2](stage_2.md), [stage 2B](stage_2b.md),
   [stage 3](stage_3.md), [stage 4](stage_4.md), [stage 5](stage_5.md) and [stage 6](stage_6.md).
@@ -62,14 +64,15 @@ part in it. **Nothing is sent to anybody.**
 
 **The case study is typed by hand, and a test holds it to the results.** It checks five things.
 
-- **Every verdict is the one that code wrote.** For the ten tests that have a row in the table of
-  the tests, the verdict of the case study has to be the outcome of that row, and the link has to
+- **Every verdict is the one that code wrote.** For each of the twelve tests, the verdict of the
+  case study has to be the outcome of its row in the table of the tests, and the link has to
   lead to the page that the row names.
 - **Every number of a row is one that code wrote for that test.** The numbers in the column "What
   came out" are compared with the result that the table of the tests holds for the step.
 - **Every figure stands on the page that its row leads to.**
-- **The two tests without a row yet are compared with their own sources.** The rule for vouchers is
-  compared with its page, and the assistant with the saved outcome of the test of the models.
+- **The two tests whose rows came last are compared with their own sources as well.** The rule for
+  vouchers is compared with its page, and the assistant with the saved outcome of the test of the
+  models.
 - **The count of the tests is the count of the rows.** The sentence "eight passed, one passed with a
   caution and three failed" is worked out from the table of the case study itself.
 
@@ -149,7 +152,7 @@ The frozen design ends with eight lines on how results are verified
 | Uplift results come from held-out random-test data. Voucher groups are checked for balance first. | **Holds, with a caution.** The balance was checked first and passed by its line. Its page still names three facts in which the two groups differ by more than chance explains ([voucher_test.md](../voucher_test.md)). |
 | The app is opened in a clean browser by an automated test. Numbers on screen equal the warehouse. | **Open.** The line was written for an app in this repository. The dashboard is built in Power BI outside it and is set aside for now, so nothing in this repository checks a number on a screen. |
 | Every number in a weekly brief is checked by code against the data. | **Holds, in a stricter way.** Code writes every number of a brief itself, and a number in the paragraph of the model has to be one of them. |
-| The assistant is scored on a question set with known answers. | **Holds on saved copies of the tables.** BigQuery has the last word in January 2027 ([ask_the_data.md](../ask_the_data.md)). |
+| The assistant is scored on a question set with known answers. | **Holds.** The answers were first scored on saved copies of the tables, and BigQuery had the last word on 31 Dec 2026 ([ask_the_data.md](../ask_the_data.md)). |
 | A fresh clone rebuilds the results with one documented command. | **Holds in part.** One command writes every result page again from the saved tables, and one command runs every test, with no account and no key. To build the tables themselves anew takes accounts of one's own and five jobs that are started by hand, in the order that the front page lists. One of them, "Build the tables", does all the building and checking. |
 
 ## What a marketing team can take from the whole project
@@ -194,8 +197,9 @@ All of these are Claude's decisions of 30 Dec 2026, and the owner can change eac
 - **One command for all result pages.** It makes the last line of the design's list true as far as
   a fresh clone can go without accounts.
 - **The material for presenting the project stays outside the repository**, as the design says.
-- **The walkthroughs of stages 6 and 7 were written before the things of January.** They are
-  brought up to date when those are done.
+- **The walkthroughs of stages 6 and 7 were written before the things that had waited for
+  January 2027.** They are brought up to date as those are done, the first time on 31 Dec
+  2026, for the merge of the side branch.
 
 ## Where human judgement comes in
 
@@ -214,11 +218,15 @@ inside the free limits of BigQuery and of GitHub Actions through the whole build
 
 ## What is still open
 
-- **January 2027, four things.** The code of stage 6 moves from its side branch to `main`. The table
-  of the tests gets its eleventh and twelfth row, for the rule for vouchers and for the assistant.
-  BigQuery has the last word on the scores of the test of the models. And the weekly run starts on
-  its schedule. They wait because a change to code on `main` lets GitHub's checks read in BigQuery,
-  and the free allowance of December is nearly used up.
+- **The four things that had waited for January 2027.** Three are done. BigQuery had the last
+  word on the scores of the test of the models on 31 Dec 2026. The code of stage 6 moved from its
+  side branch to `main` on 31 Dec 2026, and the weekly run is on its schedule since then: its
+  first scheduled run is due on Wednesday 6 Jan 2027. One is still to come. The table of the
+  tests in BigQuery gets its eleventh and twelfth row, for the rule for vouchers and for the
+  assistant: code wrote both rows on 30 Dec 2026. They had waited because a change to code on
+  `main` lets GitHub's checks read in BigQuery, and the free allowance of December was nearly
+  used up. On 31 Dec 2026 the owner asked for the last steps to be quick, so they were done on
+  that day.
 - **The dashboard, the customer look-up page and their deployment.** These are steps 5.3 to 5.5
   of the design. They are built outside this repository, and the owner has set the dashboard
   aside for now. [The walkthrough of stage 5](stage_5.md) says where they stand.
@@ -238,5 +246,6 @@ inside the free limits of BigQuery and of GitHub Actions through the whole build
 
 ## Next
 
-Nothing new is started without the owner. The four things of January are planned for the first days
-of the month, and this walkthrough and the one of stage 6 are brought up to date with them.
+Nothing new is started without the owner. Of the four things that had waited for January 2027,
+BigQuery's last word, the merge and the weekly schedule are done since 31 Dec 2026. This
+walkthrough and the one of stage 6 are brought up to date once more when the last one is done.

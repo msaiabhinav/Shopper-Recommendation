@@ -211,8 +211,9 @@ judged on the same 12 weeks, so they are three looks at one stretch of time. And
 of tests that passed is no score of the project.
 
 **Two more tests came after this step.** The yes or no rule for vouchers of stage 3 was
-judged after the table was built, and so was the ask-the-data assistant of stage 6. Their
-rows are added in January 2027. The final list has no row, because it has no test.
+judged after the table was built, and so was the ask-the-data assistant of stage 6. Code
+wrote their rows on 30 Dec 2026, so [the table](../project_tests.md) holds twelve tests since
+then. The final list has no row, because it has no test.
 
 ## Where the dashboard and the look-up page stand
 
@@ -329,8 +330,9 @@ for the checks of the table of the tests.
   no table shows it. The stricter rule waits for the owner.
 - **The dashboard**, which the owner set aside, and with it the public look-up page and the
   check of the figures on screen.
-- **Two rows of the table of the tests**, for the rule for vouchers and for the assistant.
-  They are added in January 2027.
+- **The two later rows of the table of the tests are not in BigQuery yet.** Code wrote the
+  rows for the rule for vouchers and for the assistant on 30 Dec 2026. BigQuery gets them in
+  January 2027, when the table is loaded again.
 
 ## Words used in this stage
 

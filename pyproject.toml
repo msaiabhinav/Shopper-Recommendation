@@ -6,6 +6,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "dbt-bigquery>=1.12,<2",
     "dbt-core>=1.12,<2",
+    # The ask-the-data assistant reads every query with DuckDB's parser before BigQuery
+    # sees it, and its test scores answers on saved copies of the result tables.
+    "duckdb>=2.0,<3",
     # The load job talks to BigQuery directly. Everything after loading goes through dbt.
     "google-cloud-bigquery>=3.47,<4",
     "kaggle>=2.2,<3",

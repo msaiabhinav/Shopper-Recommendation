@@ -9,11 +9,13 @@ marketing team, and a weekly run that moves the project one week on.
 questions with known answers. The brief was tried on all 13 weeks that the project plays
 again. The weekly run was tried once from end to end, and it saved its first brief.
 
-**Two things are still to come, both in January 2027.** The scores of the test of the
-assistant were worked out on saved copies of the result tables, and BigQuery has the last
-word on them. And the code of the stage waits on a side branch, so the weekly schedule
-begins only when that branch is merged. This page says why, and it will be brought up to
-date when both have happened.
+**The code of the stage came to the main branch on 31 Dec 2026.** Until then it had
+waited on a side branch, and the part "What it cost" says why. Since that day a person
+can start the assistant by hand, and the weekly run is on its schedule. **BigQuery had
+the last word on 31 Dec 2026.** The scores of the test of the assistant were first worked
+out on saved copies of the result tables. Then a job ran every query in BigQuery as well,
+and 12 of the 1,080 outcomes changed. Where an outcome differed, BigQuery's counts. The
+model and the verdict stayed the same. The figures on this page are BigQuery's.
 
 **Nothing is sent to anybody.** An answer of the assistant appears on a page of GitHub, and a
 brief is a page in this repository, for a person to read.
@@ -26,9 +28,9 @@ before it. Each of them is written down as Claude's, and the owner can change ea
 
 | Step | What it was | Where it stands |
 | --- | --- | --- |
-| 6.3 | The ask-the-data assistant, and a test that names its AI model and judges it | Built and tested on 30 Dec 2026. The assistant passed its test. BigQuery has the last word in January 2027 |
+| 6.3 | The ask-the-data assistant, and a test that names its AI model and judges it | Built and tested on 30 Dec 2026. The assistant passed its test. BigQuery had the last word on 31 Dec 2026 |
 | 6.2 | The weekly brief, and a trial in which the model writes for all 13 weeks | Built and tried on 30 Dec 2026. The trial has no pass line and no verdict |
-| 6.1 | The weekly run, which moves the project one week on and writes that week's brief | Built, and tried once from end to end on 30 Dec 2026. Its schedule begins in January 2027 |
+| 6.1 | The weekly run, which moves the project one week on and writes that week's brief | Built, and tried once from end to end on 30 Dec 2026. Its schedule began on 31 Dec 2026 |
 
 Step 6.3 was built first, though it has the highest number: the brief of step 6.2 is written
 by the model that the test of step 6.3 names.
@@ -55,25 +57,24 @@ write for all 13 weeks once. The weekly run then wrote the brief of its first we
 second runs the model and holds no key. The third checks the text again and saves the brief.
 Where the run stands is kept in a small dataset of its own in BigQuery, `ops`.
 
-**Two more pages that code writes.** [Asking the data](../ask_the_data.md) is on the main
-branch. The page on
-[the weekly brief](https://github.com/msaiabhinav/Shopper-Recommendation/blob/aa3f759772cca99499be24cddebbbf9c9ca6981a/docs/weekly_brief.md)
-waits on the side branch, with the briefs and the code.
+**Two more pages that code writes.** [Asking the data](../ask_the_data.md) and [the weekly
+brief](../weekly_brief.md).
 
-**Where the code is.** The code of the stage, its tests and its four jobs are on the branch
-`claude/stage-6` until January 2027. On the main branch are the rules of every step, the
-saved records of the test and of the trial, the page on the assistant, and tests that
-compare the pages typed by hand with those records. The part "What it cost" says why.
+**Where the code is.** The code of the stage, its tests and its jobs are on the main branch
+since 31 Dec 2026, in `src/retail/ai`, `src/retail/assistant` and `src/retail/brief`. Until
+then they had waited on the branch `claude/stage-6`, and the main branch had held the rules
+of every step, the saved records of the test and of the trial, the page on the assistant,
+and tests that compare the pages typed by hand with those records. The part "What it cost"
+says why.
 
 ## See it yourself
 
 - [Asking the data](../ask_the_data.md): how the assistant works, the test, the verdict, and
   what became of every question.
-- [The weekly brief](https://github.com/msaiabhinav/Shopper-Recommendation/blob/aa3f759772cca99499be24cddebbbf9c9ca6981a/docs/weekly_brief.md):
+- [The weekly brief](../weekly_brief.md):
   what a brief holds, the six checks, every paragraph of the trial, and the reading by hand.
-- [The list of the briefs](https://github.com/msaiabhinav/Shopper-Recommendation/blob/aa3f759772cca99499be24cddebbbf9c9ca6981a/briefs/README.md):
-  the first brief of the weekly run. The 13 briefs of the trial lie next to it, in the folder
-  `briefs/trial`.
+- [The list of the briefs](../../briefs/README.md): the briefs of the weekly run, one more in every
+  real week. The 13 briefs of the trial lie next to them, in the folder `briefs/trial`.
 - [The decisions](../decisions.md#during-stage-6): every rule of the three steps, written
   down before its result, and what happened when the test and the two trials ran.
 - Four runs on the page "Actions" of the repository. Their logs are public:
@@ -83,8 +84,9 @@ compare the pages typed by hand with those records. The part "What it cost" says
   and [the weekly run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52871974882).
   A log shows what a model wrote. It never shows a row of a table.
 
-Until the branch is merged, nobody can start the assistant by hand: GitHub offers that only
-for a job whose file is on the main branch.
+Since 31 Dec 2026 the assistant can be started by hand, on the page "Actions" of the
+repository, under "Ask the data". GitHub offers that to people who may write to the
+repository, so a visitor can read the runs and cannot start one.
 
 ## How the work was checked
 
@@ -125,8 +127,8 @@ count that no page may show could be worked out. An answer shows no count of 1 t
 customers. A brief reads eight tables of totals and refuses to write such a count. And a
 table of the retailer and a table of the voucher shop are never read together.
 
-**The pages typed by hand are compared with the records.** Two tests on the main branch read
-the saved records and make sure that the front page, the decisions page and the notes of the
+**The pages typed by hand are compared with the records.** Two tests read the saved records
+and make sure that the front page, the decisions page and the notes of the
 project repeat what the records say.
 
 ## Step 6.3: ask the data
@@ -157,8 +159,8 @@ the table whose description fits the words of the question best.
 
 **The selection questions name Nemotron 3.5 Bolt E4B of NVIDIA.** Over the three rounds
 together, 72 of its 108 answers to them were right, which is 66.7%. The next model,
-Qwen2.5 Coder 7B, gave 69. The choice was close: it is one question of 36, counted three
-times.
+Qwen2.5 Coder 7B, gave 66. The choice was close: it is two questions of 36, counted
+three times.
 
 **The assistant passes its test.** On the judging questions, 75 of the 108 answers of that
 model were right, which is 69.4%. 15 were wrong, and 18 times it gave no answer. The look-up
@@ -186,9 +188,16 @@ their thinking switched off. A larger hosted model was not tried. And a right qu
 proof that an answer is understood rightly: every figure has limits that only the page of
 its step lists.
 
-**BigQuery has not had the last word yet.** The scores come from the saved copies of the
-result tables. In January 2027 a job runs every query in BigQuery, and where an outcome
-differs, BigQuery's counts. If that changes the model or the verdict, the pages will say so.
+**BigQuery has had the last word.** The scores were first worked out on the saved copies of
+the result tables. On 31 Dec 2026 a job ran every query in BigQuery as well ([run
+53012235710](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/53012235710)),
+and 12 of the 1,080 outcomes changed. None of them is an answer of the chosen model. Where an
+outcome differed, BigQuery's counts. The model and the verdict stayed the same.
+
+**Why the last word was worth having.** All the changed outcomes come from queries that name a
+column `group`. BigQuery keeps that word for itself and refuses such a query. The local
+database, on which the scores were first worked out, had let it through. A test bench can be
+kinder than the warehouse. That is why BigQuery's result is the reference in this project.
 
 ## Step 6.2: the weekly brief
 
@@ -269,9 +278,9 @@ same in every digit and moved the run to its first place, the week from 1 Jul 20
 model wrote a paragraph that passed the checks, word for word the one of the trial for that
 week. The third machine saved the first brief. The run took two minutes.
 
-**The schedule has not begun.** GitHub starts a scheduled job only from the main branch. So
-the first scheduled run comes on the first Wednesday after the branch is merged, and the
-start by a push that the trial needed was taken out again.
+**The schedule began on 31 Dec 2026.** GitHub starts a scheduled job only from the main
+branch, so the schedule began when the code came there. The start by a push that the trial
+had needed was taken out again. The first scheduled run is due on Wednesday 6 Jan 2027.
 
 **What can stop it.** GitHub can start a scheduled run late, or drop it. It switches a
 schedule off after 60 days without activity in the repository, and its own page does not say
@@ -335,7 +344,7 @@ By Claude, and the owner can change each of them:
 - What a brief shows, what the model is handed, the six checks and the two tries.
 - The trial of the brief has no pass line.
 - The weekly run moves the project one week on, checks the tables and builds nothing anew.
-- The code waits on a side branch until January 2027.
+- The code waited on a side branch until 31 Dec 2026.
 
 ## Where human judgement comes in
 
@@ -360,18 +369,21 @@ models are free to use, and no account or key was needed.
 **Next to nothing in BigQuery.** The trial of the assistant ran one query on one small
 table. The weekly run compared its eight tables without running a query. The test of the
 models and the trial of the brief read nothing in BigQuery: their models never reach it.
+BigQuery's last word on the test read about 4 GiB.
 
 **The side branch is the price of December.** A change to code or to a job on the main
 branch lets GitHub's checks read data in BigQuery, and the free allowance of December was
-nearly used up. So in December the main branch got only what reads nothing: rules, pages,
-saved records and tests of the pages. The code follows in January, in one push.
+nearly used up. So the main branch at first got only what reads nothing: rules, pages,
+saved records and tests of the pages. The code was to follow in January. On 31 Dec 2026
+the owner asked for the last steps to be quick, and it followed on that day, in one push.
 
 ## What is still open
 
-- **BigQuery's last word on the test of the assistant**, in January 2027.
-- **The merge of the side branch**, in January 2027, with which the weekly schedule begins
-  and a person can start the assistant by hand. The row of the test of the assistant in the
-  table of all tests comes with it.
+- **The first scheduled run of the weekly run**, due on Wednesday 6 Jan 2027. The side
+  branch was merged on 31 Dec 2026, so the schedule has begun.
+- **The table of all tests in BigQuery.** The row of the test of the assistant was
+  written on the side branch on 30 Dec 2026 and came to the main branch with the merge.
+  BigQuery gets it when the job "Load the table of tests" has run.
 - **Whether the schedule stays alive** can only be seen after its first 60 days.
 - **For the owner:** whether a larger hosted model should be tried, whether the model of
   NVIDIA that was left out should be added, and whether the brief keeps its paragraph.
@@ -401,5 +413,6 @@ saved records and tests of the pages. The code follows in January, in one push.
 ## Next
 
 Stage 7 is the case study: the front page of the repository, told with the real results, and
-the material for presenting the project. In January 2027 the side branch is merged, BigQuery
-has the last word on the test of the assistant, and this page is brought up to date.
+the material for presenting the project. On 31 Dec 2026 the side branch was merged, and this
+page was brought up to date for it. BigQuery had the last word on the test of the assistant
+on 31 Dec 2026, and this page was brought up to date for that as well.

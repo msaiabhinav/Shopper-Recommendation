@@ -327,6 +327,12 @@ Noted after the result of step 6.3:
   are set against each other. Worked examples of such queries in the words that a model is
   told might help. That is a new wording, so it would need new questions as well.
 
+- A safety check for the words that BigQuery keeps for itself. When BigQuery had the last word
+  on the test, it refused five of the queries. Each of them names a column `group`, which
+  BigQuery does not take as a name. The safety checks could refuse such a query on the first
+  machine and say why, and the model would get its second try. It would change what an answer
+  of the test is, so the test would need a new run.
+
 Noted in steps 6.1 and 6.2, the weekly run and the weekly brief:
 
 - A replay in which the models learn again. In the weekly run no model learns: the scores

@@ -121,11 +121,12 @@ def test_the_walkthrough_says_what_is_still_open():
     still_open = in_one_line(part_of(text, "## What is still open"))
 
     for sentence in (
-        "**January 2027, four things.**",
-        "The code of stage 6 moves from its side branch to `main`.",
+        "**The four things that had waited for January 2027.**",
+        "The code of stage 6 moved from its side branch to `main` on 31 Dec 2026",
+        "the weekly run is on its schedule since then",
+        "its first scheduled run is due on Wednesday 6 Jan 2027",
         "its eleventh and twelfth row",
-        "BigQuery has the last word on the scores of the test of the models.",
-        "And the weekly run starts on its schedule.",
+        "BigQuery had the last word on the scores of the test of the models on 31 Dec 2026.",
         "the owner has set the dashboard aside for now",
         "Before about 24 Mar 2027 the owner has to activate the full account",
     ):

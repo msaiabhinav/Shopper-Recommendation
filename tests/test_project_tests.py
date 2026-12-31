@@ -13,6 +13,10 @@ project_tests_page.py). These tests make sure of four things:
 
 The copies with a changed result feed no page and no table: they only show that the code
 would say something else if a result were something else.
+
+The table held ten tests when it was built, on 29 Dec 2026. The tests of steps 3.2 and 6.3
+got their rows afterwards. So the pages typed by hand tell two things, and these tests hold
+both in place: what the table held when step 5.2 built it, and what it holds today.
 """
 
 from __future__ import annotations
@@ -33,6 +37,8 @@ import yaml
 from local_bench import DBT_PROJECT, run_dbt
 
 from retail import which_checks
+from retail.assistant import judged
+from retail.assistant import score as score_of_the_models
 from retail.reports import (
     answers,
     customer_groups,
@@ -48,6 +54,8 @@ from retail.reports import (
     simple_lists,
     voucher_page,
     voucher_readout,
+    voucher_rule,
+    voucher_rule_page,
 )
 from retail.reports.customer_groups import FREQUENT, GONE, OCCASIONAL, REGULAR
 from retail.reports.findings import FindingsError
@@ -61,10 +69,16 @@ from retail.reports.project_tests import (
     PASSED,
     PASSED_WITH_A_CAUTION,
     PLACE_OF_THE_VOUCHER_TEST,
+    PLACES_OF_THE_VOUCHER_TESTS,
     SEED_OF_H_AND_M,
     SEED_OF_THE_VOUCHER_TEST,
+    STEP_OF_THE_ASSISTANT,
+    STEP_OF_THE_VOUCHER_RULE,
     STEP_OF_THE_VOUCHER_TEST,
     STEPS,
+    STEPS_ADDED_LATER,
+    STEPS_ON_THE_VOUCHER_SHOP,
+    STEPS_WHEN_THE_TABLE_WAS_BUILT,
     ProjectTest,
     ProjectTestsError,
     in_their_order,
@@ -78,6 +92,12 @@ TABLE_OF_THE_VOUCHER_TEST = SEED_OF_THE_VOUCHER_TEST.stem
 
 Row = dict[str, object]
 Tables = dict[str, list[Row]]
+
+# The table as step 5.2 built it on 29 Dec 2026, which the pages on that step still tell:
+# ten tests in five parts, nine of them on H&M's data and one on the data of another shop.
+TESTS_WHEN_BUILT = len(STEPS_WHEN_THE_TABLE_WAS_BUILT)
+PARTS_WHEN_BUILT = PARTS[:-1]
+COUNTED_WHEN_BUILT = "Seven tests passed, one passed with a caution and two failed."
 
 
 def text_of(name: str) -> str:
@@ -119,11 +139,17 @@ def voucher_test(saved) -> Tables:
 
 
 @pytest.fixture(scope="module")
-def today(saved) -> list[ProjectTest]:
-    """All ten tests as the saved tables give them today, in their order."""
+def model_test() -> dict[str, object]:
+    """The saved outcome of the test of the models, as code wrote it from the saved records."""
+    return project_tests.saved_outcome_of_the_model_test(ROOT)
+
+
+@pytest.fixture(scope="module")
+def today(saved, model_test) -> list[ProjectTest]:
+    """All twelve tests as the saved tables give them today, in their order."""
     h_and_m, voucher_test, _ = saved
     return in_their_order(
-        project_tests.tests_on_h_and_m(h_and_m),
+        project_tests.tests_on_h_and_m(h_and_m) + project_tests.the_assistant(model_test),
         project_tests.test_on_the_voucher_shop(voucher_test),
     )
 
@@ -162,25 +188,46 @@ def test_the_page_is_what_the_code_writes_from_the_saved_tables(saved, today):
     assert f"/actions/runs/{run})" in PAGE.read_text(encoding="utf-8")
 
 
-def test_the_files_hold_the_ten_tests_in_the_order_of_the_steps(today):
+def test_the_files_hold_the_twelve_tests_in_the_order_of_the_steps(today):
     assert [row.step for row in today] == list(STEPS)
     assert [row.test_order for row in today] == list(range(1, NUMBER_OF_TESTS + 1))
-    h_and_m = rows_of((ROOT / SEED_OF_H_AND_M).read_text(encoding="utf-8"))
-    voucher_test = rows_of((ROOT / SEED_OF_THE_VOUCHER_TEST).read_text(encoding="utf-8"))
-    # Nine tests on H&M's data in one file, and the one test on another shop's data in the
-    # other. No test is in both, and none is missing.
-    assert [row["step"] for row in voucher_test] == [STEP_OF_THE_VOUCHER_TEST]
-    assert [row["step"] for row in h_and_m] == [
-        step for step in STEPS if step != STEP_OF_THE_VOUCHER_TEST
+    first_file = rows_of((ROOT / SEED_OF_H_AND_M).read_text(encoding="utf-8"))
+    voucher_tests = rows_of((ROOT / SEED_OF_THE_VOUCHER_TEST).read_text(encoding="utf-8"))
+    # Nine tests on H&M's data and the test of the assistant in one file, and the two tests
+    # on another shop's data in the other. No test is in both, and none is missing.
+    assert [row["step"] for row in voucher_tests] == list(STEPS_ON_THE_VOUCHER_SHOP)
+    assert STEPS_ON_THE_VOUCHER_SHOP == (STEP_OF_THE_VOUCHER_TEST, STEP_OF_THE_VOUCHER_RULE)
+    assert [row["step"] for row in first_file] == [
+        step for step in STEPS if step not in STEPS_ON_THE_VOUCHER_SHOP
     ]
-    assert int(voucher_test[0]["test_order"]) == PLACE_OF_THE_VOUCHER_TEST
-    for row in (*h_and_m, *voucher_test):
+    assert first_file[-1]["step"] == STEP_OF_THE_ASSISTANT == STEPS[-1]
+    assert [int(row["test_order"]) for row in voucher_tests] == list(PLACES_OF_THE_VOUCHER_TESTS)
+    assert PLACES_OF_THE_VOUCHER_TESTS[0] == PLACE_OF_THE_VOUCHER_TEST
+    for row in (*first_file, *voucher_tests):
         assert tuple(row) == COLUMNS
 
 
-def passed_by_the_check_of_its_step(h_and_m: Tables, voucher_test: Tables) -> dict[str, bool]:
+def test_the_table_grew_by_the_two_tests_that_its_rules_had_foreseen():
+    """Ten tests were in the table when it was built. Two were added, and none was taken out
+    or moved in front of another."""
+    assert STEPS_WHEN_THE_TABLE_WAS_BUILT == tuple(
+        step for step in STEPS if step not in STEPS_ADDED_LATER
+    )
+    assert STEPS_ADDED_LATER == (STEP_OF_THE_VOUCHER_RULE, STEP_OF_THE_ASSISTANT) == ("3.2", "6.3")
+    assert (TESTS_WHEN_BUILT, NUMBER_OF_TESTS) == (10, 12)
+    # The part of the assistant is the one part that the table did not have before.
+    assert PARTS[-1] == project_tests.AUTOMATION_AND_AI and len(PARTS_WHEN_BUILT) == 5
+
+
+def passed_by_the_check_of_its_step(
+    h_and_m: Tables, voucher_test: Tables, model_test: dict[str, object]
+) -> dict[str, bool]:
     """Whether each test passed, asked of the check of its step and of nothing else."""
     return {
+        "3.2": voucher_rule.the_check(voucher_test).passed,
+        "6.3": score_of_the_models.Check(
+            model_test["questions"], model_test["right"], model_test["right_of_the_look_up"]
+        ).passed,
         "1.3": markdown_check.verdict(markdown_check.pass_lines(h_and_m)),
         "2.2": model_page.verdict(h_and_m),
         "2.3": replay_page.holds_up(h_and_m),
@@ -194,9 +241,9 @@ def passed_by_the_check_of_its_step(h_and_m: Tables, voucher_test: Tables) -> di
     }
 
 
-def test_every_outcome_is_the_verdict_of_the_check_of_its_step(saved, today):
+def test_every_outcome_is_the_verdict_of_the_check_of_its_step(saved, model_test, today):
     h_and_m, voucher_test, _ = saved
-    by_its_step = passed_by_the_check_of_its_step(h_and_m, voucher_test)
+    by_its_step = passed_by_the_check_of_its_step(h_and_m, voucher_test, model_test)
     assert set(by_its_step) == set(STEPS)
     assert {row.step: row.outcome != FAILED for row in today} == by_its_step
     for row in today:
@@ -225,9 +272,19 @@ VERDICTS_OF_THE_PAGES = {
             voucher_readout.CANNOT_SAY,
         ),
     ),
+    "3.2": (
+        voucher_rule.FINDS,
+        (
+            voucher_rule.WRONG_WAY,
+            voucher_rule.CANNOT_TELL,
+            voucher_rule.NOT_ALIKE,
+            voucher_rule.CANNOT_SAY,
+        ),
+    ),
     "3.3": (discount_score.PASSES, (discount_score.DOES_NOT_PASS,)),
     "4.1": (simple_lists.BUY_AGAIN_FINDS_MORE, (simple_lists.BUY_AGAIN_DOES_NOT_FIND_MORE,)),
     "4.3": (judged_lists.HOLDS_UP, (judged_lists.DOES_NOT_HOLD_UP,)),
+    "6.3": (score_of_the_models.PASSED, (score_of_the_models.FAILED,)),
 }
 
 
@@ -258,7 +315,7 @@ def test_every_verdict_stands_on_the_page_of_its_step(today):
     )
 
 
-def test_today_seven_tests_passed_one_with_a_caution_and_two_failed(today):
+def test_today_eight_tests_passed_one_with_a_caution_and_three_failed(today):
     """What the pages typed by hand say about the table, held in place."""
     assert {row.step: row.outcome for row in today} == {
         "1.3": FAILED,
@@ -267,10 +324,12 @@ def test_today_seven_tests_passed_one_with_a_caution_and_two_failed(today):
         "2B.1": PASSED,
         "2B.2": PASSED,
         "3.1": PASSED_WITH_A_CAUTION,
+        "3.2": FAILED,
         "3.3": FAILED,
         "4.1": PASSED,
         "4.2": PASSED,
         "4.3": PASSED,
+        "6.3": PASSED,
     }
     assert {row.step: (row.conditions_that_hold, row.conditions) for row in today} == {
         "1.3": (2, 4),
@@ -279,16 +338,22 @@ def test_today_seven_tests_passed_one_with_a_caution_and_two_failed(today):
         "2B.1": (1, 1),
         "2B.2": (2, 2),
         "3.1": (2, 2),
+        "3.2": (1, 2),
         "3.3": (1, 2),
         "4.1": (2, 2),
         "4.2": (2, 2),
         "4.3": (2, 2),
+        "6.3": (2, 2),
     }
     assert project_tests_page.counted(today) == (
-        "Seven tests passed, one passed with a caution and two failed."
+        "Eight tests passed, one passed with a caution and three failed."
     )
     # Only the voucher test carries a caution, and no other row has a word in that column.
     assert [row.step for row in today if row.caution] == [STEP_OF_THE_VOUCHER_TEST]
+    # The ten tests that the table held when it was built came out as the pages on that
+    # step say, and the two rows that were added moved none of them.
+    then = [row for row in today if row.step in STEPS_WHEN_THE_TABLE_WAS_BUILT]
+    assert project_tests_page.counted(then) == COUNTED_WHEN_BUILT
 
 
 def test_every_figure_of_a_row_stands_on_the_page_of_its_step(saved, today):
@@ -297,11 +362,19 @@ def test_every_figure_of_a_row_stands_on_the_page_of_its_step(saved, today):
     for row in today:
         page = text_of(f"docs/{row.page}")
         figures = re.findall(r"\d+(?:\.\d+)?%", row.result)
-        if row.step == STEP_OF_THE_VOUCHER_TEST:
-            # The difference and its range are in percentage points, and the largest
-            # difference of a fact is a plain number.
+        if row.step in STEPS_ON_THE_VOUCHER_SHOP:
+            # The differences and their ranges are in percentage points, and a standardised
+            # difference is a plain number. The row of the rule writes "minus" where its
+            # page has a minus sign, so the digits are looked for.
             figures += re.findall(r"\b\d\.\d{2,3}\b(?!%)", row.result)
-            assert len(figures) == 6
+            assert (
+                len(figures) == {STEP_OF_THE_VOUCHER_TEST: 6, STEP_OF_THE_VOUCHER_RULE: 8}[row.step]
+            )
+        if row.step == STEP_OF_THE_ASSISTANT:
+            # "75 of its 108 answers": the page of the step counts the answers like that.
+            answers_of = re.findall(r"(\d+) of (?:its|the) (\d+) answers", row.result)
+            assert len(answers_of) == 2
+            figures += [f"{right} of {asked}" for right, asked in answers_of]
         for figure in figures:
             assert figure in page, f"step {row.step}: {figure} is not on {row.page}"
         found += len(figures)
@@ -327,7 +400,8 @@ def test_every_figure_of_a_row_stands_on_the_page_of_its_step(saved, today):
 
 
 def test_no_row_holds_a_count_of_customers(today):
-    """The sentences hold shares and numbers of weeks. No count of people is in them."""
+    """The sentences hold shares, numbers of weeks and numbers of answers of a model. No
+    count of people is in them."""
     years = {"2019", "2020", "2022"}
     for row in today:
         for name in ("test", "judged_on", "what_had_to_hold", "result", "verdict", "caution"):
@@ -527,8 +601,11 @@ def test_the_row_names_the_list_to_beat_that_the_table_names(h_and_m):
 
 
 def the_voucher_row(tables: Tables) -> ProjectTest:
-    (row,) = project_tests.test_on_the_voucher_shop(tables)
-    return row
+    return by_step(project_tests.test_on_the_voucher_shop(tables))[STEP_OF_THE_VOUCHER_TEST]
+
+
+def the_rule_row(tables: Tables) -> ProjectTest:
+    return by_step(project_tests.test_on_the_voucher_shop(tables))[STEP_OF_THE_VOUCHER_RULE]
 
 
 def a_compared_fact(tables: Tables) -> Row:
@@ -592,6 +669,192 @@ def test_a_read_out_without_its_figures_fails_and_says_so(voucher_test):
     row = the_voucher_row(voucher_test)
     assert (row.outcome, row.verdict) == (FAILED, voucher_readout.CANNOT_SAY)
     assert row.result == "The tables do not show the figures that the read-out needs."
+
+
+def check_of(tables: Tables, order: int) -> Row:
+    """The row of one order of the customers in the saved table of the check of step 3.2."""
+    (row,) = [row for row in tables["voucher_rule_check"] if int(row["rule_order"]) == order]
+    return row
+
+
+GAP = "difference_of_differences"
+
+
+def test_the_rule_for_vouchers_follows_its_check(voucher_test):
+    before = the_rule_row(voucher_test)
+    assert (before.outcome, before.conditions_that_hold, before.conditions) == (FAILED, 1, 2)
+    assert (before.verdict, before.caution) == (voucher_rule.CANNOT_TELL, "")
+    # A test that failed has no caution in the table. Its figures are less sure all the
+    # same, so the row says it with what came out. And it says how the simple order came
+    # out, as every place has to that shows the rule.
+    assert "runs from minus 0.27 to 0.41." in before.result
+    assert "Those two shares differ by more than chance gives" in before.result
+    assert (
+        'The simple order "Likely to respond", which decides nothing, came out ahead of the '
+        "rule: 0.36 against 0.07 percentage points."
+    ) in before.result
+    assert "published with the paper DESCN (KDD 2022)" in before.judged_on
+    assert before.judged_on.endswith("It is not H&M's data")
+    # A range that lies above zero: the rule passes, and the caution of its page goes with
+    # the pass.
+    rule = check_of(voucher_test, voucher_rule.THE_RULE)
+    rule[f"{GAP}_lowest"] = 0.0001
+    row = the_rule_row(voucher_test)
+    assert (row.outcome, row.conditions_that_hold) == (PASSED_WITH_A_CAUTION, 2)
+    assert row.verdict == voucher_rule.FINDS
+    assert row.caution.startswith("The share of customers with a yes differs between")
+    assert "less sure" not in row.result and "runs from 0.01 to 0.41." in row.result
+    # Without shares that differ by more than chance gives, the pass is a plain one.
+    rule["difference_in_standard_errors"] = 0.5
+    row = the_rule_row(voucher_test)
+    assert (row.outcome, row.caution, row.verdict) == (PASSED, "", voucher_rule.FINDS)
+    # The row of the voucher test, which stands in the same table, did not move.
+    assert the_voucher_row(voucher_test).outcome == PASSED_WITH_A_CAUTION
+
+
+def test_a_rule_that_does_not_find_the_customers_fails(voucher_test):
+    rule = check_of(voucher_test, voucher_rule.THE_RULE)
+    # The whole range below zero: a voucher did less with a yes than with a no.
+    rule[GAP], rule[f"{GAP}_lowest"], rule[f"{GAP}_highest"] = -0.002, -0.004, -0.001
+    row = the_rule_row(voucher_test)
+    assert (row.outcome, row.conditions_that_hold, row.conditions) == (FAILED, 1, 2)
+    assert (row.verdict, row.caution) == (voucher_rule.WRONG_WAY, "")
+    assert (
+        "So a voucher did 0.20 percentage points less with a yes than with a no, and the 95 "
+        "percent range of that gap runs from minus 0.40 to minus 0.10."
+    ) in row.result
+    # An answer that hangs together with who got a voucher beyond the line: the effect is
+    # not looked at, and neither condition holds.
+    rule["standardised_difference"] = 0.2
+    row = the_rule_row(voucher_test)
+    assert (row.outcome, row.conditions_that_hold) == (FAILED, 0)
+    assert (row.verdict, row.caution) == (voucher_rule.NOT_ALIKE, "")
+    assert "The standardised difference of the shares with a yes is 0.200." in row.result
+    assert "less sure" not in row.result
+
+
+def test_a_rule_without_its_figures_fails_and_says_so(voucher_test):
+    rule = check_of(voucher_test, voucher_rule.THE_RULE)
+    rule[GAP] = rule[f"{GAP}_lowest"] = rule[f"{GAP}_highest"] = None
+    row = the_rule_row(voucher_test)
+    assert (row.outcome, row.conditions_that_hold) == (FAILED, 0)
+    assert (row.verdict, row.caution) == (voucher_rule.CANNOT_SAY, "")
+    assert row.result == "The tables do not show the figures that the check needs."
+
+
+def test_the_row_says_where_the_simple_order_stands(voucher_test):
+    rule = check_of(voucher_test, voucher_rule.THE_RULE)
+    simple = check_of(voucher_test, voucher_rule_page.THE_SIMPLE_ORDER)
+    assert simple[GAP] > rule[GAP]
+    simple[GAP] = rule[GAP] - 0.0005
+    assert (
+        'The simple order "Likely to respond", which decides nothing, came out behind the '
+        "rule: 0.02 against 0.07 percentage points."
+    ) in the_rule_row(voucher_test).result
+    simple[GAP] = rule[GAP]
+    assert "came out level with the rule: 0.07 against 0.07" in the_rule_row(voucher_test).result
+    # Without the figure of the simple order the row says nothing about it.
+    simple[GAP] = None
+    assert "The simple order" not in the_rule_row(voucher_test).result
+
+
+def the_assistant_row(outcome: dict[str, object], **changes: object) -> ProjectTest:
+    (row,) = project_tests.the_assistant({**outcome, **changes})
+    return row
+
+
+def test_the_assistant_follows_the_outcome_of_the_model_test(model_test):
+    before = the_assistant_row(model_test)
+    assert (before.outcome, before.conditions_that_hold, before.conditions) == (PASSED, 2, 2)
+    assert (before.verdict, before.caution) == (score_of_the_models.PASSED, "")
+    asked, right, look_up = (
+        model_test[name] for name in ("questions", "right", "right_of_the_look_up")
+    )
+    model = judged.listed_model(str(model_test["chosen"]))
+    assert before.result.startswith(
+        f"The selection questions named {model.name} of {model.publisher}. {right} of its "
+        f"{asked} answers to the judging questions were right, which is "
+    )
+    assert before.result.endswith(f"and {look_up} of the {asked} answers of the look-up.")
+    assert before.judged_on.startswith(
+        f"{asked // model_test['rounds']} judging questions about the result tables, each "
+        f"answered in {model_test['rounds']} rounds."
+    )
+    # The row says where the answers were scored: on saved copies of the result tables, or
+    # in BigQuery once BigQuery has had the last word.
+    in_bigquery = model_test.get("scored") == judged.SCORED_IN_BIGQUERY
+    assert before.judged_on.endswith(
+        "The answers were scored "
+        + ("in BigQuery" if in_bigquery else "on saved copies of the result tables")
+    )
+    row = the_assistant_row(model_test, scored=judged.SCORED_IN_BIGQUERY)
+    assert row.judged_on.endswith("The answers were scored in BigQuery")
+    # As many right answers as the look-up: one of the two conditions holds.
+    half = asked // 2
+    failed = score_of_the_models.FAILED
+    row = the_assistant_row(model_test, right=half, right_of_the_look_up=half, verdict=failed)
+    assert (row.outcome, row.conditions_that_hold, row.conditions) == (FAILED, 1, 2)
+    assert row.verdict == failed
+    # More than the look-up, but fewer than half of the answers right: the other one holds.
+    row = the_assistant_row(model_test, right=half - 1, right_of_the_look_up=0, verdict=failed)
+    assert (row.outcome, row.conditions_that_hold) == (FAILED, 1)
+    # Neither holds.
+    row = the_assistant_row(model_test, right=1, right_of_the_look_up=2, verdict=failed)
+    assert (row.outcome, row.conditions_that_hold) == (FAILED, 0)
+    # Another model of the list: the row names it.
+    row = the_assistant_row(model_test, chosen="qwen3-4b")
+    assert row.result.startswith("The selection questions named Qwen3 4B of Alibaba.")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # A verdict that the counts do not give.
+        {"verdict": score_of_the_models.FAILED},
+        {"verdict": "The assistant passes, more or less"},
+        # More right answers than answers, and answers that are not whole rounds.
+        {"right": 10_000},
+        {"right_of_the_look_up": -1},
+        {"questions": 107},
+        {"rounds": 0},
+        # A model that is not on the list, and a count that is no number.
+        {"chosen": "a-model-that-is-not-listed"},
+        {"right": "many"},
+    ],
+)
+def test_an_outcome_of_the_model_test_that_does_not_fit_is_refused(model_test, changes):
+    assert the_assistant_row(model_test).outcome == PASSED
+    with pytest.raises(ProjectTestsError):
+        the_assistant_row(model_test, **changes)
+
+
+@pytest.mark.parametrize(
+    "missing", ["rounds", "chosen", "questions", "right", "right_of_the_look_up", "verdict"]
+)
+def test_an_outcome_of_the_model_test_that_is_not_whole_is_refused(model_test, missing):
+    with pytest.raises(ProjectTestsError):
+        project_tests.the_assistant(
+            {name: value for name, value in model_test.items() if name != missing}
+        )
+
+
+def test_the_row_of_the_assistant_is_written_from_the_saved_outcome(model_test):
+    """The check of the assistant reads no result table: its figures are the saved outcome of
+    the test of the models, which code works out from the saved records."""
+    saved_outcome = json.loads(
+        (ROOT / "reports" / "model_test" / "result.json").read_text(encoding="utf-8")
+    )
+    assert model_test == saved_outcome
+    first_file, _, _ = project_tests.saved_tests(ROOT)
+    assert first_file[-1] == the_assistant_row(saved_outcome)
+    # The other nine rows of that file are the tests on H&M's data, and no table of the
+    # voucher shop stands behind the file.
+    assert [row.step for row in first_file[:-1]] == [
+        step for step in STEPS_WHEN_THE_TABLE_WAS_BUILT if step != STEP_OF_THE_VOUCHER_TEST
+    ]
+    assert not {table_set.folder for table_set in project_tests.SETS_OF_H_AND_M} & {
+        table_set.folder for table_set in project_tests.SETS_OF_THE_VOUCHER_TEST
+    }
 
 
 def a_row(**changes: object) -> ProjectTest:
@@ -675,20 +938,20 @@ def with_outcomes(today: list[ProjectTest], outcomes: dict[str, str]) -> list[Pr
 def test_the_page_counts_the_tests_for_every_outcome(today):
     counted = project_tests_page.counted
     everything = dict.fromkeys(STEPS, PASSED)
-    assert counted(with_outcomes(today, everything)) == "All ten tests passed."
+    assert counted(with_outcomes(today, everything)) == "All twelve tests passed."
     assert counted(with_outcomes(today, {**everything, "3.1": PASSED_WITH_A_CAUTION})) == (
-        "All ten tests passed, one of them with a caution."
+        "All twelve tests passed, one of them with a caution."
     )
-    assert counted(with_outcomes(today, dict.fromkeys(STEPS, FAILED))) == "All ten tests failed."
+    assert counted(with_outcomes(today, dict.fromkeys(STEPS, FAILED))) == "All twelve tests failed."
     assert counted(with_outcomes(today, {**everything, "4.3": FAILED})) == (
-        "Nine tests passed and one failed."
+        "Eleven tests passed and one failed."
     )
     assert counted(with_outcomes(today, {**dict.fromkeys(STEPS, FAILED), "2.2": PASSED})) == (
-        "One test passed and nine failed."
+        "One test passed and eleven failed."
     )
     one_caution = {**dict.fromkeys(STEPS, FAILED), "3.1": PASSED_WITH_A_CAUTION}
     assert counted(with_outcomes(today, one_caution)) == (
-        "One passed with a caution and nine failed."
+        "One passed with a caution and eleven failed."
     )
 
 
@@ -717,8 +980,8 @@ def test_the_page_is_written_for_every_outcome(today):
 
 def test_the_page_as_it_is_today(today):
     page = text_of("docs/project_tests.md")
-    assert "**The project put ten questions to a test.** Seven tests passed, one passed" in page
-    assert "## The ten tests" in page
+    assert "**The project put twelve questions to a test.** Eight tests passed, one passed" in page
+    assert "## The twelve tests" in page
     # Every test has its row in the table, its heading and a link to the page of its step.
     for row in today:
         assert f"### {row.test_order}. {row.test} (step {row.step})" in page
@@ -728,10 +991,28 @@ def test_the_page_as_it_is_today(today):
         assert page.count(f"[{row.page}]({row.page})") >= 2
         assert (ROOT / "docs" / row.page).is_file()
         assert row.what_had_to_hold in page and row.result in page and row.verdict in page
-    # The two that failed and the one with a caution stand at the top.
+    # The three that failed and the one with a caution stand at the top.
     assert "**Failed: test 1, can a markdown be read from the prices (step 1.3).**" in page
-    assert "**Failed: test 7, the discount score for H&M's customers (step 3.3).**" in page
+    assert (
+        "**Failed: test 7, a yes or no rule for vouchers, on another shop's customers (step 3.2).**"
+    ) in page
+    assert "**Failed: test 8, the discount score for H&M's customers (step 3.3).**" in page
     assert "**Passed with a caution: test 6, the voucher test of another shop (step 3.1).**" in page
+    # What has to be said wherever the rule for vouchers is shown.
+    assert 'The verdict of its page: "The test cannot tell the rule from a random choice".' in page
+    assert (
+        'The simple order "Likely to respond", which decides nothing, came out ahead of the rule'
+    ) in page
+    assert "**Tests 6 and 7 are not about H&M's customers.**" in page
+    # And wherever the assistant or its test is shown.
+    assert "**Test 12 is a test of a tool, on questions that its builder wrote.**" in page
+    assert "An answer of the assistant can be wrong, so every answer shows its query." in page
+    assert "a larger hosted model was not tried" in page
+    # What has no test among the later steps, and when the two rows were added.
+    assert "**The design of a test and the weekly brief.**" in page
+    assert "The table held ten tests when it was built, on 29 Dec 2026." in page
+    assert "The rows of steps 3.2 and 6.3 were added afterwards" in page
+    assert "**What is not built yet.**" not in page
     # What has to be said wherever the discount score is shown, in the words of the table.
     assert (
         '"Bought anyway" holds in 12 of the 12 weeks. "Reduced share later" holds in 8 of' in page
@@ -758,6 +1039,37 @@ def test_the_page_is_not_written_from_rows_that_are_not_whole(today):
         render([*today[1:], today[0]], "1")
     with pytest.raises(FindingsError):
         render([replace(today[0], page=today[1].page), *today[1:]], "1")
+    # Each of the two tests on the voucher shop has to be there, and the test of the
+    # assistant: the page names them in its sentences.
+    for step in STEPS_ADDED_LATER:
+        with pytest.raises(FindingsError):
+            render([row for row in today if row.step != step], "1")
+
+
+def test_a_few_questions_of_the_assistant_are_about_the_voucher_shop(model_test):
+    """The page says that the test of the assistant is on no shop's data, and that a few of
+    its questions are about the result tables of the voucher shop. Counted here."""
+    asked = json.loads(
+        (ROOT / "src" / "retail" / "assistant" / "questions.json").read_text(encoding="utf-8")
+    )
+    of_the_voucher_shop = {
+        table.name
+        for table_set in project_tests.SETS_OF_THE_VOUCHER_TEST
+        for table in table_set.tables
+    }
+    assert len(of_the_voucher_shop) == 3 + 6
+
+    def about_the_voucher_shop(questions: list[dict]) -> int:
+        return sum(
+            any(
+                re.search(rf"\b{name}\b", question.get("sql") or "") for name in of_the_voucher_shop
+            )
+            for question in questions
+        )
+
+    assert len(asked["judging"]) == model_test["questions"] // model_test["rounds"] == 36
+    assert about_the_voucher_shop(asked["judging"]) == 2
+    assert about_the_voucher_shop(asked["selection"]) == 3
 
 
 # ----------------------------------------------------------------------------------------
@@ -819,8 +1131,10 @@ def test_dbt_describes_every_column_and_names_its_kind():
 
 def test_dbt_and_the_code_count_the_tests_alike():
     variables = settings_of_dbt()["vars"]
-    assert variables["project_tests"] == NUMBER_OF_TESTS == len(STEPS) == 10
-    assert variables["place_of_the_voucher_test"] == PLACE_OF_THE_VOUCHER_TEST == 6
+    assert variables["project_tests"] == NUMBER_OF_TESTS == len(STEPS) == 12
+    assert variables["places_of_the_voucher_tests"] == list(PLACES_OF_THE_VOUCHER_TESTS) == [6, 7]
+    # The setting of the table of ten tests, which named one place, is gone.
+    assert "place_of_the_voucher_test" not in variables and PLACE_OF_THE_VOUCHER_TEST == 6
 
 
 def checks_among(statuses: dict[str, str]) -> dict[str, str]:
@@ -894,11 +1208,12 @@ def test_the_tables_hold_exactly_what_the_files_hold(loaded):
         # The step "3.1" stayed a text and did not become a number, and the cautions that
         # are empty in the file are empty in the table.
         assert bench.execute(
-            f"select step, caution is null from reporting.{TABLE_OF_THE_VOUCHER_TEST}"
-        ).fetchall() == [("3.1", False)]
+            f"select step, caution is null from reporting.{TABLE_OF_THE_VOUCHER_TEST} "
+            "order by test_order"
+        ).fetchall() == [("3.1", False), ("3.2", True)]
         assert bench.execute(
             f"select count(*), count(caution) from reporting.{TABLE_OF_H_AND_M}"
-        ).fetchone() == (NUMBER_OF_TESTS - 1, 0)
+        ).fetchone() == (NUMBER_OF_TESTS - len(STEPS_ON_THE_VOUCHER_SHOP), 0)
 
 
 # One fault for each rule of the two longer checks, and for the short check on the outcome.
@@ -910,7 +1225,7 @@ FAULTS_IN_THE_TABLES = {
         "project_tests_fit_together",
     ),
     "a test stands at the place of the voucher test": (
-        f"update reporting.{TABLE_OF_H_AND_M} set test_order = 6 where test_order = 7",
+        f"update reporting.{TABLE_OF_H_AND_M} set test_order = 6 where test_order = 8",
         "project_tests_fit_together",
     ),
     "more conditions hold than there are": (
@@ -945,17 +1260,17 @@ FAULTS_IN_THE_TABLES = {
         "accepted_values_project_tests_outcome__passed__failed__passed_with_a_caution",
     ),
     "the voucher test is missing": (
-        f"delete from reporting.{TABLE_OF_THE_VOUCHER_TEST}",
+        f"delete from reporting.{TABLE_OF_THE_VOUCHER_TEST} where test_order = 6",
         "project_tests_voucher_fit_together",
     ),
-    "a second row next to the voucher test": (
+    "a third row next to the two tests of the voucher shop": (
         f"insert into reporting.{TABLE_OF_THE_VOUCHER_TEST} "
-        f"select * replace (7 as test_order, '3.3' as step, 'x.md' as page) "
-        f"from reporting.{TABLE_OF_THE_VOUCHER_TEST}",
+        f"select * replace (8 as test_order, '3.3' as step, 'x.md' as page) "
+        f"from reporting.{TABLE_OF_THE_VOUCHER_TEST} where test_order = 6",
         "project_tests_voucher_fit_together",
     ),
     "the voucher test lost its caution": (
-        f"update reporting.{TABLE_OF_THE_VOUCHER_TEST} set caution = null",
+        f"update reporting.{TABLE_OF_THE_VOUCHER_TEST} set caution = null where test_order = 6",
         "project_tests_voucher_fit_together",
     ),
 }
@@ -998,8 +1313,9 @@ def test_a_check_notices_a_table_that_does_not_fit(loaded, tmp_path, fault):
 
 
 def test_no_table_and_no_check_reads_both_tables(loaded):
-    """The voucher test is another company's data. Its row is in a table of its own, and
-    nothing that dbt builds or checks reads that table together with the other one."""
+    """The voucher test is another company's data. Its row and the row of the rule that was
+    made from it are in a table of their own, and nothing that dbt builds or checks reads
+    that table together with the other one."""
     _, work, _, _ = loaded
     plan = json.loads((work / "target" / "manifest.json").read_text(encoding="utf-8"))
     files = {
@@ -1091,23 +1407,40 @@ def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, load
         "## The tables of the yes or no rule for vouchers",
     )
     assert f"**What the two tables hold.** {counted}" in part
-    rows = {TABLE_OF_H_AND_M: NUMBER_OF_TESTS - 1, TABLE_OF_THE_VOUCHER_TEST: 1}
+    on_the_voucher_shop = len(STEPS_ON_THE_VOUCHER_SHOP)
+    rows = {
+        TABLE_OF_H_AND_M: NUMBER_OF_TESTS - on_the_voucher_shop,
+        TABLE_OF_THE_VOUCHER_TEST: on_the_voucher_shop,
+    }
     for name, number in rows.items():
         assert re.search(rf"\| `{name}` \| [^|]+ \| {number} \|", part), name
     assert "(project_tests.md)" in part and "**They are no result tables.**" in part
     assert "the result tables stay 72" in part
     assert "**They are two tables because the voucher test is another company's data**" in part
-    # The two that failed and the one with a caution, as the rows say.
+    # The three that failed and the one with a caution, as the rows say.
     markdown, score = by_step(today)["1.3"], by_step(today)["3.3"]
-    assert [row.step for row in today if row.outcome == FAILED] == ["1.3", "3.3"]
+    assert [row.step for row in today if row.outcome == FAILED] == ["1.3", "3.2", "3.3"]
     assert (markdown.conditions_that_hold, markdown.conditions) == (2, 4)
     assert (score.conditions_that_hold, score.conditions) == (1, 2)
+    assert by_step(today)[STEP_OF_THE_VOUCHER_RULE].verdict == voucher_rule.CANNOT_TELL
     assert (
-        "The two that failed are the markdown check of step 1.3, where two of the four pass "
-        "lines hold, and the discount score of step 3.3, which passed one of its two pass "
-        "lines and missed the other. The one with a caution is the voucher test of another "
-        "shop."
+        "The three that failed are the markdown check of step 1.3, where two of the four pass "
+        "lines hold, the yes or no rule for vouchers of step 3.2, which the test cannot tell "
+        "from a random choice, and the discount score of step 3.3, which passed one of its "
+        "two pass lines and missed the other. The one with a caution is the voucher test of "
+        "another shop."
     ) in part
+    # The count of the day on which the tables were built stands next to the count of today.
+    assert TESTS_WHEN_BUILT == 10
+    assert COUNTED_WHEN_BUILT == "Seven tests passed, one passed with a caution and two failed."
+    assert (
+        "When step 5.2 built the tables, they held ten of these tests: seven had passed, one "
+        "had passed with a caution and two had failed."
+    ) in part
+    assert "So the two tables hold twelve tests." in part and NUMBER_OF_TESTS == 12
+    # The row of the assistant stands in the first table, and the page says why.
+    assert "The test of the assistant stands in the first table" in part
+    assert "(decisions.md#during-stage-6)" in part
     # The checks of dbt, counted in dbt's own list of everything it builds and checks. The
     # page gives the number of all checks as it stood when step 5.2 was built. Step 3.2 has
     # added 82 since, and its own part of the page says so.
@@ -1125,7 +1458,7 @@ def test_the_page_on_the_result_tables_says_what_the_two_tables_hold(today, load
         )
     ]
     numbers = [int(line.split("|")[-2]) for line in lines if re.fullmatch(r"\| .+ \| \d+ \|", line)]
-    assert numbers == [NUMBER_OF_TESTS - 1, 1, 24, 6, 4, 2]
+    assert numbers == [NUMBER_OF_TESTS - on_the_voucher_shop, on_the_voucher_shop, 24, 6, 4, 2]
     assert sum(numbers[2:]) == len(queries)
     # The page is on the way that the head of the page describes, and in the steps.
     assert "Step 5.2 added no result table." in result_tables
@@ -1147,17 +1480,30 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
     started = piece_of(status, "step 5.2 (one table with every test", "- What step 5.2 built")
     assert 'the job "Load the table of tests" ran once' in started
     assert (
-        f"`reporting.{TABLE_OF_H_AND_M}` has {NUMBER_OF_TESTS - 1} rows and "
+        f"`reporting.{TABLE_OF_H_AND_M}` has {TESTS_WHEN_BUILT - 1} rows and "
         f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}` has 1"
     ) in started
     assert '"What happened when the table of tests was built"' in started
     assert "**Decided by Claude, and the owner can stop it:**" in started
     assert 'without waiting for the owner\'s "next"' in started
     assert "The owner was told at once." in started
+    # What the step built is told as it was on that day: ten tests. The count of today
+    # stands in an item of its own, which the next test reads.
     built = piece_of(status, "- What step 5.2 built", "- The rules of step 5.2")
-    assert project_tests_page.counted(today) in built
-    passed = [row.step for row in today if row.outcome == PASSED]
+    assert "**by then the project had put ten questions to a test" in built
+    assert COUNTED_WHEN_BUILT in built
+    assert project_tests_page.counted(today) not in built
+    passed = [
+        row.step
+        for row in today
+        if row.outcome == PASSED and row.step in STEPS_WHEN_THE_TABLE_WAS_BUILT
+    ]
     assert f"Passed: the tests of steps {', '.join(passed[:-1])} and {passed[-1]}." in built
+    assert (
+        "**Two more tests got their rows afterwards, those of steps 3.2 and 6.3, so the table "
+        "holds twelve tests today.**"
+    ) in built
+    assert STEPS_ADDED_LATER == ("3.2", "6.3")
     assert (
         "Failed: the markdown check of step 1.3, where 2 of the 4 pass lines hold, and the "
         "discount score of step 3.3, which passed one of its two pass lines and missed the "
@@ -1166,7 +1512,10 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
     assert "The step brings no result of its own" in built
     assert "The final list of step 5.1 has no row, because it has no test." in built
     rules = piece_of(status, "- The rules of step 5.2", "- What the table of the tests is not")
-    assert f"in the order of the steps: {', '.join(STEPS[:-1])} and {STEPS[-1]}." in rules
+    then = STEPS_WHEN_THE_TABLE_WAS_BUILT
+    assert "There were ten when the rules were written" in rules
+    assert f"in the order of the steps: {', '.join(then[:-1])} and {then[-1]}." in rules
+    assert "A later step that brings a test gets a row: steps 3.2 and 6.3 did" in rules
     assert "**The rules could not be written before the results this time" in rules
     is_not = piece_of(status, "- What the table of the tests is not", "- The files, the SQL")
     assert "a pass is the pass of a rule, and no proof that something works in a shop" in is_not
@@ -1174,7 +1523,14 @@ def test_the_status_says_what_the_table_holds_and_how_the_step_was_started(today
     assert "the number of tests that passed is no score of the project" in is_not
     files = piece_of(status, "- The files, the SQL and the job of step 5.2", "- Since 28 Dec 2026")
     assert "36 new checks, 773 in all" in files
-    assert "`project_tests` (10) and `place_of_the_voucher_test` (6)" in files
+    places = " and ".join(str(place) for place in PLACES_OF_THE_VOUCHER_TESTS)
+    assert (
+        f"`project_tests` ({NUMBER_OF_TESTS}) and `places_of_the_voucher_tests` ({places})"
+    ) in files
+    assert (
+        "When step 5.2 built the tables they were `project_tests` (10) and "
+        "`place_of_the_voucher_test` (6)."
+    ) in files
     assert "the result tables stay 72" in files
     assert "No table, view or check reads both" in files
     # The lines of the runs, as their logs showed them, and what the checks read.
@@ -1213,7 +1569,7 @@ def test_the_front_page_leads_to_the_page_of_the_step(today):
     front_page = text_of("README.md")
     counted = project_tests_page.counted(today)
     in_a_sentence = (counted[0].lower() + counted[1:-1]).replace(" tests passed", " passed")
-    assert in_a_sentence == "seven passed, one passed with a caution and two failed"
+    assert in_a_sentence == "eight passed, one passed with a caution and three failed"
     at_the_top = " ".join(" ".join(line[1:] for line in lines if line.startswith(">")).split())
     assert (
         f"One page now sets every test of the project side by side: {in_a_sentence}." in at_the_top
@@ -1222,12 +1578,25 @@ def test_the_front_page_leads_to_the_page_of_the_step(today):
     assert f"[One page](docs/project_tests.md) sets them side by side: {in_a_sentence}." in honest
     assert "a test that failed is shown like one that passed" in honest
     assert "The number of tests that passed is no score" in honest
+    assert "The project put twelve questions to a test" in honest
+    # The two tests that got their rows later, and what the rule for vouchers came to.
+    assert "The page held ten tests when it was built." in honest
+    assert (
+        "The test of the yes or no rule for vouchers and the test of the ask-the-data "
+        "assistant got their rows afterwards."
+    ) in honest
+    assert "By the rule that was set in advance it counts as failed." in honest
+    assert "The test of the rule for vouchers is one of the three that failed." in at_the_top
+    assert "That is the twelfth test of the page." in at_the_top
+    assert "row follows in January" not in front_page
     assert front_page.count("(docs/project_tests.md)") == 4
     assert "[every test and its outcome](docs/project_tests.md)" in front_page
     assert "[Every test and its outcome](docs/project_tests.md)" in front_page
     stage = [line for line in lines if line.startswith("| 5. Final list and dashboard")]
     assert len(stage) == 1
-    assert "[a page](docs/project_tests.md) that sets the ten tests side by side" in stage[0]
+    assert (
+        "[a page](docs/project_tests.md) that sets the tests side by side, twelve by now"
+    ) in stage[0]
 
 
 def test_the_decisions_page_has_the_rules_of_the_table():
@@ -1273,12 +1642,13 @@ def test_the_decisions_page_has_the_rules_of_the_table():
         assert rules[number].endswith("| Claude, the owner can change it |"), leads[number]
     # The rules name the ten tests in their order, the columns of a row, and the two tables.
     steps = re.findall(r"\((?:step )?(\d[B\d]*\.\d)(?:, first half)?\)", rules[1])
-    assert steps == list(STEPS)
+    assert steps == list(STEPS_WHEN_THE_TABLE_WAS_BUILT)
     for name in COLUMNS:
         assert f"`{name}`" in rules[5], name
     assert len(COLUMNS) == 13
-    for part in PARTS:
+    for part in PARTS_WHEN_BUILT:
         assert f'"{part}"' in rules[5], part
+    assert f'"{PARTS[-1]}"' not in rules[5]
     assert f"`reporting.{TABLE_OF_H_AND_M}`" in rules[6]
     assert f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}`" in rules[6]
     assert (
@@ -1318,7 +1688,7 @@ def test_the_pages_tell_what_happened_when_the_table_was_built(loaded):
     ) in piece
     assert f"The last part ended with {LAST_PART_ON_THE_SAMPLE}, as before." in piece
     assert (
-        f"`{TABLE_OF_H_AND_M}` has {NUMBER_OF_TESTS - 1} rows and "
+        f"`{TABLE_OF_H_AND_M}` has {TESTS_WHEN_BUILT - 1} rows and "
         f"`{TABLE_OF_THE_VOUCHER_TEST}` has 1"
     ) in piece
     # What the load read: every check is a query, and BigQuery counts no query as less.
@@ -1363,6 +1733,145 @@ def test_the_pages_tell_what_happened_when_the_table_was_built(loaded):
     noted = ideas[ideas.index("Noted in step 5.2, the table of the tests:") :]
     assert "Fewer checks on the two tables." in noted
     assert f"{2 * SMALLEST_QUERY / 2**30:.2f} GiB" in noted
+
+
+# The part of the decisions page on the two rows that the table got after it was built.
+THE_LATER_ROWS = "**The two rows that the table of the tests got later.**"
+AFTER_THE_LATER_ROWS = "### During stage 7"
+
+
+def test_the_status_says_that_the_table_holds_twelve_tests_and_where_they_stand(today):
+    status = text_of("CLAUDE.md")
+    head = (
+        "- Done on 30 Dec 2026, on the side branch: **the table of the tests holds twelve tests.**"
+    )
+    assert status.count(head) == 1
+    item = piece_of(status, head, "- **The case study is typed by hand")
+    assert f"**{project_tests_page.counted(today)}**" in item
+    rule, assistant = (
+        by_step(today)[STEP_OF_THE_VOUCHER_RULE],
+        by_step(today)[STEP_OF_THE_ASSISTANT],
+    )
+    assert (rule.test_order, rule.outcome) == (7, FAILED)
+    assert (
+        'stands in the table of the voucher shop, at place 7, with the outcome "failed"'
+    ) in item
+    assert (assistant.test_order, assistant.outcome, assistant.part) == (
+        12,
+        PASSED,
+        "Automation and AI",
+    )
+    assert (
+        'stands in the first table, at place 12, in a sixth part, "Automation and AI", with '
+        'the outcome "passed"'
+    ) in item
+    assert len(PARTS) == 6 and PARTS[-1] == assistant.part
+    # The row of the assistant is written again after the second look, and the item says so.
+    assert "`reports/model_test/result.json`" in item
+    assert "**The row was written again on 31 Dec 2026, after the second look" in item
+    assert "Where the row stands is Claude's decision, and the owner can change it." in item
+    assert "`places_of_the_voucher_tests` (6 and 7)" in item
+    assert PLACES_OF_THE_VOUCHER_TESTS == (6, 7)
+    assert "36 checks on the two tables, 855 in all, 78 result tables" in item
+    assert len(answers.RESULT_TABLES) == 78
+    # Until the load of January the two tables in BigQuery hold what step 5.2 loaded.
+    assert (
+        f"until then `reporting.{TABLE_OF_H_AND_M}` has {TESTS_WHEN_BUILT - 1} rows and "
+        f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}` has 1 there"
+    ) in item
+    assert '"The two rows that the table of the tests got later"' in item
+    # The item on the row of step 3.2 says the same, where the row had been said to wait.
+    row = piece_of(
+        status, "- The row of step 3.2 in the table of the tests:", "- Done: step 3.3, second half"
+    )
+    assert "written by code on 30 Dec 2026" in row
+    assert 'at place 7, and its outcome is "failed"' in row
+    assert "**The row had waited for January**" in row
+    assert "- Still to do for step 3.2:" not in status
+
+
+def test_the_decisions_page_says_how_the_two_rows_were_added(today):
+    decisions = text_of("docs/decisions.md")
+    piece = piece_of(decisions, THE_LATER_ROWS, AFTER_THE_LATER_ROWS)
+    assert "Code wrote both rows on 30 Dec 2026, on the side branch." in piece
+    assert (
+        "**A row decides nothing: each repeats a verdict that the page of its step had before.**"
+        in (piece)
+    )
+    counted = project_tests_page.counted(today)
+    in_a_sentence = (counted[0].lower() + counted[1:-1]).replace(" tests passed", " passed")
+    leads = (
+        f"The table holds twelve tests: {in_a_sentence}.",
+        "The rule for vouchers stands in the table of the voucher shop, at place 7.",
+        'The outcome of the rule for vouchers is "failed".',
+        "A test that failed carries no caution, so the row of the rule says in its result "
+        "what its page says as a caution",
+        "The test of the assistant stands in the first table, at place 12, in a sixth part, "
+        '"Automation and AI".',
+        "The row of the assistant is written from the saved outcome of the test of the "
+        "models, and it says where the answers were scored.",
+        "No new check in dbt, and no new result table.",
+        "Sentences of the page of the table were changed with the two rows, and none to suit "
+        "an outcome.",
+        "The rows reach the main branch and BigQuery in January 2027.",
+    )
+    lines = (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    start = next(n for n, line in enumerate(lines) if line.startswith(THE_LATER_ROWS))
+    end = lines.index(AFTER_THE_LATER_ROWS)
+    assert start < end
+    dated = [line for line in lines[start:end] if line.startswith("| ") and "Dec 2026" in line[:15]]
+    assert len(dated) == len(leads)
+    for words, line in zip(leads, dated, strict=True):
+        assert line.startswith(f"| 30 Dec 2026 | **{words}"), words
+    # What Claude chose and the owner can change is marked as that: what the row of the rule
+    # says in place of a caution, where the row of the assistant stands, and when the rows
+    # reach the main branch and BigQuery.
+    the_owners = (3, 4, 8)
+    for number, line in enumerate(dated):
+        if number in the_owners:
+            assert line.endswith("| Claude, the owner can change it |"), leads[number]
+        else:
+            assert line.endswith("| Claude |"), leads[number]
+    # The count of the day on which the table was built, and the places that moved.
+    assert (
+        "When step 5.2 built it, it held ten: seven had passed, one had passed with a caution "
+        "and two had failed."
+    ) in dated[0]
+    assert "`place_of_the_voucher_test`, became a list, `places_of_the_voucher_tests`" in dated[1]
+    moved = [step for step in STEPS if STEPS.index(step) > STEPS.index(STEP_OF_THE_VOUCHER_RULE)]
+    assert moved[:4] == ["3.3", "4.1", "4.2", "4.3"]
+    assert "so the tests of steps 3.3 to 4.3 moved one place down" in dated[1]
+    rule = by_step(today)[STEP_OF_THE_VOUCHER_RULE]
+    assert (rule.conditions_that_hold, rule.conditions, rule.caution) == (1, 2, "")
+    assert "One of its two conditions holds, the one about the balance of the answers." in dated[2]
+    assert "so the figures of the test are less sure" in dated[3]
+    assert "so the figures of the test are less sure" in rule.result
+    # How many questions of the assistant ask about the result tables of the voucher shop.
+    assert (
+        "Two of its 36 judging questions and three of its 36 selection questions ask about "
+        "result tables of the voucher shop"
+    ) in dated[4]
+    assert (
+        "hold for twelve rows as they held for ten, so the project has 855 checks and 78"
+        in (dated[6])
+    )
+    # Each sentence of the page that was changed with the rows is named.
+    for words in (
+        "two of the tests are on another shop's data and that one is on no shop's data",
+        '"What is not built yet"',
+        '"Every test looks back at purchases that were made anyway"',
+        "the line on the voucher test names tests 6 and 7",
+        "a line on test 12 was added",
+        "the table held ten tests when it was built",
+    ):
+        assert words in dated[7], words
+    page = text_of(project_tests_page.PAGE.as_posix())
+    assert "What is not built yet" not in page
+    assert "**Tests 6 and 7 are not about H&M's customers.**" in page
+    assert "**Test 12 is a test of a tool, on questions that its builder wrote.**" in page
+    assert "Until then the two tables in BigQuery hold 9 rows and 1 row." in dated[8]
+    # The page on the result tables sends its readers to this part of the decisions page.
+    assert "### During stage 6" in (ROOT / "docs" / "decisions.md").read_text(encoding="utf-8")
 
 
 def test_the_two_tables_are_no_result_tables(today):

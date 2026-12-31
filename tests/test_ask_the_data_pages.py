@@ -1,8 +1,8 @@
 """What the pages say about the test of the models of step 6.3.
 
-The code of the ask-the-data assistant waits on a side branch until January 2027, and the
-tests of that code wait there with it. This file needs none of that code. It reads three
-things that are on the main branch already:
+The code of the ask-the-data assistant waited on a side branch until the merge of
+31 Dec 2026, and the tests of that code waited there with it. This file was on the main
+branch before them, so it needs none of that code. It reads three things:
 
 - the saved outcome of the test, reports/model_test/result.json,
 - the page that code wrote from the saved records, docs/ask_the_data.md,
@@ -10,7 +10,7 @@ things that are on the main branch already:
 
 They have to fit together, and the pages typed by hand have to repeat what they say:
 README.md, CLAUDE.md and docs/decisions.md. After a new scoring those three are typed
-anew, for example when BigQuery has had the last word in January 2027.
+anew. That happened once: BigQuery had the last word on 31 Dec 2026.
 """
 
 from __future__ import annotations
@@ -142,11 +142,15 @@ def test_the_verdict_follows_from_the_judging_questions_by_the_two_conditions():
     assert other not in PAGE
 
 
-def test_the_page_says_that_bigquery_has_not_had_the_last_word_yet():
-    """Change this test together with the second look in BigQuery, in January 2027."""
+def test_the_page_says_that_bigquery_has_had_the_last_word():
+    """BigQuery had the last word on 31 Dec 2026: its lines are saved, and the page says so."""
     part = PAGE.split("\n## BigQuery has the last word\n", 1)[1].split("\n## ", 1)[0]
-    assert "**That has not happened yet.**" in in_one_line(part)
-    assert not (FOLDER / "bigquery.json").exists()
+    source = json.loads((FOLDER / "bigquery" / "source.json").read_text(encoding="utf-8"))
+    assert "**The scores on this page are BigQuery's.**" in in_one_line(part)
+    assert f"/actions/runs/{source['github_run']})" in part
+    assert "has not happened yet" not in in_one_line(PAGE)
+    assert OUTCOME["scored"] == "in BigQuery"
+    assert OUTCOME["second_look"] == source["github_run"] == "53012235710"
 
 
 def test_the_records_of_every_job_are_saved_whole():
@@ -208,6 +212,11 @@ def sentences_of_the_outcome() -> dict[str, list[str]]:
     the_others = ", ".join(f"{right_of(JUDGING[who])} for {who}" for who in by_judging[:-1])
     the_others += f" and {right_of(JUDGING[by_judging[-1]])} for {by_judging[-1]}"
     half = (ASKED + 1) // 2
+    # How many questions the two best models lie apart in one round. Both came to the same
+    # outcome for every question in all three rounds, so each question counts three times.
+    questions_apart, rest = divmod(right_of(selection) - right_of(SELECTION[next_model]), 3)
+    assert rest == 0
+    apart = {1: "one question", 2: "two questions"}[questions_apart]
     return {
         "README.md": [
             f"**{VERDICT}.**",
@@ -219,7 +228,7 @@ def sentences_of_the_outcome() -> dict[str, list[str]]:
             f"It declined all {declined} times that it had to",
             f"was right **{RIGHT}** times of {ASKED}",
             f"A look-up without a model was right {RIGHT_OF_THE_LOOK_UP} times.",
-            "BigQuery has the last word in January 2027",
+            "On 31 Dec 2026 BigQuery had the last word",
         ],
         "docs/decisions.md": [
             f"**{VERDICT}.** The selection questions name {CHOSEN} of NVIDIA: over the three "
@@ -232,8 +241,8 @@ def sentences_of_the_outcome() -> dict[str, list[str]]:
             f"In each round {CHOSEN} gave {selection['Round 1']} right answers to the "
             f"{QUESTIONS_OF_A_SET} selection questions, and {next_model} gave "
             f"{SELECTION[next_model]['Round 1']}.",
-            f"So the {right_of(selection)} against {right_of(SELECTION[next_model])} is one "
-            f"question of {QUESTIONS_OF_A_SET}, counted three times.",
+            f"So the {right_of(selection)} against {right_of(SELECTION[next_model])} is {apart} "
+            f"of {QUESTIONS_OF_A_SET}, counted three times.",
             f"{RIGHT} right answers, against {the_others}.",
             f"it showed an answer {shown} times, and {right_shown} of those answers were right, "
             f"which is {share(right_shown, shown)}",
@@ -242,7 +251,7 @@ def sentences_of_the_outcome() -> dict[str, list[str]]:
             f"It declined all {declined} times that it had to.",
             f"{RIGHT} of its {ASKED} answers to the judging questions were right. {VERDICT}. "
             "Read the query before you rely on the answer.",
-            "**BigQuery has not had the last word yet.**",
+            "**BigQuery has had the last word.**",
         ],
         "CLAUDE.md": [
             f"**{VERDICT}**, by the two conditions that were set in advance.",
@@ -261,7 +270,7 @@ def sentences_of_the_outcome() -> dict[str, list[str]]:
             f"{added} times of {of_added}",
             f"{against} times of {of_against}",
             f"It declined all {declined} times that it had to.",
-            "BigQuery has the last word on or after 1 Jan 2027, and that has not happened yet.",
+            "On 31 Dec 2026 BigQuery had the last word, in run 53012235710",
         ],
     }
 
@@ -362,10 +371,13 @@ def test_the_trial_of_the_job_showed_the_figures_of_the_final_list():
         assert "no test of the model" in text_of(name)
 
 
-def test_the_front_page_leads_to_the_page_of_the_step_and_says_where_the_code_waits():
+def test_the_front_page_leads_to_the_page_of_the_step_and_says_where_the_code_is():
     front_page = text_of("README.md")
     assert "[ask-the-data assistant](docs/ask_the_data.md)" in front_page
     assert "[Asking the data](docs/ask_the_data.md)" in front_page
-    assert "Its code waits on the branch `claude/stage-6` until January 2027" in front_page
+    assert (
+        "Built on 30 Dec 2026 on a side branch, and on the main branch since 31 Dec 2026."
+    ) in front_page
+    assert "waits on the branch" not in front_page
     if VERDICT == PASSED:
         assert "It passed its test on questions with known answers." in front_page

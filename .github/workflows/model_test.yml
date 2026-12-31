@@ -1,0 +1,74 @@
+# The test of the models of the ask-the-data assistant (step 6.3).
+#
+# Every model answers the same questions with known answers, each on a machine of its
+# own. A machine fetches a program and one model file, checks their fingerprints against
+# the list in src/retail/ai/local.py, and starts the model. The model picks the tables
+# for each question and writes one query, which is checked and tried out on the saved
+# public copies of the result tables.
+#
+# The job needs no key, reads nothing in BigQuery and changes nothing in the repository.
+# It does not score: it prints what each model wrote, and the scores are worked out
+# afterwards by src/retail/assistant/score.py.
+#
+# For now the job lives on a side branch and starts when this file changes there. The
+# line "--sets" below says which questions are asked.
+#
+# This is the test itself: the 36 selection questions and the 36 judging questions, in
+# three rounds. Every model answers every question three times, in three jobs, because
+# the same question can get another answer on another machine. All answers count
+# together. The rules are on docs/decisions.md, "Step 6.3: the test of the models", and
+# they were pushed before this file asked for the test. The five practice runs before it
+# asked the 14 questions for trying things out, and decided nothing.
+name: Test the models
+
+on:
+  push:
+    branches: ["claude/stage-6"]
+    paths:
+      - ".github/workflows/model_test.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-test-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  answer:
+    name: ${{ matrix.model }} answers the questions, round ${{ matrix.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        model:
+          - nemotron-3.5-bolt-e4b
+          - qwen3-4b
+          - granite-4.2-3b
+          - qwen2.5-coder-7b
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Install the locked tools
+        run: uv sync
+      - name: Fetch the model, start it and let it answer the questions
+        env:
+          MODEL: ${{ matrix.model }}
+          ROUND: ${{ matrix.round }}
+        run: >
+          uv run python -m retail.assistant.model_test
+          --model "$MODEL"
+          --sets selection judging
+          --round "$ROUND"
+          --folder "$RUNNER_TEMP/model"
+          --out "$RUNNER_TEMP/records.txt"

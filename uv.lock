@@ -1734,6 +1734,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dbt-bigquery" },
     { name = "dbt-core" },
+    { name = "duckdb" },
     { name = "google-cloud-bigquery" },
     { name = "kaggle" },
     { name = "lightgbm" },
@@ -1756,6 +1757,7 @@ dev = [
 requires-dist = [
     { name = "dbt-bigquery", specifier = ">=1.12,<2" },
     { name = "dbt-core", specifier = ">=1.12,<2" },
+    { name = "duckdb", specifier = ">=2.0,<3" },
     { name = "google-cloud-bigquery", specifier = ">=3.47,<4" },
     { name = "kaggle", specifier = ">=2.2,<3" },
     { name = "lightgbm", specifier = ">=4.6,<5" },

@@ -5,5 +5,7 @@
   "questions": 108,
   "right": 75,
   "right_of_the_look_up": 6,
-  "verdict": "The assistant passes its test"
+  "verdict": "The assistant passes its test",
+  "scored": "in BigQuery",
+  "second_look": "53012235710"
 }
