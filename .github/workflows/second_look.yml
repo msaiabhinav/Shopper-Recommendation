@@ -24,6 +24,9 @@ name: Let BigQuery have the last word
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["claude/stage-6"]
+    paths: [".github/workflows/second_look.yml"]
 
 permissions:
   contents: read
