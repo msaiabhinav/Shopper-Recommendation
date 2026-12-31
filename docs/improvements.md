@@ -326,3 +326,36 @@ Noted after the result of step 6.3:
 - Help where the chosen model stops. It was right least often where two rows or two tables
   are set against each other. Worked examples of such queries in the words that a model is
   told might help. That is a new wording, so it would need new questions as well.
+
+Noted in steps 6.1 and 6.2, the weekly run and the weekly brief:
+
+- A replay in which the models learn again. In the weekly run no model learns: the scores
+  and the lists of every week of the replay were made once, in steps 2.3, 4.3 and 5.1. A
+  replay could let both models learn anew before each week, from everything up to that week,
+  as a shop would. It would show how much a model gains from the newest weeks. It needs new
+  rules, because the programs of those steps are fixed, and it reads much more in BigQuery.
+- A list for every customer of every week of the replay. Only the last place of the replay,
+  the week after the data ends, has a list for everybody. The live weeks have lists for the
+  customers who bought in them, because only those could be judged. Lists for everybody would
+  need about a dozen more runs of the product job and more storage than the free allowance
+  leaves.
+- A larger model for the opening paragraph. The model of the brief is a small one, and it
+  mostly follows the pattern that it is shown. A larger hosted model might write a paragraph
+  that picks what is unusual about a week. It needs a key that only the owner can create, and
+  the checks would have to be tried on what it writes.
+- More than one paragraph, or a paragraph for each part of a brief. The checks work sentence
+  by sentence, so they would hold for a longer text. The practice runs would have to be done
+  again.
+- Checks that read more of a sentence. Code checks that a figure stands next to the words
+  for what it counts. It cannot tell what a sentence means. A second model that reads the
+  paragraph against the figures could be tried, with a test of its own, on paragraphs that
+  are known to be wrong.
+- A mark in a brief of the trial for a paragraph that the reading by hand found wrong. The
+  briefs of the trial show what the checks let through, as it is. A line under such a
+  paragraph could say what the reader found.
+- Figures from one week to the next. A brief sets no week against another, because it has no
+  figure for that, and the checks refuse words such as "rose" and "fell". A table of changes
+  from week to week, with a rule on what counts as a change, would let a brief say them.
+- A run log on a page. The weekly run keeps its history in two small tables in BigQuery. A
+  page that code writes from them could show when the replay moved and when a run was
+  dropped.

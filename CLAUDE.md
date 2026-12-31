@@ -1681,18 +1681,20 @@ shows the tables and how they connect.
   commit, never squashed and never rebased:** the decisions page names commits of the branch,
   and they have to stay what they are. On the branch: `src/retail/ai/` (the one setting of the
   model, and the models that run inside a job), `src/retail/assistant/` (the assistant and
-  its test), `src/retail/brief/` (the weekly brief, first part), the code of the page of
-  step 6.3 (`src/retail/reports/assistant_page.py`), their tests (`tests/test_ai_*.py`,
-  `tests/test_assistant_*.py`, `tests/test_brief_*.py`) and two jobs: "Test the models"
-  (`.github/workflows/model_test.yml`) and "Ask the data"
-  (`.github/workflows/ask_the_data.yml`). The saved records of the practice runs and of the
-  test (`reports/model_test/`) and the page of the step are on `main` as well, since 30 Dec
-  2026: they read nothing. A push to the branch starts no checks and reads nothing in
-  BigQuery by itself. **Each of the two jobs starts when its own file changes on the branch:
-  never change `model_test.yml` there again, because that would start the test anew, and
-  change `ask_the_data.yml` there only when a new trial is wanted.** In the merge of January,
-  take the push trigger and the trial question out of `ask_the_data.yml`, and set
-  `ON_THE_SIDE_BRANCH` in `assistant_page.py` to `False`.
+  its test), `src/retail/brief/` (the weekly brief and the weekly run), the code of the page
+  of step 6.3 (`src/retail/reports/assistant_page.py`), their tests (`tests/test_ai_*.py`,
+  `tests/test_assistant_*.py`, `tests/test_brief_*.py`) and four jobs: "Test the models"
+  (`.github/workflows/model_test.yml`), "Ask the data"
+  (`.github/workflows/ask_the_data.yml`), "Try the weekly brief"
+  (`.github/workflows/brief_trial.yml`) and "Weekly run" (`.github/workflows/weekly.yml`).
+  The saved records of the practice runs and of the test (`reports/model_test/`) and the page
+  of the step are on `main` as well, since 30 Dec 2026: they read nothing. A push to the
+  branch starts no checks and reads nothing in BigQuery by itself. **Each of the first three
+  jobs starts when its own file changes on the branch: never change `model_test.yml` there
+  again, because that would start the test anew, change `ask_the_data.yml` there only when a
+  new trial is wanted, and change `brief_trial.yml` there only to start the trial of the
+  brief.** In the merge of January, take the push trigger and the trial question out of
+  `ask_the_data.yml`, and set `ON_THE_SIDE_BRANCH` in `assistant_page.py` to `False`.
 - Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
   runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
   on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
@@ -1806,6 +1808,52 @@ shows the tables and how they connect.
   change to that list. The five files of the test stay as they are: `questions.json`,
   `prompt.py`, `score.py`, `baseline.py` and `tables.json` in `src/retail/assistant/`. A
   test on the branch holds their fingerprints.
+- The rules of the weekly brief (step 6.2) and of the weekly run (step 6.1) were written
+  down on 30 Dec 2026, before the model wrote for the trial of the brief:
+  `docs/decisions.md`, "During stage 6", "Step 6.2: the weekly brief" and "Step 6.1: the
+  weekly run". All of them are Claude's reading of a few lines of the design, and the owner
+  can change them. In short. **A brief is a page in `briefs/`, for a person to read, and
+  nothing is sent to anybody.** It says what is known on the first morning of its week and
+  how the week before turned out. Code writes every figure, table and caution from eight
+  result tables of totals. The model that the test of step 6.3 names writes one opening
+  paragraph. It is handed every figure in a plain sentence and is shown how two of them are
+  joined. Code shows the paragraph only if it passes six checks. A paragraph that fails is
+  given back once, and after a second failure the brief appears with numbers only. **The
+  simple baseline is the brief without a paragraph**: it is complete and right, and the
+  paragraph adds no figure. The words for the model were tried in four practice runs on
+  three weeks, the places 2, 8 and 13 of the replay. **The trial lets the model write for
+  all 13 weeks once. It has no pass line and no verdict**, so the step gets no row in the
+  table of the tests. Every paragraph that is shown is read once by hand against its
+  figures, and that reading decides nothing.
+- **The words for the model, the facts and the checks of the brief are fixed** since the
+  commit `6558b50` of the side branch: never change `src/retail/brief/words.py` or
+  `src/retail/brief/figures.py` because of what a model wrote. A change to either is a new
+  rule: the decisions page and the page of the step have to say so. No job is started again
+  because of what the model wrote, only one that broke off because of its machine.
+- The weekly run of step 6.1, in short. **The replay has 13 places**: the 12 live weeks and
+  the week after the data ends. It moves one place in a real week, from Wednesday to Tuesday
+  by world time, and starts over after the thirteenth. Where it stands is kept in BigQuery,
+  in the dataset `ops` (`replay_state` and `run_log`), which the weekly job writes and
+  nothing else does. **No model learns in the weekly run, and no table is built anew: that
+  is less than the words of the design, and `docs/design.md` marks the places.** "Refresh
+  the tables" is read as a check: before the replay moves, the run compares the eight
+  result tables of the brief in BigQuery with their saved copies, and if one differs, the
+  replay does not move and no brief is written. Three jobs on three machines: the first
+  holds the Google key and runs no model, the second runs the model and holds no key, and
+  the third checks the text again, writes the brief and saves it in the repository. A brief
+  that is written is never changed. The run is scheduled for Wednesdays at 09:17 world time
+  and can be started by hand. GitHub runs a schedule only from `main`, so it starts with the
+  merge of January. GitHub can start a scheduled run late or drop it, and it switches a
+  schedule off after 60 days without activity in the repository. And the first job fails
+  once Google has stopped the project, which happens if the owner has not activated the full
+  account before about 24 Mar 2027.
+- Still to do for steps 6.1 and 6.2, in this order: the code that writes the page of the
+  step (`docs/weekly_brief.md`) is pushed to the side branch, then the trial of the brief
+  runs on all 13 weeks, then its records are saved and read, then the weekly run is tried
+  once from end to end on the side branch. Until the merge of January the briefs, the
+  records of the trial and the page of the step are on the side branch only: the folder
+  `briefs/` is not yet on the lists of `which_checks.py`, so a brief on `main` would start
+  the data checks.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
