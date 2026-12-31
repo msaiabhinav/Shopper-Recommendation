@@ -359,3 +359,21 @@ Noted in steps 6.1 and 6.2, the weekly run and the weekly brief:
 - A run log on a page. The weekly run keeps its history in two small tables in BigQuery. A
   page that code writes from them could show when the replay moved and when a run was
   dropped.
+
+Noted after the trial of the weekly brief:
+
+- Both sides of a comparison, or neither. In the trial every paragraph from the second week
+  on gave the share of reduced pieces of the buyers with a yes and left out the share of
+  the buyers with a no, also in the weeks in which that one was higher. The model is handed
+  each share in a sentence of its own. One fact that holds both shares would make it hard to
+  name one alone. So would a check that refuses a paragraph which names one share of such a
+  pair without the other. Either is a new rule, so the practice runs and the trial would
+  have to be done again.
+- A fixed sentence in place of the model. The paragraphs of the trial were right and nearly
+  all alike. A sentence that code fills with the figures of the week would say as much, could
+  not leave out a figure by accident, and would need no model in the weekly run. The brief
+  would lose the one part that a model writes, which the design asks for.
+- A reading by hand for the briefs of the weekly run. In the trial every paragraph that is
+  shown was read once against its figures. A brief of the weekly run appears without such a
+  reading. A small file that says which briefs somebody has read, and a line in the list of
+  the briefs, would show it.
