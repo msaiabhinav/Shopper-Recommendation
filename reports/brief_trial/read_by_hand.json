@@ -1,0 +1,60 @@
+{
+ "what": "The paragraphs of the trial of the weekly brief that are shown, read by hand against the figures of their briefs.",
+ "read_by": "Claude, the AI assistant that built this project",
+ "day": "2026-12-30",
+ "fingerprint": "b84e25160ba462ce",
+ "weeks": {
+  "2020-07-01": {
+   "right": true,
+   "note": "It names four figures of this week: the customers with a score, the top tenth, the customers with a yes and their share. Each stands in the brief with the words for what it counts. The replay starts with this week, so the paragraph rightly says nothing about a week before. It says the words this week four times, which reads stiffly."
+  },
+  "2020-07-08": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-07-15": {
+   "right": true,
+   "note": "It names five figures, and each stands in the brief with the words for what it counts. The share of the model is the larger of the two, as the paragraph says. It leaves out the share of reduced pieces of the buyers with a no, which was the higher one in that week: read alone, the paragraph does not show that the second pass line of the score did not hold. The figures below it do."
+  },
+  "2020-07-22": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-07-29": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-08-05": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-08-12": {
+   "right": true,
+   "note": "It names five figures, and each stands in the brief with the words for what it counts. The share of the model is the larger of the two, as the paragraph says. It leaves out the share of reduced pieces of the buyers with a no, which was the higher one in that week: read alone, the paragraph does not show that the second pass line of the score did not hold. The figures below it do."
+  },
+  "2020-08-19": {
+   "right": true,
+   "note": "It names five figures, and each stands in the brief with the words for what it counts. The share of the model is the larger of the two, as the paragraph says. It leaves out the share of reduced pieces of the buyers with a no, which was the higher one in that week: read alone, the paragraph does not show that the second pass line of the score did not hold. The figures below it do."
+  },
+  "2020-08-26": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-09-02": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-09-09": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-09-16": {
+   "right": true,
+   "note": "It names five figures: the customers with a score and the top tenth of this week, the two shares of last week's buyers in the top tenth, and the share of reduced pieces of last week's buyers with a yes. Each stands in the brief with the words for what it counts, and the share of the model is the larger of the two, as the paragraph says."
+  },
+  "2020-09-23": {
+   "right": true,
+   "note": "It names five figures, and each stands in the brief with the words for what it counts. It rightly speaks of the customers on the final list: the figures of this week are the totals of that list. It leaves out the share of reduced pieces of the buyers with a no, which was the higher one in that week: read alone, the paragraph does not show that the second pass line of the score did not hold."
+  }
+ }
+}

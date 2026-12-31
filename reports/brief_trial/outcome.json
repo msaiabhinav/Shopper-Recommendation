@@ -1,0 +1,151 @@
+{
+ "what": "The outcome of the trial of the weekly brief, worked out from the records.",
+ "github_run": "52870065999",
+ "day": "2026-12-30",
+ "model": "nemotron-3.5-bolt-e4b",
+ "weeks": [
+  {
+   "position": 1,
+   "week": "2020-07-01",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 18
+  },
+  {
+   "position": 2,
+   "week": "2020-07-08",
+   "tried_before": true,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 3,
+   "week": "2020-07-15",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 4,
+   "week": "2020-07-22",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 5,
+   "week": "2020-07-29",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 6,
+   "week": "2020-08-05",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 7,
+   "week": "2020-08-12",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 8,
+   "week": "2020-08-19",
+   "tried_before": true,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 9,
+   "week": "2020-08-26",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 10,
+   "week": "2020-09-02",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 11,
+   "week": "2020-09-09",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 12,
+   "week": "2020-09-16",
+   "tried_before": false,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 20
+  },
+  {
+   "position": 13,
+   "week": "2020-09-23",
+   "tried_before": true,
+   "paragraphs": 1,
+   "shown": true,
+   "no_reply": false,
+   "found_in_the_first": [],
+   "found_in_the_last": [],
+   "seconds": 21
+  }
+ ]
+}
