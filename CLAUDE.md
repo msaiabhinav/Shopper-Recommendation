@@ -1998,7 +1998,11 @@ shows the tables and how they connect.
   run:** once a second look is saved, the job does not start again, and `last_word --log` does not
   write over the saved lines. If the saving itself went wrong, for example with a wrong number of
   the run, take the folder `reports/model_test/bigquery` away and save the same log again, never
-  the log of another run. **How the one run is started and saved, on or after 1 Jan 2027, on the
+  the log of another run. **On 31 Dec 2026 what follows the run was rehearsed on a copy outside
+  the repository, with a stand-in for BigQuery, and the tests of the job were mended:** they start
+  from a copy of the records without saved lines, so they pass before the real second look and
+  after it. Before that, nearly all of them would have failed as soon as the real lines were
+  saved. **How the one run is started and saved, on or after 1 Jan 2027, on the
   side branch:** add `push` with `branches: ["claude/stage-6"]` and `paths:` the file itself to
   `second_look.yml`, in a commit that changes nothing else, and push the branch. That starts the
   job once: never change that file on the branch again afterwards. When the job has ended, save a
@@ -2733,7 +2737,10 @@ over. Lines that were changed, that are missing, that stand at another place or 
 other records are refused. The page is written for five outcomes: no outcome changed, outcomes
 changed, another model, another verdict, a known query that did not run. And the file of the job is
 held to its plan: the key, no model, pinned actions, nothing kept. The file takes about seven
-minutes, because each outcome is a whole second look.
+minutes, because each outcome is a whole second look. Every test starts from a copy of the saved
+records that leaves out the lines of a saved second look, so the file passes before the real second
+look and after it. One test holds the state after it: the saved outcome and the page are then the
+ones that the code makes of the saved lines.
 
 What the pages say about the trial of the weekly brief and about the weekly run is tested on
 `main` in `tests/test_weekly_brief_pages.py`. That file needs no code of the side branch either.

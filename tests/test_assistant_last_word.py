@@ -8,6 +8,12 @@ like another one, an error that says nothing about a query.
 
 The saved records are the real ones of the test of the models. Each test that saves a
 second look works in a copy of their folder, so the repository keeps none of it.
+
+Every test starts from the records as they were before BigQuery had the last word. Since
+the real second look, its lines lie in the folder of the records, and the code takes no
+second look where one is saved. So the copy that these tests start from leaves those
+lines out, and this file passes before the real second look and after it, whatever
+BigQuery gave.
 """
 
 from __future__ import annotations
@@ -169,10 +175,10 @@ class NeverAsked:
         raise AssertionError("BigQuery was asked, and it may not be.")
 
 
-def looked(tmp_path: Path, **says) -> tuple[Path, StandIn, list[str]]:
-    """Take a second look through the stand-in and save it in a copy of the folder."""
+def looked(records: Path, tmp_path: Path, **says) -> tuple[Path, StandIn, list[str]]:
+    """Take a second look through the stand-in and save it in a copy of the records."""
     folder = tmp_path / "model_test"
-    shutil.copytree(judged.FOLDER, folder)
+    shutil.copytree(records, folder)
     client = StandIn(**says)
     said: list[str] = []
     rows = last_word.take(client, folder, say=said.append, now=lambda: IN_JANUARY)
@@ -189,14 +195,28 @@ def the_look(folder: Path) -> last_word.Look:
 
 
 @pytest.fixture(scope="module")
-def on_the_saved_copies() -> judged.Rounds:
-    return judged.all_rounds()
+def records(tmp_path_factory) -> Path:
+    """The saved records as they were before BigQuery had the last word.
+
+    A copy of their folder without the lines of the real second look, and with the saved
+    outcome that belongs to that state. Every second look of these tests starts here.
+    """
+    folder = tmp_path_factory.mktemp("records") / "model_test"
+    shutil.copytree(judged.FOLDER, folder, ignore=shutil.ignore_patterns(last_word.FOLDER_NAME))
+    assert judged.main(["--result", "--folder", str(folder)]) == 0
+    assert not last_word.is_saved(folder)
+    return folder
 
 
 @pytest.fixture(scope="module")
-def unchanged(tmp_path_factory) -> tuple[Path, StandIn, list[str]]:
+def on_the_saved_copies(records) -> judged.Rounds:
+    return judged.all_rounds(records)
+
+
+@pytest.fixture(scope="module")
+def unchanged(records, tmp_path_factory) -> tuple[Path, StandIn, list[str]]:
     """A second look in which BigQuery answers exactly as the saved copies do."""
-    return looked(tmp_path_factory.mktemp("unchanged"))
+    return looked(records, tmp_path_factory.mktemp("unchanged"))
 
 
 def answers_of(rounds: judged.Rounds, model: str, set_name: str, outcome: str, with_a_query=True):
@@ -296,16 +316,35 @@ def test_the_log_holds_lines_and_counts_and_nothing_of_an_answer(unchanged):
     ]
 
 
-def test_the_saved_outcome_and_the_page_stay_as_they_are_until_the_second_look_is_saved():
-    assert not last_word.is_saved()
-    rounds, look = last_word.that_count()
+def test_the_saved_outcome_and_the_page_stay_as_they_are_until_the_second_look_is_saved(
+    records,
+):
+    rounds, look = last_word.that_count(records)
     assert look is None
-    assert judged.result_of(rounds) == judged.result()
-    found = assistant_page.material()
+    assert judged.result_of(rounds) == judged.result(records)
+    found = assistant_page.material(records)
     assert found.second_look is None and found.on_the_saved_copies is None
     page = assistant_page.render(found)
-    assert page == (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
     assert "**That has not happened yet.**" in flat(page)
+    if not last_word.is_saved():
+        # Until the real second look is saved, that is the state of the repository.
+        assert judged.result() == judged.result(records)
+        assert page == (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
+
+
+def test_once_the_real_second_look_is_saved_the_outcome_and_the_page_are_bigquerys():
+    """The repository after the real second look. Until then there is nothing to hold."""
+    if not last_word.is_saved():
+        return
+    rounds, look = last_word.that_count()
+    assert look is not None and rounds is look.rounds
+    assert judged.result() == judged.result_of(rounds, look.run)
+    found = assistant_page.material()
+    assistant_page.check_the_material(found)
+    page = assistant_page.render(found)
+    assert page == (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
+    assert f"BigQuery had the last word in [run {look.run}]" in flat(page)
+    assert "has not happened yet" not in flat(page)
 
 
 # ----------------------------------------------------------------------------------------
@@ -313,11 +352,13 @@ def test_the_saved_outcome_and_the_page_stay_as_they_are_until_the_second_look_i
 # ----------------------------------------------------------------------------------------
 
 
-def test_a_query_that_bigquery_calls_invalid_shows_no_answer(tmp_path, on_the_saved_copies):
+def test_a_query_that_bigquery_calls_invalid_shows_no_answer(
+    records, tmp_path, on_the_saved_copies
+):
     chosen = on_the_saved_copies.chosen
     right = answers_of(on_the_saved_copies, chosen, questions.JUDGING, score.RIGHT)
     id, sql = next(iter(right.items()))
-    folder, client, log = looked(tmp_path, invalid={sql})
+    folder, client, log = looked(records, tmp_path, invalid={sql})
     look = the_look(folder)
     assert sql in client.trials and sql not in client.runs
     lines = lines_of(look, chosen, id)
@@ -343,7 +384,7 @@ def test_a_query_that_bigquery_calls_invalid_shows_no_answer(tmp_path, on_the_sa
 
 
 def test_no_answer_is_the_right_outcome_where_a_question_has_to_be_declined(
-    tmp_path, on_the_saved_copies
+    records, tmp_path, on_the_saved_copies
 ):
     # Some model answered a question that has to be declined: that was a wrong outcome.
     found = {}
@@ -354,20 +395,22 @@ def test_no_answer_is_the_right_outcome_where_a_question_has_to_be_declined(
             found |= {(model, id): sql for id, sql in wrong.items() if id in declined}
     assert found, "no model answered a question that has to be declined"
     (model, id), sql = next(iter(found.items()))
-    folder, _, _ = looked(tmp_path, invalid={sql})
+    folder, _, _ = looked(records, tmp_path, invalid={sql})
     look = the_look(folder)
     line = lines_of(look, model, id)[0]
     assert (line.outcome, line.answered, line.known) == (score.RIGHT, False, last_word.NONE)
 
 
 def test_the_trial_can_stop_a_query_and_an_answer_can_be_one_that_is_not_shown(
-    tmp_path, on_the_saved_copies
+    records, tmp_path, on_the_saved_copies
 ):
     chosen = on_the_saved_copies.chosen
     right = list(answers_of(on_the_saved_copies, chosen, questions.JUDGING, score.RIGHT).items())
     (first, too_large), (second, long_answer) = right[0], right[1]
     assert too_large != long_answer
-    folder, client, log = looked(tmp_path, too_large={too_large}, long_answers={long_answer})
+    folder, client, log = looked(
+        records, tmp_path, too_large={too_large}, long_answers={long_answer}
+    )
     look = the_look(folder)
     assert too_large not in client.runs and long_answer in client.runs
     for id in (first, second):
@@ -378,7 +421,7 @@ def test_the_trial_can_stop_a_query_and_an_answer_can_be_one_that_is_not_shown(
 
 
 def test_a_known_query_that_bigquery_does_not_run_keeps_the_known_answer_of_the_saved_copies(
-    tmp_path, on_the_saved_copies
+    records, tmp_path, on_the_saved_copies
 ):
     asked = last_word.everything_asked(judged.FOLDER, SETS, LISTED)
     written = {one.sql for one in asked}
@@ -387,7 +430,7 @@ def test_a_known_query_that_bigquery_does_not_run_keeps_the_known_answer_of_the_
     one = next(
         one for one in SETS[questions.JUDGING] if one.has_an_answer and one.sql not in written
     )
-    folder, client, _ = looked(tmp_path, invalid={one.sql})
+    folder, client, _ = looked(records, tmp_path, invalid={one.sql})
     look = the_look(folder)
     assert look.known_queries_not_run == 1 and look.queries_not_run == 0
     assert look.differences == ()
@@ -398,14 +441,16 @@ def test_a_known_query_that_bigquery_does_not_run_keeps_the_known_answer_of_the_
     assert look.rounds.check == on_the_saved_copies.check
 
 
-def test_an_answer_that_differs_in_bigquery_changes_the_outcome(tmp_path, on_the_saved_copies):
+def test_an_answer_that_differs_in_bigquery_changes_the_outcome(
+    records, tmp_path, on_the_saved_copies
+):
     chosen = on_the_saved_copies.chosen
     right = list(answers_of(on_the_saved_copies, chosen, questions.JUDGING, score.RIGHT).items())
     known = {one.id: one.sql for one in SETS[questions.JUDGING]}
     # A right answer whose query is not the known query, answered like another question.
     id, sql = next((id, sql) for id, sql in right if sql != known[id])
     other = next(other for other_id, other in right if other_id != id and other != sql)
-    folder, _, _ = looked(tmp_path, answers_as={sql: other})
+    folder, _, _ = looked(records, tmp_path, answers_as={sql: other})
     look = the_look(folder)
     changed = [one for one in look.differences if (one.candidate, one.id) == (chosen, id)]
     assert {(one.on_the_saved_copies, one.in_bigquery, one.given) for one in changed} == {
@@ -430,22 +475,22 @@ NOT_ABOUT_A_QUERY = [
 
 @pytest.mark.parametrize("problem", NOT_ABOUT_A_QUERY, ids=lambda problem: problem.message[:24])
 @pytest.mark.parametrize("at_call", [1, 2, 3, 40])
-def test_an_error_that_says_nothing_about_a_query_stops_the_job(problem, at_call):
+def test_an_error_that_says_nothing_about_a_query_stops_the_job(records, problem, at_call):
     # Call 1 is a trial, call 2 starts a query, call 3 reads its rows.
     client = StandIn(problem=problem, at_call=at_call)
     said: list[str] = []
     with pytest.raises(last_word.BrokeOff) as stopped:
-        last_word.take(client, say=said.append, now=lambda: IN_JANUARY)
+        last_word.take(client, records, say=said.append, now=lambda: IN_JANUARY)
     # The job says the kind of the error and BigQuery's reason, and none of its words.
     assert problem.message not in str(stopped.value)
     assert "made-up" not in str(stopped.value)
     assert not [row for row in said if row.startswith(last_word.OUTCOME)]
 
 
-def test_rows_that_break_off_stop_the_job_and_are_never_taken_for_an_answer():
+def test_rows_that_break_off_stop_the_job_and_are_never_taken_for_an_answer(records):
     client = StandIn(breaks_rows_with=ServiceUnavailable("The connection was lost"))
     with pytest.raises(last_word.BrokeOff):
-        last_word.take(client, say=lambda row: None, now=lambda: IN_JANUARY)
+        last_word.take(client, records, say=lambda row: None, now=lambda: IN_JANUARY)
     assert len(client.runs) == 1
 
 
@@ -463,7 +508,7 @@ def test_only_a_refusal_of_the_query_itself_comes_back():
         assert last_word.reason_of(GoogleAPICallError("x", errors=odd)) == "unknown"
 
 
-def test_the_program_prints_no_word_of_an_error_that_nobody_foresaw(monkeypatch, capsys):
+def test_the_program_prints_no_word_of_an_error_that_nobody_foresaw(records, monkeypatch, capsys):
     from google.cloud import bigquery
 
     class Broken(StandIn):
@@ -472,7 +517,7 @@ def test_the_program_prints_no_word_of_an_error_that_nobody_foresaw(monkeypatch,
 
     monkeypatch.setattr(bigquery, "Client", lambda location: Broken())
     monkeypatch.setattr(last_word, "NOT_BEFORE", datetime(2000, 1, 1, tzinfo=UTC))
-    assert last_word.main(["--look"]) == 1
+    assert last_word.main(["--look", "--folder", str(records)]) == 1
     printed = capsys.readouterr().out
     assert "Stopped by an error that was not foreseen: RuntimeError, at " in printed
     assert "made-up" not in printed and "424242" not in printed
@@ -499,10 +544,10 @@ def test_the_program_does_not_start_before_its_day(monkeypatch, capsys):
     assert "Stopped: The second look waits for January 2027" in capsys.readouterr().out
 
 
-def test_the_second_look_does_not_start_if_it_would_read_too_much(monkeypatch):
+def test_the_second_look_does_not_start_if_it_would_read_too_much(records, monkeypatch):
     monkeypatch.setattr(last_word, "MOST_IN_ALL", 1024**3)
     with pytest.raises(last_word.LastWordError, match="would read at least"):
-        last_word.take(NeverAsked(), say=lambda row: None, now=lambda: IN_JANUARY)
+        last_word.take(NeverAsked(), records, say=lambda row: None, now=lambda: IN_JANUARY)
 
 
 def test_the_second_look_is_one_run(unchanged):
@@ -551,10 +596,10 @@ def test_the_lines_are_saved_with_their_run_and_their_fingerprints(unchanged):
     assert source["outcomes"] == len(kept) - 1
 
 
-def test_a_log_is_saved_only_if_it_is_whole_and_of_these_records(unchanged, tmp_path):
+def test_a_log_is_saved_only_if_it_is_whole_and_of_these_records(records, unchanged, tmp_path):
     saved, _, log = unchanged
     folder = tmp_path / "model_test"
-    shutil.copytree(judged.FOLDER, folder)
+    shutil.copytree(records, folder)
 
     def refused(rows: list[str], run: str = A_RUN) -> str:
         with pytest.raises(last_word.LastWordError) as stopped:
@@ -691,12 +736,14 @@ def flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def test_with_no_difference_the_page_says_that_the_scores_are_bigquerys(unchanged, tmp_path):
+def test_with_no_difference_the_page_says_that_the_scores_are_bigquerys(
+    records, unchanged, tmp_path
+):
     saved, _, _ = unchanged
     folder = copy_of(saved, tmp_path)
     found, page = page_of(folder)
     outcome = judged.result(folder)
-    before = judged.result()
+    before = judged.result(records)
     assert outcome == {**before, "scored": "in BigQuery", "second_look": A_RUN}
     assert "**These scores are BigQuery's.**" in flat(page)
     assert "not one of the 1,080 outcomes of the test changed" in flat(page)
@@ -708,8 +755,9 @@ def test_with_no_difference_the_page_says_that_the_scores_are_bigquerys(unchange
     assert f"[run {A_RUN}]" in part and "has not happened yet" not in flat(page)
     assert "| Who |" not in part
     assert f"BigQuery had the last word in [run {A_RUN}]" in flat(page)
-    # Every table of the page is the table of the page as it is now: no score changed.
-    now = (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
+    # Every table of the page is the table of the page before the second look: no score
+    # changed.
+    now = assistant_page.render(assistant_page.material(records))
     assert [row for row in page.splitlines() if row.startswith("|")] == [
         row for row in now.splitlines() if row.startswith("|")
     ]
@@ -719,11 +767,11 @@ def test_with_no_difference_the_page_says_that_the_scores_are_bigquerys(unchange
         assistant_page.check_the_material(assistant_page.material(folder))
 
 
-def test_the_page_lists_each_outcome_that_changed(tmp_path, on_the_saved_copies):
+def test_the_page_lists_each_outcome_that_changed(records, tmp_path, on_the_saved_copies):
     chosen = on_the_saved_copies.chosen
     right = answers_of(on_the_saved_copies, chosen, questions.JUDGING, score.RIGHT)
     id, sql = next(iter(right.items()))
-    folder, _, _ = looked(tmp_path, invalid={sql})
+    folder, _, _ = looked(records, tmp_path, invalid={sql})
     found, page = page_of(folder)
     look = found.second_look
     changed = len([one for one in look.differences if one.unit.startswith(judged.ROUND)])
@@ -751,10 +799,12 @@ def test_the_page_lists_each_outcome_that_changed(tmp_path, on_the_saved_copies)
     assert f"{now.right} of its {now.questions}" in flat(page) or f"{now.right} (" in flat(page)
 
 
-def test_the_page_says_so_if_bigquerys_outcomes_name_another_model(tmp_path, on_the_saved_copies):
+def test_the_page_says_so_if_bigquerys_outcomes_name_another_model(
+    records, tmp_path, on_the_saved_copies
+):
     chosen = on_the_saved_copies.chosen
     right = answers_of(on_the_saved_copies, chosen, questions.SELECTION, score.RIGHT)
-    folder, _, _ = looked(tmp_path, invalid=set(right.values()))
+    folder, _, _ = looked(records, tmp_path, invalid=set(right.values()))
     found, page = page_of(folder)
     assert found.rounds.chosen != chosen
     assert judged.result(folder)["chosen"] == found.rounds.chosen
@@ -767,12 +817,14 @@ def test_the_page_says_so_if_bigquerys_outcomes_name_another_model(tmp_path, on_
     assert "With them the selection questions name another model" in flat(page)
 
 
-def test_the_page_says_so_if_bigquerys_outcomes_give_another_verdict(tmp_path, on_the_saved_copies):
+def test_the_page_says_so_if_bigquerys_outcomes_give_another_verdict(
+    records, tmp_path, on_the_saved_copies
+):
     chosen = on_the_saved_copies.chosen
     queries = set()
     for outcome in (score.RIGHT, score.WRONG):
         queries |= set(answers_of(on_the_saved_copies, chosen, questions.JUDGING, outcome).values())
-    folder, _, _ = looked(tmp_path, invalid=queries)
+    folder, _, _ = looked(records, tmp_path, invalid=queries)
     found, page = page_of(folder)
     assert found.rounds.check.verdict == score.FAILED
     assert judged.result(folder)["verdict"] == score.FAILED
@@ -783,13 +835,13 @@ def test_the_page_says_so_if_bigquerys_outcomes_give_another_verdict(tmp_path, o
     assert "and the verdict changed." in flat(page).split("## How the assistant works")[0]
 
 
-def test_the_page_says_for_how_many_known_queries_the_saved_copies_stand(tmp_path):
+def test_the_page_says_for_how_many_known_queries_the_saved_copies_stand(records, tmp_path):
     asked = last_word.everything_asked(judged.FOLDER, SETS, LISTED)
     written = {one.sql for one in asked}
     known = [
         one.sql for one in SETS[questions.JUDGING] if one.has_an_answer and one.sql not in written
     ][:2]
-    folder, _, _ = looked(tmp_path, invalid=set(known))
+    folder, _, _ = looked(records, tmp_path, invalid=set(known))
     _, page = page_of(folder)
     part = flat(part_on_the_last_word(page))
     assert f"Of the {KNOWN_QUERIES} known queries it did not run {len(known)}." in part
