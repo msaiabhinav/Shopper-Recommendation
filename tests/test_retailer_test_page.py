@@ -1545,15 +1545,15 @@ def test_the_walkthrough_of_stage_3_tells_the_four_steps_and_what_is_still_open(
         in (steps["docs/voucher_test.md"])
     )
     assert "[DESCN](https://arxiv.org/abs/2207.09920) (KDD 2022)" in walkthrough
-    # What is still open: the row of step 3.2 in BigQuery, and the owner's answer on the
-    # score. The row itself is written, and BigQuery gets it with the load of January.
+    # What was still open: the row of step 3.2 in BigQuery, and the owner's answer on the
+    # score. The row came to BigQuery with the load of 31 Dec 2026, and the list says so.
     still_open = piece_of(walkthrough, "## What is still open", "## Words used in this stage")
-    assert "**The row of step 3.2 is not in BigQuery yet.**" in still_open
+    assert "**The row of step 3.2 is in BigQuery since 31 Dec 2026.**" in still_open
     assert (
         "Code wrote the row of the test of step 3.2 in the table of all tests on 30 Dec 2026."
     ) in still_open
     assert 'its outcome is "failed"' in still_open
-    assert "BigQuery gets the row in January 2027" in still_open
+    assert "BigQuery got the row when the table was loaded again." in still_open
     assert "**How to go on with the discount score.**" in still_open
     assert "Until the owner answers, it stays as it was tested." in still_open
     assert "before about 24 Mar 2027" in still_open

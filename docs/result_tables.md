@@ -1862,8 +1862,8 @@ built once.
 
 Nothing so far. [setup.md](setup.md) explains the limits.
 
-- **Storage.** The 78 result tables are too small to show in BigQuery's figures. So are the
-  two tables of the tests of step 5.2, with ten rows together. Everything
+- **Storage.** The 78 result tables are too small to show in BigQuery's figures. So are the two
+  tables of the tests of step 5.2, with twelve rows together. Everything
   together takes 8.63 GiB, which is 86% of the 10 GiB that BigQuery stores for free. It was
   8.57 GiB before step 3.2: the table of the customers of the voucher test takes 19.5 MiB and
   the table of their scores 7.7 MiB, and the datasets of the sample hold both once more, at
@@ -1905,9 +1905,9 @@ Nothing so far. [setup.md](setup.md) explains the limits.
   the 36 checks of the two tables of the tests. That is what the job "Load the table of
   tests" read when it loaded the two tables alone
   ([this run](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52580122273)).
-  Loading a file is free, and the two tables hold ten rows together. But BigQuery counts at
-  least 10 MB for every query that reads a table, however small the table is, and the 36
-  checks are 36 queries. With the 737 checks of step 5.1 one
+  Loading a file is free, and the two tables held ten rows together then. Since 31 Dec 2026 they
+  hold twelve. But BigQuery counts at least 10 MB for every query that reads a table, however small
+  the table is, and the 36 checks are 36 queries. With the 737 checks of step 5.1 one
   would read
   about 111.4 GiB: the 86.81 GiB of the last full build, 0.65 GiB for the tables and checks of
   the voucher test, 10.11 GiB for those of the discount score, and 13.85 GiB for the final

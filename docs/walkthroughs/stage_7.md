@@ -218,12 +218,12 @@ inside the free limits of BigQuery and of GitHub Actions through the whole build
 
 ## What is still open
 
-- **The four things that had waited for January 2027.** Three are done. BigQuery had the last
+- **The four things that had waited for January 2027.** All four are done. BigQuery had the last
   word on the scores of the test of the models on 31 Dec 2026. The code of stage 6 moved from its
   side branch to `main` on 31 Dec 2026, and the weekly run is on its schedule since then: its
-  first scheduled run is due on Wednesday 6 Jan 2027. One is still to come. The table of the
-  tests in BigQuery gets its eleventh and twelfth row, for the rule for vouchers and for the
-  assistant: code wrote both rows on 30 Dec 2026. They had waited because a change to code on
+  first scheduled run is due on Wednesday 6 Jan 2027. The table of the tests in BigQuery got its
+  eleventh and twelfth row on 31 Dec 2026, for the rule for vouchers and for the assistant: code
+  had written both rows on 30 Dec 2026. They had waited because a change to code on
   `main` lets GitHub's checks read in BigQuery, and the free allowance of December was nearly
   used up. On 31 Dec 2026 the owner asked for the last steps to be quick, so they were done on
   that day.
@@ -246,6 +246,7 @@ inside the free limits of BigQuery and of GitHub Actions through the whole build
 
 ## Next
 
-Nothing new is started without the owner. Of the four things that had waited for January 2027,
-BigQuery's last word, the merge and the weekly schedule are done since 31 Dec 2026. This
-walkthrough and the one of stage 6 are brought up to date once more when the last one is done.
+Nothing new is started without the owner. The four things that had waited for January 2027 are
+done: BigQuery's last word, the merge, the weekly schedule and the load of the table of the
+tests. This walkthrough and the one of stage 6 were brought up to date for each of them, the
+last time on 31 Dec 2026.

@@ -386,10 +386,10 @@ of one page.
 
 ## What is still open
 
-- **The row of step 3.2 is not in BigQuery yet.** Code wrote the row of the test of
-  step 3.2 in the table of all tests on 30 Dec 2026. By the rule that was set in advance
-  its outcome is "failed". BigQuery gets the row in January 2027, when its free month has
-  started anew and the table is loaded again.
+- **The row of step 3.2 is in BigQuery since 31 Dec 2026.** Code wrote the row of the
+  test of step 3.2 in the table of all tests on 30 Dec 2026. By the rule that was set in
+  advance its outcome is "failed". BigQuery got the row when the table was loaded again.
+  So this point is no longer open.
 - **How to go on with the discount score.** It passed one pass line and missed the other.
   The owner can keep it as it is with what it missed said next to it, have it changed and
   tested again on other weeks, or leave out the yes or no. Until the owner answers, it
@@ -430,7 +430,9 @@ of one page.
 
 ## Next
 
-The owner chooses. Stage 3 is finished apart from the one row of step 3.2, which waits for
-January. What the plan still holds: the pages of the dashboard in Power BI with the look-up
-page and the walkthrough of stage 5, the weekly job with its brief and the ask-the-data
-assistant of stage 6, and the case study of stage 7.
+The owner chooses. Stage 3 is finished. The one row of step 3.2, which had waited for
+January, is in BigQuery since 31 Dec 2026. When this walkthrough was written, the plan
+still held the pages of the dashboard in Power BI with the look-up page, the weekly job
+with its brief and the ask-the-data assistant of stage 6, and the case study of stage 7.
+The walkthroughs of [stage 5](stage_5.md), [stage 6](stage_6.md) and [stage 7](stage_7.md)
+say what became of each.

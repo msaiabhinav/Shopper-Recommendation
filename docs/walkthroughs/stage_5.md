@@ -330,9 +330,9 @@ for the checks of the table of the tests.
   no table shows it. The stricter rule waits for the owner.
 - **The dashboard**, which the owner set aside, and with it the public look-up page and the
   check of the figures on screen.
-- **The two later rows of the table of the tests are not in BigQuery yet.** Code wrote the
-  rows for the rule for vouchers and for the assistant on 30 Dec 2026. BigQuery gets them in
-  January 2027, when the table is loaded again.
+- **The two later rows of the table of the tests are in BigQuery since 31 Dec 2026.** Code
+  wrote the rows for the rule for vouchers and for the assistant on 30 Dec 2026, and
+  BigQuery got them when the table was loaded again. So this point is no longer open.
 
 ## Words used in this stage
 

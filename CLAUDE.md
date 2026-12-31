@@ -94,10 +94,10 @@ shows the tables and how they connect.
   GiB until step 2.3 stored the scores of the 12 live weeks, 6.49 GiB until step 2.2 stored the
   scores of the 12 judging weeks, and 6.36 GiB until step 2.1 gave `fct_customer_week` two more
   columns. The 78 result tables are too small to show in that figure, and views store nothing.
-  The two tables of the tests of step 5.2 hold ten rows together and do not show in it either.
-  "Build the tables", "Build the discount tables", "Build the discount score" and "Build the
-  final list" print the total and fail above 10 GiB. Ask the owner before anything would go
-  above it.
+  The two tables of the tests of step 5.2 hold twelve rows together since 31 Dec 2026 and do
+  not show in it either. "Build the tables", "Build the discount tables", "Build the discount
+  score" and "Build the final list" print the total and fail above 10 GiB. Ask the owner before
+  anything would go above it.
 - Done: step 1.2 (ten business questions answered in SQL, with a findings page) on 25 Dec 2026.
   dbt builds 14 small result tables in `reporting` (`dbt/models/reporting`) and runs 36 new
   checks: 86 in all, and they pass on the full tables and on the sample. `docs/findings.md` has
@@ -1607,9 +1607,9 @@ shows the tables and how they connect.
   checks read about 18.5 GiB in BigQuery, and "Load the table of tests" 0.35 GiB more. About
   985 GiB of the 1,024 GiB that are free in a month had been read in December 2026 when step
   3.2 was done, and the owner's own dashboard draws on the same allowance. The owner was told
-  on 29 Dec 2026. **The row came to `main` on 31 Dec 2026, with the merge of the side branch.
-  BigQuery gets it when "Load the table of tests" has run after the merge.** The item "The
-  table of the tests holds twelve tests" further down has the rest.
+  on 29 Dec 2026. **The row came to `main` on 31 Dec 2026, with the merge of the side branch,
+  and to BigQuery on the same day, when "Load the table of tests" ran after the merge.** The
+  item "The table of the tests holds twelve tests" further down has the rest.
 - Done: step 3.3, second half (the one-page design of the test a retailer should run, and the
   walkthrough of stage 3) on 30 Dec 2026, started by the owner's "continue" of that day. **The
   step has no test and no verdict, and it brings no result from data**: it is a design on
@@ -1949,8 +1949,8 @@ shows the tables and how they connect.
   merge of 31 Dec 2026: it says that the code is on `main` and that the schedule has begun,
   and it leads to the page of the weekly brief and to the briefs by plain links. On 31 Dec
   2026 it was brought up to date for BigQuery's last word on the test of the models as
-  well. **Bring it up to date once more** when the two new rows of the table of the tests
-  are in BigQuery.
+  well. It was brought up to date a last time on 31 Dec 2026, when the two new rows of the
+  table of the tests were in BigQuery.
 - Done: stage 7 (the case study) on 30 Dec 2026, under the owner's words of that day that the
   project is to be finished without waiting. **The stage adds no result, and it read nothing
   in BigQuery.** Step 7.1: the part "The case in short" at the top of `README.md`, with the
@@ -1969,10 +1969,10 @@ shows the tables and how they connect.
 - **Stage 7 is the last stage, and the build is not complete with it.** Four things had
   waited for January 2027. Three are done: BigQuery had the last word on the test of the
   models on 31 Dec 2026, the side branch `claude/stage-6` was merged into `main` on 31 Dec
-  2026, and the weekly schedule began with the merge. One is still to come: the load of the
-  table of the tests into BigQuery with its two new rows (step 3.2 and step 6.3).
-  `docs/decisions.md` tells what happened, under "The things that had waited for January
-  2027". Steps 5.3 to 5.5 of the design, the dashboard, the look-up page and their
+  2026, and the weekly schedule began with the merge. The fourth is done as well: the table
+  of the tests was loaded into BigQuery with its two new rows (step 3.2 and step 6.3) on 31
+  Dec 2026. `docs/decisions.md` tells what happened, under "The things that had waited for
+  January 2027". Steps 5.3 to 5.5 of the design, the dashboard, the look-up page and their
   deployment, are built outside this repository, and the owner has set the dashboard aside.
   With stage 7 the ideas in `docs/improvements.md` no longer wait for a stage, but none of
   them is started without the owner's word.
@@ -2041,10 +2041,9 @@ shows the tables and how they connect.
   on the two tables, 855 in all, 78 result tables. `docs/decisions.md` has the decisions and
   the sentences of the page that were changed with the rows, under "During stage 6", "The two
   rows that the table of the tests got later". **The rows came to `main` on 31 Dec 2026, with
-  the merge of the side branch. They reach BigQuery only when "Load the table of tests" has
-  run after the merge:** until then `reporting.project_tests` has 9 rows and
-  `reporting.project_tests_voucher` has 1 there. Start that job once GitHub's checks on the
-  merge have passed.
+  the merge of the side branch, and to BigQuery on the same day:** "Load the table of tests"
+  ran once GitHub's checks on the merge had passed, and since then `reporting.project_tests`
+  has 10 rows and `reporting.project_tests_voucher` has 2.
 - **The case study is typed by hand, and `tests/test_case_study.py` holds it to the results.**
   Change a figure or a verdict of "The case in short" only together with what code wrote. Its
   table leads to the summary of each page (`#in-short`), not to the top of the page: tests of
@@ -2821,7 +2820,7 @@ step 3.2 learns from all of it. Then it
 reads the result tables of the sample and applies the rules on what may be printed in a
 public log, without printing a number or a name. All of them need the Google key, so they run only on
 GitHub. Each dbt run in BigQuery ends with a line that says how much data it read, and so
-does the job. A run on the sample reads about 18.5 GiB and a full build about 113.3 GiB, of
+does the job. A run on the sample reads 18.5 to 21 GiB and a full build about 113.3 GiB, of
 the 1,024 GiB that are free each month. Before step 3.2 it was about 17.0 GiB and 111.8 GiB:
 the job, the tables and the checks of the yes or no rule for vouchers read about 1.5 GiB, on
 the sample as in a full build, because the voucher test has no tenth of its own. The 36
@@ -2842,12 +2841,16 @@ GiB, before step 2B.2 about 6.5 GiB and 45.3 GiB, before step 2B.1 about 5.7 GiB
 before step 2.3 about 5.3 GiB and 41.1 GiB, and before step 2.2 about 4.7 GiB and 36.3 GiB. In
 December 2026 about 855 GiB had been read when step 4.3 was done, about 890 GiB when the rules
 of step 3.3 were pushed, about 915 GiB when its first half was done, about 946 GiB when
-step 5.1 was done, about 963 GiB when step 5.2 was done and about 985 GiB when step 3.2 was
-done, and the count starts anew on the
-first day of a month. What the owner's own
+step 5.1 was done, about 963 GiB when step 5.2 was done, about 985 GiB when step 3.2 was done and
+about 1,010 GiB when the things that had waited for January 2027 were done, on 31 Dec 2026, and the
+count starts anew on the first day of a month. What the owner's own
 dashboard and queries read comes out of the same allowance and stands in no log of this
-repository. A further push in December that changes SQL or a job reads about 18.5 GiB more,
-and a push that changes only pages, tests or the code of a page reads nothing. So push changes
+repository. A push that changes SQL or a job reads 18.5 to 21 GiB, and a push that changes only
+pages, tests or the code of a page reads nothing. The checks on the merge of 31 Dec 2026 read 20.86
+GiB, where the last trial before them, on 29 Dec 2026, had read 18.51 GiB. Every table read exactly
+what it had read then, so the checks of dbt made the difference. Claude's reading of that: BigQuery
+keeps an answer for about 24 hours and does not count a question again that it can answer from
+there, and the trial of 29 Dec had come four hours after another one. So push changes
 together, and start a full build only when a result needs it. For the tables of the voucher
 test alone, "Build the discount tables" is enough: it reads only the two small tables of the
 test and what is built from them, 2.14 GiB since step 3.2 and 0.65 GiB before. For the

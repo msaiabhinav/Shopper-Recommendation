@@ -381,9 +381,10 @@ the owner asked for the last steps to be quick, and it followed on that day, in 
 
 - **The first scheduled run of the weekly run**, due on Wednesday 6 Jan 2027. The side
   branch was merged on 31 Dec 2026, so the schedule has begun.
-- **The table of all tests in BigQuery.** The row of the test of the assistant was
-  written on the side branch on 30 Dec 2026 and came to the main branch with the merge.
-  BigQuery gets it when the job "Load the table of tests" has run.
+- **The table of all tests is in BigQuery with its twelve rows since 31 Dec 2026.** The
+  row of the test of the assistant was written on the side branch on 30 Dec 2026 and
+  came to the main branch with the merge. BigQuery got it when the job "Load the table
+  of tests" ran. So this point is no longer open.
 - **Whether the schedule stays alive** can only be seen after its first 60 days.
 - **For the owner:** whether a larger hosted model should be tried, whether the model of
   NVIDIA that was left out should be added, and whether the brief keeps its paragraph.

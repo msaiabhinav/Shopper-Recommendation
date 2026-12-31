@@ -1774,10 +1774,10 @@ def test_the_status_says_that_the_table_holds_twelve_tests_and_where_they_stand(
     assert PLACES_OF_THE_VOUCHER_TESTS == (6, 7)
     assert "36 checks on the two tables, 855 in all, 78 result tables" in item
     assert len(answers.RESULT_TABLES) == 78
-    # Until the load of January the two tables in BigQuery hold what step 5.2 loaded.
+    # Since the load of 31 Dec 2026 the two tables in BigQuery hold all twelve rows.
     assert (
-        f"until then `reporting.{TABLE_OF_H_AND_M}` has {TESTS_WHEN_BUILT - 1} rows and "
-        f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}` has 1 there"
+        f"since then `reporting.{TABLE_OF_H_AND_M}` has 10 rows and "
+        f"`reporting.{TABLE_OF_THE_VOUCHER_TEST}` has 2"
     ) in item
     assert '"The two rows that the table of the tests got later"' in item
     # The item on the row of step 3.2 says the same, where the row had been said to wait.

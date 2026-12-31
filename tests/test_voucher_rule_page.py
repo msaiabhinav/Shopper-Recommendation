@@ -4187,8 +4187,8 @@ def test_the_row_in_the_table_of_the_tests_is_written_and_the_pages_say_so(saved
     assert "**The row had waited for January**" in the_row
     assert "The owner was told on 29 Dec 2026." in the_row
     assert (
-        "**The row came to `main` on 31 Dec 2026, with the merge of the side branch. BigQuery "
-        'gets it when "Load the table of tests" has run after the merge.**'
+        "**The row came to `main` on 31 Dec 2026, with the merge of the side branch, and to "
+        'BigQuery on the same day, when "Load the table of tests" ran after the merge.**'
     ) in the_row
     assert "holds ten tests" not in the_row
     done = piece_of(status, "- Done: step 3.2", "- **Say this wherever the yes or no rule")
