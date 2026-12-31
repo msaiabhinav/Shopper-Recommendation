@@ -1652,6 +1652,35 @@ the brief had been saved and read. All three jobs ran to their end at the first 
 | 30 Dec 2026 | **The replay stands at its first place, and the schedule has not begun.** The first scheduled run comes on the first Wednesday after the side branch is merged. If that is a later real week than the one of the trial, the run moves the replay to its second place. A real week without a run is not made up for, so a late merge costs nothing but time. | GitHub runs a schedule only from the main branch. | Claude |
 
 
+### During stage 7
+
+Stage 7 is the case study: the story of the project with its real results (step 7.1), and the
+material for presenting the project, which is kept outside this repository (step 7.2). The
+stage adds no result. It was built on 30 Dec 2026, under the owner's words of that day that
+the project is to be finished without waiting. So every decision of this part is Claude's, and
+the owner can change each of them.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 30 Dec 2026 | **The case study is a short part at the top of the front page, "The case in short".** It holds the problem, the data, what was built, one table with every question that was put to a test, what did not work, what the project cannot say, and how it was built. The longer findings, with their charts, stay below it as they were. | The design asks for a "README case study with real results" and says no more. A reader who has a few minutes needs the whole story on two screens, and the front page had grown step by step into a long record. The findings below are held in place by the tests of their steps, so they were not written anew. | Claude, the owner can change it |
+| 30 Dec 2026 | **The table of the case study holds twelve tests, and its count is worked out from its own rows.** Ten have a row in the table of the tests. The rule for vouchers (step 3.2) and the assistant (step 6.3) get theirs in January 2027. The case study shows both with the verdicts of their own pages: the first counts as failed by the rule that was set in advance, and the second passed on saved copies of the tables, which its row says. So the count is eight passed, one passed with a caution and three failed. | A case study that left out the two newest tests would look better than the project is: one of the two failed. | Claude, the owner can change it |
+| 30 Dec 2026 | **A test holds the case study to the results** (`tests/test_case_study.py`). The part is typed by hand. So the test compares every verdict with the table of the tests, every number of a row with the result that code wrote for that test, every figure with the page that its row leads to, and the count of the tests with the rows of the table. | The rule of the project: a figure that is typed by hand may stand only where a test compares it with what code wrote. | Claude |
+| 30 Dec 2026 | **The case study says who did what.** The owner set the goal, chose the data and the tools and decided each change of the frozen design up to stage 5. An AI coding assistant, Claude, wrote the code, the SQL and the pages under written rules, and made the smaller choices on the way and the choices of stages 6 and 7. | The repository shows this in every commit, in `CLAUDE.md` and in the column "By" of this page. A front page that did not say it would leave a reader to find it out. And the way the work was steered, with rules before results and a record of every decision, is part of what the project shows. How the owner presents the project is the owner's to decide: the paragraph can be worded anew or taken out. | Claude, the owner can change it |
+| 30 Dec 2026 | **One command writes every result page again: `python -m retail.reports.every_page`.** It runs the seventeen commands of the result pages, of the table of the tests and of their charts in the order in which they have to run, and stops at the first that reports a problem. It was run once on the saved tables on that day, and no file of the repository changed. | The last line of the design's list of how results are verified asks that a fresh clone rebuilds the results with one documented command. Until now the pages took seventeen. A fresh clone cannot build the tables in BigQuery without accounts of its own, so this is as far as one command can go. The command adds no rule and changes no page. | Claude, the owner can change it |
+| 30 Dec 2026 | **Where each line of the design's list of verification stands is said in the walkthrough of stage 7.** Six of the eight lines hold, three of them with something to say: a caution on the voucher test, saved copies of the tables for the assistant until BigQuery has had the last word, and two models behind the final list that could not be judged themselves. One holds in part: a fresh clone writes the pages and runs the tests with one command each, and building the tables anew takes accounts and five jobs. One is open: no number on a screen is checked in this repository, because the dashboard is built outside it and is set aside for now. | The list is the design's own measure of the build, so the last stage has to go through it and say plainly what does not hold. | Claude |
+| 30 Dec 2026 | **The material for presenting the project is kept outside this repository.** It holds a pitch in three lengths, a tour of the repository, the numbers of the project and questions with answers for every stage. | The design says so: the material is about the owner and not about the project. | Claude, following the design |
+| 30 Dec 2026 | **The walkthroughs of stages 6 and 7 were written before the things of January 2027 are done.** They say what waits, and they are brought up to date after the side branch is merged. | Every stage ends with a walkthrough, and the owner asked for the project to be finished without waiting. The things of January cannot be done earlier: they read in BigQuery, and the free allowance of December is nearly used up. | Claude, the owner can change it |
+| 30 Dec 2026 | **With stage 7 the ideas in `improvements.md` no longer wait.** None of them is started without the owner's word. | The rule was that new ideas wait until stage 7 is finished. Which of them is worth building is a decision about what the project is for, and that is the owner's. | Claude, following the design |
+
+**What happened when the case study was written.** Two things were mended before the case
+study was pushed, and both are in the walkthrough of stage 7. The first draft had said that
+the project turned to a published test because the check of reduced prices had said "no". That
+told the story the wrong way round: the design had a real test behind the discount question
+from its first day, and what the "no" changed is that "bought at a reduced price" became a
+guess. And the table of the case study leads to the summary of each page and not to its top,
+because tests of earlier steps count how often the front page leads to some pages.
+
+
 ### Looked at and not chosen
 
 | Option | Why not |

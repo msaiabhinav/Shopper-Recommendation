@@ -1678,8 +1678,9 @@ shows the tables and how they connect.
   dashboard aside ("lets leave dashboard for now"). The dashboard and the customer look-up
   page are built outside this repository, in another part of the owner's project: build
   nothing for them here, and publish nothing about Customers A to F. The walkthrough of
-  stage 5 says where they stand. What is left for this repository: stage 6, stage 7,
-  the row of step 3.2 in the table of the tests, and the walkthroughs of stages 6 and 7.
+  stage 5 says where they stand. What was left for this repository on that day: stage 6,
+  stage 7, the row of step 3.2 in the table of the tests, and the walkthroughs of stages 6
+  and 7.
   `docs/decisions.md` records it under "During stage 6".
 - Done: the walkthrough of stage 5 on 30 Dec 2026, `docs/walkthroughs/stage_5.md`. It sums
   up steps 5.1 and 5.2, and it says where the dashboard and the look-up page stood on that
@@ -1928,6 +1929,56 @@ shows the tables and how they connect.
   to mend a mistake, never to suit the outcome, and add every such change to the list on the
   decisions page. The reading by hand, `reports/brief_trial/read_by_hand.json`, is the one file
   of that folder that a person types.
+- Done: the walkthrough of stage 6 on 30 Dec 2026, `docs/walkthroughs/stage_6.md`. It tells
+  steps 6.3, 6.2 and 6.1 in the order in which they were built. It was written before the
+  things of January 2027 are done, and it says what waits. Until the merge it leads to the
+  page of the weekly brief and to the briefs by full addresses that name a commit of the side
+  branch. **Bring it up to date with the merge of January:** the links, the two rows in the
+  table of the tests, BigQuery's last word and the start of the schedule.
+- Done: stage 7 (the case study) on 30 Dec 2026, under the owner's words of that day that the
+  project is to be finished without waiting. **The stage adds no result, and it read nothing
+  in BigQuery.** Step 7.1: the part "The case in short" at the top of `README.md`, with the
+  problem, the data, what was built, one table with the twelve questions that were put to a
+  test, what did not work, what the project cannot say, and how it was built. Of the twelve
+  tests, eight passed, one passed with a caution and three failed: the ten of the table of
+  the tests, the rule for vouchers, which counts as failed, and the assistant, which passed
+  on saved copies of the tables. Step 7.2: the material for presenting the project, which the
+  design keeps outside this repository. `docs/walkthroughs/stage_7.md` is the walkthrough. It
+  looks back at the whole project and goes through the design's list of how results are
+  verified, line by line: six of the eight lines hold, one holds in part, and one is open,
+  because nothing in this repository checks a number on a screen. `docs/decisions.md` has the
+  decisions under "During stage 7". All of them are Claude's, and the owner can change each.
+  The report of the stage tells the owner what was made and what the owner can change.
+- **Stage 7 is the last stage, and the build is not complete with it.** Four things wait for
+  January 2027: the merge of the side branch `claude/stage-6`, the two rows in the table of
+  the tests (step 3.2 and step 6.3), BigQuery's last word on the test of the models, and the
+  start of the weekly schedule. Steps 5.3 to 5.5 of the design, the dashboard, the look-up
+  page and their deployment, are built outside this repository, and the owner has set the
+  dashboard aside. With stage 7 the ideas in `docs/improvements.md` no longer wait for a
+  stage, but none of them is started without the owner's word.
+- **The case study is typed by hand, and `tests/test_case_study.py` holds it to the results.**
+  Change a figure or a verdict of "The case in short" only together with what code wrote. Its
+  table leads to the summary of each page (`#in-short`), not to the top of the page: tests of
+  earlier steps count how often the front page leads to some pages, so add no plain link to
+  `docs/simple_lists.md`, `docs/ranked_lists.md`, `docs/judged_lists.md`,
+  `docs/voucher_rule.md`, `docs/retailer_test.md` or `docs/project_tests.md` on the front
+  page. When the two rows of January are in the table of the tests, empty
+  `ROW_STILL_TO_COME` in that test, and when BigQuery has had the last word on the test of
+  the models, type the row of step 6.3 anew and change its test with it.
+- **The case study says who did what:** the owner set the goal, chose the data and the tools
+  and decided each change of the frozen design up to stage 5, and Claude wrote the code, the
+  SQL and the pages and made the smaller choices and the choices of stages 6 and 7. That the
+  front page says so is Claude's decision of 30 Dec 2026, and the owner was told in the
+  report of the stage. If the owner wants the paragraph worded anew or taken out, do that
+  first, and change `test_the_case_says_who_did_what` with it.
+- One command writes every result page again, since stage 7: `uv run python -m
+  retail.reports.every_page`. It runs the seventeen commands of the pages in their order and
+  stops at the first that reports a problem. After a new print, run it in place of the
+  seventeen, after `collect_answers`. It was run once on the saved tables on 30 Dec 2026, and
+  no file changed. Its name ends in `_page.py`, so a change to it skips the data checks like
+  the pages it writes. **In the merge of January, add `assistant_page` and `brief_page` to
+  its list `IN_THIS_ORDER`** and change the count in `tests/test_every_page.py`: that test
+  fails as long as a module whose name ends in `_page` is not on the list.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
@@ -2603,6 +2654,39 @@ are on the side branch until it is merged. On the branch, the tests of the first
 weekly run work in a copy of the saved tables that holds no brief: the repository gets a new
 brief in every real week, so a test that read its folder of briefs would change its answer with
 the weeks.
+
+The walkthrough of stage 6 is typed by hand and tested in `tests/test_walkthrough_stage_6.py`.
+Every figure of its part on the assistant has to stand on `docs/ask_the_data.md` or on
+`docs/final_list.md`. What it says of the test of the models is compared with the saved outcome
+and with the table of the verdict on the page, and what it says of the trial of the brief with
+the saved records of the trial. It has to say what the stage is not, where the code waits, and
+it has to lead to the four runs. Until the merge of January it has to lead to the page of the
+weekly brief by a full address: change that test together with the links.
+
+The case study of stage 7 is typed by hand and tested in `tests/test_case_study.py`. The test
+reads the part "The case in short" of `README.md`. For the ten tests with a row in the table
+of the tests, the verdict has to be the outcome of that row, the link has to lead to the page
+that the row names, and every number in the column "What came out" has to be one that code
+wrote for that test. Every figure of a row has to stand on the page that the row leads to. The
+rule for vouchers is compared with its page and the assistant with the saved outcome of the
+test of the models. The sentence that counts the tests is worked out from the rows of the
+table. And the part has to say what the project cannot say, name the paper behind the voucher
+test, name no size of a discount and no currency, and say who did what. After a new build
+that changes a verdict or a figure of a test, type the row anew.
+
+The walkthrough of stage 7 is tested in `tests/test_walkthrough_stage_7.py`. Every figure of
+its look back at the project has to stand on the page of its step, and outside that part the
+walkthrough may name no figure. Its count of the tests has to be the one of the case study.
+Each row of its table on the design's list of verification has to start with words of the
+design itself, exactly one line may be open, and the last has to hold in part. It has to say
+what is still open, and it has to lead to every other walkthrough.
+
+The one command for all pages is tested in `tests/test_every_page.py`. Every module of
+`src/retail/reports/` whose name ends in `_page` has to be on its list, with `findings` and
+`project_tests`, in the order that the pages need. The command has to run them all, to stop
+at the first problem, and to be named on `README.md`, in this file and on
+`docs/result_tables.md`. That each page comes out as it is in the repository is tested with
+each page, in the test file of that page.
 
 `docs/erd.md` has two pictures: the tables of `marts` with all their columns and links (the
 ERD), and which table is built from which. The owner asked for the ERD on 25 Dec 2026. Four

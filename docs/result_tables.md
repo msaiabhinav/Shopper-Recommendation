@@ -1565,6 +1565,12 @@ data on. So a number takes a guarded way onto the page.
    retailer should run. It builds no table and draws no chart: its figures are totals that
    other pages show, and arithmetic on them.
 
+**One command for steps 5 to 7.** `uv run python -m retail.reports.every_page` runs the
+seventeen commands of these three steps one after the other, in this order, and stops at the
+first that reports a problem. It reads nothing in BigQuery and needs no account and no key, so
+a fresh copy of the repository can run it. If the saved files are the ones that the pages were
+written from, no page changes. It was added in stage 7.
+
 Tests compare each page in the repository with the page that the code writes, and the saved
 files with their fingerprints. So a number that someone changes by hand is noticed.
 
