@@ -70,6 +70,10 @@ OUTCOME = "OUTCOME "
 END = "END OF OUTCOMES | {outcomes} outcomes | fingerprint {fingerprint}"
 # The line that the job prints in front of its lines: what it looked at.
 LOOKED_AT = "The second look at the saved records and queries with the fingerprint {fingerprint}."
+# GitHub hides each line of a saved key in its public logs and prints this in its place. The
+# key for BigQuery is saved as several lines, and two of them hold a single brace. So GitHub
+# hides every brace in the log of this job, the two around each line of the job included.
+HIDDEN = "***"
 
 # The second look does not run before this moment. At first it was the first midnight of
 # January 2027 on the west coast of the United States, where BigQuery counts its months.
@@ -475,13 +479,23 @@ def from_text(text: str) -> Line:
     return Line(**content)
 
 
+def with_its_braces(text: str) -> str:
+    """A line with the two braces around it that GitHub hides in the log of the job.
+
+    This does not decide whether the line is the one that the job printed. The fingerprint
+    of all lines does, and the job worked it out before GitHub hid anything.
+    """
+    inside = text.removeprefix(HIDDEN).removesuffix(HIDDEN)
+    return "{" + inside + "}" if text == HIDDEN + inside + HIDDEN else text
+
+
 def from_log(log: str) -> list[Line]:
     """The lines in the log of the job. Stops unless every line is there, as printed."""
     texts = []
     ends = []
     for row in log.splitlines():
         if OUTCOME in row:
-            texts.append(row.split(OUTCOME, 1)[1].strip())
+            texts.append(with_its_braces(row.split(OUTCOME, 1)[1].strip()))
         elif "END OF OUTCOMES | " in row:
             ends.append(row[row.index("END OF OUTCOMES | ") :].strip())
     if len(ends) != 1:

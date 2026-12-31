@@ -635,6 +635,24 @@ def test_a_log_is_saved_only_if_it_is_whole_and_of_these_records(records, unchan
     ).read_text(encoding="ascii")
 
 
+def test_a_log_in_which_github_hid_the_braces_is_read_all_the_same(unchanged):
+    # GitHub hides each line of the key for BigQuery, and two of its lines are one brace.
+    _, _, log = unchanged
+    hidden = [row.replace("{", "***").replace("}", "***") for row in log]
+    assert hidden != log
+    assert last_word.from_log("\n".join(hidden)) == last_word.from_log("\n".join(log))
+    # The fingerprint is still the judge: a line that was changed is refused.
+    at = next(number for number, row in enumerate(hidden) if '"right"' in row)
+    changed = list(hidden)
+    changed[at] = changed[at].replace('"right"', '"wrong"')
+    with pytest.raises(last_word.LastWordError, match="not the ones that the job printed"):
+        last_word.from_log("\n".join(changed))
+    # And so is a log in which anything else was hidden.
+    changed[at] = hidden[at].replace('"right"', "***")
+    with pytest.raises(last_word.LastWordError, match="not the ones that the job printed"):
+        last_word.from_log("\n".join(changed))
+
+
 def rewritten(folder: Path, change) -> None:
     """Change the saved lines and give them a fingerprint that fits, as a forger would."""
     where = last_word.folder_of(folder)
