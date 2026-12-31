@@ -41,9 +41,11 @@ jobs:
   checks:
     name: Code style, tests, SQL project
     runs-on: ubuntu-latest
-    # The tests take between 20 and 25 minutes: they build the whole SQL project many
-    # times on a test bench.
-    timeout-minutes: 45
+    # The tests build the whole SQL project many times on a test bench. Before stage 6
+    # they took between 19 and 26 minutes here. Stage 6 added about two thousand tests to
+    # the three thousand, and on the build machine all of them took 34 minutes together.
+    # The limit leaves room for a slow machine.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
