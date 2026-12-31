@@ -70,6 +70,16 @@ CHECKED, THIS = "a" * 40, "b" * 40
         "src/retail/reports/charts.py",
         "src/retail/reports/findings.py",
         "src/retail/reports/collect_answers.py",
+        # The weekly briefs, and the pages of stage 6 with the code that writes them.
+        "briefs/2026-12-30_week-from-2020-07-01.md",
+        "briefs/trial/week-from-2020-07-01.md",
+        "briefs/.gitkeep",
+        "docs/weekly_brief.md",
+        "reports/brief_trial/read_by_hand.json",
+        "reports/model_test/result.json",
+        "src/retail/reports/assistant_page.py",
+        "src/retail/reports/brief_page.py",
+        "src/retail/reports/every_page.py",
     ],
 )
 def test_a_page_a_chart_a_saved_table_or_a_test_may_be_skipped(path):
@@ -118,6 +128,19 @@ def test_a_page_a_chart_a_saved_table_or_a_test_may_be_skipped(path):
         ".github/workflows/build_final_list.yml",
         ".github/workflows/build_discount_tables.yml",
         ".gitignore",
+        # The code and the jobs of stage 6: the assistant, the models and the weekly brief.
+        "src/retail/assistant/ask.py",
+        "src/retail/assistant/guard.py",
+        "src/retail/assistant/questions.json",
+        "src/retail/assistant/tables.json",
+        "src/retail/ai/local.py",
+        "src/retail/brief/words.py",
+        "src/retail/brief/publish.py",
+        ".github/workflows/weekly.yml",
+        ".github/workflows/ask_the_data.yml",
+        # A folder that only sounds like the folder of the briefs.
+        "src/retail/brief/briefs/page.md",
+        "more/briefs/page.md",
         # Names that only look like something that may be skipped.
         "src/retail/replay/some_page.py",
         "src/retail/reports/deeper/some_page.py",
@@ -144,7 +167,7 @@ def test_what_may_be_skipped_in_this_repository_is_what_the_rule_means():
     assert len(skipped) > 100
     for path in skipped:
         assert path.startswith(
-            ("docs/", "reports/", "tests/", ".claude/", "src/retail/reports/")
+            ("docs/", "reports/", "tests/", ".claude/", "briefs/", "src/retail/reports/")
         ) or path in ("README.md", "CLAUDE.md"), path
     # No SQL, no job on GitHub and no list of tools is among them.
     assert not [path for path in skipped if path.startswith(("dbt/", ".github/"))]

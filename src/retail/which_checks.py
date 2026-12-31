@@ -57,11 +57,13 @@ RUNS_TO_LOOK_AT = 30
 #   reports/                      the saved result tables, which the pages are written from
 #   tests/                        the tests. The first kind of checks runs them.
 #   .claude/                      notes for the assistant that helps to build the project
+#   briefs/                       the weekly briefs: pages that the weekly job writes
+#                                 from saved tables of totals, for a person to read
 #   the patterns                  the code that writes a page or draws its charts
 #
 # Everything else makes the data checks run: the SQL project in dbt/, the jobs in src/,
 # the list of result tables, the tools and their versions, and the jobs on GitHub.
-FOLDERS_THAT_MAY_BE_SKIPPED = ("docs/", "reports/", "tests/", ".claude/")
+FOLDERS_THAT_MAY_BE_SKIPPED = ("docs/", "reports/", "tests/", ".claude/", "briefs/")
 FILES_THAT_MAY_BE_SKIPPED = ("README.md", "CLAUDE.md")
 PATTERNS_THAT_MAY_BE_SKIPPED = (
     "src/retail/reports/*_page.py",

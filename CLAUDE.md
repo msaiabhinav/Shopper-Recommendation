@@ -1720,7 +1720,8 @@ shows the tables and how they connect.
   push trigger and the trial question out of `ask_the_data.yml`, make sure that the push
   triggers of `model_test.yml` and `brief_trial.yml` cannot start a job from `main`, set
   `ON_THE_SIDE_BRANCH` in `assistant_page.py` and in `brief_page.py` to `False`, and put the
-  folder `briefs/` on the lists of `which_checks.py`.
+  folder `briefs/` on the lists of `which_checks.py`. The side branch has done that last thing
+  already, with its tests, so the merge brings it.
 - Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
   runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
   on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
@@ -1976,9 +1977,10 @@ shows the tables and how they connect.
   stops at the first that reports a problem. After a new print, run it in place of the
   seventeen, after `collect_answers`. It was run once on the saved tables on 30 Dec 2026, and
   no file changed. Its name ends in `_page.py`, so a change to it skips the data checks like
-  the pages it writes. **In the merge of January, add `assistant_page` and `brief_page` to
-  its list `IN_THIS_ORDER`** and change the count in `tests/test_every_page.py`: that test
-  fails as long as a module whose name ends in `_page` is not on the list.
+  the pages it writes. **On the side branch its list `IN_THIS_ORDER` holds `assistant_page`
+  and `brief_page` as well, nineteen commands in all**, so the merge of January brings them:
+  the test of the command fails as long as a module whose name ends in `_page` is not on
+  the list.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,

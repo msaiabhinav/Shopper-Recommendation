@@ -43,7 +43,7 @@ def test_no_command_that_writes_a_page_is_forgotten():
     on_disk = {path.stem for path in REPORTS.glob("*_page.py")} - {"every_page"}
 
     assert on_disk | {"findings", "project_tests"} == set(every_page.IN_THIS_ORDER)
-    assert len(every_page.IN_THIS_ORDER) == len(set(every_page.IN_THIS_ORDER)) == 17
+    assert len(every_page.IN_THIS_ORDER) == len(set(every_page.IN_THIS_ORDER)) == 19
 
 
 def test_the_commands_run_in_the_order_that_the_pages_need():
@@ -51,8 +51,14 @@ def test_the_commands_run_in_the_order_that_the_pages_need():
 
     assert order[:14] == THE_FOURTEEN
     # The table of the tests is written from the saved tables before its page is written,
-    # and the page of the test design comes last.
-    assert order[14:] == ("project_tests", "project_tests_page", "retailer_test_page")
+    # then comes the page of the test design, and last the two pages of stage 6.
+    assert order[14:] == (
+        "project_tests",
+        "project_tests_page",
+        "retailer_test_page",
+        "assistant_page",
+        "brief_page",
+    )
 
 
 @pytest.mark.parametrize("name", every_page.IN_THIS_ORDER)
@@ -74,7 +80,7 @@ def test_the_command_runs_them_all_and_says_so(monkeypatch, capsys):
 
     assert every_page.main() == 0
     assert started == [f"retail.reports.{name}" for name in every_page.IN_THIS_ORDER]
-    assert "All 17 commands ran to their end." in capsys.readouterr().out
+    assert "All 19 commands ran to their end." in capsys.readouterr().out
 
 
 def test_the_command_stops_at_the_first_problem(monkeypatch, capsys):
