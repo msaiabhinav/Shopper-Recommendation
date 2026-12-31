@@ -15,7 +15,11 @@ checks refuse it, the brief shows its figures only. [How a brief is made](../doc
 
 ## The briefs of the weekly run
 
-The weekly run has not written a brief yet.
+| Week of the data | Written in the real week from | Round and week of the replay | Paragraph by the AI model |
+| --- | --- | --- | --- |
+| [Week from 1 Jul 2020](2026-12-30_week-from-2020-07-01.md) | 30 Dec 2026 | round 1, week 1 of 13 | yes |
+
+1 of the 1 brief of the weekly run so far carries a paragraph by the AI model.
 
 ## The trial of all weeks in one go
 
