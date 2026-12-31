@@ -864,6 +864,7 @@ def test_the_page_says_where_the_weekly_run_is_before_and_after_the_merge(root, 
 
 
 def test_the_page_says_whether_the_weekly_run_was_tried_from_end_to_end(root, monkeypatch):
+    monkeypatch.setattr(brief_page, "THE_WEEKLY_RUN_WAS_TRIED", None)
     before = in_one_line(page_of(root))
     monkeypatch.setattr(brief_page, "THE_WEEKLY_RUN_WAS_TRIED", ("52899000999", date(2026, 12, 31)))
     after = in_one_line(page_of(root))
@@ -1027,3 +1028,26 @@ def test_every_link_of_the_real_page_leads_somewhere():
     for link in set(re.findall(r"\]\(([^)#][^)]*)\)", text)):
         if not link.startswith("https://"):
             assert (ROOT / "docs" / link.split("#")[0]).exists(), link
+
+
+def test_the_weekly_run_that_the_page_names_saved_the_first_brief():
+    """The page says that the weekly run was tried only if its first brief is saved here."""
+    weekly_briefs = write.notes_in(ROOT / write.FOLDER)
+    if brief_page.THE_WEEKLY_RUN_WAS_TRIED is None:
+        assert weekly_briefs == []
+        return
+    run, when = brief_page.THE_WEEKLY_RUN_WAS_TRIED
+
+    assert run.isdigit()
+    first = [
+        (name, note) for name, note in weekly_briefs if (note["cycle"], note["position"]) == (1, 1)
+    ]
+    assert len(first) == 1
+    name, note = first[0]
+    # The first brief belongs to the real week in which the run was tried, and it is no
+    # brief of the trial of all weeks.
+    assert note["real_week"] == weeks.real_week(when).isoformat()
+    assert note["trial"] is False
+    assert name == write.file_of(weeks.Place(1, 1, weeks.real_week(when))).name
+    assert f"({name})" in (ROOT / write.INDEX).read_text(encoding="utf-8")
+    assert f"/actions/runs/{run})" in (ROOT / brief_page.PAGE).read_text(encoding="utf-8")

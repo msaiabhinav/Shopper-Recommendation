@@ -21,11 +21,28 @@ NOW = datetime(2026, 12, 30, 22, 40, tzinfo=UTC)
 FIRST_REAL_WEEK = date(2026, 12, 30)
 WEEK = timedelta(weeks=1)
 TABLES = len(figures.TABLES)
+# Where the tests of this file run, unless a test names another folder.
+WHERE: dict[str, object] = {}
 
 
-def weekly(store, now=NOW, read=None, root=ROOT):
+@pytest.fixture(autouse=True, scope="module")
+def a_folder_that_holds_no_brief(tmp_path_factory):
+    """The tests run in a copy of the saved tables, a folder that holds no brief.
+
+    What the first job tells the next jobs depends on whether the brief of a place is
+    written. The repository itself gets a new brief in every real week, so a test that ran
+    in it would change its answer with the weeks.
+    """
+    WHERE["root"] = a_copy_of_the_saved_tables(tmp_path_factory.mktemp("no_brief"))
+    yield
+    WHERE.clear()
+
+
+def weekly(store, now=NOW, read=None, root=None):
     said: list[str] = []
-    found = numbers.weekly(store, read or reader_of_saved_copies(), now, RUN, root, said.append)
+    found = numbers.weekly(
+        store, read or reader_of_saved_copies(), now, RUN, root or WHERE["root"], said.append
+    )
     return found, said
 
 

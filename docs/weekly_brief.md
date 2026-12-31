@@ -458,8 +458,11 @@ activity. So a week without a brief is possible, and the replay then goes on one
 first machine also needs the Google Cloud project of the owner, which Google stops if its free trial
 is not turned into a full account in time.
 
-**The weekly run has not been tried from end to end yet.** Its parts are tested one by one, with
-stand-ins for BigQuery and for the model.
+**The weekly run was tried once from end to end**, before its schedule began: [run
+52871974882](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52871974882) of 30
+Dec 2026. The three machines did their work one after the other: the replay moved to its first
+place, the model wrote, and the first brief of the weekly run was saved. [The list of all
+briefs](../briefs/README.md) shows it.
 
 **Where the weekly run is now.** Until January 2027 its code waits on the side branch
 `claude/stage-6` of this repository, in `src/retail/brief`, and so does the file of its job. A

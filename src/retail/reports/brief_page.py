@@ -59,7 +59,7 @@ EXAMPLE_PLACE = 2
 # The weekly run, tried once from end to end before its schedule began: the number of that
 # run on GitHub and its day. Nothing at all until it has been tried. Both wordings were
 # written before the trial of the brief ran.
-THE_WEEKLY_RUN_WAS_TRIED: tuple[str, date] | None = None
+THE_WEEKLY_RUN_WAS_TRIED: tuple[str, date] | None = ("52871974882", date(2026, 12, 30))
 
 # What each practice run tried, in the words of the page. What became of its paragraphs
 # comes from the saved records. A practice run decides nothing.

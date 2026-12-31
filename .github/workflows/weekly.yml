@@ -31,19 +31,15 @@
 # The brief is saved with the token that GitHub gives every job. A push with that token
 # starts no other job, so saving a brief reads nothing in BigQuery.
 #
-# docs/weekly_brief.md says how the brief is made and how it was tried.
+# The run was tried once from end to end on 30 Dec 2026, on the side branch, before its
+# schedule began. For that one trial this file had a start by a push, which is taken out
+# again. docs/weekly_brief.md says how the brief is made and how it was tried.
 name: Weekly run
 
 on:
   schedule:
     - cron: "17 9 * * 3"
   workflow_dispatch:
-  # For one trial from end to end, before this file is on the main branch: GitHub runs a
-  # schedule and a start by hand only from there. A push to the side branch that changes
-  # this file starts the run once. This start is taken out when the branch is merged.
-  push:
-    branches: ["claude/stage-6"]
-    paths: [".github/workflows/weekly.yml"]
 
 permissions:
   contents: read
