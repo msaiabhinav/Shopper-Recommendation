@@ -1720,7 +1720,8 @@ shows the tables and how they connect.
   push trigger and the trial question out of `ask_the_data.yml`, make sure that the push
   triggers of `model_test.yml` and `brief_trial.yml` cannot start a job from `main`, set
   `ON_THE_SIDE_BRANCH` in `assistant_page.py` and in `brief_page.py` to `False`, and put the
-  folder `briefs/` on the lists of `which_checks.py`.
+  folder `briefs/` on the lists of `which_checks.py`. The side branch has done that last thing
+  already, with its tests, so the merge brings it.
 - Decided by Claude on 30 Dec 2026, and the owner can change it: **the AI model of stage 6
   runs inside the GitHub job, and no key is needed.** GitHub's own model service was retired
   on 30 Jul 2026, and every other hosted model needs an account and a key of the owner's. A
@@ -1956,6 +1957,23 @@ shows the tables and how they connect.
   page and their deployment, are built outside this repository, and the owner has set the
   dashboard aside. With stage 7 the ideas in `docs/improvements.md` no longer wait for a
   stage, but none of them is started without the owner's word.
+- The rules of the second look at the test of the models, in which BigQuery has the last word,
+  were written down on 30 Dec 2026, before its job was built: `docs/decisions.md`, "During stage
+  6", "Step 6.3: the second look". In short. One job on one machine, which holds the key and
+  runs no model, puts each different query of the saved records to BigQuery once: the known
+  queries, the queries of the models and the queries of the look-up, 406 in all, about 4 GiB of
+  reading. A query reaches BigQuery through the safety checks and through the trial of
+  `run_query.py`, and `score.scored` scores what BigQuery gives. A query of a model or of the
+  look-up that BigQuery does not run shows no answer. If BigQuery does not run a known query,
+  the known answer of the saved copies stands. Anything else that goes wrong stops the job, and
+  nothing is scored: only a refusal with BigQuery's reason `invalidQuery` says something about a
+  query. The job prints one line for each answer, and no row, no figure and no word of BigQuery.
+  Its lines are saved in `reports/model_test/bigquery`, and from then on they are the scores of
+  the test: the saved outcome and the page are written from them. **The second look is one run,
+  and whatever it gives stands. The job is started from the side branch, before the merge, on or
+  after 1 Jan 2027: it refuses to start earlier.** The code of the job and of the page for every
+  outcome is pushed to the side branch before the job runs. Do not change a rule of the second
+  look after its result is known, unless the owner decides it and the page says so.
 - **The case study is typed by hand, and `tests/test_case_study.py` holds it to the results.**
   Change a figure or a verdict of "The case in short" only together with what code wrote. Its
   table leads to the summary of each page (`#in-short`), not to the top of the page: tests of
@@ -1976,9 +1994,10 @@ shows the tables and how they connect.
   stops at the first that reports a problem. After a new print, run it in place of the
   seventeen, after `collect_answers`. It was run once on the saved tables on 30 Dec 2026, and
   no file changed. Its name ends in `_page.py`, so a change to it skips the data checks like
-  the pages it writes. **In the merge of January, add `assistant_page` and `brief_page` to
-  its list `IN_THIS_ORDER`** and change the count in `tests/test_every_page.py`: that test
-  fails as long as a module whose name ends in `_page` is not on the list.
+  the pages it writes. **On the side branch its list `IN_THIS_ORDER` holds `assistant_page`
+  and `brief_page` as well, nineteen commands in all**, so the merge of January brings them:
+  the test of the command fails as long as a module whose name ends in `_page` is not on
+  the list.
 - Since 28 Dec 2026 GitHub's checks build the sample in BigQuery only when a change touches
   what that build reads (`src/retail/which_checks.py`, the job "Does this change touch what
   the data checks read?"). A push that changes only `docs/`, `reports/`, `tests/`,
