@@ -57,12 +57,13 @@ def test_a_person_starts_the_job_by_hand_with_a_question():
     assert "public" in question["description"]
 
 
-def test_the_job_starts_by_itself_only_for_its_trial_on_the_side_branch():
-    assert set(STARTED_BY) <= {"workflow_dispatch", "push"}
-    if "push" in STARTED_BY:
-        assert STARTED_BY["push"]["branches"] == ["claude/stage-6"]
-        assert STARTED_BY["push"]["paths"] == [".github/workflows/ask_the_data.yml"]
-        ask.tidy_question(JOB["env"]["TRIAL_QUESTION"])
+def test_the_job_starts_by_hand_and_in_no_other_way():
+    # Until 31 Dec 2026 the job had one more start, by a change to its file on the side
+    # branch, with a trial question. Both were taken out when the job came to the main
+    # branch: a job that asks BigQuery may not start by itself.
+    assert set(STARTED_BY) == {"workflow_dispatch"}
+    assert "TRIAL_QUESTION" not in JOB["env"]
+    assert "TRIAL_QUESTION" not in TEXT
     assert "schedule" not in STARTED_BY
     assert "pull_request" not in STARTED_BY
     assert "pull_request_target" not in STARTED_BY
@@ -117,7 +118,7 @@ def test_nothing_that_a_person_or_a_model_wrote_is_pasted_into_a_command():
     # The question and the draft reach the code as environment variables.
     asking = next(step for step in WRITE["steps"] if "retail.assistant.ask" in step.get("run", ""))
     assert set(asking["env"]) == {"QUESTION"}
-    assert "inputs.question" in asking["env"]["QUESTION"]
+    assert asking["env"]["QUESTION"] == "${{ inputs.question }}"
     answering = next(step for step in ANSWER["steps"] if "run_query" in step.get("run", ""))
     assert answering["env"] == {"DRAFT": "${{ needs.write.outputs.draft }}"}
 

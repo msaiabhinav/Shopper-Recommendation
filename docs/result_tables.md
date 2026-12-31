@@ -1583,7 +1583,11 @@ data on. So a number takes a guarded way onto the page.
 
 **One command for steps 5 to 7.** `uv run python -m retail.reports.every_page` runs the
 seventeen commands of these three steps one after the other, in this order, and stops at the
-first that reports a problem. It reads nothing in BigQuery and needs no account and no key, so
+first that reports a problem. Since stage 6 it runs two more at the end, nineteen in all:
+`assistant_page.py` writes [ask_the_data.md](ask_the_data.md) from the saved records of the
+test of the models, and `brief_page.py` writes [weekly_brief.md](weekly_brief.md) from the
+saved records of the trial of the brief. Neither of the two works a figure out from a result
+table. It reads nothing in BigQuery and needs no account and no key, so
 a fresh copy of the repository can run it. If the saved files are the ones that the pages were
 written from, no page changes. It was added in stage 7.
 

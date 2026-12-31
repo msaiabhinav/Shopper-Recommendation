@@ -1768,10 +1768,7 @@ def test_the_status_says_that_the_table_holds_twelve_tests_and_where_they_stand(
     assert len(PARTS) == 6 and PARTS[-1] == assistant.part
     # The row of the assistant is written again after the second look, and the item says so.
     assert "`reports/model_test/result.json`" in item
-    assert (
-        "**So run `uv run python -m retail.reports.project_tests` again after the second look"
-        in (item)
-    )
+    assert "**The row was written again on 31 Dec 2026, after the second look" in item
     assert "Where the row stands is Claude's decision, and the owner can change it." in item
     assert "`places_of_the_voucher_tests` (6 and 7)" in item
     assert PLACES_OF_THE_VOUCHER_TESTS == (6, 7)

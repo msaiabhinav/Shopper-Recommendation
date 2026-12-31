@@ -53,10 +53,10 @@ LOOK_UP = judged.LOOK_UP
 # What the look-up is called on the page.
 THE_LOOK_UP = "The look-up without a model"
 
-# Until January 2027 the code of stage 6 waits on a side branch: docs/decisions.md says
-# why. Set this to False in the push that brings the code to the main branch. Both
+# Until 31 Dec 2026 the code of stage 6 waited on a side branch: docs/decisions.md says
+# why. This became False in the push that brought the code to the main branch. Both
 # wordings were written before a record of the test was read.
-ON_THE_SIDE_BRANCH = True
+ON_THE_SIDE_BRANCH = False
 SIDE_BRANCH = "claude/stage-6"
 
 # The levels of the questions, in the order of the page: the four kinds with a known
@@ -873,10 +873,14 @@ def the_last_word_in_short(found: Material) -> str:
     if not differ:
         came_out = f"not one of the {in_all:,} outcomes of the test changed"
     elif differ == 1:
-        came_out = f"1 of the {in_all:,} outcomes of the test changed, and there BigQuery's counts"
+        came_out = (
+            f"1 of the {in_all:,} outcomes of the test changed. For that one, BigQuery's outcome "
+            "counts"
+        )
     else:
         came_out = (
-            f"{differ:,} of the {in_all:,} outcomes of the test changed, and there BigQuery's count"
+            f"{differ:,} of the {in_all:,} outcomes of the test changed. For those, BigQuery's "
+            "outcomes count"
         )
     if other_model and other_verdict:
         followed = " With them the selection questions name another model, and the verdict changed."

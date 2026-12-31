@@ -464,11 +464,8 @@ Dec 2026. The three machines did their work one after the other: the replay move
 place, the model wrote, and the first brief of the weekly run was saved. [The list of all
 briefs](../briefs/README.md) shows it.
 
-**Where the weekly run is now.** Until January 2027 its code waits on the side branch
-`claude/stage-6` of this repository, in `src/retail/brief`, and so does the file of its job. A
-change to code on the main branch starts the data checks of the project in BigQuery, and December's
-free allowance of BigQuery was nearly used up. GitHub runs a schedule only from the main branch, so
-the weekly schedule begins when the side branch is merged.
+**Where the weekly run is.** Its code is in `src/retail/brief`, and its job is "Weekly run" on the
+page "Actions" of the repository.
 
 ## What this page cannot say
 

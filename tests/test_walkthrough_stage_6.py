@@ -4,10 +4,11 @@ What it says about the ask-the-data assistant has to stand on the page of the as
 which code writes from the saved records of the test, and it has to fit the saved outcome
 of that test. What it says about the weekly brief has to fit the saved records of the
 trial. And it has to say plainly what the stage is not: an answer can be wrong, a paragraph
-can leave out what matters, BigQuery has not had the last word, the schedule has not begun,
-and nothing is sent to anybody.
+can leave out what matters, and nothing is sent to anybody. And it has to say that
+BigQuery has had the last word on the scores of the test.
 
-The code of the stage waits on a side branch until January 2027. This file needs none of it.
+The code of the stage waited on a side branch until the merge of 31 Dec 2026. This file was on
+the main branch before it and needs none of it.
 """
 
 from __future__ import annotations
@@ -30,8 +31,8 @@ THE_TRIAL = ROOT / "reports" / "brief_trial"
 NAME_OF = {"nemotron-3.5-bolt-e4b": "Nemotron 3.5 Bolt E4B"}
 
 REPOSITORY = "https://github.com/msaiabhinav/Shopper-Recommendation"
-# The commit of the side branch at which the page of the weekly brief and the briefs are linked.
-THE_BRANCH_AT = "aa3f759772cca99499be24cddebbbf9c9ca6981a"
+# The day on which the side branch was merged, as the walkthrough writes it.
+THE_DAY_OF_THE_MERGE = "31 Dec 2026"
 # The test of the models, one question to the assistant, the trial of the brief, the weekly run.
 THE_RUNS = ("52842884228", "52851757018", "52870065999", "52871974882")
 FIRST_WEEK = date(2020, 7, 1)
@@ -168,7 +169,7 @@ def test_the_walkthrough_says_what_the_stage_is_not():
         "**Nothing is sent to anybody.**",
         "**An answer of the assistant can be wrong, so every answer shows its query.**",
         "So about one shown answer in five was wrong.",
-        "**BigQuery has not had the last word yet.**",
+        "**BigQuery has had the last word.**",
         "The builder of the assistant wrote the questions",
         "The look-up is a low bar.",
         "A larger hosted model was not tried.",
@@ -176,7 +177,6 @@ def test_the_walkthrough_says_what_the_stage_is_not():
         "**A model is shown names and words, never a row.**",
         "It cannot check what a sentence means.",
         "**No model learns in the run, and no table is built anew.**",
-        "**The schedule has not begun.**",
         "**No job was started again because of what a model wrote.**",
     ):
         assert sentence in said, sentence
@@ -190,19 +190,23 @@ def test_the_walkthrough_says_what_the_stage_is_not():
     assert not re.search(r"[0-9] ?(?:percent|%) (?:off|discount)", said)
 
 
-def test_the_walkthrough_says_where_the_code_waits_and_leads_to_the_runs():
+def test_the_walkthrough_says_where_the_code_is_and_leads_to_the_runs():
     said = in_one_line(WALKTHROUGH.read_text(encoding="utf-8"))
 
-    assert "are on the branch `claude/stage-6` until January 2027" in said
-    assert "**Two things are still to come, both in January 2027.**" in said
+    assert f"**The code of the stage came to the main branch on {THE_DAY_OF_THE_MERGE}.**" in said
+    assert f"are on the main branch since {THE_DAY_OF_THE_MERGE}" in said
+    assert "Until then they had waited on the branch `claude/stage-6`" in said
+    assert f"**The schedule began on {THE_DAY_OF_THE_MERGE}.**" in said
+    assert "The first scheduled run is due on Wednesday 6 Jan 2027." in said
+    assert "**BigQuery had the last word on 31 Dec 2026.**" in said
     for run in THE_RUNS:
         assert f"]({REPOSITORY}/actions/runs/{run})" in said, run
-    if not (ROOT / "docs" / "weekly_brief.md").exists():
-        # Until the side branch is merged, the page of the weekly brief and the briefs are
-        # linked by the commit of the branch that holds them.
-        assert f"]({REPOSITORY}/blob/{THE_BRANCH_AT}/docs/weekly_brief.md)" in said
-        assert f"]({REPOSITORY}/blob/{THE_BRANCH_AT}/briefs/README.md)" in said
-        assert "](../weekly_brief.md)" not in said
+    # Since the merge the page of the weekly brief and the briefs are where plain links lead.
+    assert "](../weekly_brief.md)" in said
+    assert "](../../briefs/README.md)" in said
+    assert (ROOT / "docs" / "weekly_brief.md").is_file()
+    assert (ROOT / "briefs" / "README.md").is_file()
+    assert "/blob/" not in said
 
 
 def test_the_steps_are_told_in_the_order_in_which_they_were_built():

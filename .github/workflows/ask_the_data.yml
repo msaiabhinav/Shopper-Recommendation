@@ -20,12 +20,15 @@
 # The question and the draft are handed to the code in environment variables. Neither is
 # ever pasted into a command.
 #
-# For now the job lives on a side branch. GitHub lets a person start a job by hand only
-# once its file is on the main branch. So until then the job also starts when this file
-# changes on the side branch, and asks the trial question below. That is a trial of the
-# two machines and of the way between them. It is no test of the model.
+# Until 31 Dec 2026 the job lived on a side branch. GitHub lets a person start a job by
+# hand only once its file is on the main branch. So the job had one more start there, by
+# a change to this file, with a trial question: how many customers are on the final
+# list, and how many of them have a yes of the discount score. It ran once, on
+# 30 Dec 2026. That was a trial of the two machines and of the way between them, and no
+# test of the model. The start and the question were taken out when the job came to the
+# main branch.
 name: Ask the data
-run-name: "Ask the data: ${{ inputs.question || 'a trial question' }}"
+run-name: "Ask the data: ${{ inputs.question }}"
 
 on:
   workflow_dispatch:
@@ -34,10 +37,6 @@ on:
         description: "Your question, in at most 300 characters. It is shown on a public page."
         required: true
         type: string
-  push:
-    branches: ["claude/stage-6"]
-    paths:
-      - ".github/workflows/ask_the_data.yml"
 
 permissions:
   contents: read
@@ -45,9 +44,6 @@ permissions:
 env:
   UV_LOCKED: "1"
   PYTHONUNBUFFERED: "1"
-  TRIAL_QUESTION: >-
-    How many customers are on the final list, and how many of them have a yes of the
-    discount score?
 
 jobs:
   write:
@@ -69,7 +65,7 @@ jobs:
         # The log shows counts, times and the reasons of the checks, and no other text of
         # the model.
         env:
-          QUESTION: ${{ inputs.question || env.TRIAL_QUESTION }}
+          QUESTION: ${{ inputs.question }}
         run: >
           uv run python -m retail.assistant.ask
           --folder "$RUNNER_TEMP/model"

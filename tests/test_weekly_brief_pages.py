@@ -1,8 +1,8 @@
 """What the pages say about the trial of the weekly brief and about the weekly run.
 
-Steps 6.1 and 6.2. The code of the weekly brief waits on a side branch until January 2027,
-and so do its tests, the briefs and the page of the step. This file needs none of them. It
-reads what is on the main branch already:
+Steps 6.1 and 6.2. The code of the weekly brief waited on a side branch until the merge of
+31 Dec 2026, and so did its tests, the briefs and the page of the step. This file was on the
+main branch before them, so it needs none of them. It reads:
 
 - the saved records of the trial, as the job printed them: reports/brief_trial/records.txt,
 - what the code worked out from them: reports/brief_trial/outcome.json,
@@ -47,10 +47,12 @@ MOST_CHARACTERS_OF_A_NOTE = 400
 REPOSITORY = "https://github.com/msaiabhinav/Shopper-Recommendation"
 THE_RUN_OF_THE_TRIAL = "52870065999"
 THE_RUN_OF_THE_WEEKLY_RUN = "52871974882"
-# The commit of the side branch at which the page of the step and the briefs are linked.
+# The commit of the side branch at which the decisions page shows the list of the briefs
+# as it was after the trial of the weekly run.
 THE_BRANCH_AT = "aa3f759772cca99499be24cddebbbf9c9ca6981a"
-THE_PAGE_OF_THE_STEP = f"{REPOSITORY}/blob/{THE_BRANCH_AT}/docs/weekly_brief.md"
 THE_LIST_OF_THE_BRIEFS = f"{REPOSITORY}/blob/{THE_BRANCH_AT}/briefs/README.md"
+# The day on which the side branch was merged, as the pages write it.
+THE_DAY_OF_THE_MERGE = "31 Dec 2026"
 
 
 def in_one_line(text: str) -> str:
@@ -362,7 +364,9 @@ def test_the_decisions_page_tells_what_happened_in_the_trial_in_its_order():
         "record was read."
     ) in part
     assert "**The first reading of the page showed no sentence to mend.**" in part
-    assert f"]({THE_PAGE_OF_THE_STEP})" in part
+    # The page of the step is on the main branch since the merge, so the link is a plain one.
+    assert "[the weekly brief](weekly_brief.md)" in part
+    assert f"It waited on the side branch until {THE_DAY_OF_THE_MERGE}" in part
 
 
 def test_the_decisions_page_tells_how_the_weekly_run_was_tried():
@@ -382,29 +386,37 @@ def test_the_decisions_page_tells_how_the_weekly_run_was_tried():
     assert f"]({THE_LIST_OF_THE_BRIEFS})" in part
 
 
-def test_the_pages_name_the_two_runs_and_say_where_the_brief_waits():
+def test_the_pages_name_the_two_runs_and_say_where_the_brief_is():
     front_page = text_of("README.md")
-    assert f"[the page of the step]({THE_PAGE_OF_THE_STEP})" in front_page
-    assert "wait on the branch `claude/stage-6` until January 2027" in front_page
+    assert "[the page of the step](docs/weekly_brief.md)" in front_page
+    assert "[the briefs](briefs/README.md)" in front_page
+    assert f"came to the main branch on {THE_DAY_OF_THE_MERGE}" in front_page
+    assert "wait on the branch" not in front_page
     assert "The weekly run that moves the replay was tried once from end to end" in front_page
     notes = text_of("CLAUDE.md")
     assert f"run {THE_RUN_OF_THE_TRIAL}" in notes
     assert f"run {THE_RUN_OF_THE_WEEKLY_RUN}" in notes
-    assert "Never change `brief_trial.yml` on the branch again" in notes
-    for name in ("README.md", "docs/decisions.md", "CLAUDE.md"):
-        # No page on the main branch may lead to the page of the step by a path that is
-        # not there yet: the link names the commit of the side branch.
-        assert "](docs/weekly_brief.md)" not in text_of(name)
-        assert "](weekly_brief.md)" not in text_of(name)
+    # The trial has had its one run. Its job starts when its file changes on the side
+    # branch, so the notes say to leave that branch alone.
+    assert "**Leave the branch `claude/stage-6` as it is, and push nothing to it.**" in notes
+    assert (
+        "**Since the merge the weekly run saves a brief on `main` every Wednesday, as a "
+        "commit of GitHub's bot: fetch `main` before you commit, and never change a brief "
+        "that is written.**"
+    ) in notes
+    # The page of the step and the list of the briefs are where the plain links lead.
+    assert (ROOT / "docs" / "weekly_brief.md").is_file()
+    assert (ROOT / "briefs" / "README.md").is_file()
 
 
-def test_no_brief_is_on_the_main_branch_before_its_folder_may_be_skipped():
-    """A brief on the main branch would start the data checks in BigQuery until January.
+def test_a_new_brief_does_not_start_the_data_checks():
+    """The weekly run saves a brief on the main branch in every real week.
 
-    The folder of the briefs comes onto the lists of which_checks.py with the merge of the
-    side branch. From then on this test has nothing to hold.
+    The folder of the briefs is on the lists of which_checks.py since the merge of the side
+    branch. So the next change after a new brief still skips the data checks in BigQuery,
+    if it touches nothing that they read. Before the merge this test made sure that no
+    brief was on the main branch.
     """
-    if which_checks.may_be_skipped("briefs/README.md"):
-        return
-    assert sorted(path.name for path in (ROOT / "briefs").iterdir()) == [".gitkeep"]
-    assert not (ROOT / "docs" / "weekly_brief.md").exists()
+    assert which_checks.may_be_skipped("briefs/README.md")
+    assert which_checks.may_be_skipped("briefs/2027-01-06_week-from-2020-07-08.md")
+    assert which_checks.may_be_skipped("briefs/trial/week-from-2020-07-01.md")

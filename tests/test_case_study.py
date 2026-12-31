@@ -131,9 +131,9 @@ def test_the_assistant_has_the_outcome_of_its_saved_test():
         f"against {outcome['right_of_the_look_up']} for a look-up without a model"
     )
     assert outcome_of(row["Verdict"]) == "passed"
-    # The scores were worked out on saved copies of the tables, and the row has to say so.
-    assert "on saved copies of the tables" in row["Verdict"]
-    assert "BigQuery has the last word in January 2027" in row["Verdict"]
+    # BigQuery has had the last word on the scores, and the row has to say so.
+    assert outcome["scored"] == "in BigQuery"
+    assert "BigQuery had the last word on 31 Dec 2026" in row["Verdict"]
 
 
 def test_the_count_of_the_tests_is_the_count_of_the_rows():

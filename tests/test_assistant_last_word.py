@@ -333,19 +333,112 @@ def test_the_saved_outcome_and_the_page_stay_as_they_are_until_the_second_look_i
         assert page == (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
 
 
-def test_once_the_real_second_look_is_saved_the_outcome_and_the_page_are_bigquerys():
+@pytest.fixture(scope="module")
+def the_real_one() -> assistant_page.Material | None:
+    """What the page is written from since the real second look. None as long as there is none."""
+    return assistant_page.material() if last_word.is_saved() else None
+
+
+def test_once_the_real_second_look_is_saved_the_outcome_and_the_page_are_bigquerys(the_real_one):
     """The repository after the real second look. Until then there is nothing to hold."""
-    if not last_word.is_saved():
+    if the_real_one is None:
         return
-    rounds, look = last_word.that_count()
-    assert look is not None and rounds is look.rounds
-    assert judged.result() == judged.result_of(rounds, look.run)
-    found = assistant_page.material()
+    found, look = the_real_one, the_real_one.second_look
+    assert look is not None and found.rounds is look.rounds
+    assert judged.result() == judged.result_of(found.rounds, look.run)
     assistant_page.check_the_material(found)
     page = assistant_page.render(found)
     assert page == (ROOT / assistant_page.PAGE).read_text(encoding="utf-8")
     assert f"BigQuery had the last word in [run {look.run}]" in flat(page)
     assert "has not happened yet" not in flat(page)
+
+
+def right_answers(rounds: judged.Rounds, model: str, set_name: str) -> int:
+    """The right answers of a model to one set of questions, over the three rounds together."""
+    return sum(
+        one.outcome == score.RIGHT for unit in rounds.rounds for one in unit.scored[model, set_name]
+    )
+
+
+def test_the_pages_typed_by_hand_tell_what_the_real_second_look_showed(the_real_one):
+    """What changed, for whom, and what the queries that BigQuery did not run have in common."""
+    if the_real_one is None:
+        return
+    rounds, look = the_real_one.rounds, the_real_one.second_look
+    before = the_real_one.on_the_saved_copies
+
+    # Each query that BigQuery did not run names a column "group", and none with that name ran.
+    asked = last_word.everything_asked(judged.FOLDER, SETS, LISTED)
+    assert len(asked) == len(look.lines)
+    not_run = {
+        one.sql
+        for one, line in zip(asked, look.lines, strict=True)
+        if line.given == last_word.NOT_RUN
+    }
+    names_it = {one.sql for one in asked if re.search(r"(?i)\bas\s+group\b", one.sql or "")}
+    assert len(not_run) == look.queries_not_run == 5
+    assert not_run == names_it
+
+    # Four answers changed, each in all three rounds, and none of them of the chosen model.
+    changed = [one for one in look.differences if one.unit.startswith(judged.ROUND)]
+    assert {one.in_bigquery for one in changed} == {score.NO_ANSWER}
+    assert {one.given for one in changed} == {last_word.NOT_RUN}
+    answers = {(assistant_page.name_of(one.candidate), one.set_name, one.id) for one in changed}
+    assert len(changed) == judged.ROUNDS * len(answers) == 12
+    of = [name for name, _, _ in sorted(answers)]
+    assert (len(of), of.count("Qwen3 4B"), of.count("Qwen2.5 Coder 7B")) == (4, 3, 1)
+    assert rounds.chosen not in {one.candidate for one in changed}
+
+    # The scores that moved, on the saved copies and in BigQuery.
+    moved = {
+        (assistant_page.name_of(model), set_name): (then, now)
+        for model in {one.candidate for one in look.lines}
+        for set_name in (questions.SELECTION, questions.JUDGING)
+        if (then := right_answers(before, model, set_name))
+        != (now := right_answers(rounds, model, set_name))
+    }
+    coder = moved.pop(("Qwen2.5 Coder 7B", questions.SELECTION))
+    selection = moved.pop(("Qwen3 4B", questions.SELECTION))
+    judging = moved.pop(("Qwen3 4B", questions.JUDGING))
+    assert moved == {}
+    best = right_answers(rounds, rounds.chosen, questions.SELECTION)
+
+    def says(name: str, *sentences: str) -> None:
+        page = flat((ROOT / name).read_text(encoding="utf-8"))
+        assert [sentence for sentence in sentences if sentence not in page] == [], name
+
+    says(
+        "docs/decisions.md",
+        f"**Each of the {len(not_run)} names a column `group`.**",
+        "No query with that name ran.",
+        "The 12 are four answers in each of the three rounds, three of Qwen3 4B and one of "
+        'Qwen2.5 Coder 7B, and each became "no answer". None is an answer of the model that the '
+        "test chose.",
+        f"So Qwen2.5 Coder 7B has {coder[1]} right answers to the selection questions, where the "
+        f"saved copies gave {coder[0]}. Qwen3 4B has {selection[1]}, where they gave "
+        f"{selection[0]}, and {judging[1]} to the judging questions, where they gave "
+        f"{judging[0]}. No other number of right answers changed.",
+        f"Qwen2.5 Coder 7B had given {coder[0] // judged.ROUNDS} right answers in each round and "
+        f"{coder[0]} in all, one question of 36 behind, and Qwen3 4B {judging[0]} to the judging "
+        "questions.",
+    )
+    assert best - coder[0] == judged.ROUNDS
+    says(
+        "CLAUDE.md",
+        f"**Each of the {len(not_run)} names a column `group`**",
+        f"On the saved copies it had been {best} against {coder[0]}, one question.",
+        "The 12 changed outcomes are answers of Qwen3 4B and of Qwen2.5 Coder 7B, and none of "
+        "the chosen model.",
+    )
+    says(
+        "docs/walkthroughs/stage_6.md",
+        "None of them is an answer of the chosen model.",
+        "All the changed outcomes come from queries that name a column `group`.",
+    )
+    says(
+        "docs/improvements.md",
+        "it refused five of the queries. Each of them names a column `group`",
+    )
 
 
 # ----------------------------------------------------------------------------------------
@@ -804,9 +897,10 @@ def test_the_page_lists_each_outcome_that_changed(records, tmp_path, on_the_save
     as_written = part_on_the_last_word(page)
     part = flat(as_written)
     assert f"**{changed} of the 1,080 outcomes of the test changed.**" in part
-    assert f"{changed} of the 1,080 outcomes of the test changed, and there BigQuery's" in flat(
-        page
-    )
+    assert (
+        f"{changed} of the 1,080 outcomes of the test changed. "
+        "For those, BigQuery's outcomes count."
+    ) in flat(page)
     assert "The model and the verdict are the same." in flat(page)
     name = assistant_page.name_of(chosen)
     question = next(one.question for one in SETS[questions.JUDGING] if one.id == id)

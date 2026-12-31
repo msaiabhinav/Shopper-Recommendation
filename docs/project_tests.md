@@ -236,7 +236,7 @@ caution about the result, which stands below with the test.
 
 - **Part of the project:** Automation and AI.
 - **Judged on:** 36 judging questions about the result tables, each answered in 3 rounds. The
-  answers were scored on saved copies of the result tables.
+  answers were scored in BigQuery.
 - **What had to hold:** The model that the selection questions name gives more right answers to the
   judging questions than a look-up without a model, and at least half of its answers are right, over
   the 3 rounds together.

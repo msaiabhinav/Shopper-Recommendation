@@ -851,6 +851,9 @@ def test_the_saved_practice_runs_have_their_line_and_read_as_the_decisions_page_
 
 
 def test_the_page_says_where_the_weekly_run_is_before_and_after_the_merge(root, monkeypatch):
+    # The code came to the main branch on 31 Dec 2026, and the switch was set with it.
+    assert brief_page.ON_THE_SIDE_BRANCH is False
+    monkeypatch.setattr(brief_page, "ON_THE_SIDE_BRANCH", True)
     before = in_one_line(page_of(root))
     monkeypatch.setattr(brief_page, "ON_THE_SIDE_BRANCH", False)
     after = in_one_line(page_of(root))

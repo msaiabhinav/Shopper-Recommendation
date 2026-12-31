@@ -874,8 +874,10 @@ def test_the_page_says_how_the_assistant_works_with_the_limits_of_the_code():
 
 def test_the_page_says_where_the_assistant_is_before_and_after_january(monkeypatch):
     found = OUTCOMES["passes"]()
+    # The code came to the main branch on 31 Dec 2026, and the switch was set with it.
+    assert page.ON_THE_SIDE_BRANCH is False
+    monkeypatch.setattr(page, "ON_THE_SIDE_BRANCH", True)
     before = one_line(part(page.render(found), "How the assistant works"))
-    assert page.ON_THE_SIDE_BRANCH is True
     assert f"waits on the side branch `{page.SIDE_BRANCH}` of this repository" in before
     assert "the assistant can be tried on the side branch only" in before
     monkeypatch.setattr(page, "ON_THE_SIDE_BRANCH", False)

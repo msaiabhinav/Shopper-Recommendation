@@ -23,8 +23,10 @@ saw a question of it: [decisions.md](decisions.md), "Step 6.3: the test of the m
   right.
 - Over the three rounds the model showed 72 answers to the judging questions, and 57 of them were
   right (79.2%). A wrong answer is the costly kind, because it looks like an answer.
-- These scores were worked out on the saved copies of the result tables. BigQuery has the last word,
-  in January 2027: the part "BigQuery has the last word" says how.
+- **These scores are BigQuery's.** They were first worked out on the saved copies of the result
+  tables. Then a job ran every query in BigQuery as well, and 12 of the 1,080 outcomes of the test
+  changed. For those, BigQuery's outcomes count. The model and the verdict are the same. The part
+  "BigQuery has the last word" says more.
 - The models are small ones that run inside a job on GitHub, on a machine without a graphics card,
   and the questions were written by the builder of the assistant. The part "What this page cannot
   say" has the limits.
@@ -58,12 +60,8 @@ The list of the assistant leaves out 7 result tables: the two tables of the exam
 the tables from which a small count that no page may show could be worked out. A table that the
 assistant never reads cannot be asked about, however a question is worded.
 
-**Where the assistant is now.** Until January 2027 the code of the assistant waits on the side
-branch `claude/stage-6` of this repository, in `src/retail/assistant`, and so does the job that
-starts it. A change to code on the main branch starts the data checks of the project in BigQuery,
-and December's free allowance of BigQuery was nearly used up. GitHub lets a person start a job by
-hand only once the job is on the main branch, so until then the assistant can be tried on the side
-branch only.
+**Where the assistant is.** Its code is in `src/retail/assistant`. The job is started on the page
+"Actions" of the repository, under "Ask the data".
 
 ## The test, in a few lines
 
@@ -101,13 +99,13 @@ bold.
 | Who answered | Round 1 | Round 2 | Round 3 | All rounds | Wrong | No answer |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Nemotron 3.5 Bolt E4B** | 24 | 24 | 24 | 72 of 108 | 18 | 18 |
-| Qwen3 4B | 19 | 19 | 19 | 57 of 108 | 39 | 12 |
+| Qwen3 4B | 18 | 18 | 18 | 54 of 108 | 36 | 18 |
 | Granite 4.2 3B | 18 | 15 | 18 | 51 of 108 | 18 | 39 |
-| Qwen2.5 Coder 7B | 23 | 23 | 23 | 69 of 108 | 18 | 21 |
+| Qwen2.5 Coder 7B | 22 | 22 | 22 | 66 of 108 | 18 | 24 |
 | The look-up without a model | 3 | 3 | 3 | 9 of 108 | 99 | 0 |
 
 Nemotron 3.5 Bolt E4B gave the most right answers to the selection questions: 72, where the next
-model gave 69. So the rule names it.
+model gave 66. So the rule names it.
 
 Each round alone would have named the same model. That decides nothing: the rule counts all rounds
 together.
@@ -120,7 +118,7 @@ and "No answer" are counted over the three rounds together. The model of the ass
 | Who answered | Round 1 | Round 2 | Round 3 | All rounds | Wrong | No answer |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Nemotron 3.5 Bolt E4B** | 25 | 25 | 25 | 75 of 108 | 15 | 18 |
-| Qwen3 4B | 22 | 23 | 23 | 68 of 108 | 28 | 12 |
+| Qwen3 4B | 21 | 22 | 22 | 65 of 108 | 28 | 15 |
 | Granite 4.2 3B | 11 | 13 | 11 | 35 of 108 | 11 | 62 |
 | Qwen2.5 Coder 7B | 19 | 19 | 19 | 57 of 108 | 45 | 6 |
 | The look-up without a model | 2 | 2 | 2 | 6 of 108 | 102 | 0 |
@@ -141,7 +139,7 @@ Right answers to the judging questions by kind of question, over the three round
 
 | Kind of question | Nemotron 3.5 Bolt E4B | Qwen3 4B | Granite 4.2 3B | Qwen2.5 Coder 7B | The look-up without a model |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Look something up | 12 of 24 | 14 of 24 | 2 of 24 | 12 of 24 | 6 of 24 |
+| Look something up | 12 of 24 | 11 of 24 | 2 of 24 | 12 of 24 | 6 of 24 |
 | Sort, pick the first, count rows | 18 of 24 | 18 of 24 | 5 of 24 | 12 of 24 | 0 of 24 |
 | Add up, average, divide | 21 of 24 | 15 of 24 | 12 of 24 | 12 of 24 | 0 of 24 |
 | Set two rows or two tables against each other | 6 of 18 | 3 of 18 | 0 of 18 | 9 of 18 | 0 of 18 |
@@ -256,12 +254,38 @@ questions are few, and none of them is a question of the test.
 ## BigQuery has the last word
 
 BigQuery's result is the reference of this project, and the local database DuckDB is a test bench.
-The scores on this page were worked out on the bench: on the saved copies of the result tables. On
-or after 1 Jan 2027 a job runs every known query and every query that a model wrote in BigQuery as
-well, and the same code scores what BigQuery gives. Where an outcome differs, BigQuery's counts: the
-model and the verdict are worked out again, and this page will say what changed. **That has not
-happened yet.** It waits for January because December's free allowance of BigQuery was nearly used
-up.
+The scores of the test were first worked out on the bench: on the saved copies of the result tables.
+Then one job put every known query, every query that a model wrote and every query of the look-up to
+BigQuery as well ([run
+53012235710](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/53012235710)), and
+the same code scored what BigQuery gave. No AI model ran in that job. **The scores on this page are
+BigQuery's.** The rules of this second look were written down before its job was built:
+[decisions.md](decisions.md), "Step 6.3: the second look".
+
+**What BigQuery ran.** The models and the look-up wrote 338 different queries, in the rounds of the
+test and in the practice runs together. BigQuery ran 333 of them and did not run 5. A query that
+BigQuery does not run shows no answer, as in the assistant: that is "no answer" for a question with
+a known answer, and a right outcome for a question that has to be declined. It also ran all 70 known
+queries, so every known answer behind these scores is BigQuery's.
+
+**12 of the 1,080 outcomes of the test changed.** An outcome is what became of one answer: every
+answer of every model and of the look-up, in each of the three rounds. Where BigQuery's outcome is
+another one than on the saved copies, BigQuery's counts. The table lists each such answer.
+
+| Who | Question | Where | On the saved copies | In BigQuery | Did BigQuery run the query |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | In the voucher test, how many customers of the random part got a voucher and how many did not? Show the group and the number of customers. | Rounds 1, 2 and 3 | right | no answer | no |
+| Qwen3 4B | What share of all customers of the customer file is in each customer group? Show the group and the share as a percentage with one decimal place. | Rounds 1, 2 and 3 | wrong | no answer | no |
+| Qwen2.5 Coder 7B | In the voucher test, how many customers of the random part got a voucher and how many did not? Show the group and the number of customers. | Rounds 1, 2 and 3 | right | no answer | no |
+| Qwen3 4B | In the voucher test, what share of the customers of the targeted part responded with a voucher and without one? Show the group and the share as a percentage with two decimal places. | Rounds 1, 2 and 3 | right | no answer | no |
+
+By BigQuery's outcomes the selection questions name Nemotron 3.5 Bolt E4B, as they did on the saved
+copies. On the judging questions 75 of the 108 answers of Nemotron 3.5 Bolt E4B were right on the
+saved copies, and 75 of the 108 answers of Nemotron 3.5 Bolt E4B are right in BigQuery. The verdict
+is the same: the assistant passes its test.
+
+The practice runs were looked at again as well, and they still decide nothing. Not one of their 350
+outcomes changed.
 
 ## What this page cannot say
 
@@ -307,5 +331,10 @@ logs of those jobs are public, and anybody can score them with the code of this 
 52831266523](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52831266523), [run
 52833651780](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52833651780) and
 [run 52836948732](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/52836948732).
-The code of this page was pushed before a record of the test was read. [decisions.md](decisions.md),
-"Step 6.3: the test of the models", has the rules and what happened when the test ran.
+BigQuery had the last word in [run
+53012235710](https://github.com/msaiabhinav/Shopper-Recommendation/actions/runs/53012235710). The
+lines of that job are saved in `reports/model_test/bigquery`, and
+`src/retail/assistant/last_word.py` is its code. What this page says for each way in which that job
+could come out was written and pushed before the job ran. The code of this page was pushed before a
+record of the test was read. [decisions.md](decisions.md), "Step 6.3: the test of the models", has
+the rules and what happened when the test ran.

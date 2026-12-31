@@ -43,10 +43,10 @@ from retail.reports.findings import REPOSITORY, FindingsError, bullets, table, w
 
 PAGE = Path("docs/weekly_brief.md")
 
-# Until January 2027 the code of stage 6 waits on a side branch: docs/decisions.md says
-# why. Set this to False in the push that brings the code to the main branch. Both
+# Until 31 Dec 2026 the code of stage 6 waited on a side branch: docs/decisions.md says
+# why. This became False in the push that brought the code to the main branch. Both
 # wordings were written before the trial ran.
-ON_THE_SIDE_BRANCH = True
+ON_THE_SIDE_BRANCH = False
 SIDE_BRANCH = "claude/stage-6"
 
 # The commit of the side branch in which the words for the model, the facts and the checks
