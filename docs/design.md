@@ -46,11 +46,13 @@ Six points were changed by the owner after the freeze: three on 26 Dec 2026, one
 fourth under "During stage 4", and the fifth and the sixth under "During stage 3".
 
 On 30 Dec 2026 the owner asked for the rest of the project to be finished without waiting for
-a word after every step. Since then two points of this page were decided by Claude, and the
-owner can change both. **The AI model of stage 6 runs inside the GitHub job** and is not a
-hosted one, so it needs no account and no key. And **the ask-the-data assistant is a job on
-GitHub** that is started by hand. Both places are marked on this page, and
-[decisions.md](decisions.md) records them under "During stage 6".
+a word after every step. Since then three points of this page were decided by Claude, and
+the owner can change each. **The AI model of stage 6 runs inside the GitHub job** and is not a
+hosted one, so it needs no account and no key. **The ask-the-data assistant is a job on
+GitHub** that is started by hand. And **no model learns in the weekly run of step 6.1**: the
+run moves the replay by one week, checks the result tables and has a brief written from
+figures that exist, which is less than the words of this page. The places are marked on this
+page, and [decisions.md](decisions.md) records them under "During stage 6".
 
 ## What the project answers
 
@@ -115,8 +117,8 @@ at the top right were "Google Drive: coupon test files" until 28 Dec 2026.
 | 3a Likely-buyer job | Scores each customer's chance to buy next week. | GitHub Actions | `ml.propensity_scores` |
 | 3b Discount job | Reads the voucher test and builds the targeting rule. Until 28 Dec 2026 this line named the coupon test. | GitHub Actions | `reporting.discount_*` |
 | 3c What-to-show job | Picks 12 products per customer. | GitHub Actions | `ml.recommendations` |
-| 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly` |
-| 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. | GitHub Actions, weekly | `briefs/` in the repository |
+| 3d Replay runner | Moves the "current week" forward and runs 3a and 3c for it. **Decided by Claude on 30 Dec 2026, and the owner can change it:** the weekly run of step 6.1 moves the current week forward and checks the result tables, and it does not run 3a and 3c again. The scores and the lists of every week of the replay exist since steps 2.3, 4.3 and 5.1, and the data is fixed, so a second run would write the same tables. | GitHub Actions, weekly | `ops.replay_state`, `ml.evaluation_weekly`. Since step 6.1 the weekly run writes `ops.replay_state` and `ops.run_log` and nothing else. |
+| 4 Weekly brief | Code computes the numbers, the model writes the text, code checks the text. **Decided by Claude on 30 Dec 2026, and the owner can change it:** the text of the model is one opening paragraph. Code writes every figure, table and caution of a brief, and a brief whose paragraph fails the checks appears with numbers only. | GitHub Actions, weekly | `briefs/` in the repository |
 | 5 Dashboard | Shows the results. Since 26 Dec 2026 it is a Power BI dashboard, connected to BigQuery. The frozen design had a Streamlit app here, which also held the customer look-up and the ask-the-data assistant. Where those two go is decided before the dashboard is built. **Decided by Claude on 30 Dec 2026, and the owner can change it:** the assistant is a job on GitHub that is started by hand. The customer look-up stays with the work on the dashboard, which the owner set aside on that day. | Power BI | Nothing |
 
 Since step 2.2 the likely-buyer job writes five tables into `ml`, all named `propensity_`:
@@ -132,7 +134,10 @@ Step 4.2 builds the what-to-show job. It writes `ml.recommendations` and two sma
 next to it: `ml.recommendation_inputs`, which says how much the model uses each thing it is
 told, and `ml.recommendation_run`, one row about the run. In that step a list is made for
 each customer who bought in one of 12 weeks, so that the list can be tried. A list for every
-customer of the current week comes with the weekly run of step 6.1.
+customer of the current week comes with the weekly run of step 6.1. **Decided by Claude on
+30 Dec 2026, and the owner can change it:** the weekly run makes no such list. Step 5.1 made a
+list for every customer for the week after the data ends, the last place of the replay, and
+the buyers of each live week have their lists since step 4.3.
 
 Step 4.3 adds a small job that makes the same kind of list for the buyers of the 12 live
 weeks, with the program of step 4.2 as it is. It writes `ml.replay_recommendations`,
@@ -200,6 +205,15 @@ Since 26 Dec 2026 "the app" in these rules is the Power BI dashboard. The rules 
 they stand: it reads only `reporting` and `ml`, it shows results only, and its first page
 carries the label of rule 10. A dashboard file holds the data it has loaded. So the dashboard
 loads the small tables of totals and never the purchases.
+
+**Decided by Claude on 30 Dec 2026, and the owner can change it:** in rule 4 the replay has
+13 places since step 6.1. They are the 12 live weeks and the week after the data ends, for
+which step 5.1 made the final list. After the thirteenth place the replay starts over at the
+first. It moves one place in a real week, which runs from Wednesday to Tuesday, and no model
+learns as it moves. The weekly brief keeps rule 1: its figures are those of tables of totals
+in `reporting`. The machine that writes a brief holds no key for BigQuery, so it reads the
+copies of those tables that are saved in this repository, and before the replay moves, the
+weekly run compares each copy with the table that BigQuery holds.
 
 ### Technologies
 
@@ -409,7 +423,17 @@ dashboard, a customer look-up page and the deployment. They are steps 5.3 to 5.5
 **Stage 6. Automation and AI**
 
 - 6.1 Weekly job on GitHub: process the next week of history and refresh the tables.
-- 6.2 Weekly brief.
+  **Decided by Claude on 30 Dec 2026, and the owner can change it:** the weekly run moves the
+  replay to the next week and remembers where it stands, in the dataset `ops`. "Refresh the
+  tables" is read as a check that the result tables in BigQuery are still the ones that the
+  saved copies show. No model learns in the run, and no table is built anew: the data is
+  fixed, so a new build would write the same tables.
+- 6.2 Weekly brief. **Decided by Claude on 30 Dec 2026, and the owner can change it:** a brief
+  is a page in the folder `briefs/`, for a person to read, and nothing is sent to anybody. It
+  says what is known on the first morning of its week and how the week before turned out. Code
+  writes every figure. The model writes one opening paragraph, code checks it, and a paragraph
+  that fails twice is left out. A trial lets the model write for all 13 weeks of the replay
+  once. It has no pass line: a brief without a paragraph is complete.
 - 6.3 Ask-the-data assistant: question, then SQL, then safety checks (read-only, `reporting`
   tables only, size limit), then the answer with the SQL shown. Model chosen here by a test on
   questions with known answers. The frozen design had the assistant as a page of the Streamlit
@@ -436,6 +460,8 @@ dashboard, a customer look-up page and the deployment. They are steps 5.3 to 5.5
   equal the warehouse. This line was written for the Streamlit app. How the numbers on the
   Power BI dashboard are checked is settled before the dashboard is built.
 - Every number in a weekly brief is checked by code against the data. If the check fails, the
-  brief is published with numbers only.
+  brief is published with numbers only. Since step 6.2 this holds in a stricter way: code
+  writes every number of a brief itself, and a number in the paragraph of the model has to be
+  one of them, next to the words for what it counts.
 - The assistant is scored on a question set with known answers.
 - A fresh clone rebuilds the results with one documented command.
