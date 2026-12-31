@@ -34,6 +34,7 @@ from retail.assistant import (
     ask,
     bench,
     judged,
+    last_word,
     model_test,
     prompt,
     questions,
@@ -107,6 +108,11 @@ class Material:
     listed: Mapping[str, tables.Table]
     # The outcome of the test as judged.py saved it, to compare with.
     saved_result: Mapping[str, object]
+    # The second look, in which BigQuery has the last word, if it is saved. Then `rounds`
+    # and `practice` above hold BigQuery's outcomes, and `on_the_saved_copies` holds the
+    # rounds as they were first scored.
+    second_look: last_word.Look | None = None
+    on_the_saved_copies: judged.Rounds | None = None
 
 
 def material(
@@ -128,7 +134,15 @@ def material(
         number: judged.results(judged.practice_folder(number, folder), sets, listed, database)
         for number in judged.practice_runs(folder)
     }
-    return Material(rounds, records, practice, sets, listed, judged.result(folder))
+    try:
+        look = last_word.saved_look(rounds, practice, folder, sets, listed)
+    except last_word.LastWordError as problem:
+        raise FindingsError(f"The second look cannot be read: {problem}") from None
+    saved_result = judged.result(folder)
+    if look is None:
+        return Material(rounds, records, practice, sets, listed, saved_result)
+    # BigQuery has had the last word: its outcomes are the scores of the test.
+    return Material(look.rounds, records, look.practice, sets, listed, saved_result, look, rounds)
 
 
 # ----------------------------------------------------------------------------------------
@@ -201,9 +215,15 @@ def check_the_material(found: Material) -> None:
     """Stop if the saved outcome, the records and the rules do not fit together."""
     rounds = found.rounds
     holds(len(rounds.rounds) == judged.ROUNDS, "The test has all of its rounds.")
+    look = found.second_look
     holds(
-        dict(found.saved_result) == judged.result_of(rounds),
+        dict(found.saved_result) == judged.result_of(rounds, look.run if look else ""),
         "The saved outcome of the test is what the rules make of the saved records.",
+    )
+    holds(
+        (look is None) == (found.on_the_saved_copies is None),
+        "The scores on the saved copies stand next to BigQuery's exactly if BigQuery has "
+        "had the last word.",
     )
     for set_name in questions.SETS_OF_THE_TEST:
         for candidate in rounds.candidates:
@@ -330,11 +350,7 @@ def in_short(found: Material) -> str:
         first,
         second,
         trust,
-        (
-            "These scores were worked out on the saved copies of the result tables. BigQuery "
-            'has the last word, in January 2027: the part "BigQuery has the last word" says '
-            "how."
-        ),
+        the_last_word_in_short(found),
         (
             "The models are small ones that run inside a job on GitHub, on a machine without "
             "a graphics card, and the questions were written by the builder of the assistant. "
@@ -820,7 +836,243 @@ def practice_runs(found: Material) -> str:
 # ----------------------------------------------------------------------------------------
 
 
-def bigquery_has_the_last_word() -> str:
+def differences_of(found: Material, of_the_test: bool) -> list[last_word.Difference]:
+    """The answers whose outcome BigQuery changed: those of the test, or of the practice runs."""
+    look = found.second_look
+    assert look is not None
+    return [one for one in look.differences if one.unit.startswith(judged.ROUND) == of_the_test]
+
+
+def outcomes_in_all(found: Material, of_the_test: bool) -> int:
+    """How many outcomes the test has, or the practice runs: one for each answer."""
+    units = found.rounds.rounds if of_the_test else tuple(found.practice.values())
+    return sum(len(scored) for one in units for scored in one.scored.values())
+
+
+def what_the_last_word_changed(found: Material) -> tuple[bool, bool]:
+    """Whether BigQuery's outcomes name another model, and whether they give another verdict."""
+    before = found.on_the_saved_copies
+    assert before is not None
+    return (
+        before.chosen != found.rounds.chosen,
+        before.check.verdict != found.rounds.check.verdict,
+    )
+
+
+def the_last_word_in_short(found: Material) -> str:
+    """The line of "In short" on where the scores come from."""
+    if found.second_look is None:
+        return (
+            "These scores were worked out on the saved copies of the result tables. BigQuery "
+            'has the last word, in January 2027: the part "BigQuery has the last word" says '
+            "how."
+        )
+    differ = len(differences_of(found, of_the_test=True))
+    in_all = outcomes_in_all(found, of_the_test=True)
+    other_model, other_verdict = what_the_last_word_changed(found)
+    if not differ:
+        came_out = f"not one of the {in_all:,} outcomes of the test changed"
+    elif differ == 1:
+        came_out = f"1 of the {in_all:,} outcomes of the test changed, and there BigQuery's counts"
+    else:
+        came_out = (
+            f"{differ:,} of the {in_all:,} outcomes of the test changed, and there BigQuery's count"
+        )
+    if other_model and other_verdict:
+        followed = " With them the selection questions name another model, and the verdict changed."
+    elif other_model:
+        followed = " With them the selection questions name another model. The verdict is the same."
+    elif other_verdict:
+        followed = " The model is the same, and the verdict changed."
+    elif differ:
+        followed = " The model and the verdict are the same."
+    else:
+        followed = ""
+    return (
+        "**These scores are BigQuery's.** They were first worked out on the saved copies of "
+        "the result tables. Then a job ran every query in BigQuery as well, and "
+        f'{came_out}.{followed} The part "BigQuery has the last word" says more.'
+    )
+
+
+def where_of(units: Sequence[str]) -> str:
+    """ "Rounds 1 and 2" or "Practice run 3", for the units that an outcome changed in."""
+    rounds = [unit.removeprefix(judged.ROUND) for unit in units if unit.startswith(judged.ROUND)]
+    practice = [
+        unit.removeprefix(judged.PRACTICE) for unit in units if unit.startswith(judged.PRACTICE)
+    ]
+    said = []
+    if rounds:
+        said.append(("Round " if len(rounds) == 1 else "Rounds ") + in_words(rounds))
+    if practice:
+        said.append(
+            ("Practice run " if len(practice) == 1 else "Practice runs ") + in_words(practice)
+        )
+    return ", ".join(said)
+
+
+def table_of_differences(found: Material, differences: Sequence[last_word.Difference]) -> str:
+    """Each answer whose outcome BigQuery changed. The rounds of one answer share a row."""
+    question = {one.id: one.question for asked in found.sets.values() for one in asked}
+    rows: dict[tuple[str, str, str, str, str, str], list[str]] = {}
+    for one in differences:
+        key = (
+            one.candidate,
+            one.set_name,
+            one.id,
+            one.on_the_saved_copies,
+            one.in_bigquery,
+            one.given,
+        )
+        rows.setdefault(key, []).append(one.unit)
+    header = [
+        "Who",
+        "Question",
+        "Where",
+        "On the saved copies",
+        "In BigQuery",
+        "Did BigQuery run the query",
+    ]
+    return table(
+        header,
+        [
+            [
+                name_of(candidate),
+                as_a_cell(question[id]),
+                where_of(units),
+                before,
+                now,
+                "yes" if given == last_word.RAN else "no",
+            ]
+            for (candidate, _, id, before, now, given), units in rows.items()
+        ],
+        words=len(header),
+    )
+
+
+def the_second_look(found: Material) -> str:
+    """The part on BigQuery's last word, once the second look is saved."""
+    look = found.second_look
+    before = found.on_the_saved_copies
+    assert look is not None and before is not None
+    rounds = found.rounds
+    parts = [
+        wrap(
+            "BigQuery's result is the reference of this project, and the local database "
+            "DuckDB is a test bench. The scores of the test were first worked out on the "
+            "bench: on the saved copies of the result tables. Then one job put every known "
+            "query, every query that a model wrote and every query of the look-up to "
+            f"BigQuery as well ([run {look.run}]({REPOSITORY}/actions/runs/{look.run})), and "
+            "the same code scored what BigQuery gave. No AI model ran in that job. **The "
+            "scores on this page are BigQuery's.** The rules of this second look were "
+            'written down before its job was built: [decisions.md](decisions.md), "Step '
+            '6.3: the second look".'
+        )
+    ]
+
+    said = (
+        f"**What BigQuery ran.** The models and the look-up wrote {look.queries:,} different "
+        "queries, in the rounds of the test and in the practice runs together. "
+    )
+    if not look.queries_not_run:
+        said += "BigQuery ran every one of them. "
+    else:
+        said += (
+            f"BigQuery ran {look.queries - look.queries_not_run:,} of them and did not run "
+            f"{look.queries_not_run:,}. A query that BigQuery does not run shows no answer, "
+            'as in the assistant: that is "no answer" for a question with a known answer, '
+            "and a right outcome for a question that has to be declined. "
+        )
+    if not look.known_queries_not_run:
+        said += (
+            f"It also ran all {look.known_queries:,} known queries, so every known answer "
+            "behind these scores is BigQuery's."
+        )
+    else:
+        said += (
+            f"Of the {look.known_queries:,} known queries it did not run "
+            f"{look.known_queries_not_run:,}. For the questions of those, the known answer "
+            "of the saved copies stands: a known query is how the builder wrote a known "
+            "answer down, so a query that BigQuery cannot run is the builder's mistake and "
+            "not a model's."
+        )
+    parts.append(wrap(said))
+
+    test = differences_of(found, of_the_test=True)
+    in_all = outcomes_in_all(found, of_the_test=True)
+    every = f"every answer of every model and of the look-up, in each of {in_every_round(found)}"
+    other_model, other_verdict = what_the_last_word_changed(found)
+    now, then = rounds.check, before.check
+    if not test:
+        parts.append(
+            wrap(
+                f"**Not one of the {in_all:,} outcomes of the test changed**: {every}, has "
+                "the same outcome in BigQuery as on the saved copies. So the model and the "
+                "verdict are the ones that the saved copies gave."
+            )
+        )
+    else:
+        parts.append(
+            wrap(
+                f"**{len(test):,} of the {in_all:,} outcomes of the test changed.** An "
+                f"outcome is what became of one answer: {every}. Where BigQuery's outcome "
+                "is another one than on the saved copies, BigQuery's counts. The table "
+                "lists each such answer."
+            )
+        )
+        parts.append(table_of_differences(found, test))
+        if other_model:
+            model = (
+                "**The model changed.** On the saved copies the selection questions named "
+                f"{name_of(before.chosen)}. By BigQuery's outcomes they name "
+                f"{name_of(rounds.chosen)}, and that is the model of the assistant "
+                "wherever this page speaks of it. The assistant and the weekly run use it "
+                "from now on. The trial of the weekly brief was written by "
+                f"{name_of(before.chosen)}."
+            )
+        else:
+            model = (
+                f"By BigQuery's outcomes the selection questions name {name_of(rounds.chosen)}, "
+                "as they did on the saved copies."
+            )
+        counted = (
+            f"On the judging questions {then.right} of the {then.questions} answers of "
+            f"{name_of(before.chosen)} were right on the saved copies, and {now.right} of the "
+            f"{now.questions} answers of {name_of(rounds.chosen)} are right in BigQuery."
+        )
+        if other_verdict:
+            verdict = (
+                f'**The verdict changed.** On the saved copies it was "{then.verdict}". By '
+                f'BigQuery\'s outcomes it is "{now.verdict}".'
+            )
+        else:
+            verdict = f"The verdict is the same: {lower_first(now.verdict)}."
+        parts.append(wrap(f"{model} {counted} {verdict}"))
+
+    if found.practice:
+        practice = differences_of(found, of_the_test=False)
+        of_practice = outcomes_in_all(found, of_the_test=False)
+        if not practice:
+            parts.append(
+                wrap(
+                    "The practice runs were looked at again as well, and they still decide "
+                    f"nothing. Not one of their {of_practice:,} outcomes changed."
+                )
+            )
+        else:
+            parts.append(
+                wrap(
+                    "The practice runs were looked at again as well, and they still decide "
+                    f"nothing. {len(practice):,} of their {of_practice:,} outcomes changed:"
+                )
+            )
+            parts.append(table_of_differences(found, practice))
+    return "\n\n".join(parts)
+
+
+def bigquery_has_the_last_word(found: Material) -> str:
+    if found.second_look is not None:
+        return the_second_look(found)
     return wrap(
         "BigQuery's result is the reference of this project, and the local database DuckDB "
         "is a test bench. The scores on this page were worked out on the bench: on the "
@@ -919,6 +1171,14 @@ def how_made(found: Material) -> str:
             + in_words([f"[run {run}]({REPOSITORY}/actions/runs/{run})" for run in practice])
             + "."
         )
+    if found.second_look is not None:
+        run = found.second_look.run
+        said += (
+            f" BigQuery had the last word in [run {run}]({REPOSITORY}/actions/runs/{run}). "
+            "The lines of that job are saved in `reports/model_test/bigquery`, and "
+            "`src/retail/assistant/last_word.py` is its code. What this page says for each "
+            "way in which that job could come out was written and pushed before the job ran."
+        )
     said += (
         " The code of this page was pushed before a record of the test was read. "
         '[decisions.md](decisions.md), "Step 6.3: the test of the models", has the rules '
@@ -1016,7 +1276,7 @@ def render(found: Material) -> str:
         ),
         practice_runs(found),
         "## BigQuery has the last word",
-        bigquery_has_the_last_word(),
+        bigquery_has_the_last_word(found),
         "## What this page cannot say",
         cannot_say(found),
         "## What the owner of the project can change",

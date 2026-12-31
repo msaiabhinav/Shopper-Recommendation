@@ -341,10 +341,18 @@ def all_rounds(
     return Rounds(tuple(found))
 
 
-def result_of(found: Rounds) -> dict[str, object]:
-    """The outcome of the test in a few lines, for the code that needs only that."""
+# What the saved outcome says once BigQuery has had the last word (last_word.py).
+SCORED_IN_BIGQUERY = "in BigQuery"
+
+
+def result_of(found: Rounds, second_look: str = "") -> dict[str, object]:
+    """The outcome of the test in a few lines, for the code that needs only that.
+
+    `second_look` is the number of the run in which BigQuery had the last word, if the
+    rounds are scored by BigQuery's outcomes. Until then the outcome says nothing of it.
+    """
     check = found.check
-    return {
+    outcome: dict[str, object] = {
         "what": "The outcome of the test of the models, worked out from the saved records.",
         "rounds": len(found.rounds),
         "chosen": found.chosen,
@@ -353,6 +361,10 @@ def result_of(found: Rounds) -> dict[str, object]:
         "right_of_the_look_up": check.right_of_the_look_up,
         "verdict": check.verdict,
     }
+    if second_look:
+        outcome["scored"] = SCORED_IN_BIGQUERY
+        outcome["second_look"] = second_look
+    return outcome
 
 
 def result(folder: Path = FOLDER) -> dict[str, object]:
@@ -399,7 +411,15 @@ def main(argv: list[str] | None = None) -> int:
             number = collect(log, arguments.model, arguments.run, set_names, folder)
             print(f"Saved {number} records of {arguments.model} in {folder}.")
         if arguments.result:
-            content = result_of(all_rounds(arguments.folder))
+            # Loaded here, because last_word.py builds on this file. Until BigQuery has
+            # had the last word, the outcomes on the saved copies count.
+            from retail.assistant import last_word
+
+            try:
+                rounds, look = last_word.that_count(arguments.folder)
+            except last_word.LastWordError as problem:
+                raise JudgedError(f"The second look: {problem}") from None
+            content = result_of(rounds, look.run if look else "")
             (arguments.folder / RESULT_FILE).write_text(
                 json.dumps(content, indent=2) + "\n", encoding="utf-8"
             )
