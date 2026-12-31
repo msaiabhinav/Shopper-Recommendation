@@ -38,8 +38,11 @@ The aim is more sales without wasted discounts.
 > An assistant that answers questions about the results in plain words is built as well: a small
 > open AI model writes a query, code checks it, and only then BigQuery answers. It passed its test
 > on questions with known answers. That is the twelfth test, and its row follows in January too.
-> The weekly brief is being built. The dashboard is still to come. The [roadmap](#roadmap) shows
-> each stage.
+> The weekly brief is built as well: code writes every figure of it, and the same small model adds
+> one opening paragraph, which code checks before it is shown. In a trial the model wrote for all
+> 13 weeks of the replay, and all 13 paragraphs passed the checks at the first try. A brief is a
+> page to read, and nothing is sent to anybody. The dashboard is still to come. The
+> [roadmap](#roadmap) shows each stage.
 
 *This is a personal learning project on data that H&M published for a Kaggle competition. H&M has
 no part in it.*
@@ -361,6 +364,30 @@ answer. The scores were worked out on saved copies of the result tables, and Big
 word in January 2027. The questions were written by the builder of the assistant, and a larger
 hosted model was not tried.
 
+**A weekly brief is a page of figures, and the same small model may add one paragraph to it.** A
+brief tells the marketing team what is known on the first morning of a week and how the week before
+turned out. The project plays the last 12 weeks of its data again, and the first week after the data
+ends: 13 weeks, one in each real week, with one brief for each. Code writes every figure, table and
+caution of a brief from the result tables. The model of the assistant is handed the figures in plain
+sentences and writes two or three sentences for the top of the page. Code shows them only if they
+pass six checks, and after a second failure the brief appears with its figures only. That brief is
+the simple thing to compare with: it is complete and right, and the paragraph adds no figure to it.
+In a trial the model wrote for all 13 weeks once. All 13 paragraphs passed the checks at the first
+try, also in the 10 weeks on which the words for the model had never been tried. Read by hand
+against the figures of their briefs, all 13 say what the figures say. **The trial has no pass line
+and no verdict**, and it also showed what the checks cannot see. Once their numbers are taken out,
+the 13 paragraphs are 3 different texts, and one of them stands in 11 briefs: the model kept to the
+pattern that it was shown. And in 4 of the 13 briefs the paragraph gives the share of reduced pieces
+of the buyers with a yes and leaves out the higher share of the buyers with a no. Read alone, such a
+paragraph does not show that the second pass line of the discount score did not hold in the week
+before. The figures below it do, which is why a brief says that its figures are the brief. The
+weekly run that moves the replay was tried once from end to end: it found the result tables in
+BigQuery the same as their saved copies, moved the replay to its first week and saved the first
+brief. No model learns in it, and nothing is sent to anybody: a brief is a page to read. The code,
+the briefs and [the page of the
+step](https://github.com/msaiabhinav/Shopper-Recommendation/blob/aa3f759772cca99499be24cddebbbf9c9ca6981a/docs/weekly_brief.md)
+wait on the branch `claude/stage-6` until January 2027, when the weekly schedule begins.
+
 Read more: [ten business questions](docs/findings.md) ·
 [the markdown check](docs/markdown_check.md) ·
 [who buys next week](docs/target_and_features.md) ·
@@ -377,7 +404,8 @@ Read more: [ten business questions](docs/findings.md) ·
 [the final list](docs/final_list.md) ·
 [the test a retailer should run](docs/retailer_test.md) ·
 [every test and its outcome](docs/project_tests.md) ·
-[asking the data](docs/ask_the_data.md)
+[asking the data](docs/ask_the_data.md) ·
+[the weekly brief](https://github.com/msaiabhinav/Shopper-Recommendation/blob/aa3f759772cca99499be24cddebbbf9c9ca6981a/docs/weekly_brief.md)
 
 ## How it works
 
@@ -399,7 +427,9 @@ flowchart LR
     class A,B planned
 ```
 
-Dashed parts are planned. GitHub Actions runs every job: loading, building, modelling and checking.
+Dashed parts are not on the main branch yet. The dashboard is planned, and the weekly brief is built
+and waits on a side branch until January 2027. GitHub Actions runs every job: loading, building,
+modelling and checking.
 
 | Layer | Tools |
 | --- | --- |
@@ -410,7 +440,7 @@ Dashed parts are planned. GitHub Actions runs every job: loading, building, mode
 | Automation | GitHub Actions |
 | Local testing | pytest, DuckDB, Ruff, uv |
 | AI | A small open model that runs inside a GitHub job with llama.cpp, without a key |
-| Planned | Power BI dashboard on BigQuery, weekly brief |
+| Planned | Power BI dashboard on BigQuery |
 
 The purchase model starts from 30 features per customer and week, all worked out in SQL from
 purchases before the week it predicts. Thirteen models learned from them, from logistic regression
@@ -592,7 +622,7 @@ pages and charts.
 | [`reports/`](reports) | Saved result tables and charts |
 | [`docs/`](docs) | Design, decisions, data card, results and walkthroughs |
 | [`.github/workflows/`](.github/workflows) | The jobs that GitHub runs |
-| [`app/`](app), [`briefs/`](briefs) | Empty for now: the dashboard and the weekly briefs |
+| [`app/`](app), [`briefs/`](briefs) | Empty for now: the dashboard is built outside this repository, and the weekly briefs wait on a side branch until January 2027 |
 | [`.claude/skills/`](.claude/skills) | Two third-party guides for building recommenders, with their licences |
 
 ## Roadmap
@@ -606,7 +636,7 @@ pages and charts.
 | 3. Who needs a discount | Test read-out, a yes or no targeting rule and the design of a test | Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in January 2027. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the test](docs/retailer_test.md) that a retailer would have to run, on one page. The project itself runs no test and sends nothing to anybody |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
 | 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI. It is built outside this repository, and the owner set it aside on 30 Dec 2026: [the walkthrough of the stage](docs/walkthroughs/stage_5.md) says where it stands |
-| 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | In progress. Done: the ask-the-data assistant and the test of its model. A small open model writes a query, code checks it, and BigQuery answers. The assistant passed its test on questions with known answers, and [its page](docs/ask_the_data.md) says what it got wrong. Its code waits on the branch `claude/stage-6` until January 2027, when BigQuery also has the last word on the scores. The weekly job and the weekly brief are built on that branch too. Their rules are written down ([decisions](docs/decisions.md), "Step 6.2" and "Step 6.1"): code writes every figure of a brief, the model writes one opening paragraph, and a paragraph that fails the checks is left out. No model learns in the weekly job, and a brief is a page to read: nothing is sent to anybody. Next: a trial in which the model writes for all 13 weeks of the replay |
+| 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | In progress. Done: the ask-the-data assistant and the test of its model. A small open model writes a query, code checks it, and BigQuery answers. The assistant passed its test on questions with known answers, and [its page](docs/ask_the_data.md) says what it got wrong. Its code waits on the branch `claude/stage-6` until January 2027, when BigQuery also has the last word on the scores. Done as well: the weekly brief and the weekly job, on that branch too. Their rules were written down first ([decisions](docs/decisions.md), "Step 6.2" and "Step 6.1"): code writes every figure of a brief, the model writes one opening paragraph, and a paragraph that fails the checks is left out. In a trial the model wrote for all 13 weeks of the replay, and all 13 paragraphs passed the checks at the first try. The trial has no pass line and no verdict. The weekly job was tried once from end to end and saved its first brief. No model learns in it, and a brief is a page to read: nothing is sent to anybody. Next: the merge of the branch in January 2027, with which the weekly schedule begins, and the walkthrough of the stage |
 | 7. Case study | The full story with final results | Planned |
 
 ## Documentation

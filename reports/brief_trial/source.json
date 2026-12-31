@@ -1,0 +1,23 @@
+{
+ "what": "The trial of the weekly brief: what the model wrote for each week.",
+ "github_run": "52870065999",
+ "day": "2026-12-30",
+ "model": "nemotron-3.5-bolt-e4b",
+ "places": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13
+ ],
+ "records": 13,
+ "fingerprint": "b84e25160ba462ce"
+}
