@@ -38,6 +38,12 @@ on:
   schedule:
     - cron: "17 9 * * 3"
   workflow_dispatch:
+  # For one trial from end to end, before this file is on the main branch: GitHub runs a
+  # schedule and a start by hand only from there. A push to the side branch that changes
+  # this file starts the run once. This start is taken out when the branch is merged.
+  push:
+    branches: ["claude/stage-6"]
+    paths: [".github/workflows/weekly.yml"]
 
 permissions:
   contents: read
