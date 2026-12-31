@@ -1669,9 +1669,18 @@ shows the tables and how they connect.
   dashboard aside ("lets leave dashboard for now"). The dashboard and the customer look-up
   page are built outside this repository, in another part of the owner's project: build
   nothing for them here, and publish nothing about Customers A to F. The walkthrough of
-  stage 5 will say where they stand. What is left for this repository: stage 6, stage 7,
-  the row of step 3.2 in the table of the tests, and the walkthroughs of stages 5, 6 and 7.
+  stage 5 says where they stand. What is left for this repository: stage 6, stage 7,
+  the row of step 3.2 in the table of the tests, and the walkthroughs of stages 6 and 7.
   `docs/decisions.md` records it under "During stage 6".
+- Done: the walkthrough of stage 5 on 30 Dec 2026, `docs/walkthroughs/stage_5.md`. It sums
+  up steps 5.1 and 5.2, and it says where the dashboard and the look-up page stood on that
+  day: built outside this repository, not finished, not published, and set aside by the
+  owner. **What it says of the dashboard was reported from that work and cannot be checked
+  from here**, so it shows no picture and no figure of the dashboard. Its sentence on the
+  tests counts them as they were when step 5.2 was built, so it stays true when the two
+  rows of January are added. If the owner takes the dashboard up again, the walkthrough
+  gets its part. The front page still says "The dashboard is still to come.", which is
+  true, and tests hold that sentence in place.
 - Stage 6 is being built, step 6.3 first, and **its code waits on the side branch
   `claude/stage-6` until January 2027.** A change to code or to a job on `main` lets GitHub's
   checks read about 18.5 GiB in BigQuery, and December's allowance is nearly used up. So in
@@ -2407,6 +2416,14 @@ four pages anew and start "Load the table of tests". A new test of the project n
 row in `project_tests.py`, its step in `STEPS`, the new number in `dbt/dbt_project.yml` and
 its case in that test file. Never import a name that starts with `test` from those two
 modules into a test file: pytest would run it as a test.
+
+The walkthrough of stage 5 is typed by hand and tested in
+`tests/test_walkthrough_stage_5.py`. Every figure of its part on the final list has to stand
+on `docs/final_list.md`, so that part has to be typed anew after a new build of the list. The
+outcomes of the ten tests of that time are counted from the two files of the table of the
+tests. The walkthrough has to say what the list is not and where the dashboard stands. And
+its part on the dashboard may hold no figure and may name no single example customer:
+nothing in this repository could back a figure of the dashboard.
 
 The yes or no rule for vouchers of step 3.2 is tested in `tests/test_voucher_rule.py`.
 Seven made-up voucher tests with the 86 columns of the real files are built on the test

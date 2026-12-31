@@ -1426,6 +1426,16 @@ on a tenth of the customers, and passed 22 minutes after the push. All of that h
 | 29 Dec 2026 | **Nothing was mended on the page after the push.** The page of the step was written and read before the push, because its rows were known then. It has no chart. | This step has no first reading of a page after a build. A test makes sure that the page is exactly what the code writes from the saved tables. | Claude |
 | 29 Dec 2026 | **Step 5.2 ends here.** The dashboard has the table that its pages lacked: every test of the project with its outcome. By the order that the owner was told on 28 Dec 2026, the pages of the dashboard, the look-up page and the check of the figures on screen come next, and then step 3.2, the yes or no rule on the customers of the voucher shop. That step brings a test of its own, which gets a row in the table of the voucher shop. | The owner starts each step. This one was started by Claude, as the first line of these rules says, and the owner was told. | Claude, the owner can change it |
 
+**How stage 5 is summed up.**
+The stage has five steps. Steps 5.1 and 5.2 are finished and are in this repository. Steps 5.3
+to 5.5, the dashboard, the look-up page and the check of the figures on screen, are worked on
+outside it.
+
+| Date | Decision | Reason | By |
+| --- | --- | --- | --- |
+| 30 Dec 2026 | **The stage is summed up while steps 5.3 to 5.5 are open.** [The walkthrough of stage 5](walkthroughs/stage_5.md) tells what the final list and the table of the tests are, and where the dashboard and the look-up page stood on that day: built outside this repository, not finished, not published, and set aside by the owner (the first lines under "During stage 6"). It shows no picture and no figure of the dashboard. When the owner takes the dashboard up again, the walkthrough gets its part. | Every stage ends with a walkthrough, and on that day the owner asked for the project to be finished without waiting. The two finished steps are the part of the stage that this repository holds. What the walkthrough says of the dashboard was reported from that work. It cannot be checked from here: a dashboard file is on the owner's computer, and no test of this repository reads it. | Claude, the owner can change it |
+| 30 Dec 2026 | **The walkthrough counts the tests as they were when step 5.2 was built.** It says that the project had put ten questions to a test by then, and that two more rows follow in January 2027. A test counts the ten outcomes from the two files of the table. | The sentence stays true when the two rows are added, so the walkthrough of a finished step does not have to be typed anew for them. | Claude |
+
 
 ### During stage 6
 
