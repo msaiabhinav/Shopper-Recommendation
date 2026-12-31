@@ -1984,8 +1984,11 @@ shows the tables and how they connect.
   query. The job prints one line for each answer, and no row, no figure and no word of BigQuery.
   Its lines are saved in `reports/model_test/bigquery`, and from then on they are the scores of
   the test: the saved outcome and the page are written from them. **The second look is one run,
-  and whatever it gives stands. The job is started from the side branch, before the merge, on or
-  after 1 Jan 2027: it refuses to start earlier.** The code of the job and of the page for every
+  and whatever it gives stands. The job is started from the side branch, before the merge.** At
+  first it was to run on or after 1 Jan 2027, and the code refused an earlier start. **On 31 Dec
+  2026 the owner asked for the last steps to be quick. Claude read that as "on this day", and the
+  moment in the code was moved to that day, before the job ran:** the last row of the rules on
+  the decisions page tells it. The code of the job and of the page for every
   outcome is pushed to the side branch before the job runs. Do not change a rule of the second
   look after its result is known, unless the owner decides it and the page says so.
 - Built on 30 Dec 2026, on the side branch, and not run: the job of the second look. Its code is

@@ -71,9 +71,12 @@ END = "END OF OUTCOMES | {outcomes} outcomes | fingerprint {fingerprint}"
 # The line that the job prints in front of its lines: what it looked at.
 LOOKED_AT = "The second look at the saved records and queries with the fingerprint {fingerprint}."
 
-# The second look does not run before this moment: the first midnight of January 2027
-# on the west coast of the United States, where BigQuery counts its months.
-NOT_BEFORE = datetime(2027, 1, 1, 8, tzinfo=UTC)
+# The second look does not run before this moment. At first it was the first midnight of
+# January 2027 on the west coast of the United States, where BigQuery counts its months.
+# On 31 Dec 2026 the owner asked for the last steps to be quick, and Claude read that as
+# "on this day". So the moment is the minute of the owner's words: docs/decisions.md has
+# the change, which was made before the job ran.
+NOT_BEFORE = datetime(2026, 12, 31, 17, 43, tzinfo=UTC)
 
 # The most that the whole second look may read in BigQuery, counted before it starts:
 # BigQuery counts at least ten megabytes for each table that a query reads.
@@ -789,8 +792,8 @@ def take(
     """Take the second look and return the lines to print. `client` is BigQuery's client."""
     if now() < NOT_BEFORE:
         raise LastWordError(
-            "The second look waits for January 2027, when BigQuery's free allowance of a "
-            "month starts anew."
+            "The second look does not start before 31 Dec 2026, 17:43 world time. The "
+            "owner asked for it on that day."
         )
     if is_saved(folder):
         # The rules say that the second look is one run. Without this, a person could

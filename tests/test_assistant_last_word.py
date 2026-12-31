@@ -41,9 +41,10 @@ from retail.reports.findings import FindingsError
 ROOT = Path(__file__).parents[1]
 JOB_FILE = ROOT / ".github" / "workflows" / "second_look.yml"
 SIDE_BRANCH = "claude/stage-6"
-# A moment at which the second look may run, and one at which it may not.
+# A moment at which the second look may run, and one at which it may not: the minute
+# before the owner asked for the run, on 31 Dec 2026.
 IN_JANUARY = datetime(2027, 1, 1, 14, tzinfo=UTC)
-IN_DECEMBER = datetime(2027, 1, 1, 7, 59, tzinfo=UTC)
+TOO_EARLY = datetime(2026, 12, 31, 17, 42, tzinfo=UTC)
 A_RUN = "1234"
 
 SETS = questions.load()
@@ -529,10 +530,16 @@ def test_the_program_prints_no_word_of_an_error_that_nobody_foresaw(records, mon
 # ----------------------------------------------------------------------------------------
 
 
-def test_the_second_look_waits_for_january():
-    assert last_word.NOT_BEFORE == datetime(2027, 1, 1, 8, tzinfo=UTC)
-    with pytest.raises(last_word.LastWordError, match="waits for January 2027"):
-        last_word.take(NeverAsked(), say=lambda row: None, now=lambda: IN_DECEMBER)
+def test_the_second_look_does_not_start_before_its_moment():
+    # The moment was 1 Jan 2027, 08:00 world time, until the owner asked for the run on
+    # 31 Dec 2026. The change was made before the job ran: docs/decisions.md tells it.
+    assert last_word.NOT_BEFORE == datetime(2026, 12, 31, 17, 43, tzinfo=UTC)
+    with pytest.raises(last_word.LastWordError, match="does not start before 31 Dec 2026"):
+        last_word.take(NeverAsked(), say=lambda row: None, now=lambda: TOO_EARLY)
+    # At its moment it starts: the stand-in is then asked, which it refuses to be.
+    with pytest.raises(Exception) as caught:
+        last_word.take(NeverAsked(), say=lambda row: None, now=lambda: last_word.NOT_BEFORE)
+    assert "does not start before" not in str(caught.value)
 
 
 def test_the_program_does_not_start_before_its_day(monkeypatch, capsys):
@@ -541,7 +548,7 @@ def test_the_program_does_not_start_before_its_day(monkeypatch, capsys):
     monkeypatch.setattr(bigquery, "Client", lambda location: NeverAsked())
     monkeypatch.setattr(last_word, "NOT_BEFORE", datetime(9999, 1, 1, tzinfo=UTC))
     assert last_word.main(["--look"]) == 1
-    assert "Stopped: The second look waits for January 2027" in capsys.readouterr().out
+    assert "Stopped: The second look does not start before" in capsys.readouterr().out
 
 
 def test_the_second_look_does_not_start_if_it_would_read_too_much(records, monkeypatch):

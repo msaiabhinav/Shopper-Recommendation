@@ -13,8 +13,9 @@
 #
 #     uv run python -m retail.assistant.last_word --log the_log.txt --run <number>
 #
-# The code refuses to start before 1 Jan 2027: the queries read about 4 GiB in BigQuery,
-# and December's free allowance was nearly used up.
+# The code refuses to start before the afternoon of 31 Dec 2026. At first the day was
+# 1 Jan 2027, because the queries read about 4 GiB in BigQuery and December's free
+# allowance was nearly used up. On 31 Dec 2026 the owner asked for the run on that day.
 #
 # The second look is one run. A person can start a job by hand only once its file is on
 # the main branch, so a start from the side branch is added to this file when the run is

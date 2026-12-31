@@ -1656,9 +1656,10 @@ that a job runs every known query and every query that a model wrote in BigQuery
 or after 1 Jan 2027, and that BigQuery's outcome counts where it differs from the outcome on
 the saved copies of the result tables. They do not say what becomes of a query that BigQuery
 does not run, what the job prints or what is kept. The rows below say it. **They were written
-down on 30 Dec 2026, before the job was built and before it can run**: the job refuses to
-start before 1 Jan 2027. None of them changes a question, a known answer, the scoring, the
-look-up, the rule that names the model or the two conditions of the verdict.
+down on 30 Dec 2026, before the job was built and before it could run**: the job refused to
+start before 1 Jan 2027 then. The last row says how that day was moved to 31 Dec 2026, before
+the job ran. None of the rows changes a question, a known answer, the scoring, the look-up,
+the rule that names the model or the two conditions of the verdict.
 
 | Date | Decision | Reason | By |
 | --- | --- | --- | --- |
@@ -1675,6 +1676,7 @@ look-up, the rule that names the model or the two conditions of the verdict.
 | 30 Dec 2026 | **The second look is one run, and whatever it gives stands.** The code of the job and the code that writes the page for every outcome of it are pushed to the side branch before the job runs. | Rules before results, as for the test itself. | Claude |
 | 30 Dec 2026 | **The job cannot start too early or read too much.** It refuses to start before 1 Jan 2027, 08:00 world time, which is the first midnight of the new month on the west coast of the United States. Before it asks BigQuery anything, it counts what its queries would read by BigQuery's least count, and it does not start above 8 GiB. | The free allowance of December is nearly used up, and the owner's dashboard draws on the same allowance. A limit in the code holds even if the job is started by mistake. | Claude |
 | 30 Dec 2026 | **The job is started from the side branch, before the branch is merged.** Its outcomes are saved on the branch, the saved outcome of the test and the page of the step are written from them there, and the merge brings all of it to `main` together with the two rows of the table of the tests. | So the main branch gets the final scores in one push, and that push lets GitHub's checks read in BigQuery once and not twice. The job needs no file on `main`: a job on the side branch can use the saved key, as the trial of the weekly run did. | Claude, the owner can change it |
+| 31 Dec 2026 | **The second look may run on 31 Dec 2026, a day sooner than the rule on its day said.** The job now refuses to start before 31 Dec 2026, 17:43 world time, which is the minute of the owner's words. The limit of 8 GiB stands, and no other rule of the second look changed. The change was pushed to the side branch before the job ran, when nothing of its result was known. | Asked on a card on that day whether the last steps run at once or on 1 Jan 2027, the owner wrote "be quick". The card had said what running them at once means: the second look, the checks on the merge and the load of the table of the tests read about 23 GiB together, of the roughly 39 GiB that the jobs of this repository had left of December's free allowance, which the owner's dashboard shares, and reading above the allowance would cost well under a dollar. The day of the rule had no other reason than the allowance. | The owner. That "be quick" means "on this day" is Claude's reading, and the owner was told so |
 
 **What happened when the job of the second look was built.** The job was built on the side
 branch on 30 Dec 2026, after the rules above had been written down. It has not run.
