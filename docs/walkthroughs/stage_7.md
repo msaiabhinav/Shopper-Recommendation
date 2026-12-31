@@ -62,14 +62,15 @@ part in it. **Nothing is sent to anybody.**
 
 **The case study is typed by hand, and a test holds it to the results.** It checks five things.
 
-- **Every verdict is the one that code wrote.** For the ten tests that have a row in the table of
-  the tests, the verdict of the case study has to be the outcome of that row, and the link has to
+- **Every verdict is the one that code wrote.** For each of the twelve tests, the verdict of the
+  case study has to be the outcome of its row in the table of the tests, and the link has to
   lead to the page that the row names.
 - **Every number of a row is one that code wrote for that test.** The numbers in the column "What
   came out" are compared with the result that the table of the tests holds for the step.
 - **Every figure stands on the page that its row leads to.**
-- **The two tests without a row yet are compared with their own sources.** The rule for vouchers is
-  compared with its page, and the assistant with the saved outcome of the test of the models.
+- **The two tests whose rows came last are compared with their own sources as well.** The rule for
+  vouchers is compared with its page, and the assistant with the saved outcome of the test of the
+  models.
 - **The count of the tests is the count of the rows.** The sentence "eight passed, one passed with a
   caution and three failed" is worked out from the table of the case study itself.
 
@@ -215,7 +216,8 @@ inside the free limits of BigQuery and of GitHub Actions through the whole build
 ## What is still open
 
 - **January 2027, four things.** The code of stage 6 moves from its side branch to `main`. The table
-  of the tests gets its eleventh and twelfth row, for the rule for vouchers and for the assistant.
+  of the tests in BigQuery gets its eleventh and twelfth row, for the rule for vouchers and for the
+  assistant: code wrote both rows on 30 Dec 2026.
   BigQuery has the last word on the scores of the test of the models. And the weekly run starts on
   its schedule. They wait because a change to code on `main` lets GitHub's checks read in BigQuery,
   and the free allowance of December is nearly used up.

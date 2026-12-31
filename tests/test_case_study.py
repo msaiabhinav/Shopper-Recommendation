@@ -24,8 +24,6 @@ FIGURE = re.compile(r"(?<![0-9.,])(?:[0-9]+(?:\.[0-9]+)?%|[0-9]{1,3}(?:,[0-9]{3}
 LINK = re.compile(r"\]\((docs/[a-z_]+\.md)#[a-z-]+\)")
 # The steps of the table, in the order of the three questions of the project.
 STEPS = ("1.3", "2.2", "2.3", "2B.1", "2B.2", "4.1", "4.2", "4.3", "3.1", "3.2", "3.3", "6.3")
-# The two tests whose row in the table of the tests follows in January 2027.
-ROW_STILL_TO_COME = ("3.2", "6.3")
 IN_WORDS = {1: "one", 3: "three", 8: "eight", 12: "twelve"}
 
 
@@ -79,7 +77,9 @@ def test_every_verdict_is_the_outcome_that_the_table_of_the_tests_holds():
     written_by_code = the_table_of_the_tests()
     rows = {row["Step"]: row for row in rows_of_the_table()}
 
-    assert set(STEPS) - set(written_by_code) == set(ROW_STILL_TO_COME)
+    # Every test of the case study has a row there, since the rows of steps 3.2 and 6.3
+    # were written on 30 Dec 2026.
+    assert set(written_by_code) == set(STEPS)
     for step, test in written_by_code.items():
         assert outcome_of(rows[step]["Verdict"]) == test["outcome"], step
         assert LINK.findall(rows[step]["Question"]) == [f"docs/{test['page']}"], step
@@ -89,8 +89,6 @@ def test_every_number_of_a_row_is_one_that_code_wrote_for_that_test():
     written_by_code = the_table_of_the_tests()
 
     for row in rows_of_the_table():
-        if row["Step"] in ROW_STILL_TO_COME:
-            continue
         test = written_by_code[row["Step"]]
         known = set(NUMBER.findall(test["result"] + " " + test["what_had_to_hold"]))
         typed = set(NUMBER.findall(row["What came out"]))

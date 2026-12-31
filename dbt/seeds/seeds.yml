@@ -1,15 +1,20 @@
 # The two tables of step 5.2: every test of the project and its outcome.
 #
-# The project put ten questions to a test whose rules were written down before the result
-# was known. Each test has a page of its own in docs. These two tables set all ten side by
-# side, for the page of the dashboard that shows what was tested and what came out.
+# The project put twelve questions to a test whose rules were written down before the
+# result was known. Each test has a page of its own in docs. These two tables set all twelve
+# side by side, for the page of the dashboard that shows what was tested and what came out.
 #
-#   project_tests           the nine tests on H&M's data
-#   project_tests_voucher   the one test on the data of another shop, the voucher test
+#   project_tests           the nine tests on H&M's data, and the test of the ask-the-data
+#                           assistant, which is on no shop's data
+#   project_tests_voucher   the two tests on the data of another shop: the voucher test, and
+#                           the yes or no rule that was made from it
 #
 # They are two tables because the voucher test is another company's data, and it is kept
 # apart from H&M's data everywhere. Both have the same columns, and test_order runs through
-# both, from 1 to 10, so a page can set the rows of the two below each other.
+# both, from 1 to 12, so a page can set the rows of the two below each other.
+#
+# The tables held ten tests when they were built. The tests of steps 3.2 and 6.3 got their
+# rows afterwards, as the rules of the table had foreseen.
 #
 # Nobody types these tables. src/retail/reports/project_tests.py asks the check of every
 # step for its verdict, on the saved result tables, and writes the two files next to this
@@ -17,21 +22,24 @@
 # writes today (tests/test_project_tests.py). So the tables decide nothing: each row repeats
 # what the page of its step says. docs/decisions.md, "Step 5.2", has the rules.
 #
-# The figures in the sentences are shares and numbers of weeks, never a count of customers.
+# The figures in the sentences are shares, numbers of weeks and numbers of answers of a
+# model, never a count of customers.
 version: 2
 
 seeds:
   - name: project_tests
     description: >
       Every test of the project on H&M's data, and its outcome: nine rows, one for each
-      test. Code writes this table from the checks of the steps, so each row repeats the
-      verdict of the page of its step. The tenth test, the voucher test of another shop, is
-      in project_tests_voucher, which has the same columns.
+      test. A tenth row is the test of the ask-the-data assistant, which is on no shop's
+      data. Code writes this table from the checks of the steps, so each row repeats the
+      verdict of the page of its step. The two tests on the data of another shop are in
+      project_tests_voucher, which has the same columns.
     columns: &columns_of_a_test
       - name: test_order
         description: >
-          The place of the test among all ten, in the order of the steps of the design. The
-          numbers run through both tables. 6 is the voucher test.
+          The place of the test among all twelve, in the order of the steps of the design.
+          The numbers run through both tables. 6 is the voucher test, and 7 the yes or no
+          rule that was made from it.
         data_tests:
           - not_null
           - unique
@@ -52,12 +60,14 @@ seeds:
                   - Who the customers are
                   - Who needs a discount
                   - What to show
+                  - Automation and AI
       - name: test
         description: What was tested, in a few words.
         data_tests:
           - not_null
       - name: judged_on
-        description: The weeks, the days or the customers that the test was judged on.
+        description: >
+          The weeks, the days, the customers or the questions that the test was judged on.
         data_tests:
           - not_null
       - name: what_had_to_hold
@@ -66,8 +76,8 @@ seeds:
           - not_null
       - name: result
         description: >
-          What came out, in a sentence or two, with the shares and the numbers of weeks that
-          the page of the step shows.
+          What came out, in a few sentences, with the shares and the numbers of weeks or of
+          answers that the page of the step shows.
         data_tests:
           - not_null
       - name: conditions
@@ -101,8 +111,10 @@ seeds:
 
   - name: project_tests_voucher
     description: >
-      The one test of the project on the data of another shop: the read-out of the voucher
-      test that the online shop Lazada published with the paper DESCN (KDD 2022). One row,
-      with the columns of project_tests. It is a table of its own because that test is not
-      H&M's data and says nothing about H&M's customers: it shows that the method works.
+      The two tests of the project on the data of another shop: the read-out of the voucher
+      test that the online shop Lazada published with the paper DESCN (KDD 2022), and the
+      yes or no rule that was made from that test and judged on its customers. Two rows,
+      with the columns of project_tests. It is a table of its own because those tests are
+      not on H&M's data and say nothing about H&M's customers: they show the method on a
+      real test with a draw.
     columns: *columns_of_a_test

@@ -371,7 +371,8 @@ saved records and tests of the pages. The code follows in January, in one push.
 - **BigQuery's last word on the test of the assistant**, in January 2027.
 - **The merge of the side branch**, in January 2027, with which the weekly schedule begins
   and a person can start the assistant by hand. The row of the test of the assistant in the
-  table of all tests comes with it.
+  table of all tests was written on the side branch on 30 Dec 2026, and it comes to the main
+  branch with the merge.
 - **Whether the schedule stays alive** can only be seen after its first 60 days.
 - **For the owner:** whether a larger hosted model should be tried, whether the model of
   NVIDIA that was left out should be added, and whether the brief keeps its paragraph.

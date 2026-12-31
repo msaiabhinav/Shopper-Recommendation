@@ -386,9 +386,10 @@ of one page.
 
 ## What is still open
 
-- **One row in the table of all tests.** The test of step 3.2 gets its row on or after
-  1 Jan 2027, when BigQuery's free month starts anew. By the rule that was set in advance
-  its outcome is "failed".
+- **The row of step 3.2 is not in BigQuery yet.** Code wrote the row of the test of
+  step 3.2 in the table of all tests on 30 Dec 2026. By the rule that was set in advance
+  its outcome is "failed". BigQuery gets the row in January 2027, when its free month has
+  started anew and the table is loaded again.
 - **How to go on with the discount score.** It passed one pass line and missed the other.
   The owner can keep it as it is with what it missed said next to it, have it changed and
   tested again on other weeks, or leave out the yes or no. Until the owner answers, it

@@ -2362,7 +2362,7 @@ def test_the_front_page_leads_to_the_page_of_the_step(real_page):
     lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
     stage = [line for line in lines if line.startswith("| 3. Who needs a discount")]
     assert len(stage) == 1
-    assert "Done on 30 Dec 2026, apart from one row in the table of all tests" in stage[0]
+    assert "| Done on 30 Dec 2026. Done: the read-out of a real voucher test" in stage[0]
     assert "Done as well: a discount score for each of H&M's own customers" in stage[0]
     assert "It passed one of its two pass lines and missed the other" in stage[0]
     # The yes or no rule on the customers of the voucher shop is done since 29 Dec 2026,

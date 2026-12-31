@@ -62,8 +62,9 @@ them, and the list itself stays in BigQuery: the six tables hold its totals. Its
 [the final list](final_list.md). [Their part](#the-tables-of-the-final-list) comes after
 that.
 
-Step 5.2 added no result table. It set the verdicts of the ten tests of the project side by
-side, in two small tables that are made from the saved result tables, for the dashboard. Its
+Step 5.2 added no result table. It set the verdicts of the ten tests that the project had by
+then side by side, in two small tables that are made from the saved result tables, for the
+dashboard. Two more tests got their rows afterwards, so the tables hold twelve. Their
 page is [every test of the project](project_tests.md).
 [The part on them](#the-table-of-the-tests) comes after that.
 
@@ -1244,45 +1245,60 @@ nobody or at least 137.
 ## The table of the tests
 
 Step 5.2 built no result table. It set the verdicts of the earlier steps side by side, for the
-page of the dashboard that says what the project tested and what came out. The project put
-ten questions to a test, each with a rule that was written down before its result. Until this
-step each verdict stood only on the page of its step. Two small tables in `reporting` hold
-them now.
+page of the dashboard that says what the project tested and what came out. By then the project
+had put ten questions to a test, each with a rule that was written down before its result.
+Until that step each verdict stood only on the page of its step. Two small tables in
+`reporting` hold them now. Two more tests got their rows afterwards, as the rules of the table
+had foreseen for a later step that brings a test: the yes or no rule for vouchers of step 3.2
+and the ask-the-data assistant of step 6.3. So the two tables hold twelve tests.
 
 | Table | One row is | Rows |
 | --- | --- | ---: |
-| `project_tests` | a test on H&M's data: its place and its step, the part of the project, what was tested and on which weeks, what had to hold, what came out, how many conditions there are and how many of them hold, the outcome, the verdict in the words of the page of the step, and that page | 9 |
-| `project_tests_voucher` | the one test on the data of another shop, the voucher test of step 3.1, with the same columns and with the caution that goes with its verdict | 1 |
+| `project_tests` | a test on H&M's data: its place and its step, the part of the project, what was tested and on which weeks, what had to hold, what came out, how many conditions there are and how many of them hold, the outcome, the verdict in the words of the page of the step, and that page. Nine rows are such tests. The tenth is the test of the ask-the-data assistant, which is on no shop's data: it counts right answers to questions about the result tables | 10 |
+| `project_tests_voucher` | a test on the data of another shop, with the same columns: the voucher test of step 3.1, with the caution that goes with its verdict, and the yes or no rule of step 3.2, which was made from that test | 2 |
 
 **They are no result tables.** A result table is worked out by dbt from the data, printed by a
 job and saved in `reports`. These two go the other way. Every step has a check in its code
 that reads the saved result tables of the step and gives the verdict.
-`src/retail/reports/project_tests.py` asks each of the ten checks for its verdict and writes
+`src/retail/reports/project_tests.py` asks each of the twelve checks for its verdict and writes
 one row for each test into two files, `dbt/seeds/project_tests.csv` and
-`dbt/seeds/project_tests_voucher.csv`. dbt loads a file of that folder into the warehouse as
-it is. So the two tables decide nothing, no job prints them, and the result tables stay 72.
+`dbt/seeds/project_tests_voucher.csv`. The check of the assistant is the one that reads no
+result table: its row is written from the saved outcome of the test of the models,
+`reports/model_test/result.json`. dbt loads a file of that folder into the warehouse as
+it is. So the two tables decide nothing, no job prints them, and the result tables stay 72,
+as step 5.2 found them. The two rows that were added later changed no result table either.
 On a build from a tenth of the customers they hold the same rows as on a full build: the
 verdicts of the full data.
 
 **They are two tables because the voucher test is another company's data**, which the project
 keeps apart from H&M's data everywhere. Both have the same columns, and the numbers of the
-tests run through both, from 1 to 10, so a page of the dashboard can set the rows of the two
-below each other. No table and no check reads both.
+tests run through both, from 1 to 12, so a page of the dashboard can set the rows of the two
+below each other. No table and no check reads both. The test of the assistant stands in the
+first table: its row holds numbers of answers of a model and nothing of either shop's data,
+though two of its 36 judging questions ask about result tables of the voucher shop.
+[decisions.md](decisions.md#during-stage-6) says why the row stands there, and the owner can
+change it.
 
 **The rules could not come first this time.** Every verdict in the two tables was known
 before, from the page of its step. [decisions.md](decisions.md#during-stage-5), "Step 5.2",
 says what counts as a test, what the three outcomes mean, what a row holds and what the owner
 can change.
 
-**What the two tables hold.** Seven tests passed, one passed with a caution and two failed.
-The two that failed are the markdown check of step 1.3, where two of the four pass lines
-hold, and the discount score of step 3.3, which passed one of its two pass lines and missed
-the other. The one with a caution is the voucher test of another shop. The sentences of a row
-hold shares and numbers of weeks, never a count of customers.
-[The page of the step](project_tests.md) sets the ten tests side by side, and code writes it
+**What the two tables hold.** Eight tests passed, one passed with a caution and three failed.
+The three that failed are the markdown check of step 1.3, where two of the four pass lines
+hold, the yes or no rule for vouchers of step 3.2, which the test cannot tell from a random
+choice, and the discount score of step 3.3, which passed one of its two pass lines and missed
+the other. The one with a caution is the voucher test of another shop. When step 5.2 built
+the tables, they held ten of these tests: seven had passed, one had passed with a caution and
+two had failed. The sentences of a row hold shares, numbers of weeks and numbers of answers
+of a model, never a count of customers.
+[The page of the step](project_tests.md) sets the twelve tests side by side, and code writes it
 from the same rows.
 
-**Checks in dbt.** 36 checks, which makes 773 in all.
+**Checks in dbt.** 36 checks, which makes 773 in all. That was the count when step 5.2 built
+the tables, and the two rows that were added later brought no new check: one more part of the
+project became a word that the tables know, and the two longer checks ask for two places in
+the table of the voucher shop where they had asked for one.
 
 | What is checked | Checks |
 | --- | ---: |

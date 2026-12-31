@@ -33,11 +33,11 @@ The aim is more sales without wasted discounts.
 > customer who bought in the last year of the data, for the first week after the data ends, with
 > a place in the order of likely buyers, the discount score with its yes or no, and twelve
 > products. Nothing about that week can be checked, and the page of the list says so. One page now
-> sets every test of the project side by side: seven passed, one passed with a caution and two
-> failed. The test of the rule for vouchers is the eleventh, and its row follows in January 2027.
+> sets every test of the project side by side: eight passed, one passed with a caution and three
+> failed. The test of the rule for vouchers is one of the three that failed.
 > An assistant that answers questions about the results in plain words is built as well: a small
 > open AI model writes a query, code checks it, and only then BigQuery answers. It passed its test
-> on questions with known answers. That is the twelfth test, and its row follows in January too.
+> on questions with known answers. That is the twelfth test of the page.
 > The weekly brief is built as well: code writes every figure of it, and the same small model adds
 > one opening paragraph, which code checks before it is shown. In a trial the model wrote for all
 > 13 weeks of the replay, and all 13 paragraphs passed the checks at the first try. A brief is a
@@ -638,14 +638,16 @@ are shown.
   vouchers was named before any result, with its settings. The test cannot tell it from a random
   choice, and a simple order of the customers came out ahead of it. Its page says both, and the
   verdict was not moved afterwards to the order that looked best.
-- **Every test in one place, also the ones that failed.** The project put ten questions to a test
-  whose rule was written down before its result. [One page](docs/project_tests.md) sets them side by
-  side: seven passed, one passed with a caution and two failed. Code copies each verdict from the
-  check of its step, so none is typed by hand, and a test that failed is shown like one that passed.
+- **Every test in one place, also the ones that failed.** The project put twelve questions to a
+  test whose rule was written down before its result. [One page](docs/project_tests.md) sets them
+  side by side: eight passed, one passed with a caution and three failed. Code copies each verdict
+  from the check of its step, so none is typed by hand, and a test that failed is shown like one
+  that passed.
   The number of tests that passed is no score: the tests ask different things, and a pass is the
-  pass of a rule, not a proof that something works in a shop. An eleventh test, the one of the yes
-  or no rule for vouchers, gets its row in January 2027. By the rule that was set in advance it
-  counts as failed. A twelfth, the test of the ask-the-data assistant, gets its row then as well.
+  pass of a rule, not a proof that something works in a shop. The page held ten tests when it was
+  built. The test of the yes or no rule for vouchers and the test of the ask-the-data assistant
+  got their rows afterwards. The test cannot tell the rule for vouchers from a random choice. By
+  the rule that was set in advance it counts as failed.
 - **The AI part was tested like the models.** The model of the ask-the-data assistant was chosen on
   one half of 72 questions with known answers and judged on the other half. The questions, the
   code that scores an answer and the rule of the verdict were fixed before any model saw a
@@ -724,9 +726,9 @@ pages and charts.
 | 1. First findings | Clean tables, ten business questions, markdown check | Done |
 | 2. Who is likely to buy | Features, model comparison, week-by-week replay | Done |
 | 2B. Who the customers are | Customer groups by plain rules, a profile of each group, how customers move between the groups | Done: the groups, their profiles and the moves. Groups found by a model are an optional extra that can still be added |
-| 3. Who needs a discount | Test read-out, a yes or no targeting rule and the design of a test | Done on 30 Dec 2026, apart from one row in the table of all tests, which follows in January 2027. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the test](docs/retailer_test.md) that a retailer would have to run, on one page. The project itself runs no test and sends nothing to anybody |
+| 3. Who needs a discount | Test read-out, a yes or no targeting rule and the design of a test | Done on 30 Dec 2026. Done: the read-out of a real voucher test that another shop published. The voucher raised the response by 0.37 percentage points, with one caution about how alike the two groups of the test are. Done as well: a discount score for each of H&M's own customers, with a yes or a no, from their own purchases. Its rules and its test were written down before any result. It passed one of its two pass lines and missed the other, and [its page](docs/discount_score.md) says so. Done as well: a yes or no rule for vouchers, made from the voucher test and judged on its customers. The test cannot tell the rule from a random choice, a simple order of the customers came out ahead of it, and [its page](docs/voucher_rule.md) says so. Done as well: [the design of the test](docs/retailer_test.md) that a retailer would have to run, on one page. The project itself runs no test and sends nothing to anybody |
 | 4. What to show | Twelve products for each customer | Done: two simple lists set the bar, a ranked list built with more effort found more buyers than both, and it held up when all three were judged on 12 later weeks, with six example customers |
-| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the ten tests side by side. Next: the dashboard in Power BI. It is built outside this repository, and the owner set it aside on 30 Dec 2026: [the walkthrough of the stage](docs/walkthroughs/stage_5.md) says where it stands |
+| 5. Final list and dashboard | A final list with one row for each customer, a dashboard in Power BI on BigQuery, and a customer look-up | In progress. Done: the final list for the first week after the data ends, with 992,532 customers. Its rules were written down before it was built. It has no test of its own, because the data ends the day before its week, and [its page](docs/final_list.md) says so. Done as well: one table with every test of the project and its outcome, which the dashboard still lacked, and [a page](docs/project_tests.md) that sets the tests side by side, twelve by now. Next: the dashboard in Power BI. It is built outside this repository, and the owner set it aside on 30 Dec 2026: [the walkthrough of the stage](docs/walkthroughs/stage_5.md) says where it stands |
 | 6. Automation and AI | Weekly job, weekly brief, ask-the-data assistant | In progress. Done: the ask-the-data assistant and the test of its model. A small open model writes a query, code checks it, and BigQuery answers. The assistant passed its test on questions with known answers, and [its page](docs/ask_the_data.md) says what it got wrong. Its code waits on the branch `claude/stage-6` until January 2027, when BigQuery also has the last word on the scores. Done as well: the weekly brief and the weekly job, on that branch too. Their rules were written down first ([decisions](docs/decisions.md), "Step 6.2" and "Step 6.1"): code writes every figure of a brief, the model writes one opening paragraph, and a paragraph that fails the checks is left out. In a trial the model wrote for all 13 weeks of the replay, and all 13 paragraphs passed the checks at the first try. The trial has no pass line and no verdict. The weekly job was tried once from end to end and saved its first brief. No model learns in it, and a brief is a page to read: nothing is sent to anybody. [The walkthrough of the stage](docs/walkthroughs/stage_6.md) tells it in plain words. Next: the merge of the branch in January 2027, with which the weekly schedule begins |
 | 7. Case study | The full story with final results | Done on 30 Dec 2026: [the case in short](#the-case-in-short) at the top of this page, with a test that compares it with the saved results, and [a walkthrough](docs/walkthroughs/stage_7.md) that looks back at the whole project and says what is still open. The material for presenting the project is kept outside this repository |
 

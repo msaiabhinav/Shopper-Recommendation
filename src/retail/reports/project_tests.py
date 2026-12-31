@@ -1,10 +1,10 @@
 """Every test of the project and its outcome, as one short table (step 5.2).
 
-The project put ten questions to a test whose rules were written down before the result was
-known: can a markdown be read from the prices, does the purchase model beat a simple rule,
-do the customer groups tell the customers apart, and so on. Each test has a page of its own.
-The dashboard wants all of them side by side on one page, each with what had to hold, what
-came out and whether the test passed.
+The project put twelve questions to a test whose rules were written down before the result
+was known: can a markdown be read from the prices, does the purchase model beat a simple
+rule, do the customer groups tell the customers apart, and so on. Each test has a page of its
+own. The dashboard wants all of them side by side on one page, each with what had to hold,
+what came out and whether the test passed.
 
 This file makes that table. It decides nothing. Every step has a check of its own, in the
 file of that step, and this file calls those checks on the saved result tables and writes
@@ -14,12 +14,22 @@ verdict is typed by hand, here or in the dashboard.
 Two files come out, and dbt loads each into the dataset "reporting" as a small table (a
 "seed", in dbt/seeds):
 
-    project_tests.csv           the nine tests on H&M's data
-    project_tests_voucher.csv   the one test on the data of another shop, the voucher test
+    project_tests.csv           the nine tests on H&M's data, and the test of the
+                                ask-the-data assistant
+    project_tests_voucher.csv   the two tests on the data of another shop: the voucher test,
+                                and the yes or no rule that was made from it
 
 They are two tables and not one because the voucher test is another company's data, and no
 table of this project has both it and H&M's data behind it. The two have the same columns,
 and the column test_order runs through both, so a page can set them below each other.
+
+The test of the assistant (step 6.3) is no test on the data of a shop. It asks whether a
+small AI model turns questions about the result tables into the right queries. Its row is
+written from the saved outcome of that test (reports/model_test/result.json) and holds
+numbers of answers. It stands in the first file.
+
+Ten of the tests were in the table when it was built, on 29 Dec 2026. The rows of steps 3.2
+and 6.3 were added afterwards, as the rules of the table had foreseen.
 
 The final list of step 5.1 has no row: nothing about its week can be checked, so it has no
 test. The business questions of step 1.2 and the target of step 2.1 are no tests either.
@@ -36,12 +46,15 @@ from __future__ import annotations
 import csv
 import io
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import astuple, dataclass, fields
 from datetime import date
 from pathlib import Path
 
+from retail.assistant import judged
+from retail.assistant import score as score_of_the_models
 from retail.reports import (
+    assistant_page,
     customer_groups,
     customer_moves,
     discount_score,
@@ -60,6 +73,8 @@ from retail.reports import (
     simple_lists,
     voucher_page,
     voucher_readout,
+    voucher_rule,
+    voucher_rule_page,
 )
 from retail.reports.answers import (
     CUSTOMER_GROUPS,
@@ -71,6 +86,7 @@ from retail.reports.answers import (
     RANKED_LISTS,
     REPLAY,
     SIMPLE_LISTS,
+    VOUCHER_RULE,
     VOUCHER_TEST,
     AnswersError,
     TableSet,
@@ -107,7 +123,7 @@ SETS_OF_H_AND_M: tuple[TableSet, ...] = (
     JUDGED_LISTS,
     DISCOUNT_SCORE,
 )
-SETS_OF_THE_VOUCHER_TEST: tuple[TableSet, ...] = (VOUCHER_TEST,)
+SETS_OF_THE_VOUCHER_TEST: tuple[TableSet, ...] = (VOUCHER_TEST, VOUCHER_RULE)
 
 # The parts of the project that a test belongs to, as the roadmap of the front page names
 # its stages.
@@ -116,31 +132,54 @@ WHO_IS_LIKELY_TO_BUY = "Who is likely to buy"
 WHO_THE_CUSTOMERS_ARE = "Who the customers are"
 WHO_NEEDS_A_DISCOUNT = "Who needs a discount"
 WHAT_TO_SHOW = "What to show"
+AUTOMATION_AND_AI = "Automation and AI"
 PARTS = (
     FIRST_FINDINGS,
     WHO_IS_LIKELY_TO_BUY,
     WHO_THE_CUSTOMERS_ARE,
     WHO_NEEDS_A_DISCOUNT,
     WHAT_TO_SHOW,
+    AUTOMATION_AND_AI,
 )
 
 # The three outcomes of a row. A test passes if the check of its step holds, and fails if
 # it does not. "Passed with a caution" is a pass whose page carries a caution that code
-# writes under a condition of its own. Today only the page of the voucher test has one.
+# writes under a condition of its own. Today only the row of the voucher test has one.
 PASSED = "passed"
 FAILED = "failed"
 PASSED_WITH_A_CAUTION = "passed with a caution"
 OUTCOMES = (PASSED, FAILED, PASSED_WITH_A_CAUTION)
 
 # The steps in the order of the design. The place in this list, counted from 1, is the
-# column test_order. Step 3.1 is the voucher test: its row is in the second file.
-STEPS = ("1.3", "2.2", "2.3", "2B.1", "2B.2", "3.1", "3.3", "4.1", "4.2", "4.3")
+# column test_order. Steps 3.1 and 3.2 are the two tests on the data of another shop, the
+# voucher test and the yes or no rule that was made from it: their rows are in the second
+# file. Step 6.3 is the test of the ask-the-data assistant.
+STEPS = ("1.3", "2.2", "2.3", "2B.1", "2B.2", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "6.3")
 STEP_OF_THE_VOUCHER_TEST = "3.1"
-# How many tests there are, and the place of the voucher test among them. dbt/dbt_project.yml
-# holds the same two numbers (project_tests, place_of_the_voucher_test), for the checks on
-# the two tables, and a test makes sure that the two agree.
+STEP_OF_THE_VOUCHER_RULE = "3.2"
+STEPS_ON_THE_VOUCHER_SHOP = (STEP_OF_THE_VOUCHER_TEST, STEP_OF_THE_VOUCHER_RULE)
+STEP_OF_THE_ASSISTANT = "6.3"
+# The ten tests that the table held when step 5.2 built it, on 29 Dec 2026. The rules of
+# the table had said that a later step with a test gets a row. Two did.
+STEPS_WHEN_THE_TABLE_WAS_BUILT = (
+    "1.3",
+    "2.2",
+    "2.3",
+    "2B.1",
+    "2B.2",
+    "3.1",
+    "3.3",
+    "4.1",
+    "4.2",
+    "4.3",
+)
+STEPS_ADDED_LATER = tuple(step for step in STEPS if step not in STEPS_WHEN_THE_TABLE_WAS_BUILT)
+# How many tests there are, and the places of the two tests on the voucher shop among them.
+# dbt/dbt_project.yml holds the same numbers (project_tests, places_of_the_voucher_tests),
+# for the checks on the two tables, and a test makes sure that the two agree.
 NUMBER_OF_TESTS = len(STEPS)
 PLACE_OF_THE_VOUCHER_TEST = STEPS.index(STEP_OF_THE_VOUCHER_TEST) + 1
+PLACES_OF_THE_VOUCHER_TESTS = tuple(STEPS.index(step) + 1 for step in STEPS_ON_THE_VOUCHER_SHOP)
 
 # What a row says where the tables leave a figure empty, because of the rule on small
 # groups. A figure that is not shown is never worked out from the figures around it.
@@ -191,6 +230,8 @@ PROBLEMS = (
     ProjectTestsError,
     discount_score.ScoreError,
     voucher_readout.ReadoutError,
+    voucher_rule.RuleError,
+    judged.JudgedError,
     ValueError,
 )
 
@@ -199,7 +240,7 @@ PROBLEMS = (
 class ProjectTest:
     """One test of the project: what had to hold, what came out, and the verdict."""
 
-    # The place of the test among all ten, by the order of the steps.
+    # The place of the test among all of them, by the order of the steps.
     test_order: int
     # The step of the design that ran the test, such as "2.3".
     step: str
@@ -207,7 +248,7 @@ class ProjectTest:
     part: str
     # What was tested, in a few words.
     test: str
-    # The weeks, the days or the customers that the test was judged on.
+    # The weeks, the days, the customers or the questions that the test was judged on.
     judged_on: str
     # The rule of the test in one or two sentences, as it was set before the result.
     what_had_to_hold: str
@@ -622,7 +663,7 @@ def tests_on_h_and_m(tables: Tables) -> list[ProjectTest]:
 
 
 # ----------------------------------------------------------------------------------------
-# The one test on another shop's data
+# The two tests on another shop's data
 # ----------------------------------------------------------------------------------------
 
 
@@ -697,9 +738,212 @@ def voucher_row(tables: Tables) -> ProjectTest:
     )
 
 
+def in_plain_points(*differences: float | None) -> list[str]:
+    """Some differences in percentage points, as the page of step 3.2 writes them, in plain
+    characters.
+
+    The page writes a real minus sign. A file that goes into a warehouse holds plain
+    characters only, so a difference below zero reads "minus 0.27" here.
+    """
+    return [
+        figure.replace(voucher_page.MINUS, "minus ")
+        for figure in voucher_rule_page.points_of(*differences)
+    ]
+
+
+def simple_order_next_to_the_rule(tables: Tables) -> str:
+    """Where the simple order by who responds stands next to the rule, in one sentence.
+
+    The simple order decides nothing. The page of step 3.2 sets the two side by side
+    (voucher_rule_page.simple_against_the_rule), and wherever the rule is shown, a reader
+    has to learn how the simple order came out. Nothing is said where a figure is missing.
+    """
+    by_rule = voucher_rule.checks(tables)
+    rule = by_rule[voucher_rule.THE_RULE]
+    simple = by_rule[voucher_rule_page.THE_SIMPLE_ORDER]
+    if not rule.is_known or not simple.is_known:
+        return ""
+    of_the_rule, of_the_simple = in_plain_points(rule.difference, simple.difference)
+    if simple.difference > rule.difference:
+        came_out = "came out ahead of the rule"
+    elif simple.difference < rule.difference:
+        came_out = "came out behind the rule"
+    else:
+        came_out = "came out level with the rule"
+    name = voucher_rule_page.name_of(voucher_rule_page.THE_SIMPLE_ORDER)
+    return (
+        f" The simple order {name}, which decides nothing, {came_out}: {of_the_simple} "
+        f"against {of_the_rule} percentage points."
+    )
+
+
+def caution_of_the_voucher_rule(check: voucher_rule.RuleCheck) -> str:
+    """The caution of the rule for vouchers in two sentences, or nothing.
+
+    The page of step 3.2 writes a caution if the answer of the rule hangs together with who
+    got a voucher by more than chance gives, though by less than the line of the check
+    (RuleCheck.needs_a_caution). This is the same caution, shorter.
+
+    Where the rule passed, the caution stands in the column of the cautions, and the outcome
+    is "passed with a caution". A test that did not pass has no caution in this table. Its
+    figures are less sure all the same, so there the row says it with what came out.
+    """
+    if not check.needs_a_caution:
+        return ""
+    return (
+        "The share of customers with a yes differs between the customers with a voucher and "
+        "those without one by more than chance gives, though by less than the line of the "
+        "check. So the answer of the rule hangs together with who got a voucher, and the "
+        "figures of the test are less sure for it."
+    )
+
+
+def rule_row(tables: Tables) -> ProjectTest:
+    """Step 3.2: a yes or no rule for vouchers, tried on the customers of the voucher test."""
+    step = STEP_OF_THE_VOUCHER_RULE
+    check = voucher_rule.the_check(tables)
+    found = check.verdict == voucher_rule.FINDS
+    above_zero = check.alike and check.lowest > 0
+    conditions = [check.alike, above_zero]
+    effects = (check.difference_with_a_yes, check.difference_with_a_no)
+    if check.is_known and None not in effects:
+        with_a_yes, with_a_no, gap, lowest, highest = in_plain_points(
+            *effects, abs(check.difference), check.lowest, check.highest
+        )
+        result = (
+            f"Among the customers with a yes the voucher made a difference of {with_a_yes} "
+            f"percentage points, and among those with a no {with_a_no}. So a voucher did "
+            f"{gap} percentage points {'less' if check.difference < 0 else 'more'} with a "
+            f"yes than with a no, and the {voucher_readout.CONFIDENCE} percent range of that "
+            f"gap runs from {lowest} to {highest}. The standardised difference of the shares "
+            f"with a yes is {small(abs(check.standardised_difference))}."
+        )
+        if check.needs_a_caution and not found:
+            result += (
+                " Those two shares differ by more than chance gives, so the figures of the "
+                "test are less sure."
+            )
+        result += simple_order_next_to_the_rule(tables)
+    else:
+        result = "The tables do not show the figures that the check needs."
+    caution = caution_of_the_voucher_rule(check) if found else ""
+    outcome = outcome_of(found, conditions, step)
+    if outcome == PASSED and caution:
+        outcome = PASSED_WITH_A_CAUTION
+    return ProjectTest(
+        test_order=place_of(step),
+        step=step,
+        part=WHO_NEEDS_A_DISCOUNT,
+        test="A yes or no rule for vouchers, on another shop's customers",
+        judged_on=(
+            "The customers of the random part of the voucher test of the online shop "
+            "Lazada, published with the paper DESCN (KDD 2022). Every customer was scored by "
+            "models that had learned from other customers only. It is not H&M's data"
+        ),
+        what_had_to_hold=(
+            "First the answer of the rule does not hang together with who got a voucher: "
+            "the shares of customers with a yes, among those with a voucher and among those "
+            f"without one, differ by no more than {voucher_rule.BALANCE_LINE} in their "
+            "standardised difference. Then a voucher does more for the customers with a yes "
+            f"than for those with a no: the whole {voucher_readout.CONFIDENCE} percent range "
+            "of that gap lies above zero."
+        ),
+        result=result,
+        conditions=len(conditions),
+        conditions_that_hold=sum(conditions),
+        outcome=outcome,
+        verdict=check.verdict,
+        caution=caution,
+        page=page_of(voucher_rule_page),
+    )
+
+
 def test_on_the_voucher_shop(tables: Tables) -> list[ProjectTest]:
-    """The one test on the data of another shop."""
-    return [voucher_row(tables)]
+    """The two tests on the data of another shop, in the order of the steps."""
+    rows = [voucher_row(tables), rule_row(tables)]
+    return sorted(rows, key=lambda row: row.test_order)
+
+
+# ----------------------------------------------------------------------------------------
+# The test of the ask-the-data assistant
+# ----------------------------------------------------------------------------------------
+
+# The share of right answers that the assistant needs, in words, by the fraction that the
+# scoring of the test holds.
+A_FRACTION_IN_WORDS = {(1, 2): "half", (2, 3): "two thirds", (3, 4): "three quarters"}
+
+
+def assistant_row(outcome: Mapping[str, object]) -> ProjectTest:
+    """Step 6.3: the ask-the-data assistant against a look-up without a model.
+
+    `outcome` is the saved outcome of the test of the models, as retail.assistant.judged
+    writes it from the saved records. The check of that step is score.Check, and the saved
+    verdict has to be the one that the check gives for the saved counts. The row says
+    whether the answers were scored on saved copies of the result tables or in BigQuery.
+    """
+    step = STEP_OF_THE_ASSISTANT
+    try:
+        rounds = int(outcome["rounds"])
+        check = score_of_the_models.Check(
+            int(outcome["questions"]),
+            int(outcome["right"]),
+            int(outcome["right_of_the_look_up"]),
+        )
+        model = judged.listed_model(str(outcome["chosen"]))
+        verdict = str(outcome["verdict"])
+    except (KeyError, TypeError, ValueError, judged.JudgedError):
+        raise ProjectTestsError(
+            f"Step {step}: the saved outcome of the test of the models is not whole."
+        ) from None
+    fits = (
+        rounds >= 1
+        and check.questions >= rounds
+        and check.questions % rounds == 0
+        and 0 <= check.right <= check.questions
+        and 0 <= check.right_of_the_look_up <= check.questions
+        and check.verdict == verdict
+    )
+    if not fits:
+        raise ProjectTestsError(
+            f"Step {step}: the saved outcome of the test of the models does not fit together."
+        )
+    needed = score_of_the_models.AT_LEAST
+    at_least = A_FRACTION_IN_WORDS.get(needed, f"{needed[0]} in {needed[1]}")
+    in_bigquery = outcome.get("scored") == judged.SCORED_IN_BIGQUERY
+    conditions = [check.beats_the_look_up, check.answers_enough]
+    return ProjectTest(
+        test_order=place_of(step),
+        step=step,
+        part=AUTOMATION_AND_AI,
+        test="The ask-the-data assistant against a look-up without a model",
+        judged_on=(
+            f"{check.questions // rounds} judging questions about the result tables, each "
+            f"answered in {rounds} rounds. The answers were scored "
+            + ("in BigQuery" if in_bigquery else "on saved copies of the result tables")
+        ),
+        what_had_to_hold=(
+            "The model that the selection questions name gives more right answers to the "
+            f"judging questions than a look-up without a model, and at least {at_least} of "
+            f"its answers are right, over the {rounds} rounds together."
+        ),
+        result=(
+            f"The selection questions named {model.name} of {model.publisher}. "
+            f"{check.right} of its {check.questions} answers to the judging questions were "
+            f"right, which is {share(check.right / check.questions)}, and "
+            f"{check.right_of_the_look_up} of the {check.questions} answers of the look-up."
+        ),
+        conditions=len(conditions),
+        conditions_that_hold=sum(conditions),
+        outcome=outcome_of(check.passed, conditions, step),
+        verdict=verdict,
+        caution="",
+        page=page_of(assistant_page),
+    )
+
+
+def the_assistant(outcome: Mapping[str, object]) -> list[ProjectTest]:
+    """The one test that is on no shop's data: the test of the ask-the-data assistant."""
+    return [assistant_row(outcome)]
 
 
 # ----------------------------------------------------------------------------------------
@@ -735,16 +979,23 @@ def saved(table_sets: Sequence[TableSet], root: Path = Path()) -> tuple[Tables, 
     return tables, runs.pop()
 
 
+def saved_outcome_of_the_model_test(root: Path = Path()) -> dict[str, object]:
+    """The saved outcome of the test of the models (step 6.3), as code wrote it."""
+    return judged.result(root / judged.FOLDER)
+
+
 def saved_tests(root: Path = Path()) -> tuple[list[ProjectTest], list[ProjectTest], str]:
     """The tests as the saved tables give them today, and the run that printed those tables.
 
-    First the nine tests on H&M's data, then the one test on the data of another shop.
+    First the rows of the first file: the nine tests on H&M's data and the test of the
+    assistant. Then the two tests on the data of another shop.
     """
     h_and_m, run = saved(SETS_OF_H_AND_M, root)
     voucher_test, run_of_the_voucher_test = saved(SETS_OF_THE_VOUCHER_TEST, root)
     if run != run_of_the_voucher_test:
         raise AnswersError("The saved tables do not come from the same run.")
-    return tests_on_h_and_m(h_and_m), test_on_the_voucher_shop(voucher_test), run
+    first_file = tests_on_h_and_m(h_and_m) + the_assistant(saved_outcome_of_the_model_test(root))
+    return first_file, test_on_the_voucher_shop(voucher_test), run
 
 
 def in_their_order(*tests: Sequence[ProjectTest]) -> list[ProjectTest]:
@@ -757,10 +1008,10 @@ def in_their_order(*tests: Sequence[ProjectTest]) -> list[ProjectTest]:
 
 def the_two_files(root: Path = Path()) -> dict[Path, str]:
     """Both files as the saved tables give them today, by where each one belongs."""
-    h_and_m, voucher_test, _ = saved_tests(root)
-    in_their_order(h_and_m, voucher_test)
+    first_file, voucher_test, _ = saved_tests(root)
+    in_their_order(first_file, voucher_test)
     return {
-        SEED_OF_H_AND_M: as_seed(h_and_m),
+        SEED_OF_H_AND_M: as_seed(first_file),
         SEED_OF_THE_VOUCHER_TEST: as_seed(voucher_test),
     }
 

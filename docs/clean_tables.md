@@ -490,8 +490,9 @@ the week, and takes 97.5 MiB, and `fct_final_best_sellers` has 12 rows.
 [final_list.md](final_list.md) is the page of the step, with the totals of the list.
 
 **Step 5.2: every test of the project in one table.** This step built nothing on the clean
-tables. It set the verdicts of the ten tests of the project side by side, in two small tables
-of `reporting` that dbt loads from two files of the repository. dbt runs 36 checks on them,
+tables. It set the verdicts of the ten tests that the project had by then side by side, in
+two small tables of `reporting` that dbt loads from two files of the repository. Two more
+tests got their rows afterwards, so the tables hold twelve. dbt runs 36 checks on them,
 which makes 773. [result_tables.md](result_tables.md#the-table-of-the-tests) describes the two
 tables, and [project_tests.md](project_tests.md) is the page of the step.
 
