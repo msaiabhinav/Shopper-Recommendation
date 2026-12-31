@@ -15,12 +15,16 @@
 # The job lives on a side branch and starts when this file changes there. The line
 # "--positions" below says for which weeks the model writes.
 #
-# This is a practice run: the three weeks at the places 2, 8 and 13 of the replay. The
-# words that the model is told are tried on these three weeks, and the practice runs
-# decide nothing. The trial itself asks for all 13 weeks, once, after the words have been
-# fixed and the rules have been written down on docs/decisions.md.
+# This is the trial: the model writes for all 13 weeks of the replay, once. The words
+# that the model is told, the facts and the checks were fixed before it, in the commit
+# 6558b50. The rules of the trial were written down before it as well, on
+# docs/decisions.md, "Step 6.2: the weekly brief". The trial has no pass line and no
+# verdict. No job is started again because of what the model wrote, only one that broke
+# off because of its machine.
 #
-# The practice runs so far. Each was started by a change to this file:
+# Before the trial the words were tried in four practice runs, on the three weeks at the
+# places 2, 8 and 13 of the replay. The practice runs decide nothing. Each was started by
+# a change to this file:
 # 1. 30 Dec 2026: the first words. The model copied the lines of the figures.
 # 2. 30 Dec 2026: the model is shown how a sentence reads, and a copied line is refused.
 # 3. 30 Dec 2026: the model is handed every figure in a plain sentence of its own.
@@ -61,6 +65,6 @@ jobs:
       - name: Fetch the model, start it and let it write for each week
         run: >
           uv run python -m retail.brief.trial
-          --positions 2 8 13
+          --positions 1 2 3 4 5 6 7 8 9 10 11 12 13
           --folder "$RUNNER_TEMP/model"
           --out "$RUNNER_TEMP/records.txt"
